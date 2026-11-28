@@ -6450,7 +6450,7 @@ await gruppe('Ligaspiel endet erst mit dem unterschriebenen Bericht', async () =
   check('Handkorrekturen im Bogen ueberstehen den Abschluss', (await text('#bericht-blatt')).includes('Handkorrektur'));
   await page.evaluate(() => { window.__dart.ui().bericht = null; window.__dart.setScreen('liga'); });
   check('rechts in der Liste steht der Spieltag mit Ergebnis',
-    /\d+ : \d+\s*(Sieg|Niederlage|Remis)/.test(await page.locator('#liga-liste .liga-spieltag').first().innerText()));
+    /\d+ : \d+\s*[SUN]\b/.test(await page.locator('#liga-liste .liga-spieltag').first().innerText()));
   await ligaTipp(termin);
   const karte = page.locator('#liga-karte');
   check('links steht der Spieltag als abgeschlossen', (await karte.innerText()).includes('Abgeschlossen'));
