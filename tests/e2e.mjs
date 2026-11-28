@@ -81,8 +81,6 @@ const textKlein = async (sel) => (await $(sel).innerText()).toLowerCase();
 async function coDarts() {
   await page.locator('#overlay-card [data-action="co-darts"]').first().click();
   if (await page.locator('#overlay-card [data-action="co-doppel"]').count()) await page.locator('#overlay-card [data-action="co-doppel"]').first().click();
-  /* Im Ligaspiel (Entwurf LsCheckout) bucht erst "Leg bestätigen". */
-  if (await page.locator('#overlay-card [data-action="co-ok"]').count()) await page.locator('#overlay-card [data-action="co-ok"]').click();
 }
 /* Der Statistik-Reiter der Liga-Seite zeigt die Liga-Statistik (Liga › Statistik). */
 async function ligaStatistik() {
@@ -2717,16 +2715,11 @@ check('verirrte Ziffer veraendert die Eingabe nicht',
   await page.evaluate(() => window.__dart.ui().input === '40'));
 check('die Abfrage steht noch', (await page.locator('#overlay-card').textContent()).includes('Mit wie vielen Darts'));
 await page.keyboard.press('1');
-check('Taste 1 waehlt einen Dart (D20 eindeutig), gebucht ist noch nichts', await page.evaluate(() => {
-  const o = window.__dart.ui().overlay, m = window.__dart.currentMatch();
-  return o && o.type === 'checkout-darts' && o.gew === 1 && !m.legs[0].visits.some((x) => x.c) &&
-    document.getElementById('overlay-card').textContent.includes('Auf D20, mit einem Dart eindeutig.');
-}));
-await page.keyboard.press('Enter');
-check('Enter bestaetigt: der Checkout mit einem Dart', await page.evaluate(() => {
+/* Seit 28.11. bucht die Dartzahl sofort (kein "Leg bestaetigen" mehr). */
+check('Taste 1 bucht sofort den Checkout mit einem Dart (D20 eindeutig)', await page.evaluate(() => {
   const m = window.__dart.currentMatch();
   const co = m.legs[0].visits.filter((x) => x.c)[0];
-  return !m.done && co && co.d === 1;
+  return !m.done && co && co.d === 1 && co.dd === 20;
 }));
 
 });
@@ -4796,7 +4789,11 @@ await page.evaluate(() => { const D = window.__dart; D.ui().overlay = { type: 'b
 await page.locator('[data-action="bericht-ohne-senden"]').click();
 check('das Ligaspiel liegt im Archiv', await page.evaluate(() =>
   window.__dart.state().history.filter((h) => h.liga).length === 1));
-await page.locator('#overlay-card [data-action="ov-hinweis-zu"]').click();
+/* Seit 28.11. geht es danach in die Auswertung im Liga-Bereich, der Hinweis steht dort. */
+check('danach steht die Auswertung im Liga-Bereich, ohne Hinweis-Dialog', await page.evaluate(() =>
+  window.__dart.state().screen === 'liga' && !!window.__dart.ui().ligaAuswertung && !window.__dart.ui().overlay &&
+  /noch nicht verschickt/.test(document.getElementById('liga-auswertung').textContent)));
+await page.evaluate(() => window.__dart.action('liga-auswertung-zu', {}));
 
 });
 
@@ -6443,9 +6440,10 @@ await gruppe('Ligaspiel endet erst mit dem unterschriebenen Bericht', async () =
     return { laeuft: S.matches.length, archiv: !!h, zu: !!(h && h.liga.abgeschlossen) };
   }, termin);
   check('danach ist das Ligaspiel abgeschlossen und archiviert', nach.laeuft === 0 && nach.archiv && nach.zu, JSON.stringify(nach));
-  check('nach dem Abschliessen geht es ins Menue', await visible('#screen-setup'));
-  await page.locator('#overlay-card [data-action="ov-hinweis-zu"]').click();
-  check('auch nach „Verstanden“', await visible('#screen-setup'));
+  check('nach dem Abschliessen geht es in die Auswertung im Liga-Bereich (Julius 28.11.)', (await visible('#screen-liga')) &&
+    !(await page.evaluate(() => document.getElementById('liga-auswertung').classList.contains('hidden'))) && !(await page.evaluate(() => window.__dart.ui().overlay)));
+  await page.locator('#liga-auswertung [data-action="liga-auswertung-zu"]').click();
+  check('„Zum Spielplan“ fuehrt in den Spielplan', (await visible('#screen-liga')) && !(await page.evaluate(() => document.getElementById('liga-plan').classList.contains('hidden'))));
   await page.evaluate((t) => { const D = window.__dart; D.setScreen('liga'); D.action('liga-bericht', { getAttribute: () => t }); }, termin);
   check('Handkorrekturen im Bogen ueberstehen den Abschluss', (await text('#bericht-blatt')).includes('Handkorrektur'));
   await page.evaluate(() => { window.__dart.ui().bericht = null; window.__dart.setScreen('liga'); });
@@ -6456,8 +6454,8 @@ await gruppe('Ligaspiel endet erst mit dem unterschriebenen Bericht', async () =
   check('links steht der Spieltag als abgeschlossen', (await karte.innerText()).includes('Abgeschlossen'));
   check('und laesst sich nicht nochmal starten', (await karte.locator('[data-action="liga-spiel"]').count()) === 0);
   await page.evaluate(() => { window.__dart.ui().bericht = null; });
-  check('Ergebnisse und Bericht bleiben einsehbar',
-    (await karte.locator('.lk-knoepfe [data-action="open-summary"]').count()) === 1 && (await karte.locator('[data-action="liga-bericht"]').count()) === 1);
+  check('Ergebnisse (Auswertung im Liga-Bereich) und Bericht bleiben einsehbar',
+    (await karte.locator('.lk-knoepfe [data-action="liga-auswertung"]').count()) === 1 && (await karte.locator('[data-action="liga-bericht"]').count()) === 1);
   /* Ein alter Eintrag ohne gespieltes Einzel sperrt den Spieltag nicht. */
   const startbar = await page.evaluate((t) => {
     const D = window.__dart, S = D.state();
@@ -7181,7 +7179,16 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
     D.berichtNeu(); D.setScreen(scr);
   }, screen);
   await bauen('tournament');
-  check('im geteilten Ligaspiel steht links die eigene Scheibe (hier S2)', (await page.locator('#ligaspiel .la-reiter-knopf.an').innerText()).includes('2'));
+  check('im geteilten Ligaspiel steht links unter dem Stand die eigene Scheibe (hier S2), rechts die andere', await page.evaluate(() => {
+    const l = document.querySelector('#ligaspiel .la-spalte-links'), r = document.querySelector('#ligaspiel .la-seite-rechts');
+    return !!l.querySelector('.la-stand') && /SCHEIBE 2/.test(l.querySelector('.la-scheibe-kopf').textContent) &&
+      /SCHEIBE 1/.test(r.querySelector('.la-drueben .la-scheibe-kopf').textContent) && !!r.querySelector('.la-hl') && !document.querySelector('#ligaspiel .la-reiter-knopf');
+  }));
+  check('ohne Live-Link steht oben kein LIVE', (await page.locator('#ligaspiel .la-live').count()) === 0);
+  check('vorn steht, wer zuerst bullt: Einzel 2 (Gast bullt zuerst) zeigt den Gast links', await page.evaluate(() => {
+    const z = document.querySelector('#ligaspiel .la-einzel[data-id="abm1"] .la-namen .la-spieler .la-pos');
+    return z && /^G/.test(z.textContent);
+  }));
   const fremd = page.locator('#ligaspiel [data-action="la-andere-scheibe"]').first();
   const fremdId = await fremd.getAttribute('data-id');
   check('ein Einzel der anderen Scheibe fragt erst nach', (await page.evaluate((id) => window.__dart.state().matches.find((m) => m.id === id).scheibe, fremdId)) === 'S1' &&
@@ -7234,6 +7241,98 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
   });
 }
 
+});
+
+/* Rueckmeldung Julius 28.11. abends (DRT-105): Wechselregel je Position,
+   Ruecktausch bleibt stehen, Abbruch mitten im Einzel als w.o. mit den
+   geworfenen Legs, Auswertung im Liga-Bereich, Spielplan-Kopf fest. */
+await gruppe('Ligaspiel 28.11.: Wechselpaare, Abbruch w.o., Auswertung im Liga-Bereich', async () => {
+{
+  const vpVorher = page.viewportSize();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    const wir = D.activeProfiles().slice(0, 4).map((p) => p.id);
+    const sie = ['wpg1', 'wpg2', 'wpg3', 'wpg4', 'wpg5', 'wpg6'];
+    sie.forEach((id, i) => { if (!S.profiles.some((p) => p.id === id)) S.profiles.push({ id, name: 'Paar ' + (i + 1), voll: 'Paar Gegner' + (i + 1), avatar: null, hue: 30, created: Date.now(), gast: true, dauer: true }); });
+    const EIN = [[0, 0], [1, 1], [2, 2], [3, 3], [0, 1], [1, 0], [2, 3], [3, 2], [2, 0], [3, 1], [1, 2], [0, 3], [3, 0], [2, 1], [0, 2], [1, 3]];
+    const SB = ['S1', 'S2', 'S1', 'S2', 'S1', 'S2', 'S1', 'S2', 'S2', 'S1', 'S1', 'S2', 'S1', 'S2', 'S2', 'S1'];
+    S.game = null;
+    S.tour = { start: 501, bestOf: 3, players: wir.concat(sie.slice(0, 4)), liga: {
+      terminId: 'st09', nr: 9, gegner: 'TSV Oberpframmern', heim: true, wir, sie: sie.slice(0, 4), heimSpieler: wir.slice(), gastSpieler: sie.slice(0, 4),
+      posH: wir.slice(), posG: sie.slice(0, 4), ort: 'Bar Sehnsucht', tag: '2027-01-12', finish: false, zeitVon: Date.now(), zeitBis: null } };
+    S.matches = EIN.map((pp, i) => ({ id: 'wpm' + i, round: Math.floor(i / 4) + 1, p: [wir[pp[0]], sie[pp[1]]], starter: null, posPaar: pp.slice(), scheibe: SB[i], legs: [], done: false, winner: null, at: null }));
+    const v = (p, s, extra) => Object.assign({ p, s, d: 3, b: false }, extra || {});
+    [0, 1, 2, 3].forEach((i) => { const m = S.matches[i], A = m.p[0], B = m.p[1];
+      m.legs = [{ starter: A, winner: A, visits: [v(A, 180), v(B, 60), v(A, 180), v(B, 60), v(A, 141, { c: true })] }, { starter: B, winner: A, visits: [v(B, 60), v(A, 180), v(B, 60), v(A, 180), v(B, 60), v(A, 141, { c: true })] }];
+      m.done = true; m.winner = A; m.at = Date.now(); m.starter = A; });
+    S.current = null; D.ui().overlay = null; D.setScreen('tournament');
+  });
+  const wechsel = (seite, pos, id) => page.evaluate(([s, p, i]) => { const D = window.__dart; D.ui().overlay = null;
+    D.action('la-ruecktausch', { getAttribute: (n) => n === 'data-seite' ? s : n === 'data-pos' ? String(p) : n === 'data-id' ? i : null });
+    const o = D.ui().overlay; return o && o.type === 'hinweis' ? o.text : ''; }, [seite, pos, id]);
+  /* wpg5 kommt fuer wpg4 (G4) und wirft in Einzel 12 (H1 gegen G4) an. */
+  check('Wechsel G4: wpg5 fuer wpg4 geht', (await wechsel('G', 3, 'wpg5')) === '');
+  await page.evaluate(() => { const S = window.__dart.state(), m = S.matches[11]; m.starter = m.p[0]; m.legs = [{ starter: m.p[0], winner: null, visits: [{ p: m.p[1], s: 60, d: 3, b: false }] }]; });
+  check('das Paar G4 ist gebunden: wpg6 fuer wpg5 wird abgelehnt', /nur noch zurückgetauscht/.test(await wechsel('G', 3, 'wpg6')));
+  check('und der Ausgewechselte darf nicht fuer einen anderen einspringen (wpg4 auf G1)', /zurücktauschen|bisherigen Position/.test(await wechsel('G', 0, 'wpg4')));
+  check('wpg6 fuer wpg1 auf G1 geht weiter', (await wechsel('G', 0, 'wpg6')) === '');
+  check('Ruecktausch wpg4 fuer wpg5 auf G4 geht', (await wechsel('G', 3, 'wpg4')) === '');
+  check('nach dem Ruecktausch bleibt der Wechsel stehen, die Namen drehen sich (rein wpg4, raus wpg5)', await page.evaluate(() => {
+    const D = window.__dart; D.ui().overlay = null; D.render();
+    const z = [...document.querySelectorAll('#ligaspiel .la-wechselzeile')];
+    return z.length === 2 && z.some((x) => /G4/.test(x.querySelector('.rein').textContent) && /G5/.test(x.querySelector('.raus').textContent));
+  }));
+  /* Abbruch mitten im Einzel 12: G-Spieler fuehrt 1:0 und geht - H gewinnt 2:1 w.o. */
+  await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), m = S.matches[11], A = m.p[0], B = m.p[1];
+    const v = (p, s, extra) => Object.assign({ p, s, d: 3, b: false }, extra || {});
+    m.legs = [{ starter: A, winner: B, visits: [v(A, 60), v(B, 180), v(A, 60), v(B, 180), v(A, 60), v(B, 141, { c: true })] }, { starter: B, winner: null, visits: [v(B, 100)] }];
+    S.current = m.id; D.setScreen('game');
+  });
+  await page.evaluate(() => window.__dart.action('game-menu', {}));
+  check('im Ligaspiel steht im Menue "Abbrechen · w.o. werten"', await page.locator('#game-menu-wo').isVisible());
+  await page.locator('#game-menu-wo').click();
+  const wer = await page.evaluate(() => window.__dart.state().matches[11].p[1]);
+  await page.locator(`#overlay-card [data-action="la-aufgabe-wahl"][data-wer="${wer}"]`).click();
+  check('der Dialog sagt das Ergebnis voraus: 2 : 1 w.o.', /gewinnt 2 : 1 w\.o\./.test(await page.locator('#overlay-card').innerText()));
+  await page.locator('#overlay-card [data-action="liga-aufgabe-ok"]').click();
+  check('Aufgabe gebucht: Sieger H, Legs bleiben, zurueck in der Uebersicht', await page.evaluate(() => {
+    const S = window.__dart.state(), m = S.matches[11];
+    return m.done && m.aufgabe === m.p[1] && m.winner === m.p[0] && !m.kampflos && m.legs.length === 2 && S.screen === 'tournament' && !S.current;
+  }));
+  check('in der Uebersicht 2 : 1 mittig, w.o. rechts daneben', await page.evaluate(() => {
+    const e = document.querySelector('#ligaspiel .la-einzel[data-id="wpm11"] .la-erg');
+    const sm = e && e.querySelector('small');
+    return !!e && /2 : 1|1 : 2/.test(e.textContent) && !!sm && sm.textContent === 'w.o.' && getComputedStyle(sm).position === 'absolute';
+  }));
+  check('der Stand zaehlt die aufgefuellten Legs (Legs 10:1)', /Legs 10:1/.test(await page.locator('#la-stand').innerText()), await page.locator('#la-stand').innerText());
+  /* Auswertung im Liga-Bereich aus dem Archiv. */
+  await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.matches.forEach((m) => { if (!m.done) { m.done = true; m.kampflos = true; m.winner = m.p[0]; m.legs = []; m.at = Date.now(); } });
+    S.tour.liga.abgeschlossen = Date.now();
+    S.history.unshift({ id: 'wp-archiv', at: Date.now(), lineup: S.tour.players.slice(), settings: { start: 501, bestOf: 3 }, matches: S.matches, liga: S.tour.liga });
+    S.tour = null; S.matches = []; S.current = null;
+    D.setScreen('liga');
+    D.action('liga-auswertung', { getAttribute: (n) => n === 'data-id' ? 'wp-archiv' : null });
+  });
+  check('"Ergebnisse" oeffnet die Auswertung im Liga-Bereich (Liga-Kopf, Endstand, alle Einzel)', await page.evaluate(() => {
+    const a = document.getElementById('liga-auswertung'), t = a.innerText;
+    return window.__dart.state().screen === 'liga' && !a.classList.contains('hidden') && document.getElementById('liga-plan').classList.contains('hidden') &&
+      /BLINK 180 GEWINNT/.test(t) && /ALLE EINZEL/.test(t) && document.documentElement.classList.contains('in-liga') && !window.__dart.state().tour;
+  }));
+  await page.locator('#liga-auswertung [data-action="liga-auswertung-zu"]').click();
+  check('"Zum Spielplan" fuehrt zurueck', await page.evaluate(() => !window.__dart.ui().ligaAuswertung && !document.getElementById('liga-plan').classList.contains('hidden')));
+  check('Spielplan am iPad quer: Liga-Kopf und Karte sind fest (sticky)', await page.evaluate(() =>
+    getComputedStyle(document.getElementById('liga-kopf')).position === 'sticky' && getComputedStyle(document.getElementById('liga-karte')).position === 'sticky'));
+  await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.history = S.history.filter((h) => h.id !== 'wp-archiv'); S.profiles = S.profiles.filter((p) => !/^wpg/.test(p.id));
+    D.ui().overlay = null; D.setScreen('setup');
+  });
+  await page.setViewportSize(vpVorher);
+}
 });
 
 /* Testlauf vor dem Spieltag (Julius, 10.11.): das Uebungsspiel geht weiter
@@ -7645,20 +7744,22 @@ await gruppe('Ligaspiel-Start: Gastspieler und Nachmeldung fuer beide Teams, fes
     const anz = await page.evaluate(() => {
       const D = window.__dart, K = window.DartKonto || {};
       window.__echtKonto = window.DartKonto; window.__rufe = [];
-      window.DartKonto = Object.assign({}, K, { nutzer: () => ({ id: 'u_t', name: 'T', email: 't@t.de' }), mailBereit: () => true, gesperrt: () => false,
+      window.DartKonto = Object.assign({}, K, { nutzer: () => ({ id: 'u_t', name: 'T', email: 't@t.de' }), mailBereit: () => true, gesperrt: () => false, darfBearbeiten: () => true,
         ruf: (m, p, b) => { window.__rufe.push(p); return Promise.resolve(p === '/api/liga/bericht-mail' ? { von: 'blink180@wirtschaftln.de' } : {}); } });
       D.berichtVersandOeffnen();
       return D.state().history.length;
     });
     await page.locator('[data-action="bericht-senden"]').click();
-    await page.waitForFunction(() => { const o = window.__dart.ui().overlay; return o && (o.type === 'hinweis' || o.fehler); }, null, { timeout: 15000 });
+    /* Seit 28.11.: nach dem Versand die Auswertung im Liga-Bereich, der Hinweis steht oben darin. */
+    await page.waitForFunction(() => { const o = window.__dart.ui().overlay; return (o && o.fehler) || !!window.__dart.ui().ligaAuswertung; }, null, { timeout: 15000 });
     const nach = await page.evaluate(() => {
-      const D = window.__dart, o = D.ui().overlay, h = D.state().history[0] || {};
-      return { typ: o.type, titel: o.titel, text: o.text, fehler: o.fehler, rufe: window.__rufe.filter((p) => p === '/api/liga/bericht-mail').length,
-        zu: D.state().history.some((x) => x.liga && x.liga.berichtVersandt && x.liga.abgeschlossen), n: D.state().history.length };
+      const D = window.__dart, o = D.ui().overlay || {};
+      return { scr: D.state().screen, aus: !!D.ui().ligaAuswertung, text: D.ui().ligaAuswertungHinweis || '', fehler: o.fehler, rufe: window.__rufe.filter((p) => p === '/api/liga/bericht-mail').length,
+        zu: D.state().history.some((x) => x.liga && x.liga.berichtVersandt && x.liga.abgeschlossen), n: D.state().history.length,
+        zeigt: document.getElementById('liga-auswertung').textContent.includes('Die Mail mit dem PDF ist raus') };
     });
-    check('Senden ueber den Server: einmal geschickt, kein Fehler, Ligaspiel abgeschlossen',
-      nach.typ === 'hinweis' && nach.titel === 'Ligaspiel abgeschlossen' && /Die Mail mit dem PDF ist raus/.test(nach.text) && nach.rufe === 1 && nach.zu && nach.n === anz + 1, JSON.stringify(nach));
+    check('Senden ueber den Server: einmal geschickt, kein Fehler, Ligaspiel abgeschlossen, weiter in der Auswertung mit Hinweis',
+      nach.scr === 'liga' && nach.aus && /Die Mail mit dem PDF ist raus/.test(nach.text) && nach.zeigt && !nach.fehler && nach.rufe === 1 && nach.zu && nach.n === anz + 1, JSON.stringify(nach));
     await page.evaluate(() => {
       const D = window.__dart, S = D.state();
       window.DartKonto = window.__echtKonto; delete window.__echtKonto; delete window.__rufe;
@@ -8843,28 +8944,22 @@ await page.keyboard.press('Enter');
 check('und nimmt den Checkout zurueck (ein Schritt)', (await lzBesuche()) === 16 && await page.evaluate(() => !window.__dart.ui().overlay && !window.__dart.currentMatch().legs[0].winner));
 await page.evaluate(() => { window.__dart.ui().input = ''; window.__dart.render(); });
 await page.keyboard.type('40'); await page.keyboard.press('Enter');
+check('kein Knopf "Leg bestätigen" mehr (Julius 28.11.)', await page.evaluate(() => !document.querySelector('#overlay-card [data-action="co-ok"]')));
 await page.keyboard.press('1');
-check('1 Dart: eindeutig, "Auf D20, mit einem Dart eindeutig." und Leg bestätigen', await page.evaluate(() => {
-  const o = window.__dart.ui().overlay, t = document.getElementById('overlay-card').innerText;
-  return o.type === 'checkout-darts' && o.gew === 1 && t.includes('Auf D20, mit einem Dart eindeutig.') && !!document.querySelector('#overlay-card [data-action="co-ok"]');
-}));
-await page.locator('#overlay-card [data-action="co-ok"]').click();
-check('Leg bestätigen bucht 1 Dart auf D20', await page.evaluate(() => {
+check('die Taste 1 bucht sofort 1 Dart auf D20 (eindeutig), ohne Bestätigen', await page.evaluate(() => {
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1];
-  return v.c && v.d === 1 && v.dd === 20;
+  return v.c && v.d === 1 && v.dd === 20 && window.__dart.ui().overlay && window.__dart.ui().overlay.type !== 'checkout-darts';
 }));
 
 await lzBau({ tast: false, rest40: true, finish: false });
 check('ohne Finish-Anzeigen: kein Finish-Weg im Spielbild', await page.evaluate(() => !document.querySelector('#lz-spiel .lz-weg')));
 await typeScore(40);
-await page.locator('#overlay-card [data-action="co-darts"][data-n="2"]').click();
-check('ohne Finish-Anzeigen (ligakonform): keine Doppel-Frage, "Mit 2 Darts zugemacht."', await page.evaluate(() => {
-  const o = window.__dart.ui().overlay, t = document.getElementById('overlay-card').innerText;
-  return o.type === 'checkout-darts' && o.gew === 2 && !document.querySelector('#overlay-card [data-action="co-doppel"]') &&
-    t.includes('Mit 2 Darts zugemacht.') && !t.includes('ist klar');
+check('ohne Finish-Anzeigen (ligakonform): keine Doppel-Frage, kein "ist klar"', await page.evaluate(() => {
+  const t = document.getElementById('overlay-card').innerText;
+  return !document.querySelector('#overlay-card [data-action="co-doppel"]') && !t.includes('ist klar');
 }));
-await page.locator('#overlay-card [data-action="co-ok"]').click();
-check('gebucht mit 2 Darts, ohne Doppel', await page.evaluate(() => {
+await page.locator('#overlay-card [data-action="co-darts"][data-n="2"]').click();
+check('der Tipp auf 2 Darts bucht sofort, ohne Doppel', await page.evaluate(() => {
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1];
   return v.c && v.d === 2 && !v.dd;
 }));

@@ -224,12 +224,16 @@
       var x = { nr: i + 1, plan: pm, p: p, ergebnis: e, live: l, m: m, entfaellt: entfaellt,
         scheibe: pm.scheibe ? String(pm.scheibe).replace(/^S/, '') : '' };
       x.fertig = !!(e && e.done);
-      x.kampflos = !!(e && e.kampflos);
+      /* w.o. auch bei einem Abbruch mitten im Einzel (aufgabe). */
+      x.kampflos = !!(e && (e.kampflos || e.aufgabe));
       x.sieger = x.fertig ? e.winner : null;
       var legs = function (pid) {
         if (!m) return 0;
         if (m.kampflos) return m.winner === pid ? d.zumSieg : 0;
-        return (m.legs || []).filter(function (lg2) { return lg2.winner === pid; }).length;
+        var n = (m.legs || []).filter(function (lg2) { return lg2.winner === pid; }).length;
+        /* Abbruch mitten im Einzel: der Sieger bekommt die fehlenden Legs. */
+        if (m.aufgabe && m.done && m.winner === pid && n < d.zumSieg) return d.zumSieg;
+        return n;
       };
       x.legsA = legs(p[0]); x.legsB = legs(p[1]);
       x.pos = function (i2) { return pm.posPaar ? (i2 ? 'G' : 'H') + (zahl(pm.posPaar[i2]) + 1) : ''; };

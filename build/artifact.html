@@ -8744,10 +8744,22 @@ html[data-hell="1"] .lh-zeile .wert { color: #9a6200; }
 .gd-hinweis { font-size: 13px; color: var(--t-leise); }
 .gd-hinweis.r { text-align: right; }
 .gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 0.95; }
-.gd-weg { display: flex; gap: 12px; min-height: 58px; flex-wrap: wrap; justify-content: center; }
-.gd-weg span { min-width: 92px; padding: 12px 18px; box-sizing: border-box; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 26px; text-align: center; }
-.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 28px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 20px; letter-spacing: 1px; cursor: pointer; }
+/* Mit nur vier Spielern je Team ist mehr Platz: das Minispiel gross
+   (Julius 28.11.). */
+.gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: clamp(120px, 24vh, 240px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.gd-weg { display: flex; gap: 14px; min-height: 72px; flex-wrap: wrap; justify-content: center; transition: opacity 0.25s ease; }
+.gd-weg span { min-width: 112px; padding: 14px 22px; box-sizing: border-box; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 34px; text-align: center; }
+.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 0 34px; border-radius: 10px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; cursor: pointer; }
+/* Wuerfeln (gdWuerfeln): rollen, landen, Weg blendet ein. */
+.gd-challenge.roll .gd-zahl { color: var(--t-leise); }
+.gd-challenge.roll .gd-weg { opacity: 0; }
+.gd-challenge.land .gd-zahl { animation: gdLand 0.55s cubic-bezier(0.22, 1.4, 0.36, 1); }
+.gd-challenge.land .gd-weg span { animation: gdWegRein 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.gd-challenge.land .gd-weg span:nth-child(2) { animation-delay: 0.08s; }
+.gd-challenge.land .gd-weg span:nth-child(3) { animation-delay: 0.16s; }
+@keyframes gdLand { from { transform: scale(1.22); } to { transform: scale(1); } }
+@keyframes gdWegRein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gd-challenge.land .gd-zahl, .gd-challenge.land .gd-weg span { animation: none; } }
 .gd-go-ecke { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 300px; }
 .gd-gameon { min-width: 240px; min-height: 60px; margin: 0; border-radius: 8px; border: 0; background: linear-gradient(to top right, #e5484d 0%, #b2508f 45%, #2f8fd0 100%); color: #fff; box-shadow: -10px 8px 28px rgba(229, 72, 77, 0.35), 10px -8px 28px rgba(47, 143, 208, 0.4); font-family: var(--font-display); font-size: 28px; letter-spacing: 1.5px; cursor: pointer; }
 .gd-gameon.gross { min-width: 420px; min-height: 76px; font-size: 40px; }
@@ -9246,6 +9258,10 @@ body.fix-setup #screen-tournament > #ligaspiel { flex: 1 1 auto; min-height: 0; 
 .la-haupt { display: flex; flex-direction: column; gap: 20px; padding: 14px 16px 24px; min-width: 0; }
 .la-spalte-links, .la-seite-rechts { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .la-seite-rechts { gap: 14px; }
+.la-spalte-links { gap: 12px; }
+.la-scheibe-kopf { padding: 6px 10px 0; flex-wrap: wrap; }
+.la-scheibe-kopf .la-leise { font-size: 13px; }
+.la-seite-rechts .la-wechsel { padding: 0; }
 .la-reiter-zeile { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 0 10px 6px; }
 .la-reiter-zeile > .la-leise { font-size: 13px; padding-bottom: 10px; }
 .la-reiter { display: flex; gap: 10px; }
@@ -9270,7 +9286,9 @@ button.la-namen { cursor: pointer; }
 .la-spieler.sieg .la-name { font-weight: 700; text-shadow: var(--la-glow); }
 .la-erg { position: relative; margin: 0; padding: 0 6px; border: 0; background: transparent; color: var(--t-text); font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; white-space: nowrap; }
 button.la-erg { min-height: 44px; cursor: pointer; }
-.la-erg small { margin-left: 6px; font-family: var(--font-cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; color: var(--t-leise); }
+/* "w.o." bzw. "Aufgabe" steht rechts neben dem Ergebnis, das Ergebnis
+   selbst bleibt mittig (Julius 28.11.). */
+.la-erg small { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 2px; font-family: var(--font-cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; color: var(--t-leise); white-space: nowrap; }
 .la-erg.laeuft { color: var(--t-blau); }
 .la-erg.laeuft i { position: absolute; right: 100%; top: 50%; margin-right: 4px; transform: translateY(-50%); width: 10px; height: 10px; border-radius: 50%; background: var(--t-blau); animation: la-puls 1.6s infinite; }
 .la-zustand { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--t-leise); white-space: nowrap; }
@@ -9354,8 +9372,10 @@ button.la-erg { min-height: 44px; cursor: pointer; }
   body.fix-setup .la-haupt { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   body.fix-setup .la-spalte-links > .la-liste.eigene { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   body.fix-setup .la-spalte-links > .la-liste.eigene::-webkit-scrollbar { display: none; }
-  body.fix-setup .la-spalte-links > .la-wechsel { margin-top: auto; }
-  body.fix-setup .la-drueben { flex: 1 1 auto; }
+  body.fix-setup .la-drueben { flex: 1 1 auto; min-height: 120px; }
+  body.fix-setup .la-drueben > .la-liste.rollt { flex: 1 1 auto; min-height: 0; }
+  .la-spalte-links > .la-stand.gross { padding: 24px 20px 20px; gap: 10px; }
+  .la-spalte-links > .la-stand.gross .la-stand-zahl { font-size: 76px; }
   body.fix-setup .la-haupt.erg > .la-erg-liste { overflow-y: auto; scrollbar-width: none; min-height: 0; }
   body.fix-setup .la-haupt.erg > .la-seite-rechts { overflow-y: auto; scrollbar-width: none; }
 }
@@ -9432,6 +9452,11 @@ button.la-erg { min-height: 44px; cursor: pointer; }
 .la-eingabe { min-height: 46px; width: 100%; box-sizing: border-box; padding: 0 14px; margin: 0; border-radius: 8px; border: 0; background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 16px; }
 .la-text::placeholder, .la-eingabe::placeholder, .la-zahl::placeholder { color: var(--t-leise); opacity: 0.8; }
 .la-seg { display: flex; padding: 3px; border-radius: 10px; background: var(--t-bg); }
+/* Testspiel-Dialog (Team B, Bots) */
+.la-ue-teams, .la-ue-optionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
+.la-ue-zeile { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.la-ue-zeile .la-pos-kreis { flex: none; }
+.la-ue-zeile select.la-eingabe { flex: 1 1 auto; min-width: 0; appearance: auto; }
 .la-seg-knopf { flex: 1 1 0; min-height: 42px; margin: 0; padding: 0 14px; border-radius: 8px; border: 0; background: transparent; color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .la-seg-knopf.active { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
 .la-seg-knopf:disabled { opacity: 0.5; cursor: default; }
@@ -9529,6 +9554,7 @@ html:not([data-hell="1"]) .overlay.la .la-sig .signatur { filter: invert(1) hue-
 .la-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .la-kachel { display: flex; align-items: center; gap: 10px; min-height: 54px; margin: 0; padding: 0 12px 0 8px; border-radius: 8px; border: 0; background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); text-align: left; cursor: pointer; min-width: 0; }
 .la-kachel.active { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); }
+.la-kachel.gesperrt { opacity: 0.45; cursor: not-allowed; }
 .la-kachel.neu { justify-content: center; gap: 8px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); font-size: 15px; font-weight: 700; padding: 0 12px; }
 .la-kachel.neu.an { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
 .la-kachel-text { display: flex; flex-direction: column; min-width: 0; }
@@ -9598,6 +9624,10 @@ body.fix-setup #screen-winner > #ls-ende::-webkit-scrollbar { display: none; }
 .la-ende-h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 48px; line-height: 1; letter-spacing: 0; color: var(--t-text); }
 .la-ende-titel .la-kopf-text > .la-leise { font-size: 15px; }
 .la-ende-hinweis { font-size: 13px; }
+.la-ende-versandt { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; color: var(--t-gruen); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.la-ende-versandt svg { flex: none; margin-top: 1px; }
+/* Auswertung im Liga-Bereich: unter dem Liga-Kopf, die Seite rollt. */
+#liga-auswertung .la-ende-kopf { border-radius: 16px; }
 .la-ende-knoepfe { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .la-ic.gold, .la-symbol .gold { color: var(--t-gelb); }
 .la-motm-paar { display: flex; gap: 16px; }
@@ -10202,7 +10232,13 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
   min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; cursor: pointer;
   color: var(--t-leise); font-family: var(--font-body); font-size: 15px; font-weight: 600;
 }
-#overlay.lz .wahl { outline: 3px solid var(--t-blau); outline-offset: 3px; }
+/* Tastatur-Wahl: ein Ring mit runden Ecken statt eines eckigen Rahmens
+   (Julius 28.11.) - als Schatten, weil aeltere iPads den outline nicht
+   rund zeichnen. Der Textknopf bekommt dafuer Rundung und etwas Luft. */
+#overlay.lz .wahl { outline: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--t-blau); }
+#overlay.lz .lz-text.wahl { color: var(--t-text); }
+#overlay.lz .lz-knopfreihe .lz-text { padding: 0 14px; border-radius: 10px; }
+#overlay.lz .lz-ja.wahl { box-shadow: inset 0 0 0 1.5px var(--t-blau), 0 0 0 3px var(--t-fl), 0 0 0 6px var(--t-blau); }
 #overlay.lz button:focus-visible, .lz-spiel button:focus-visible, #screen-bulloff.lz button:focus-visible { outline-color: var(--t-blau); }
 #overlay.lz .lz-hinweis { font-size: 14px; color: var(--t-leise); }
 /* Checkout */
@@ -10833,6 +10869,9 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
   <div id="liga-tabelle" class="hidden lg-spalten lg-tabelle"></div>
   <!-- Teamseite eines Teams (Entwurf LigaTeam), ueber allen Reitern. -->
   <div id="liga-teamseite" class="hidden lg-teamseite"></div>
+  <!-- Auswertung eines gespielten Ligaspiels (aus dem Archiv): wie das
+       Spielende, im Liga-Bereich - "Ergebnisse" und nach dem Versand. -->
+  <div id="liga-auswertung" class="la-seite lg-auswertung hidden"></div>
   <!-- Liga-Einstellungen (Entwurf LigaEinst): Zahnrad im Liga-Kopf. -->
   <div id="liga-einstellungen" class="hidden le-seite"></div>
 
@@ -11247,6 +11286,8 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
       <button class="btn ghost full hidden" id="game-menu-session" data-action="session-ende">Session beenden</button>
       <!-- Nur im freien Turnier: ein Spieler muss frueher gehen. -->
       <button class="btn ghost full hidden" id="game-menu-geht" data-action="spieler-geht">Spieler muss gehen</button>
+      <!-- Nur im Ligaspiel: Abbruch mitten im Einzel, als w.o. gewertet. -->
+      <button class="btn ghost full hidden" id="game-menu-wo" data-action="liga-aufgabe">Abbrechen · w.o. werten</button>
       <div class="game-menu-zeile">
         <button class="btn ghost game-menu-raus" data-action="to-tournament">Spiel verlassen</button>
         <button class="btn primary" data-action="game-menu-zu">Weiterspielen</button>
@@ -15464,10 +15505,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     });
     if (laeuft) return false;
     var war = S.tour.liga ? 'Das Ligaspiel' : 'Das Turnier';
+    var warLiga = !!S.tour.liga;
     S.tour = null; S.matches = []; S.current = null;
-    if (['tournament', 'game', 'bulloff', 'winner', 'summary', 'bericht'].indexOf(S.screen) >= 0) {
-      S.screen = 'setup';
+    var mittendrin = ['tournament', 'game', 'bulloff', 'winner', 'summary', 'bericht'].indexOf(S.screen) >= 0;
+    /* Ein Ligaspiel endet auch hier in seiner Auswertung im Liga-Bereich
+       (Julius 28.11.), nicht im Startbild. */
+    if (mittendrin && warLiga && archiv.liga) {
+      UI.bericht = null; UI.berichtVon = null; berichtStand = null;
+      ligaAuswertungOeffnen(archiv, war + ' wurde auf dem anderen Gerät abgeschlossen.');
+      save();
+      return true;
     }
+    if (mittendrin) S.screen = 'setup';
     UI.overlay = { type: 'hinweis', titel: war + ' ist abgeschlossen',
       text: war + ' wurde auf dem anderen Gerät abgeschlossen. Alle Ergebnisse stehen im Archiv' +
         ' (im Liga-Spielplan unter „Ergebnisse“ und „Spielbericht“).' };
@@ -16557,7 +16606,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       for (var n = 1; n <= 3; n++) if (Checkout.possible(rest, n)) opts.push(n);
       if (!opts.length) { UI.error = 'Kein gültiges Finish auf Doppel'; UI.input = ''; render(); return; }
       UI.overlay = { type: 'checkout-darts', score: v, options: opts };
-      /* Ligaspiel: erst waehlen, dann "Leg bestaetigen" (Entwurf LsCheckout). */
+      /* Ligaspiel: der Tipp auf die Dartzahl bucht (Entwurf LsCheckout, Julius 28.11.). */
       if (lzEin) { UI.overlay.lz = true; UI.overlay.gew = opts.length === 1 ? opts[0] : null; }
       save();   // die offene Frage uebersteht einen Neustart
       render();
@@ -18405,6 +18454,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!mitMenue) UI.menu = false;
     /* Beim Betreten der Liga zeigt der Spielplan wieder den naechsten Spieltag. */
     if (screen !== 'liga') { UI.ligaWahl = null; if (lgWisch) lgWisch.id = null; UI.ligaAendern = null; UI.trainingAendern = null; UI.kasseZeile = null; UI.ligaTeamSeite = null; UI.ligaNrAuf = false; UI.lstAuf = ''; UI.ligaEinst = null; }
+    if (screen !== 'liga' && screen !== 'bericht') { UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null; }
     $('nav').classList.toggle('hidden', !navFor);
     if (navFor) {
       $('nav').querySelectorAll('button').forEach(function (b) {
@@ -19012,6 +19062,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* Punkte je Einzel: der Sieger bekommt einen Punkt (auch kampflos).
      Rueckgabe [Punkte Sieger, Punkte Verlierer]. */
+  /* Legs eines Ligaspiel-Einzels fuer Stand und Bogen: kampflos (w.o.) hat
+     der Sieger alle Legs ohne Wurf; bei einer Aufgabe mitten im Einzel
+     (Julius 28.11.) bleiben die geworfenen Legs, der Gegner bekommt die
+     fehlenden dazu - aus 1:0 fuer den, der geht, wird 1:2. */
+  function ligaLegs(m, pid, gewinnLegs) {
+    var gl = gewinnLegs || legsToWin();
+    if (m.kampflos && m.done) return m.winner === pid ? gl : 0;
+    var n = legsWon(m, pid);
+    if (m.aufgabe && m.done && m.winner === pid && n < gl) return gl;
+    return n;
+  }
   function ligaPunkte(m, gewinnLegs) {
     /* So wird in unserer Liga gezaehlt (Ansage am 1. Spieltag): jedes
        gewonnene Einzel bringt dem Sieger EINEN Punkt - egal ob 2:0 oder 2:1.
@@ -19171,12 +19232,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var ihre = m.p[0] === unsere ? m.p[1] : m.p[0];
       /* Ein kampfloses Einzel hat keine echten Legs - fuer Stand und Bogen
          zaehlt es trotzdem als glattes Ergebnis. */
-      if (m.kampflos && m.done) {
-        if (m.winner === unsere) d.wirL += legsToWin(); else d.sieL += legsToWin();
-      } else {
-        d.wirL += legsWon(m, unsere);
-        d.sieL += legsWon(m, ihre);
-      }
+      d.wirL += ligaLegs(m, unsere);
+      d.sieL += ligaLegs(m, ihre);
       if (m.done) {
         d.fertige++;
         var pkt = ligaPunkte(m);
@@ -19350,19 +19407,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function laPos(lg, m, seite) {
     var idx = seite === 'H' ? 0 : 1;
     var paar = m.posPaar || [0, 0];
-    var liste = (seite === 'H' ? lg.heimSpieler : lg.gastSpieler) || [];
+    var liste = ligaBogenListe(lg, seite, S.matches);
     var nr = berichtNr(liste, m.p[idx], paar[idx]);
     return { t: seite + nr, ein: nr !== paar[idx] + 1 };
   }
   /* Ist dieses Geraet eine von zwei Scheiben? Dann gehoert jedes Einzel laut
      Bogen einer davon, und ein Start an der anderen fragt nach. */
   function laZweiGeraete() { return !!(geteiltesTurnier() && S.tour.liga); }
-  function laAnsichtScheibe() {
-    if (UI.laScheibe === 'S1' || UI.laScheibe === 'S2') return UI.laScheibe;
-    if (laZweiGeraete()) return meineScheibe();
-    var letztes = S.tour && S.tour.zuletzt ? matchById(S.tour.zuletzt) : null;
-    return letztes && letztes.scheibe === 'S2' ? 'S2' : 'S1';
-  }
   /* Das naechste Einzel einer Scheibe: was hier laeuft, sonst das erste offene. */
   function laNaechstes(sb) {
     var liste = S.matches.filter(function (m) { return m.scheibe === sb; });
@@ -19375,30 +19426,38 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return '<button type="button" class="la-gameon' + (mitte ? ' an' : '') + '" data-action="' + (fremd ? 'la-andere-scheibe' : 'open-match') + '" data-id="' + esc(m.id) + '"' +
       ' aria-label="Einzel ' + (S.matches.indexOf(m) + 1) + ' starten">GAME ON</button>';
   }
-  /* Eine Einzel-Zeile: Heim links, Gast rechts (wie auf dem Bogen), in der
-     Mitte Ergebnis oder Zustand, rechts die Scheibe laut Bogen. */
+  /* Eine Einzel-Zeile: vorn steht, wer zuerst auf Bull wirft
+     (LIGA_BULL_ZUERST, Julius 28.11.: jeder bullt zweimal zuerst, also
+     steht auch mal der Gast links), in der Mitte Ergebnis oder Zustand aus
+     seiner Sicht, rechts die Scheibe laut Bogen. */
+  function laVorn(m) { return bullZuerstGast(m) ? 1 : 0; }
+  function laEinzelErg(m, vorn) {
+    var a = m.p[vorn], b = m.p[1 - vorn];
+    return ligaLegs(m, a) + ' : ' + ligaLegs(m, b);
+  }
   function laEinzelZeile(m, naechstes) {
     var lg = S.tour.liga;
     var i = S.matches.indexOf(m), z = laEinzelZustand(m);
     var h = laPos(lg, m, 'H'), g = laPos(lg, m, 'G');
+    var vorn = laVorn(m);
     var seite = function (idx, pos) {
       var sieg = m.done && !m.void && m.winner === m.p[idx];
       return '<span class="la-spieler' + (sieg ? ' sieg' : '') + '"><span class="la-pos' + (pos.ein ? ' ein' : '') + '">' + pos.t + '</span>' +
         '<span class="la-name" title="' + esc(ligaName(m.p[idx])) + '">' + esc(laKurz(ligaName(m.p[idx]))) + '</span></span>';
     };
-    var stand = function () { return legsWon(m, m.p[0]) + ' : ' + legsWon(m, m.p[1]); };
+    var stand = function () { return laEinzelErg(m, vorn); };
     /* Belegt ist ein Einzel immer vom anderen Geraet - im geteilten
        Ligaspiel also von der anderen Scheibe. */
     var bei = laZweiGeraete() ? andereScheibe() : esc(m.belegtVon || '');
     var mitte;
     if (z === 'fertig') {
-      var erg = m.kampflos ? (m.winner === m.p[0] ? legsToWin() + ' : 0' : '0 : ' + legsToWin()) : stand();
-      var aendern = m.kampflos ? 'liga-kampflos' : m.ergebnis ? 'liga-ergebnis' : '';
+      var erg = stand();
+      var aendern = m.kampflos ? 'liga-kampflos' : m.aufgabe ? 'liga-aufgabe-info' : m.ergebnis ? 'liga-ergebnis' : '';
       mitte = aendern
-        ? '<button type="button" class="la-erg" data-action="' + aendern + '" data-id="' + esc(m.id) + '" aria-label="Einzel ' + (i + 1) + ' ändern">' + erg + (m.kampflos ? '<small>w.o.</small>' : '') + '</button>'
+        ? '<button type="button" class="la-erg" data-action="' + aendern + '" data-id="' + esc(m.id) + '" aria-label="Einzel ' + (i + 1) + ' ändern">' + erg + (m.kampflos || m.aufgabe ? '<small>w.o.</small>' : '') + '</button>'
         : zuletztGespielt(m)
         ? '<button type="button" class="la-erg plan-stat" data-action="open-summary" data-kind="501" data-id="' + esc(m.id) + '" aria-label="Statistik zu Einzel ' + (i + 1) + '">' + erg + '</button>'
-        : '<span class="la-erg">' + erg + (m.aufgabe ? '<small>Aufgabe</small>' : '') + '</span>';
+        : '<span class="la-erg">' + erg + (m.aufgabe ? '<small>w.o.</small>' : '') + '</span>';
     } else if (z === 'entfaellt') {
       mitte = '<span class="la-zustand">entfällt</span>';
     } else if (z === 'laeuft') {
@@ -19416,22 +19475,30 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var namenTipp = z === 'offen' && !partieAngefangen(m);
     return '<div class="la-einzel' + (naechstes && naechstes.id === m.id ? ' naechstes' : '') + (z === 'fertig' ? ' fertig' : '') + (UI.planTastatur && UI.planWahlId === m.id ? ' wahl' : '') + '" data-id="' + esc(m.id) + '">' +
       (namenTipp ? '<button type="button" class="la-namen" data-action="liga-kampflos" data-id="' + esc(m.id) + '" aria-label="Einzel ' + (i + 1) + ': kampflos werten oder Ergebnis eintragen">' : '<span class="la-namen">') +
-        seite(0, h) + '<span class="la-luecke"></span>' + seite(1, g) +
+        (vorn ? seite(1, g) : seite(0, h)) + '<span class="la-luecke"></span>' + (vorn ? seite(0, h) : seite(1, g)) +
       (namenTipp ? '</button>' : '</span>') +
       '<span class="la-mitte">' + mitte + '</span>' +
       '<span class="la-sb">' + esc(m.scheibe ? m.scheibe : '') + '</span></div>';
   }
   /* Wechsel je Position: wer jetzt drin steht und wer vorher dort gespielt
      hat (oder laut Bogen dort stand). Nach einem Ruecktausch bleibt die
-     Zeile stehen - so laesst er sich wieder umkehren. */
+     Zeile stehen, nur die Namen drehen sich (Julius 28.11.) - so laesst er
+     sich wieder umkehren. Quelle ist das Wechselpaar (lg.wechsel), fuer
+     Positionen ohne Paar (Ligaspiele von vor dem 28.11.) wie bisher die
+     gespielten Einzel. */
   function laWechselListe(lg) {
     var aus = [];
     ['H', 'G'].forEach(function (seite) {
       var idx = seite === 'H' ? 0 : 1;
-      var bogen = (seite === 'H' ? lg.heimSpieler : lg.gastSpieler) || [];
+      var bogen = ligaBogenListe(lg, seite, S.matches);
       var pos = (seite === 'H' ? lg.posH : lg.posG) || [];
       for (var i = 0; i < 4; i++) {
         var jetzt = pos[i], vorher = null;
+        var paar = ligaWechselPaar(lg, seite, i);
+        if (paar && jetzt && (jetzt === paar.a || jetzt === paar.b)) {
+          aus.push({ seite: seite, pos: i, rein: jetzt, raus: jetzt === paar.a ? paar.b : paar.a, liste: bogen, zurueck: jetzt === paar.a });
+          continue;
+        }
         S.matches.forEach(function (m) {
           if (!m.posPaar || m.posPaar[idx] !== i) return;
           var id = m.p[idx];
@@ -19559,7 +19626,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       (S.tour.beendet || berichtIstFinal(lg) || !S.matches.some(function (m) { return !m.done && !m.void; }) ? ''
         : '<button type="button" class="la-leise-knopf" data-action="reset">Vorzeitig beenden</button>') +
       '<button type="button" class="la-leise-knopf" data-action="to-setup">Ligaspiel verlassen</button>' +
-      '<button type="button" class="la-live" data-action="liga-ticker" aria-label="Live-Ticker öffnen"><span class="la-live-pille"><i aria-hidden="true"></i>LIVE</span></button>' +
+      /* LIVE nur, wenn man wirklich zuschauen kann: der Server hat einen
+         Zuschauer-Link vergeben (geteiltes Ligaspiel, keine Probe). */
+      (S.tour.zuschauer ? '<button type="button" class="la-live" data-action="liga-ticker" aria-label="Live-Ticker öffnen"><span class="la-live-pille"><i aria-hidden="true"></i>LIVE</span></button>' : '') +
     '</header>';
   }
   /* Die Uebersicht im Ligaspiel (Entwuerfe "Ligaspiel 11", "Liste 9a" und
@@ -19602,35 +19671,41 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '</main>';
       return;
     }
-    var ansicht = laAnsichtScheibe();
+    /* Aufteilung (Julius 28.11.): links oben der Stand, darunter die
+       Einzel der eigenen Scheibe (im geteilten Spiel die dieses iPads,
+       sonst Scheibe 1); rechts oben die Highlights des Abends, darunter
+       die andere Scheibe, dann Wechsel und Knoepfe. */
+    var ansicht = laZweiGeraete() ? meineScheibe() : 'S1';
     var andere = ansicht === 'S1' ? 'S2' : 'S1';
-    var fremd = laZweiGeraete() && ansicht !== meineScheibe();
-    var naechstes = fremd ? null : laNaechstes(ansicht);
+    var naechstes = laNaechstes(ansicht);
+    var naechstesDrueben = laZweiGeraete() ? null : laNaechstes(andere);
     var eigene = S.matches.filter(function (m) { return m.scheibe === ansicht; });
     var drueben = S.matches.filter(function (m) { return m.scheibe === andere; });
     var gespielt = function (l) { return l.filter(function (m) { return m.done || m.void; }).length; };
-    var letzterDg = 0;
-    var links = eigene.map(function (m) {
-      var dg = m.round || 1, kopf = dg !== letzterDg;
-      letzterDg = dg;
-      return (kopf ? '<span class="la-dg-titel">Durchgang ' + dg + '</span>' : '') + laEinzelZeile(m, naechstes);
-    }).join('');
+    var listeHtml = function (l, nx) {
+      var letzterDg = 0;
+      return l.map(function (m) {
+        var dg = m.round || 1, kopf = dg !== letzterDg;
+        letzterDg = dg;
+        return (kopf ? '<span class="la-dg-titel">Durchgang ' + dg + '</span>' : '') + laEinzelZeile(m, nx);
+      }).join('');
+    };
+    var scheibeKopf = function (sb, l, hier) {
+      return '<span class="la-kopfzeile la-scheibe-kopf">' + laSvg('kalender', 16) + '<b>SCHEIBE ' + sb.slice(1) + '</b>' +
+        '<span class="la-leise">' + gespielt(l) + ' von ' + l.length + ' gespielt' + (hier ? ' · hier' : '') + '</span></span>';
+    };
     box.innerHTML = laKopfHtml(lg, false) +
       '<main class="la-haupt">' +
         '<section class="la-spalte-links">' +
-          '<div class="la-reiter-zeile"><div class="la-reiter" role="tablist" aria-label="Scheibe">' + ['S1', 'S2'].map(function (sb) {
-            var an = sb === ansicht;
-            return '<button type="button" role="tab" class="la-reiter-knopf' + (an ? ' an' : '') + '" aria-selected="' + an + '" data-action="la-ansicht" data-value="' + sb + '">SCHEIBE ' + sb.slice(1) + '</button>';
-          }).join('') + '</div>' +
-          '<span class="la-leise">' + gespielt(eigene) + ' von ' + eigene.length + ' gespielt' + (fremd ? ' · Einzel der anderen Scheibe' : '') + '</span></div>' +
-          '<div class="la-liste eigene">' + links + '</div>' +
-          laWechselHtml(lg, false) +
+          laStandHtml(lsd, true) +
+          scheibeKopf(ansicht, eigene, laZweiGeraete()) +
+          '<div class="la-liste eigene">' + listeHtml(eigene, naechstes) + '</div>' +
         '</section>' +
         '<aside class="la-seite-rechts">' +
-          laStandHtml(lsd, true) +
-          '<div class="la-drueben"><span class="la-kopfzeile">' + laSvg('kalender', 16) + '<b>SCHEIBE ' + andere.slice(1) + ' · ' + gespielt(drueben) + ' VON ' + drueben.length + ' GESPIELT</b></span>' +
-            '<div class="la-liste rollt">' + drueben.map(function (m) { return laEinzelZeile(m, null); }).join('') + '</div></div>' +
-          '<div class="la-hl"><span class="la-kopfzeile">' + laSvg('stern', 16) + '<b>HIGHLIGHTS</b></span>' + laHighlightKacheln(hl, 4) + '</div>' +
+          '<div class="la-hl"><span class="la-kopfzeile">' + laSvg('stern', 16) + '<b>HIGHLIGHTS DES ABENDS</b></span>' + laHighlightKacheln(hl, 4) + '</div>' +
+          '<div class="la-drueben">' + scheibeKopf(andere, drueben, false) +
+            '<div class="la-liste rollt">' + listeHtml(drueben, naechstesDrueben) + '</div></div>' +
+          laWechselHtml(lg, true) +
           fussKnoepfe +
         '</aside>' +
       '</main>';
@@ -19655,9 +19730,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<span class="la-name" title="' + esc(ligaName(m.p[idx])) + '">' + esc(laKurz(ligaName(m.p[idx]))) + '</span></span>';
     };
     var nx = naechstes && naechstes.id === m.id;
+    var vorn = laVorn(m);
     var mitte;
     if (z === 'fertig') {
-      var erg = m.kampflos ? (m.winner === m.p[0] ? legsToWin() + ' : 0' : '0 : ' + legsToWin()) : legsWon(m, m.p[0]) + ' : ' + legsWon(m, m.p[1]);
+      var erg = laEinzelErg(m, vorn);
       var aendern = m.kampflos ? 'liga-kampflos' : m.ergebnis ? 'liga-ergebnis' : (zuletztGespielt(m) ? 'open-summary' : '');
       mitte = aendern ? '<button type="button" class="la-erg klein' + (aendern === 'open-summary' ? ' plan-stat' : '') + '" data-action="' + aendern + '" data-kind="501" data-id="' + esc(m.id) + '" aria-label="Ergebnis Einzel ' + (i + 1) + ' ändern">' + erg + (m.kampflos ? '<small>w.o.</small>' : '') + '</button>'
         : '<span class="la-erg klein">' + erg + '</span>';
@@ -19668,14 +19744,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     } else if (z === 'haengt') {
       mitte = '<button type="button" class="la-uebernehmen" data-action="open-match" data-id="' + esc(m.id) + '">ÜBERNEHMEN</button>';
     } else if (z === 'laeuft') {
-      mitte = '<button type="button" class="la-erg klein laeuft" data-action="open-match" data-id="' + esc(m.id) + '"><i aria-hidden="true"></i>' + legsWon(m, m.p[0]) + ' : ' + legsWon(m, m.p[1]) + '</button>';
+      mitte = '<button type="button" class="la-erg klein laeuft" data-action="open-match" data-id="' + esc(m.id) + '"><i aria-hidden="true"></i>' + laEinzelErg(m, vorn) + '</button>';
     } else {
       mitte = '<button type="button" class="la-eintragen' + (nx ? ' an' : '') + '" data-action="liga-ergebnis" data-id="' + esc(m.id) + '">EINTRAGEN</button>';
     }
     var namenTipp = z === 'offen' && !partieAngefangen(m);
     return '<div class="la-einzel erg' + (nx ? ' naechstes' : '') + (z === 'fertig' ? ' fertig' : '') + (laZweiGeraete() ? ' mit-sb' : '') + (UI.planTastatur && UI.planWahlId === m.id ? ' wahl' : '') + '" data-id="' + esc(m.id) + '">' +
       (namenTipp ? '<button type="button" class="la-namen" data-action="liga-kampflos" data-id="' + esc(m.id) + '" aria-label="Einzel ' + (i + 1) + ': kampflos werten oder in der App mitschreiben">' : '<span class="la-namen">') +
-        seite(0, h) + '<span class="la-luecke"></span>' + seite(1, g) +
+        (vorn ? seite(1, g) : seite(0, h)) + '<span class="la-luecke"></span>' + (vorn ? seite(0, h) : seite(1, g)) +
       (namenTipp ? '</button>' : '</span>') +
       '<span class="la-mitte">' + mitte + '</span>' +
       (laZweiGeraete() ? '<span class="la-sb">' + esc(m.scheibe || '') + '</span>' : '') + '</div>';
@@ -19686,9 +19762,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
    * alle anderen (die zeichnet renderOverlay wie bisher) und false, wenn
    * der Dialog nichts mehr zu zeigen hat. Breite je Dialog wie im Entwurf. */
   var LA_DIALOG_BREITE = {
-    'ligatag-hinweis': 640, 'hinweis': 640, 'la-scheibe': 560, 'confirm-reset': 760, 'liga-kampflos': 640,
+    'ligatag-hinweis': 640, 'hinweis': 640, 'la-scheibe': 560, 'confirm-reset': 760, 'liga-kampflos': 640, 'liga-aufgabe': 640,
     'liga-ergebnis': 760, 'nachmeldung': 900, 'liga-wechsel': 980, 'liga-wechsel-zu': 900,
-    'unterschrift': 760, 'bericht-versand': 800
+    'unterschrift': 760, 'bericht-versand': 800, 'uebung-start': 820
   };
   function laDialogTyp(o) {
     if (!o || !LA_DIALOG_BREITE[o.type]) return false;
@@ -19870,6 +19946,83 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         laHaupt('liga-kampflos-wer', 'W.O. WERTEN', fehlt ? ' data-wer="' + esc(fehlt) + '"' : ' disabled') + '</div>';
   };
 
+  /* Abbruch mitten im Einzel (Julius 28.11.): ueber die drei Punkte im
+     Spiel. Wer geht, verliert w.o.; die geworfenen Legs bleiben in der
+     Statistik, der Gegner bekommt die fehlenden Legs (ligaLegs). */
+  LA_DIALOGE_ZEICHNER['liga-aufgabe'] = function (o) {
+    var m = matchById(o.id);
+    if (!m) return false;
+    var nr = S.matches.indexOf(m) + 1;
+    /* Schon gewertet (Tipp aufs Ergebnis in der Uebersicht): ansehen und -
+       ohne zweites iPad - zuruecknehmen, falls der Falsche angetippt war. */
+    if (m.done) {
+      if (!m.aufgabe) return false;
+      return '<span class="la-etikett mit-symbol">' + laSvg('fahne', 22) + 'EINZEL ' + nr + '</span>' +
+        '<h3 class="la-dlg-titel gross">ABGEBROCHEN · W.O.</h3>' +
+        '<p class="la-dlg-text leise">' + esc(ligaName(m.aufgabe)) + ' hat abgebrochen, ' + esc(ligaName(m.winner)) + ' gewinnt ' + ligaLegs(m, m.winner) + ' : ' + ligaLegs(m, m.aufgabe) + ' w.o.' +
+          (geteiltesTurnier() ? ' Im geteilten Spiel lässt sich die Wertung nicht zurücknehmen – das andere Gerät hat sie bereits übernommen.' : '') + '</p>' +
+        '<div class="la-dlg-fuss">' + (geteiltesTurnier() || S.tour.beendet || berichtIstFinal(S.tour.liga) ? '' : laNeben('liga-aufgabe-zurueck', 'Wertung zurücknehmen')) + '<span class="la-luft"></span>' + laHaupt('ov-cancel', 'SCHLIESSEN') + '</div>';
+    }
+    var geht = m.p.indexOf(o.geht) >= 0 ? o.geht : null;
+    var karte = function (pid) {
+      var an = geht === pid;
+      var status = !geht ? 'antippen, wenn er abbricht' : an ? 'bricht ab' : 'gewinnt das Einzel';
+      return '<button type="button" class="la-wo-karte' + (an ? ' an' : '') + (geht && !an ? ' blass' : '') + '" data-action="la-aufgabe-wahl" data-wer="' + esc(pid) + '" aria-pressed="' + an + '">' +
+        laAv(pid, 'gross') + '<b>' + esc(ligaName(pid)) + '</b><small>' + status + '</small></button>';
+    };
+    var folge = '';
+    if (geht) {
+      var sieger = geht === m.p[0] ? m.p[1] : m.p[0];
+      var probe = { done: true, winner: sieger, aufgabe: geht, legs: m.legs, p: m.p };
+      folge = esc(ligaName(sieger)) + ' gewinnt ' + ligaLegs(probe, sieger) + ' : ' + ligaLegs(probe, geht) + ' w.o. Die geworfenen Legs bleiben in der Statistik.';
+    }
+    return '<span class="la-etikett mit-symbol">' + laSvg('fahne', 22) + 'EINZEL ' + nr + ' · LEGS ' + legsWon(m, m.p[0]) + ' : ' + legsWon(m, m.p[1]) + '</span>' +
+      '<h3 class="la-dlg-titel gross">ABBRECHEN · W.O.</h3>' +
+      '<p class="la-dlg-text leise">Wer bricht ab oder muss gehen? Er verliert das Einzel, sein Gegner bekommt die fehlenden Legs.</p>' +
+      '<div class="la-wo-paar">' + karte(m.p[0]) + karte(m.p[1]) + '</div>' +
+      '<p class="la-folge">' + folge + '</p>' +
+      '<div class="la-dlg-fuss"><span class="la-luft"></span>' + laNeben('ov-cancel', 'Weiterspielen') +
+        laHaupt('liga-aufgabe-ok', 'W.O. WERTEN', geht ? ' data-wer="' + esc(geht) + '"' : ' disabled') + '</div>';
+  };
+
+  /* Uebungs-Ligaspiel aus dem Training (Team B oder Bots) im neuen Stil,
+     hell und dunkel (Julius 28.11.: vorher der alte schwarze Dialog).
+     Dieselben Aktionen wie bisher (uebung-gegner, liga-bestof, liga-finish,
+     liga-geteilt, uebung-los; Auswahl ueber data-role liga-pos/uebung-sie). */
+  LA_DIALOGE_ZEICHNER['uebung-start'] = function (o) {
+    var ud = o.draft;
+    if (!ud) return false;
+    if (ud.modus === 'liga') ud.modus = 'mittel';
+    var profile_ = activeProfiles();
+    var kannTeilen = !!(window.DartSync && window.DartSync.turnier && window.DartKonto && window.DartKonto.nutzer());
+    var auswahl = function (rolle, liste, i) {
+      return '<label class="la-ue-zeile"><span class="la-pos-kreis">' + (i + 1) + '</span>' +
+        '<select class="la-eingabe" data-role="' + rolle + '" data-i="' + i + '" aria-label="Position ' + (i + 1) + '">' +
+        profile_.map(function (p) {
+          return '<option value="' + esc(p.id) + '"' + (liste[i] === p.id ? ' selected' : '') + '>' + esc(p.voll || p.name) + '</option>';
+        }).join('') + '</select></label>';
+    };
+    var seg = function (action, wert, an, text) { return laSegKnopf(an, ' data-action="' + action + '" data-value="' + wert + '"', text); };
+    var team = ud.modus === 'team';
+    return '<div class="la-dlg-kopf klein">' + laSvg(team ? 'person' : 'einzel', 24) + '<h3 class="la-dlg-titel mittel">' + (team ? 'TESTSPIEL · TEAM B' : 'TESTSPIEL GEGEN BOTS') + '</h3></div>' +
+      '<p class="la-dlg-text leise klein">Ein Übungs-Ligaspiel mit allen 16 Einzeln, Übersicht, Spielende und Bericht – es zählt nirgends, der Bericht geht nur an dich.</p>' +
+      laFehler(o) +
+      '<div class="la-abschnitt"><span class="la-etikett">GEGNER</span>' +
+        laSegment(['team', 'leicht', 'mittel', 'schwer'].map(function (g) { return seg('uebung-gegner', g, ud.modus === g, g === 'team' ? 'Team B' : 'Bots ' + g); })) + '</div>' +
+      '<div class="la-ue-teams">' +
+        '<div class="la-abschnitt"><span class="la-etikett">TEAM A</span>' + [0, 1, 2, 3].map(function (i) { return auswahl('liga-pos', ud.wir, i); }).join('') + '</div>' +
+        (team
+          ? '<div class="la-abschnitt"><span class="la-etikett">TEAM B</span>' + [0, 1, 2, 3].map(function (i) { return auswahl('uebung-sie', ud.sie, i); }).join('') + '</div>'
+          : '<div class="la-abschnitt"><span class="la-etikett">BOTS</span><p class="la-dlg-text leise klein">Vier Bots treten an – sie werfen von selbst, wenn sie dran sind.</p></div>') +
+      '</div>' +
+      '<div class="la-ue-optionen">' +
+        '<div class="la-abschnitt"><span class="la-etikett">LEGS JE EINZEL</span>' + laSegment([seg('liga-bestof', 3, ud.bestOf === 3, 'Best of 3'), seg('liga-bestof', 5, ud.bestOf === 5, 'Best of 5')]) + '</div>' +
+        '<div class="la-abschnitt"><span class="la-etikett">FINISH-ANZEIGEN</span>' + laSegment([seg('liga-finish', 0, !ud.finish, 'ohne'), seg('liga-finish', 1, !!ud.finish, 'mit')]) + '</div>' +
+        (kannTeilen && team ? '<div class="la-abschnitt"><span class="la-etikett">AN ZWEI SCHEIBEN</span>' + laSegment([seg('liga-geteilt', 0, !ud.geteilt, 'ein Gerät'), seg('liga-geteilt', 1, !!ud.geteilt, 'geteilt')]) + '</div>' : '') +
+      '</div>' +
+      '<div class="la-dlg-fuss"><span class="la-luft"></span>' + laNeben('ov-cancel', 'Abbrechen') + laHaupt('uebung-los', 'GAME ON') + '</div>';
+  };
+
   /* Ligaspiel B: Ergebnis eintragen, mit freiwilligen Highlights fuer den
      Bericht. Erst waehlen, dann speichern. */
   LA_DIALOGE_ZEICHNER['liga-ergebnis'] = function (o) {
@@ -20009,21 +20162,36 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var posListe = o.seite === 'H' ? lg.posH : lg.posG;
     var team = (o.seite === 'H' ? lg.heimSpieler : lg.gastSpieler) || [];
     var besetzt = lg.posH.concat(lg.posG);
+    /* Die Ersatzspieler vom Game Day stehen vorn (lg.ersatz, Julius 28.11.). */
+    var ersatzIds = (lg.ersatz && Array.isArray(lg.ersatz.wir) ? lg.ersatz.wir : []).map(function (e) { return e && e.id; }).filter(Boolean);
     var kandidaten = o.eigene
       ? ligaKader().filter(function (p) { return besetzt.indexOf(p.id) < 0 && !istLigaGegner(p.id); })
       : team.filter(function (id) { return besetzt.indexOf(id) < 0; }).map(profile).filter(Boolean);
+    if (o.eigene && ersatzIds.length) kandidaten.sort(function (a, b) { return (ersatzIds.indexOf(a.id) < 0) - (ersatzIds.indexOf(b.id) < 0); });
     var kaderNamen = o.eigene ? [] : wechselGegnerKader(lg);
     var kaderGaeste = ligaGegnerKaderGaeste(lg.gegner);
     var karriere = career();
     var ohne = o.eigene && o.draft.neu && vollFehlt(profile(o.draft.neu)) ? profile(o.draft.neu) : null;
     var aufBogen = !!wechselAufBogen(o, lg);
     var typ = wechselTyp(o, lg);
+    /* Wer nach den Wechselregeln nicht auf diese Position darf, steht
+       ausgegraut mit dem Grund da (ligaWechselRegel, SWO-Position). */
+    var sperre = function (id) {
+      var gp = ligaGespieltePos(id, o.seite);
+      if (gp.length && gp.indexOf(o.pos) < 0) return 'nur auf ' + o.seite + (gp[0] + 1);
+      var w = (Array.isArray(lg.wechsel) ? lg.wechsel : []).filter(function (x) { return x.seite === o.seite && x.pos !== o.pos && (x.a === id || x.b === id); })[0];
+      if (ligaWechselRegel(lg, o.seite, o.pos, id)) return w ? 'schon auf ' + w.seite + (w.pos + 1) + ' gewechselt' : 'nur Rücktausch';
+      return '';
+    };
+    var paarHier = ligaWechselPaar(lg, o.seite, o.pos);
     var kachel = function (p) {
       var inTeam = team.indexOf(p.id), st = karriere[p.id], t = ligaTyp(lg, p.id);
-      var sub = (inTeam >= 0 ? o.seite + (inTeam + 1) + ' · ' : '') + (st && st.darts ? 'Ø ' + st.avg.toFixed(1) + ' · ' : '') +
-        (inTeam < 0 ? 'Kader' : t === 'gast' ? 'Gastspieler' : ligaNachgemeldet(lg, p.id) ? 'nachgemeldet' : 'gemeldet');
-      var an = o.draft.neu === p.id;
-      return '<button type="button" class="la-kachel dl-wahl' + (an ? ' active' : '') + '" data-action="liga-wechsel-neu" data-id="' + esc(p.id) + '" aria-pressed="' + an + '">' +
+      var gesperrt = sperre(p.id);
+      var sub = gesperrt || (inTeam >= 0 ? o.seite + (inTeam + 1) + ' · ' : '') + (st && st.darts ? 'Ø ' + st.avg.toFixed(1) + ' · ' : '') +
+        (inTeam < 0 ? (ersatzIds.indexOf(p.id) >= 0 ? 'Ersatz vom Game Day' : 'Kader') : t === 'gast' ? 'Gastspieler' : ligaNachgemeldet(lg, p.id) ? 'nachgemeldet' : 'gemeldet');
+      var an = o.draft.neu === p.id && !gesperrt;
+      return '<button type="button" class="la-kachel dl-wahl' + (an ? ' active' : '') + (gesperrt ? ' gesperrt' : '') + '"' +
+        (gesperrt ? ' disabled aria-disabled="true"' : ' data-action="liga-wechsel-neu" data-id="' + esc(p.id) + '" aria-pressed="' + an + '"') + '>' +
         laAv(p.id) + '<span class="la-kachel-text"><b>' + esc(ligaName(p.id)) + '</b><small>' + esc(sub) + '</small></span></button>';
     };
     var nameKachel = function (n) {
@@ -20039,6 +20207,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var kaderRaster = kaderNamen.map(nameKachel).join('');
     return '<div class="la-dlg-kopf klein">' + laSvg('wechsel', 24) + '<h3 class="la-dlg-titel mittel">WECHSEL AUF POSITION ' + o.seite + (o.pos + 1) + '</h3></div>' +
       '<p class="la-raus"><i class="la-pfeil runter" aria-label="raus">▼</i>Raus: <b>' + esc(ligaName(posListe[o.pos])) + '</b><span class="la-leise">· Der neue Spieler übernimmt alle offenen Einzel von ' + o.seite + (o.pos + 1) + '.</span></p>' +
+      (paarHier && ligaWechselBindend(paarHier) ? '<p class="la-dlg-text leise klein">Auf ' + o.seite + (o.pos + 1) + ' wurde schon gewechselt (' + esc(ligaName(paarHier.b)) + ' für ' + esc(ligaName(paarHier.a)) + '). Je Position gibt es nur einen Wechsel, hier geht nur noch der Rücktausch.</p>' : '') +
       laFehler(o) +
       (kandidaten.length || o.eigene ? '<div class="la-abschnitt"><span class="la-etikett">' + (o.eigene ? 'AUS DEM KADER' : 'SCHON AUF DEM BOGEN') + '</span>' +
         '<div class="la-kacheln">' + raster + (o.eigene ? neuKachel : '') + '</div></div>' : '') +
@@ -20369,8 +20538,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Spielende im Ligaspiel: Endstand, Man of the Match je Team, Rekorde und
      Highlights der Begegnung - bei Nur Ergebnisse alle Einzel und die von
      Hand eingetragenen Highlights. */
-  function renderLigaEnde() {
-    var lg = S.tour.liga, box = $('ls-ende');
+  /* Alle Einzel nach Durchgang, Heim links (wie der Bogen), mit w.o. */
+  function laAlleEinzelHtml() {
+    return [0, 1, 2, 3].map(function (d) {
+      return '<div class="la-dg"><span class="la-dg-titel">Durchgang ' + (d + 1) + '</span>' + S.matches.slice(d * 4, d * 4 + 4).map(function (m) {
+        var e = m.done ? ligaLegs(m, m.p[0]) + ' : ' + ligaLegs(m, m.p[1]) + (m.kampflos || m.aufgabe ? ' w.o.' : '') : '– : –';
+        return '<div class="la-alle-zeile"><span class="' + (m.done && m.winner === m.p[0] ? 'sieg' : '') + '">' + esc(laKurz(ligaName(m.p[0]))) + '</span><b>' + e + '</b>' +
+          '<span class="r' + (m.done && m.winner === m.p[1] ? ' sieg' : '') + '">' + esc(laKurz(ligaName(m.p[1]))) + '</span></div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function renderLigaEnde(ziel, archiv) {
+    var lg = S.tour.liga, box = ziel || $('ls-ende');
     var lsd = ligaStandDaten();
     var ohneWurf = !S.matches.some(function (m) { return m.legs.some(function (l) { return l.visits && l.visits.length; }); });
     var erg = !!lg.nurErgebnis && ohneWurf;
@@ -20381,19 +20560,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var punkte = lg.uebung ? '' : remis ? ' · je 1 Punkt für die Tabelle' : sieg ? ' · 2 Punkte für die Tabelle' : ' · 2 Punkte für ' + esc(lg.gegner);
     var stMap = stats();
     var offenBericht = !lg.abgeschlossen;
-    var knoepfe = '<div class="la-ende-knoepfe">' + laNeben('to-tournament', 'Zur Übersicht') +
+    var knoepfe = archiv
+      ? '<div class="la-ende-knoepfe">' + laNeben('liga-auswertung-zu', 'Zum Spielplan') +
+          (lg.uebung && !offenBericht ? '' : laHaupt('liga-bericht', offenBericht ? 'BERICHT ABSCHLIESSEN' : 'SPIELBERICHT ANSEHEN', ' data-termin="' + esc(lg.terminId || '') + '"')) + '</div>'
+      : '<div class="la-ende-knoepfe">' + laNeben('to-tournament', 'Zur Übersicht') +
       (offenBericht ? laHaupt('liga-bericht', 'WEITER ZUM SPIELBERICHT')
         : (lg.uebung ? '' : '<button type="button" class="la-knopf rand gross" data-action="liga-bericht">Spielbericht ansehen</button>') +
           laHaupt('finish-tournament', lg.uebung ? 'ÜBUNGSSPIEL ABSCHLIESSEN' : 'LIGASPIEL ABSCHLIESSEN')) + '</div>';
     var kopf = '<header class="la-ende-kopf"><span class="la-kopf-text"><span class="la-titel klein">LIGASPIEL</span><span class="la-leise">' + esc(spieltag) + (datum ? ' · ' + datum : '') + '</span></span>' +
       '<span class="la-ende-stand"><b class="la-ende-team">' + esc(LIGA.team) + '</b>' + teamLogoHtml(LIGA.team, 'la-logo-ende') +
         '<span class="la-ende-zahl">' + lsd.wirP + ' : ' + lsd.sieP + '</span>' + teamLogoHtml(lg.gegner, 'la-logo-ende') + '<b class="la-ende-team">' + esc(lg.gegner) + '</b></span>' +
-      '<span class="la-leise la-ende-ort">' + esc((lg.ort ? lg.ort + ' · ' : '') + laZeitJetzt()) + '</span></header>';
+      '<span class="la-leise la-ende-ort">' + esc((lg.ort ? lg.ort + ' · ' : '') + (archiv ? (lg.tag ? ligaDatum(lg.tag) : fmtDate(archiv.at)) : laZeitJetzt())) + '</span></header>';
     var titelZeile = '<div class="la-ende-titel"><span class="la-ende-pokal">' + laSvg('pokal', 56) + '</span><span class="la-kopf-text">' +
         '<span class="la-etikett">' + esc(spieltag.toUpperCase()) + ' · ENDSTAND' + (erg ? ' · NUR ERGEBNISSE' : '') + '</span>' +
         '<h1 class="la-ende-h1">' + esc(titel) + '</h1>' +
         '<span class="la-leise">gegen ' + esc(lg.gegner) + ' · Einzel ' + lsd.wirS + ' : ' + lsd.sieS + ' · Legs ' + lsd.wirL + ' : ' + lsd.sieL + punkte + '</span>' +
-        (offenBericht ? '<span class="la-leise klein la-ende-hinweis">' + (lg.uebung
+        (archiv && UI.ligaAuswertungHinweis ? '<span class="la-ende-versandt">' + laSvg('haken', 18) + '<span>' + esc(UI.ligaAuswertungHinweis) + '</span></span>' : '') +
+        (offenBericht && !archiv ? '<span class="la-leise klein la-ende-hinweis">' + (lg.uebung
           ? 'Testlauf: Bericht ausfüllen, unterschreiben, verschicken, genau wie am Spieltag. Vorbelegt ist nur deine eigene Adresse, nichts geht an die Ligaleitung.'
           : 'Abgeschlossen ist das Ligaspiel, sobald der Bericht von beiden TCs unterschrieben und verschickt ist.') + '</span>' : '') +
       '</span>' + knoepfe + '</div>';
@@ -20404,13 +20587,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var inhalt;
     if (erg) {
       var heimTeam = lg.heim ? LIGA.team : lg.gegner, gastTeam = lg.heim ? lg.gegner : LIGA.team;
-      var dg = [0, 1, 2, 3].map(function (d) {
-        return '<div class="la-dg"><span class="la-dg-titel">Durchgang ' + (d + 1) + '</span>' + S.matches.slice(d * 4, d * 4 + 4).map(function (m) {
-          var e = m.kampflos ? (m.winner === m.p[0] ? legsToWin() + ' : 0' : '0 : ' + legsToWin()) : m.done ? legsWon(m, m.p[0]) + ' : ' + legsWon(m, m.p[1]) : '– : –';
-          return '<div class="la-alle-zeile"><span class="' + (m.done && m.winner === m.p[0] ? 'sieg' : '') + '">' + esc(laKurz(ligaName(m.p[0]))) + '</span><b>' + e + '</b>' +
-            '<span class="r' + (m.done && m.winner === m.p[1] ? ' sieg' : '') + '">' + esc(laKurz(ligaName(m.p[1]))) + '</span></div>';
-        }).join('') + '</div>';
-      }).join('');
+      var dg = laAlleEinzelHtml();
       var hand = {};
       S.matches.forEach(function (m, i) {
         laHandHighlights(m).forEach(function (h) {
@@ -20446,6 +20623,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           (liste.length ? liste.map(hlZeile).join('') : '<p class="la-leise la-hl-leer">Keine.</p>') + '</div>';
       };
       inhalt = motm +
+        (archiv ? '<section class="la-karte-ende"><span class="la-kopfzeile gross">' + laSvg('einzel', 22) + '<b>ALLE EINZEL</b></span><div class="la-alle">' + laAlleEinzelHtml() + '</div></section>' : '') +
         (kacheln ? '<section class="la-rekorde"><span class="la-rekorde-kopf">' + laSvg('medaille', 24, 'gold') + '<b>REKORDE DER BEGEGNUNG</b><small class="la-leise">die Bestwerte des Abends, beide Teams</small></span>' +
           '<div class="la-rekord-raster">' + kacheln + '</div></section>' : '') +
         '<section class="la-karte-ende"><span class="la-kopfzeile gross">' + laSvg('stern', 22) + '<b>HIGHLIGHTS DER BEGEGNUNG</b></span><div class="la-hlb">' +
@@ -25068,7 +25246,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var eH = 0, eG = 0, lH = 0, lG = 0;
     var partien = e.matches.map(function (m) {
       var hid = dreh ? m.p[1] : m.p[0], gid = dreh ? m.p[0] : m.p[1];
-      var legs = function (id) { return m.kampflos ? (m.winner === id ? win : 0) : legsWon(m, id); };
+      /* Kampflos und Abbruch (aufgabe) wie im Bogen (ligaLegs). */
+      var legs = function (id) { return ligaLegs(m, id, win); };
       var h = legs(hid), g = legs(gid);
       lH += h; lG += g;
       if (m.winner === hid) eH++; else eG++;
@@ -26088,6 +26267,38 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return '<span class="lt-form ' + k + '" title="' + (k === 's' ? 'Sieg' : k === 'n' ? 'Niederlage' : 'Unentschieden') + '">' + k.toUpperCase() + '</span>';
   }
 
+  /* Die Auswertung eines archivierten Ligaspiels: renderLigaEnde rechnet mit
+     dem laufenden Turnier (S.tour, S.matches) - fuer die Dauer des Zeichnens
+     tritt das archivierte an seine Stelle, danach ist alles wie vorher. */
+  function ligaAuswertungZeichnen(h) {
+    var alt = { tour: S.tour, matches: S.matches, current: S.current };
+    S.tour = { start: (h.settings && h.settings.start) || 501, bestOf: (h.settings && h.settings.bestOf) || 3, players: (h.lineup || []).slice(), liga: h.liga, beendet: true };
+    S.matches = h.matches || [];
+    S.current = null;
+    try { renderLigaEnde($('liga-auswertung'), h); }
+    catch (e) {
+      /* Ein Archiv-Eintrag, aus dem sich nichts rechnen laesst: lieber das
+         sagen als die vorige Auswertung stehen lassen (Kritik 28.11.). */
+      $('liga-auswertung').innerHTML = '<main class="la-ende"><p class="la-dlg-text leise">Für dieses Spiel lässt sich keine Auswertung zeigen. Der Spielbericht steht weiter im Spielplan.</p>' +
+        '<div class="la-ende-knoepfe">' + laNeben('liga-auswertung-zu', 'Zum Spielplan') + '</div></main>';
+    }
+    finally { S.tour = alt.tour; S.matches = alt.matches; S.current = alt.current; }
+  }
+  /* Nach dem Abschluss eines Ligaspiels: der Archiv-Eintrag dazu. */
+  function ligaArchivEintrag(lg) {
+    if (!lg) return null;
+    var h = S.history.filter(function (x) { return x.liga === lg; })[0];
+    if (!h) h = S.history.filter(function (x) { return x.liga && x.liga.terminId === lg.terminId && !!x.liga.uebung === !!lg.uebung; })[0];
+    return h || null;
+  }
+  function ligaAuswertungOeffnen(h, hinweis) {
+    S.screen = 'liga';
+    UI.ligaTab = 'plan'; UI.ligaEinst = false; UI.ligaTeamSeite = null;
+    UI.ligaAuswertung = h.id;
+    UI.ligaAuswertungHinweis = hinweis || null;
+    UI.overlay = null;
+  }
+
   function renderLiga() {
     ligaDatenPruefen();
 
@@ -26112,7 +26323,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var einst = !!UI.ligaEinst;
     $('liga-einstellungen').classList.toggle('hidden', !einst);
     if (einst) {
-      ['liga-plan', 'liga-training', 'liga-tabelle', 'liga-statistik', 'liga-kasse', 'liga-regeln', 'liga-teamseite'].forEach(function (id) { $(id).classList.add('hidden'); });
+      ['liga-plan', 'liga-training', 'liga-tabelle', 'liga-statistik', 'liga-kasse', 'liga-regeln', 'liga-teamseite', 'liga-auswertung'].forEach(function (id) { $(id).classList.add('hidden'); });
       if ($('liga-statistik').innerHTML) $('liga-statistik').innerHTML = '';
       $('liga-tabs').querySelectorAll('button').forEach(function (b2) { b2.classList.remove('active'); });
       renderLigaEinstellungen();
@@ -26121,9 +26332,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var teamSeite = !!UI.ligaTeamSeite;
     $('liga-teamseite').classList.toggle('hidden', !teamSeite);
     if (teamSeite) {
-      ['liga-plan', 'liga-training', 'liga-tabelle', 'liga-statistik', 'liga-kasse', 'liga-regeln'].forEach(function (id) { $(id).classList.add('hidden'); });
+      ['liga-plan', 'liga-training', 'liga-tabelle', 'liga-statistik', 'liga-kasse', 'liga-regeln', 'liga-auswertung'].forEach(function (id) { $(id).classList.add('hidden'); });
       if ($('liga-statistik').innerHTML) $('liga-statistik').innerHTML = '';
       renderLigaTeamSeite();
+      return;
+    }
+    /* Auswertung eines gespielten Ligaspiels (Julius 28.11.): wie das
+       Spielende, aber aus dem Archiv und im Liga-Bereich - ueber
+       "Ergebnisse" im Spielplan und gleich nach dem Versand des Berichts. */
+    /* Sie gehoert zum Spielplan: wer (auch aus dem Code heraus) einen anderen
+       Reiter waehlt, verlaesst sie. */
+    if (UI.ligaAuswertung && tab !== 'plan') { UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null; }
+    var auswertung = UI.ligaAuswertung ? S.history.filter(function (h) { return h.id === UI.ligaAuswertung && h.liga; })[0] || null : null;
+    if (UI.ligaAuswertung && !auswertung) { UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null; }
+    $('liga-auswertung').classList.toggle('hidden', !auswertung);
+    if (auswertung) {
+      ['liga-plan', 'liga-training', 'liga-tabelle', 'liga-statistik', 'liga-kasse', 'liga-regeln'].forEach(function (id) { $(id).classList.add('hidden'); });
+      if ($('liga-statistik').innerHTML) $('liga-statistik').innerHTML = '';
+      $('liga-sub').textContent = (auswertung.liga.uebung ? 'Übungsspiel' : auswertung.liga.nr + '. Spieltag') + ' · gegen ' + auswertung.liga.gegner;
+      ligaAuswertungZeichnen(auswertung);
       return;
     }
     $('liga-plan').classList.toggle('hidden', tab !== 'plan');
@@ -26367,7 +26594,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var e2 = ligaErgebnisAus(h), zu = !!h.liga.abgeschlossen;
         fuss = '<div class="lk-status ' + (zu ? 'voll' : 'offen') + '">' + (zu ? 'Abgeschlossen · ' : 'Bericht offen · ') + esc(LIGA.team) + ' ' + e2.wirP + ':' + e2.sieP + '</div>' +
           '<div class="lk-knoepfe">' +
-            '<button class="btn ghost" data-action="open-summary" data-kind="turnier" data-id="' + esc(h.id) + '">Ergebnisse</button>' +
+            '<button class="btn ghost" data-action="liga-auswertung" data-id="' + esc(h.id) + '">Ergebnisse</button>' +
             '<button class="btn ' + (zu ? 'ghost' : 'primary start') + '" data-action="liga-bericht" data-termin="' + esc(t.id) + '">' + (zu ? 'Spielbericht' : 'Bericht abschließen') + '</button>' +
           '</div>';
       } else if (!ichBinGastKonto() || !vorbei) {
@@ -26479,7 +26706,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var rechts = sp.verschoben
           ? '<span class="lr-erg verschoben">verschoben' + (sp.tag ? ' · ' + fmtDate(new Date(sp.tag + 'T12:00:00').getTime()).slice(0, 6) : '') + '</span>'
           : sp.einzel ? '<span class="lr-erg"><b>' + esc(sp.einzel) + '</b><small>' + esc(sp.legs || '') + '</small></span>' : '<span class="lr-erg">–</span>';
-        var tipp = wir && h ? ' data-action="open-summary" data-kind="turnier" data-id="' + esc(h.id) + '"'
+        var tipp = wir && h ? ' data-action="liga-auswertung" data-id="' + esc(h.id) + '"'
           : sp.partien && sp.partien.length ? ' data-action="liga-partien" data-termin="' + esc(t.id) + '" data-i="' + i + '"' : '';
         return '<div class="lr-zeile' + (wir ? ' wir' : '') + (tipp ? ' tap' : '') + '"' + (tipp ? tipp + ' role="button" tabindex="0"' : '') + '>' +
           '<span class="lr-teams">' + esc(sp.heim) + ' <i>–</i> ' + esc(sp.gast) + '</span>' + rechts + '</div>';
@@ -26817,9 +27044,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ---- Checkout im Ligaspiel (Entwurf LsCheckout, LsCheckout1, LsCheckout2) ----
-     Erst die Dartzahl waehlen, dann - nur mit Finish-Anzeigen und wenn das
-     Doppel nicht feststeht - das Doppel; "Leg bestaetigen" bucht. Ohne
-     Finish-Anzeigen (ligakonform) gibt es keine Doppel-Frage. */
+     Erst die Dartzahl, dann - nur mit Finish-Anzeigen und wenn das Doppel
+     nicht feststeht - das Doppel. Der Tipp auf die Dartzahl bzw. das Doppel
+     bucht das Leg sofort, ohne "Leg bestaetigen" (Julius 28.11.); an der
+     Tastatur waehlen die Pfeile, Enter bucht. Ohne Finish-Anzeigen
+     (ligakonform) gibt es keine Doppel-Frage. */
   function lzCoDarts(n) {
     var o = UI.overlay;
     if (!o || o.type !== 'checkout-darts' || o.options.indexOf(n) < 0) return;
@@ -26829,10 +27058,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var alle = p.k.logisch.concat(p.k.andere);
       UI.overlay = { type: 'checkout-doppel', lz: true, score: o.score, n: n, rest: p.rest, logisch: p.k.logisch, andere: p.k.andere, dp: alle[0], options: o.options };
       save();
-    } else {
-      o.gew = n;
+      render();
+      return;
     }
-    render();
+    UI.overlay = null;
+    checkoutBuchen(o.score, n);
   }
   function lzCoWeiter() {
     var o = UI.overlay;
@@ -27049,8 +27279,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var gp = checkoutPlan(o.gew);
         var mit = o.gew === 1 ? 'einem Dart' : o.gew + ' Darts';
         var satz = gp && gp.art === 'eindeutig' && mitFinish ? 'Auf <b>' + doppelName(gp.dd) + '</b>, mit ' + mit + ' eindeutig.' : 'Mit ' + mit + ' zugemacht.';
-        unten = '<div class="lz-co-fuss"><span class="lz-co-satz">' + satz + '</span>' +
-          '<button type="button" class="lz-ja" data-action="co-ok">Leg bestätigen</button></div>';
+        unten = '<div class="lz-co-fuss"><span class="lz-co-satz">' + satz + (tastaturBetrieb() || UI.turnier ? ' Enter bucht das Leg.' : '') + '</span></div>';
       } else if (frageBei.length) {
         unten = '<span class="lz-hinweis">Bei ' + frageBei.join(' oder ') + ' Darts folgt die Frage nach dem Doppel.</span>';
       }
@@ -27065,8 +27294,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       inhalt = '<div class="lz-frage-zeile"><h3 class="lz-frage">Auf welchem Doppel?</h3><span>mit ' + plural(o.n, 'Dart', 'Darts') + '</span></div>' +
         '<div class="lz-dp-top">' + top.map(function (d) { return dk(d, true); }).join('') + '</div>' +
         (rest.length ? '<div class="lz-dp-rest">' + rest.map(function (d) { return dk(d, false); }).join('') + '</div>' : '') +
-        '<div class="lz-co-fuss"><button type="button" class="lz-text" data-action="co-doppel" data-d="0">Weiß nicht</button>' +
-        '<button type="button" class="lz-ja" data-action="co-ok">Leg bestätigen</button></div>';
+        '<div class="lz-co-fuss"><span class="lz-co-satz">Antippen bucht das Leg.</span><button type="button" class="lz-text" data-action="co-doppel" data-d="0">Weiß nicht</button></div>';
     }
     return lzHuelle(kopf + inhalt, { kopf: true, m: m, klasse: 'lz-dlg-co' });
   }
@@ -27461,6 +27689,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('game-menu-session').textContent = m.session ? 'Session beenden' : 'Spiel beenden & speichern';
     /* Im freien Turnier: wer frueher gehen muss (Julius 18.11.). */
     $('game-menu-geht').classList.toggle('hidden', schnell || !S.tour || !!S.tour.liga || m.done || m.p.length !== 2);
+    /* Im Ligaspiel: Abbruch mitten im Einzel als w.o. (Julius 28.11.). */
+    $('game-menu-wo').classList.toggle('hidden', schnell || !S.tour || !S.tour.liga || m.done || m.p.length !== 2 || berichtIstFinal(S.tour.liga));
     $('game-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('game-menu-overlay'));
     var hz = $('spiel-hinweis');
@@ -29947,14 +30177,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       q.matches.filter(function (m) { return m.done; }).length + ':' +
       /* auch neu: wer dazukam (Wechsel, Nachmeldung), hier oder am anderen iPad */
       [q.liga.heimSpieler, q.liga.gastSpieler, q.liga.nachmeldungen].map(function (l) { return (l || []).map(function (x) { return x && x.id ? x.id : x; }).join(','); }).join(':') + ':' +
-      JSON.stringify(q.liga.typen || {});
+      JSON.stringify(q.liga.typen || {}) + ':' +
+      /* wer welches Einzel spielt (Wechsel und Ruecktausch aendern nur das) */
+      q.matches.map(function (m) { return (m.p || []).join('-') + (m.aufgabe ? '!' : ''); }).join(',');
     if (berichtStand === kennung && $('bericht-blatt').innerHTML) { laBerichtKarten(); return; }
     berichtStand = kennung;
     var lg = q.liga;
     var heimTeam = lg.heim ? LIGA.team : lg.gegner;
     var gastTeam = lg.heim ? lg.gegner : LIGA.team;
-    var heimIds = lg.heimSpieler || (lg.heim ? lg.wir : lg.sie);
-    var gastIds = lg.gastSpieler || (lg.heim ? lg.sie : lg.wir);
+    var heimIds = ligaBogenListe(lg, 'H', q.matches);
+    var gastIds = ligaBogenListe(lg, 'G', q.matches);
 
     /* Spielerzeilen H1–H8 / G1–G8: der Anzeigename steht im Vornamen-Feld,
        der bürgerliche Nachname wird von Hand ergänzt (SWO verlangt ihn). */
@@ -30008,14 +30240,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var einzelZeilen = q.matches.map(function (m, i) {
       // Alt-Archiv ohne posPaar: die Matches entstanden nach der alten Tabelle.
       var paar = m.posPaar || LIGA_EINZEL_ALT[i] || [0, 0];
-      var lh, lgs;
-      if (m.kampflos && m.done) {
-        lh = m.winner === m.p[0] ? gewinnLegs : 0;
-        lgs = m.winner === m.p[1] ? gewinnLegs : 0;
-      } else {
-        lh = legsWon(m, m.p[0]);
-        lgs = legsWon(m, m.p[1]);
-      }
+      var lh = ligaLegs(m, m.p[0], gewinnLegs), lgs = ligaLegs(m, m.p[1], gewinnLegs);
       heimLegs += lh; gastLegs += lgs;
       return '<tr' + (i % 4 === 3 ? ' class="b-trenn"' : '') + '>' +
         /* Die Bogennummer des Spielers, der das Einzel wirklich spielt: nach
@@ -30025,7 +30250,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<th contenteditable data-kf="einzel-' + i + '" data-plan="' + (paar[0] + 1) + '|' + (paar[1] + 1) + '">H' +
           berichtNr(heimIds, m.p[0], paar[0]) + ' – G' + berichtNr(gastIds, m.p[1], paar[1]) + '</th>' +
         '<td contenteditable>' + (m.done || m.legs.length
-          ? lh + ' : ' + lgs + (m.kampflos ? ' w.o.' : '') : ' : ') + '</td>' +
+          ? lh + ' : ' + lgs + (m.kampflos || m.aufgabe ? ' w.o.' : '') : ' : ') + '</td>' +
         '<td contenteditable>' + einzelPunkte(m) + '</td></tr>';
     }).join('');
 
@@ -30184,6 +30409,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var i = (liste || []).indexOf(id);
     return (i >= 0 ? i : pos) + 1;
   }
+  /* Die Bogen-Liste einer Seite (H1-H8 bzw. G1-G8), vervollstaendigt um
+     jeden, der laut Spielplan ein Einzel auf dieser Seite spielt, aber in
+     der Liste fehlt (Julius 28.11.: ein Eingewechselter stand im Bericht
+     als G4 statt G5, seine Zeile G5 blieb leer - die Liste dieses iPads
+     kannte ihn nicht). In Reihenfolge der Einzel angehaengt, hoechstens 8. */
+  function ligaBogenListe(lg, seite, matches) {
+    var idx = seite === 'H' ? 0 : 1;
+    var basis = seite === 'H' ? (lg.heimSpieler || (lg.heim ? lg.wir : lg.sie)) : (lg.gastSpieler || (lg.heim ? lg.sie : lg.wir));
+    var liste = (basis || []).slice();
+    (matches || []).forEach(function (m) {
+      var id = m && m.p && m.p[idx];
+      if (id && liste.indexOf(id) < 0 && liste.length < 8) liste.push(id);
+    });
+    return liste;
+  }
   /* Ja/Nein zum Antippen (Nachmeldungen, Proteste). */
   function berichtKreuzHtml(lg, feld) {
     var wahl = (lg.berichtKreuze || {})[feld] || null;
@@ -30334,6 +30574,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var benutzt = (lg.nachmeldungen || []).some(function (n) { return n.id === id; }) || lg.posH.concat(lg.posG).indexOf(id) >= 0 ||
       S.matches.some(function (m) { return m.p.indexOf(id) >= 0; });
     if (!benutzt) {
+      /* Der Wechsel war nie: auch sein Paar faellt weg. */
+      if (Array.isArray(lg.wechsel)) lg.wechsel = lg.wechsel.filter(function (x) { return x.b !== id; });
       [lg.heimSpieler, lg.gastSpieler, lg.wir, lg.sie, S.tour.players].forEach(function (l) {
         var i = l ? l.indexOf(id) : -1;
         if (i >= 0) l.splice(i, 1);
@@ -30783,7 +31025,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var stMap = stats();
     var mod = manOfTheDay(lg.wir, stMap);
     var einzel = S.matches.map(function (m) {
-      var score = m.kampflos ? (m.winner === m.p[0] ? legsToWin() + ':0' : '0:' + legsToWin()) + ' w.o.'
+      var score = m.kampflos || (m.aufgabe && m.done) ? ligaLegs(m, m.p[0]) + ':' + ligaLegs(m, m.p[1]) + ' w.o.'
         : m.legs.length ? legsWon(m, m.p[0]) + ':' + legsWon(m, m.p[1]) : '–:–';
       return { h: ligaName(m.p[0]), g: ligaName(m.p[1]), score: score };
     });
@@ -30863,13 +31105,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
   }
 
-  /* Gerade abgeschlossen: zurueck ins Menue (Julius, 25.11.), der Bericht
-     liegt ab jetzt im Spielplan. Wer inzwischen woanders ist, bleibt dort. */
-  function nachLigaAbschluss(lg, warZu) {
-    if (warZu || !lg.abgeschlossen || S.screen !== 'bericht') return;
+  /* Gerade abgeschlossen: weiter in die Auswertung des Ligaspiels im
+     Liga-Bereich (Julius 28.11., vorher ins Startbild), der Hinweis steht
+     dort oben. Wer inzwischen woanders ist, bleibt dort - dann kommt der
+     Hinweis als Dialog. Rueckgabe: ob es in die Auswertung ging. */
+  function nachLigaAbschluss(lg, warZu, hinweis) {
+    if (warZu || !lg.abgeschlossen || S.screen !== 'bericht') return false;
     UI.bericht = null; UI.berichtVon = null; berichtStand = null;
-    S.screen = 'setup';
+    var h = ligaArchivEintrag(lg);
+    if (h) ligaAuswertungOeffnen(h, hinweis);
+    else S.screen = 'setup';
     save();
+    return !!h;
   }
   function berichtOhneSendenAbschliessen() {
     var q = ligaBerichtQuelle();
@@ -30877,9 +31124,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var warZu = !!q.liga.abgeschlossen;
     ligaAbschliessen(q.liga);
     if (!q.liga.uebung) mitteilungEreignis('bericht-offen', { termin: q.liga.terminId, nr: q.liga.nr, gegner: q.liga.gegner });
-    UI.overlay = { type: 'hinweis', titel: 'Ligaspiel abgeschlossen',
-      text: 'Der Bericht ist unterschrieben, aber noch nicht verschickt – bitte selbst an die Ligaleitung schicken. Du findest ihn im Spielplan beim Spieltag unter „Spielbericht“ (Drucken → PDF).' };
-    nachLigaAbschluss(q.liga, warZu);
+    var ohText = 'Der Bericht ist unterschrieben, aber noch nicht verschickt – bitte selbst an die Ligaleitung schicken. Du findest ihn im Spielplan beim Spieltag unter „Spielbericht“ (Drucken → PDF).';
+    if (!nachLigaAbschluss(q.liga, warZu, 'Ligaspiel abgeschlossen. ' + ohText)) UI.overlay = { type: 'hinweis', titel: 'Ligaspiel abgeschlossen', text: ohText };
     render();
   }
 
@@ -30917,9 +31163,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var warZu = !!lg.abgeschlossen;
       lg.berichtVersandt = Date.now();
       ligaAbschliessen(lg);
-      nachLigaAbschluss(lg, warZu);
-      UI.overlay = { type: 'hinweis', titel: 'Ligaspiel abgeschlossen',
-        text: wie + ' Empfänger: ' + liste + '. Im Spielplan steht der Spieltag jetzt als abgeschlossen – mit Ergebnissen und Bericht.' };
+      var fText = wie + ' Empfänger: ' + liste + '.';
+      if (!nachLigaAbschluss(lg, warZu, 'Spielbericht verschickt. ' + fText)) {
+        UI.overlay = { type: 'hinweis', titel: 'Ligaspiel abgeschlossen',
+          text: fText + ' Im Spielplan steht der Spieltag jetzt als abgeschlossen – mit Ergebnissen und Bericht.' };
+      }
       render();
     };
     /* Mit eingerichtetem Mailversand schickt der Server die Mail samt PDF
@@ -33303,6 +33551,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (ew.name) ersatz.wir.push({ id: ew.id && ew.id !== '__name' ? ew.id : '', name: ew.name, typ: ew.typ });
       if (eg.name) ersatz.sie.push({ name: eg.name, typ: eg.typ });
     }
+    /* Neu angelegte Gegner ohne Position (gegnerBank) sind ebenfalls Ersatz. */
+    (Array.isArray(t.d.gegnerBank) ? t.d.gegnerBank : []).forEach(function (b) {
+      var bn = (b.vor + ' ' + b.nach).replace(/\s+/g, ' ').trim();
+      if (bn && !ersatz.sie.some(function (e) { return nameNorm(e.name) === nameNorm(bn); })) ersatz.sie.push({ name: bn, typ: b.typ || 'gast' });
+    });
     if (ersatz.wir.length || ersatz.sie.length) lg.ersatz = ersatz;
     lg.nachmeldungen = [];
     ligaTagUnterschriften(t, lg).forEach(function (n) { if (lg.typen[n.id] === 'neu') lg.nachmeldungen.push(n); });
@@ -33683,6 +33936,33 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return (s < 0 ? '−' : '') + (h ? h + ':' + zwei(m) : m) + ':' + zwei(a % 60);
   }
   /* Challenge bis es losgeht: eine Zahl unter 100 mit Finishweg. */
+  /* "NEU" wuerfelt wie im Finisher (Julius 28.11.): gut eine Sekunde rollen
+     Zufallszahlen immer langsamer durch, dann landet die neue mit einem
+     kleinen Ruck und der Weg blendet ein. Nur Anzeige - die Zahl steht
+     schon fest (UI.gdZahl). Zeichnet der Abgleich zwischendurch neu, rollt
+     es im neuen Element weiter (UI.gdRoll). */
+  var gdWuerfelTimer = [];
+  function gdWuerfeln() {
+    gdWuerfelTimer.forEach(clearTimeout); gdWuerfelTimer = [];
+    var abschnitt = function () { return document.querySelector('#overlay .gd-challenge'); };
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      UI.gdRoll = false; var a0 = abschnitt(); if (a0) a0.classList.remove('roll');
+      return;
+    }
+    var setz = function (txt) { var a = abschnitt(), el = a && a.querySelector('.gd-zahl'); if (el) el.textContent = txt; };
+    var zufall = function () { return 2 + Math.floor(Math.random() * 98); };
+    var at = function (ms, fn) { gdWuerfelTimer.push(setTimeout(fn, ms)); };
+    setz(zufall());
+    var t = 0, schritt = 40;
+    while (t < 1100) { t += schritt; schritt *= 1.13; at(t, function () { setz(zufall()); }); }
+    at(t + 60, function () {
+      UI.gdRoll = false;
+      setz(UI.gdZahl);
+      var a = abschnitt();
+      if (a) { a.classList.remove('roll'); a.classList.remove('land'); void a.offsetWidth; a.classList.add('land'); }
+    });
+    at(t + 900, function () { var a = abschnitt(); if (a) a.classList.remove('land'); });
+  }
   function gdChallenge(neu) {
     if (!UI.gdZahl || neu) {
       var z, w, n = 0;
@@ -33745,12 +34025,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         (eigen ? '<button type="button" class="gd-aendern" data-action="gd-auf" data-value="' + seite + '"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Ändern</button>' : '') +
         '<span class="gd-status' + (bereit ? ' bereit' : '') + '"><i></i>' + (bereit ? 'Bereit!' : 'In Arbeit') + '</span></div>';
     };
+    /* Im Wartebereich nur die vier Startspieler je Team (Julius 28.11.);
+       die Ersatzspieler stehen in der Aufstellung und im Hintergrund. */
     var liste = function (seite) {
       var b = gdBuchstabe(lt, seite), z = '';
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 4; i++) {
         var x = gdPos(d, seite, i);
-        if (i >= 4 && !x.name) continue;
-        if (i === 4) z += '<div class="gd-trenn"><span>ERSATZ</span><i></i></div>';
         z += '<div class="gd-pos"><span class="gd-nr">' + b + (i + 1) + '</span>' +
           (x.name ? gdBild(d, seite, i, x, 'gd-av') + '<span class="gd-name">' + esc(x.name) + '</span>' : '<span class="gd-leer"></span><span class="gd-name leise">offen</span>') + '</div>';
       }
@@ -33772,7 +34052,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : t.ohneNetz ? 'Keine Verbindung zum Server. Eingetragenes wird nachgereicht.' : '';
     var mitte = vorbei && beide && !t.turnier
       ? '<section class="gd-anwurf"><span class="gd-klein-titel">ANWURF</span>' + gameOnKnopf(true) + '<span class="gd-hinweis">' + gameOnText + '</span></section>'
-      : '<section class="gd-challenge"><span class="gd-klein-titel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>CHALLENGE · BIS ES LOSGEHT</span>' +
+      : '<section class="gd-challenge' + (UI.gdRoll ? ' roll' : '') + '"><span class="gd-klein-titel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>CHALLENGE · BIS ES LOSGEHT</span>' +
           '<b class="gd-zahl">' + chal.zahl + '</b>' +
           '<div class="gd-weg">' + chal.weg.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
           '<button type="button" class="gd-neu" data-action="gd-challenge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>NEU</button>' +
@@ -33841,7 +34121,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         return '<button type="button" class="gd-chip' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="wir" data-id="' + esc(p.id) + '">' + avatarHTML(p, 'gd-av gross') + '<span>' + esc(p.name) + '</span></button>';
       }).join('');
     } else {
-      chips = ligaGegnerKader(gegnerTeam).map(function (n) {
+      /* Neu angelegte Spieler ohne freie Position (gegnerBank) stehen vorn. */
+      var bankNamen = (Array.isArray(d.gegnerBank) ? d.gegnerBank : []).map(function (b) { return (b.vor + ' ' + b.nach).replace(/\s+/g, ' ').trim(); });
+      chips = bankNamen.concat(ligaGegnerKader(gegnerTeam).filter(function (n) { return bankNamen.indexOf(n) < 0; })).map(function (n) {
         var drin = false;
         for (var k = 0; k < 8; k++) if (gdPos(d, 'gegner', k).name === n) drin = true;
         var t2 = n.split(' ');
@@ -34234,7 +34516,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (e.status === 409 && e.daten && e.daten.turnier) {
         /* Das andere iPad war schneller: dessen Plan gilt, der eigene Wechsel
            wird darauf neu aufgesetzt, wenn er die Position nicht auch
-           gewechselt hat (planVomServer), eigene Nachmeldungen bleiben. */
+           gewechselt hat (planVomServer), eigene Nachmeldungen bleiben.
+           planVomServer setzt nur bei offenem Plan neu auf - planOffen muss
+           dafuer noch stehen (Kritik 28.11.: sonst ging der Wechsel still
+           verloren). */
+        S.tour.planOffen = true;
         uebernehmeTurnier(e.daten.turnier);
         var oben = ((e.daten.turnier.plan && e.daten.turnier.plan.liga) || {}).nachmeldungen;
         var fehlt = ((S.tour.liga && S.tour.liga.nachmeldungen) || []).some(function (n) {
@@ -34248,7 +34534,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           return;
         }
       }
-      delete S.tour.planWechsel;
+      delete S.tour.planWechsel; delete S.tour.planOffen;
       UI.overlay = { type: 'hinweis', titel: 'Änderung nur hier',
         text: 'Der Wechsel oder die Nachmeldung kam nicht beim Server an (' + (e.message || 'abgelehnt') + '). Das andere iPad kennt sie noch nicht – bitte dort ebenfalls eintragen oder gleich nochmal versuchen.' };
       render();
@@ -34331,6 +34617,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       ['posH', 'posG', 'heimSpieler', 'gastSpieler', 'wir', 'sie'].forEach(function (k) {
         if (Array.isArray(lgNeu[k])) lg[k] = lgNeu[k].slice();
       });
+      /* Die Wechselpaare (ligaWechselRegel) - fehlen sie, kommt der Plan
+         von einer aelteren App-Fassung: dann bleiben die hiesigen. */
+      if (Array.isArray(lgNeu.wechsel)) {
+        lg.wechsel = lgNeu.wechsel.filter(function (w) { return w && (w.seite === 'H' || w.seite === 'G') && w.pos >= 0 && w.pos < 4 && w.a && w.b; })
+          .map(function (w) { return { seite: w.seite, pos: w.pos, a: String(w.a), b: String(w.b) }; });
+      }
       /* Grund eines vorzeitigen Endes vom anderen iPad (Kritik 28.11.). */
       if (typeof lgNeu.protest === 'string' && lgNeu.protest && lgNeu.protest !== (lg.protest || '')) {
         var prAlt = lg.protest || '', prNeu = lgNeu.protest.slice(0, 4000);
@@ -34376,7 +34668,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Der Kader des Gegners laut Ligaleitung, ohne wer schon auf dem Bogen steht. */
   function wechselGegnerKader(lg) {
     var da = (lg.heimSpieler || []).concat(lg.gastSpieler || []).map(function (id) { return nameNorm(ligaName(id)); });
-    return ligaGegnerKader(lg.gegner).filter(function (n) { return da.indexOf(nameNorm(n)) < 0; });
+    /* Die Ersatzspieler vom Game Day (lg.ersatz.sie) zuerst. */
+    var ersatz = (lg.ersatz && Array.isArray(lg.ersatz.sie) ? lg.ersatz.sie : []).map(function (e) { return e && String(e.name || '').trim(); }).filter(Boolean);
+    var ersatzN = ersatz.map(nameNorm);
+    return ersatz.concat(ligaGegnerKader(lg.gegner).filter(function (n) { return ersatzN.indexOf(nameNorm(n)) < 0; }))
+      .filter(function (n) { return da.indexOf(nameNorm(n)) < 0; });
   }
   function wechselGetippt(d) {
     return (String(d.name || '').trim().slice(0, 30) + ' ' + String(d.nach || '').trim().slice(0, 30)).replace(/\s+/g, ' ').trim();
@@ -34439,6 +34735,51 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (note) note.textContent = wechselNote(o, lg);
   }
 
+  /* Wechselregel (Julius 28.11.): je Position gibt es hoechstens einen
+     Wechsel. Kommt Tobi fuer Dominik, sind die beiden ein Paar: auf der
+     Position darf nur noch zurueckgetauscht werden (Dominik fuer Tobi),
+     und keiner der beiden springt fuer einen anderen ein. Festgehalten in
+     lg.wechsel ([{seite, pos, a: raus, b: rein}], reist mit dem Plan zum
+     anderen iPad). Bindend wird ein Paar, sobald der Eingewechselte auf
+     der Position geworfen hat - bis dahin laesst sich ein Vertipper noch
+     durch einen anderen Spieler ersetzen. Der Ausgewechselte (a) ist sofort
+     an seine Position gebunden. */
+  function ligaWechselPaar(lg, seite, pos) {
+    return (Array.isArray(lg.wechsel) ? lg.wechsel : []).filter(function (w) { return w && w.seite === seite && w.pos === pos; })[0] || null;
+  }
+  function ligaWechselBindend(w) {
+    if (ligaGespieltePos(w.b, w.seite).indexOf(w.pos) >= 0) return true;
+    /* Am anderen iPad laeuft schon ein Einzel mit ihm auf der Position
+       (hier nur belegtVon, noch ohne Wuerfe): auch das bindet (Kritik 28.11.). */
+    var idx = w.seite === 'H' ? 0 : 1;
+    return S.matches.some(function (m) { return m.belegtVon && !m.done && m.posPaar && m.posPaar[idx] === w.pos && m.p[idx] === w.b; });
+  }
+  function ligaWechselRegel(lg, seite, pos, neueId) {
+    var hier = ligaWechselPaar(lg, seite, pos);
+    var nr = function (w) { return w.seite + (w.pos + 1); };
+    if (hier && ligaWechselBindend(hier) && neueId !== hier.a && neueId !== hier.b) {
+      return 'Auf ' + nr(hier) + ' wurde schon gewechselt (' + ligaName(hier.b) + ' für ' + ligaName(hier.a) + '). Dort darf nur noch zurückgetauscht werden.';
+    }
+    var fremd = (Array.isArray(lg.wechsel) ? lg.wechsel : []).filter(function (w) {
+      return w && w.seite === seite && w.pos !== pos && (w.a === neueId || (w.b === neueId && ligaWechselBindend(w)));
+    })[0];
+    if (fremd) {
+      return ligaName(neueId) + ' ist schon auf ' + nr(fremd) + ' gewechselt (' + ligaName(fremd.b) + ' für ' + ligaName(fremd.a) + ') und darf nur dort zurücktauschen.';
+    }
+    return null;
+  }
+  function ligaWechselMerken(lg, seite, pos, raus, neueId) {
+    if (!raus || raus === neueId) return;
+    lg.wechsel = Array.isArray(lg.wechsel) ? lg.wechsel : [];
+    var hier = ligaWechselPaar(lg, seite, pos);
+    if (!hier) { lg.wechsel.push({ seite: seite, pos: pos, a: raus, b: neueId }); return; }
+    /* Noch nicht bindend und ein dritter Spieler: der ersetzt den Eingewechselten. */
+    if (neueId !== hier.a && neueId !== hier.b) { hier.b = neueId; return; }
+    /* Zurueck zum Ausgewechselten, bevor der Eingewechselte geworfen hat:
+       ein Vertipper, das Paar faellt weg (Kritik 28.11.). Nach einem
+       echten Einsatz bleibt es stehen, die Namen drehen sich nur. */
+    if (neueId === hier.a && !ligaWechselBindend(hier)) lg.wechsel = lg.wechsel.filter(function (x) { return x !== hier; });
+  }
   function ligaWechseln(seite, pos, neueId) {
     var lg = S.tour && S.tour.liga;
     if (!lg) return 'Kein Ligaspiel.';
@@ -34467,11 +34808,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return 'Laut SWO darf ein Spieler nur auf seiner bisherigen Position (' +
         (gespielt[0] + 1) + ') wieder eingewechselt werden.';
     }
+    var regel = ligaWechselRegel(lg, seite, pos, neueId);
+    if (regel) return regel;
     if (teamListe.indexOf(neueId) < 0) {
       if (teamListe.length >= 8) return 'Mehr als 8 Spieler je Team lässt die SWO nicht zu.';
       teamListe.push(neueId);
     }
     planWechselMerken(seite, pos, posListe[pos], neueId);
+    ligaWechselMerken(lg, seite, pos, posListe[pos], neueId);
     posListe[pos] = neueId;
     if (S.tour.players.indexOf(neueId) < 0) S.tour.players.push(neueId);
     var unsereSeite = lg.heim ? 'H' : 'G';
@@ -34600,7 +34944,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Am Board-iPad (Turnier-Modus gemerkt) startet jedes Liga-Einzel
        direkt in der Riesenanzeige. In normalen Turnieren bleibt einfach
        an, was der Spieler zuletzt gewaehlt hat. */
-    if (S.tour && S.tour.liga) UI.turnier = S.settings.turnierModus === 1;
+    /* Jedes Ligaspiel beginnt im Tastatur-Modus (Julius 28.11.): beim ersten
+       Einzel eines neuen Ligaspiels (Kennung = erstes Einzel des Plans, auf
+       beiden iPads gleich) wird er eingeschaltet. Schaltet ihn jemand im
+       Lauf des Abends ab, bleibt das fuer die folgenden Einzel so. Am Handy
+       (auch quer: kuerzere Seite unter 600 px) nicht: dort gibt es keine
+       Tastatur, und der Modus hat keine Tasten auf dem Bildschirm. */
+    if (S.tour && S.tour.liga) {
+      var tourKenn = S.matches[0] && S.matches[0].id;
+      if (tourKenn && S.settings.tastaturLiga !== tourKenn && Math.min(window.innerWidth, window.innerHeight) >= 600) { S.settings.turnierModus = 1; S.settings.tastaturLiga = tourKenn; }
+      UI.turnier = S.settings.turnierModus === 1;
+    }
     S.screen = m.starter ? 'game' : 'bulloff';
     save();
     render();
@@ -35581,6 +35935,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'liga-tab':
         /* Wer den Statistik-Reiter oeffnet, sieht die Bewegung wieder. */
         if (el.getAttribute('data-tab') === 'statistik' && UI.ligaTab !== 'statistik') lstKennung = '';
+        UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null;
         UI.ligaTab = el.getAttribute('data-tab');
         UI.ligaTeamSeite = null; UI.ligaNrAuf = false; UI.ligaEinst = null;
         if (UI.ligaTab === 'kasse' && el.closest && el.closest('#liga-einstellungen')) UI.kasseForm = true;
@@ -35748,9 +36103,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if (gnTeile.length < 2) { gnO.neuFehler = 'Bitte Vor- und Nachnamen eintragen.'; render(); break; }
         var gnS = gnO.seite === 'gegner' ? 'gegner' : 'wir', gnFrei = -1;
         for (var gni = 0; gni < 8; gni++) if (gnFrei < 0 && !gdPos(gnT.d, gnS, gni).name) gnFrei = gni;
-        if (gnFrei < 0) { gnO.neuFehler = 'Alle acht Positionen sind belegt.'; render(); break; }
         var gnVor = gnTeile.slice(0, -1).join(' '), gnNach = gnTeile[gnTeile.length - 1];
         var gnTyp = gnN.status === 'neu' ? 'neu' : 'gast';
+        /* Alle acht Positionen belegt: der Neue kommt in die Spielerliste
+           (Kader) und laesst sich spaeter einwechseln (Julius 28.11.) - bei
+           uns als Gastprofil, beim Gegner als Name (gegnerBank, beim Start
+           als Ersatz im Ligaspiel). */
+        if (gnFrei < 0) {
+          if (gnS === 'wir') {
+            var gnDa = S.profiles.filter(function (p) { return nameNorm(p.voll || p.name) === nameNorm(gnName); })[0];
+            if (gnDa) { if (gnDa.hidden) gnDa.hidden = false; }
+            else S.profiles.push({ id: uid(), name: gnName.slice(0, 30), voll: gnName, avatar: gnN.foto || null, hue: freeHue(), created: Date.now(), gast: true });
+          } else {
+            if (!Array.isArray(gnT.d.gegnerBank)) gnT.d.gegnerBank = [];
+            if (!gnT.d.gegnerBank.some(function (b) { return nameNorm(b.vor + ' ' + b.nach) === nameNorm(gnName); })) gnT.d.gegnerBank.push({ vor: gnVor, nach: gnNach, typ: gnTyp });
+          }
+          gnO.panel = 'auf'; gnO.neu = null; gnO.neuFehler = '';
+          ligaTagGetippt = Date.now(); save(); render();
+          break;
+        }
         if (gnS === 'wir') gdPosSetzen(gnT.d, 'wir', gnFrei, { id: '__name', vor: gnVor, nach: gnNach, typ: gnTyp });
         else gdPosSetzen(gnT.d, 'gegner', gnFrei, { vor: gnVor, nach: gnNach, typ: gnTyp });
         gdErsatzBereit(gnT.d);
@@ -35773,7 +36144,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         break;
       }
       case 'gd-challenge':
-        gdChallenge(true); render();
+        gdChallenge(true); UI.gdRoll = true; render(); gdWuerfeln();
         break;
       case 'gd-los': {
         /* Erst den aktuellen Stand holen: hat die andere Scheibe GAME ON
@@ -36052,6 +36423,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         }).catch(function (e) { zusageFehlgeschlagen(e); });
         break;
       }
+      case 'liga-auswertung': {
+        var lwH = S.history.filter(function (h) { return h.id === el.getAttribute('data-id') && h.liga; })[0];
+        if (!lwH) break;
+        ligaAuswertungOeffnen(lwH, null);
+        save(); render();
+        window.scrollTo(0, 0);
+        break;
+      }
+      case 'liga-auswertung-zu':
+        UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null;
+        S.screen = 'liga'; UI.ligaTab = 'plan';
+        save(); render();
+        break;
       case 'liga-bericht':
         UI.bericht = el.getAttribute('data-termin') || null;
         UI.berichtVon = S.screen;
@@ -36218,7 +36602,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'co-darts': {
         if (!UI.overlay || UI.overlay.type !== 'checkout-darts') break;
-        /* Ligaspiel: waehlen, "Leg bestaetigen" bucht (bzw. folgt die Doppel-Frage). */
+        /* Ligaspiel: der Tipp bucht (bzw. es folgt die Doppel-Frage). */
         if (UI.overlay.lz) { if (el.blur) el.blur(); lzCoDarts(Number(el.getAttribute('data-n'))); break; }
         var n = Number(el.getAttribute('data-n'));
         var score = UI.overlay.score;
@@ -36236,10 +36620,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           /* Ligaspiel: ein Doppel waehlen; "Weiß nicht" bucht ohne Doppel. */
           var lzD = Number(el.getAttribute('data-d')) || 0;
           if (el.blur) el.blur();
-          if (lzD) { UI.overlay.dp = lzD; render(); break; }
+          /* Der Tipp aufs Doppel bucht sofort (Julius 28.11.). */
           var lzO = UI.overlay;
           UI.overlay = null;
-          commitVisit(lzO.score, lzO.n, true, false);
+          commitVisit(lzO.score, lzO.n, true, false, null, lzD || null);
           break;
         }
         var cdO = UI.overlay, cdD = Number(el.getAttribute('data-d')) || 0;
@@ -36561,6 +36945,58 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if (UI.overlay && UI.overlay.type === 'confirm-reset') { UI.overlay.art = el.getAttribute('data-value'); render(); }
         break;
       /* w.o.-Dialog: erst antippen, wer fehlt. */
+      case 'liga-aufgabe': {
+        var agM = S.current ? matchById(S.current) : null;
+        UI.menu = false;
+        if (!agM || agM.done || !S.tour || !S.tour.liga || agM.p.length !== 2) { render(); break; }
+        UI.overlay = { type: 'liga-aufgabe', id: agM.id };
+        render();
+        break;
+      }
+      case 'liga-aufgabe-info':
+        if (!matchById(el.getAttribute('data-id'))) break;
+        UI.overlay = { type: 'liga-aufgabe', id: el.getAttribute('data-id') };
+        render();
+        break;
+      case 'liga-aufgabe-zurueck': {
+        var azM = matchById(UI.overlay && UI.overlay.id);
+        if (!azM || !azM.aufgabe || geteiltesTurnier() || !S.tour || !S.tour.liga || berichtIstFinal(S.tour.liga)) break;
+        azM.done = false; azM.winner = null; azM.at = null;
+        delete azM.aufgabe;
+        if (S.tour.liga.zeitBis && nextOpenMatch()) S.tour.liga.zeitBis = null;
+        UI.overlay = null;
+        save(); render();
+        break;
+      }
+      case 'la-aufgabe-wahl':
+        if (UI.overlay && UI.overlay.type === 'liga-aufgabe') {
+          var agWer = el.getAttribute('data-wer');
+          UI.overlay.geht = UI.overlay.geht === agWer ? null : agWer;
+          render();
+        }
+        break;
+      case 'liga-aufgabe-ok': {
+        var aoM = matchById(UI.overlay && UI.overlay.id);
+        var aoWer = el.getAttribute('data-wer');
+        if (!aoM || aoM.done || aoM.p.indexOf(aoWer) < 0 || !S.tour || !S.tour.liga) break;
+        var aoAngefangen = aoM.legs.some(function (l) { return l.visits.length > 0; });
+        aoM.done = true;
+        aoM.winner = aoM.p[0] === aoWer ? aoM.p[1] : aoM.p[0];
+        aoM.at = Date.now();
+        if (aoAngefangen) aoM.aufgabe = aoWer;
+        else { aoM.kampflos = true; aoM.legs = []; }
+        /* Ein angelegtes, noch leeres Leg zaehlt nicht mit. */
+        if (aoAngefangen) aoM.legs = aoM.legs.filter(function (l) { return l.winner || l.visits.length; });
+        if (!S.tour.liga.zeitBis && !nextOpenMatch()) S.tour.liga.zeitBis = Date.now();
+        UI.overlay = null; UI.menu = false; UI.input = ''; UI.darts = [];
+        S.tour.zuletzt = aoM.id;
+        if (S.current === aoM.id) S.current = null;
+        S.screen = 'tournament';
+        save();
+        if (geteiltesTurnier() && window.DartSync && window.DartSync.turnier) window.DartSync.turnier.ergebnis(aoM);
+        render();
+        break;
+      }
       case 'la-wo-wahl':
         if (UI.overlay && UI.overlay.type === 'liga-kampflos') {
           var woWer = el.getAttribute('data-wer');
@@ -36601,10 +37037,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         }
         break;
       /* Uebersicht im Ligaspiel: welche Scheibe links steht. */
-      case 'la-ansicht':
-        UI.laScheibe = el.getAttribute('data-value') === 'S2' ? 'S2' : 'S1';
-        render();
-        break;
       /* Ein Einzel der anderen Scheibe hier starten: erst nachfragen (der
          Bericht bleibt beim Bogen, die andere Scheibe sieht es laufen). */
       case 'la-andere-scheibe': {

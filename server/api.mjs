@@ -1717,6 +1717,8 @@ export function createApi(db, config) {
       };
       if (typeof m.start === 'number' && Number.isFinite(m.start)) o.start = m.start;
       if (typeof m.at === 'number' && Number.isFinite(m.at)) o.at = m.at;
+      /* Abbruch mitten im Einzel (DRT-105): der Sieger bekommt die fehlenden Legs. */
+      if (m.aufgabe) o.aufgabe = kennungVon(m.aufgabe);
       if (Array.isArray(m.darts)) o.darts = m.darts.filter(istObjekt).slice(0, 3).map((d) => ({ m: nummer(d.m), n: nummer(d.n), v: nummer(d.v) }));
       return o;
     };

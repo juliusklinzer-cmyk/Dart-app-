@@ -545,15 +545,21 @@ und auf Wunsch **geteilt an zwei Scheiben**, wie es die SWO ohnehin verlangt.
 eine eigene Seite. Zuerst **„Wo bist du?“: Scheibe 1, Scheibe 2 oder Zuschauer**
 (Zuschauer trägt nichts ein und schaut, sobald es läuft, live zu). Dann „Willkommen in
 der <Lokal>“ mit der Uhr bis 20:00 (danach rot „über der Zeit“), die beiden Teams mit
-Status „In Arbeit“/„Bereit!“ und ihren Positionen, und eine **Challenge** bis es
-losgeht (eine Zahl unter 100 mit Finishweg, „Neu“ würfelt die nächste). „Ändern“ am
+Status „In Arbeit“/„Bereit!“ und den **vier Startspielern** (die Ersatzspieler stehen nur in
+der Aufstellung, Julius 28.11.), und eine **Challenge** bis es losgeht: eine Zahl unter 100
+mit Finishweg, groß; „Neu“ würfelt die nächste wie im Finisher (Zufallszahlen rollen gut
+eine Sekunde immer langsamer, die neue landet mit kleinem Ruck, der Weg blendet ein).
+„Ändern“ am
 eigenen Team öffnet die **Aufstellung**: Reihenfolge **H1–H4 bzw. G1–G4 spielen, 5–8
 sind Ersatz**, Status je Zeile antippen (gemeldet → Gastspieler → neu melden), Foto
 (freiwillig, sonst Platzhalter; bleibt auf diesem Gerät und hängt nach dem Start am
 Gast-Profil), × nimmt heraus; daneben der **Kader** als Chips (unsere Konten bzw. die
 Spieler des Gegners laut Ligaleitung; ein Tipp setzt in die nächste freie Position oder
 nimmt heraus) und „+ Spieler“ für einen **neuen Spieler** (Name, Anzeigename, Status
-Gastspieler oder neu melden, U18, Geschlecht, Foto). Fehlt einem unserer Spieler der
+Gastspieler oder neu melden, U18, Geschlecht, Foto). Sind alle acht Positionen belegt,
+kommt der Neue in die Spielerliste (bei uns als Gastprofil, beim Gegner als Chip vorn im
+Kader, beim Start als Ersatz) und lässt sich später einwechseln; die Ersatzspieler vom Game
+Day stehen im Wechsel-Dialog vorn. Fehlt einem unserer Spieler der
 volle Name für den Bogen, steht das Feld direkt unter seiner Zeile. **BEREIT** prüft die
 Seite (mit einem iPad für beide Teams führt es danach zur anderen), holt Unterschriften
 für „neu melden“ und schließt das Fenster. Das Zahnrad zeigt die **Einstellungen**
@@ -702,17 +708,43 @@ FAQ für Neue und Udos Regelecke.
 Ligaspiels tragen die Tokens `--t-*` und folgen der Darstellung hell/dunkel
 (`hellAblauf()` in `js/app.js`; Klassen `la-*`, Regeln in `css/styles.css` hinter
 `@@LIGASPIEL-ABLAUF@@`). Das freie Turnier bleibt, wie es ist.
-- **Übersicht:** Kopf „LIGASPIEL“ mit Spieltag, „Vorzeitig beenden“, „Ligaspiel
-  verlassen“ und dem LIVE-Schild (Ticker). Links die acht Einzel einer Scheibe nach
-  Durchgängen, umschaltbar mit SCHEIBE 1 / SCHEIBE 2 (im geteilten Spiel steht die
-  eigene vorn); je Zeile Heim links, Gast rechts mit Bogennummer (eingewechselt =
-  eingekreist, z. B. G5), in der Mitte Ergebnis, „läuft bei S2“, „bei S2
-  hängengeblieben? ÜBERNEHMEN“ oder GAME ON (das nächste Einzel blau). Darunter die
-  **Wechsel** mit „Rücktausch“ (setzt den vorherigen Spieler wieder auf die Position,
-  gleiche Regeln wie „Spieler wechseln“). Rechts der Stand groß, die Einzel der
-  anderen Scheibe, die vier jüngsten **Highlights** (180er, High Finishes ab 100,
-  Shortlegs, beide Teams), „SPIELER WECHSELN / NACHMELDEN“ und „Spielbericht“; ist
-  alles gespielt, „ZUM SPIELENDE“. Ein Tipp auf die Namen eines offenen Einzels
+- **Übersicht (Aufteilung seit 28.11.):** Kopf „LIGASPIEL“ mit Spieltag, „Vorzeitig
+  beenden“, „Ligaspiel verlassen“ und das LIVE-Schild nur, wenn man wirklich zuschauen
+  kann (der Server hat einen Zuschauer-Link vergeben). **Links oben der Stand groß,
+  darunter die acht Einzel der eigenen Scheibe** (im geteilten Spiel die dieses iPads,
+  sonst Scheibe 1) nach Durchgängen; **rechts oben die Highlights des Abends** (180er,
+  High Finishes ab 100, Shortlegs, beide Teams), darunter die andere Scheibe, die
+  **Wechsel** und die Knöpfe „SPIELER WECHSELN / NACHMELDEN“ und „Spielbericht“ (ist
+  alles gespielt, „ZUM SPIELENDE“). Je Zeile steht **vorn, wer zuerst auf Bull wirft**
+  (`LIGA_BULL_ZUERST`, also auch mal der Gast links), mit Bogennummer (eingewechselt =
+  eingekreist, z. B. G5); das Ergebnis in der Mitte aus seiner Sicht, „läuft bei S2“,
+  „bei S2 hängengeblieben? ÜBERNEHMEN“ oder GAME ON (das nächste Einzel blau). Bei w.o.
+  bleibt das Ergebnis mittig, „w.o.“ steht rechts daneben.
+- **Wechselregel (Julius 28.11.):** Je Position gibt es höchstens einen Wechsel. Kommt
+  Tobi für Dominik, sind die beiden ein Paar (`lg.wechsel`, reist mit dem Plan zum
+  anderen iPad): auf der Position darf nur noch zurückgetauscht werden, und keiner der
+  beiden springt für einen anderen ein. Bindend wird das Paar, sobald der Eingewechselte
+  auf der Position geworfen hat oder sein Einzel am anderen iPad läuft – bis dahin ersetzt
+  ein anderer Spieler einen Vertipper, und ein Rücktausch löscht das Paar wieder.
+  Im Wechsel-Dialog stehen gesperrte Spieler ausgegraut mit Grund. Nach einem
+  **Rücktausch** bleibt die Wechselzeile stehen, nur die Namen drehen sich.
+- **Abbruch mitten im Einzel (Julius 28.11.):** Über die drei Punkte im Spiel „Abbrechen
+  · w.o. werten“: wer abbricht oder gehen muss, verliert das Einzel. Die geworfenen Legs
+  bleiben in der Statistik, der Gegner bekommt die fehlenden Legs (aus 1:0 für den, der
+  geht, wird 1:2; `m.aufgabe`, gezählt über `ligaLegs` in Stand, Bogen, Ergebnis-Mitteilung und
+  vorläufiger Liga-Rangliste, im Live-Ticker und auf der Webseite ebenso). Ein Tipp aufs
+  Ergebnis zeigt die Wertung; ohne zweites iPad lässt sie sich zurücknehmen (falscher Spieler
+  angetippt).
+- **Spielbericht:** Die Spielerzeilen H1–H8/G1–G8 enthalten jeden, der laut Spielplan ein
+  Einzel spielt, auch wenn die Liste eines iPads ihn nicht kannte (`ligaBogenListe`;
+  Julius 28.11.: ein Eingewechselter stand als G4 statt G5).
+- **Nach dem Abschluss (Julius 28.11.):** Nach dem Versand (oder „Abschließen ohne
+  Senden“) und auf dem anderen iPad geht es in die **Auswertung im Liga-Bereich** statt
+  ins Startbild: dasselbe wie das Spielende (Endstand, Man of the Match, alle Einzel,
+  Rekorde, Highlights), aus dem Archiv, oben ein grüner Hinweis zum Versand, Knöpfe „Zum
+  Spielplan“ und „Spielbericht ansehen“. „Ergebnisse“ an der Spieltag-Karte öffnet sie
+  ebenso (`ligaAuswertungZeichnen`). Testspiel gegen ein zweites eigenes Team und gegen
+  Bots starten über einen Dialog im neuen Stil, hell und dunkel. Ein Tipp auf die Namen eines offenen Einzels
   öffnet „Kampflos werten“ (dort auch „Nur das Ergebnis eintragen“).
 - **Andere Scheibe (Julius, 28.11.):** Ein Einzel darf an der anderen Scheibe
   gestartet werden als laut Bogen geplant, wenn eine Scheibe zu lange braucht. Im
@@ -824,9 +856,13 @@ zeigt alle Würfe groß, „*“ **gedrückt halten** (oder der Tipp auf den Tea
 **Zwischenstand** mit dem, was gerade läuft; Loslassen führt zurück. Die Dialoge
 tragen oben die Leiste des Ligaspiels (Spieltag, Teams mit Stand, Ort und Scheibe) über
 dem weichgezeichneten Spielbild: **Checkout** – erst die Dartzahl (1/2/3, „D20 ist klar“),
-mit Finish-Anzeigen bei offenem Doppel danach „Auf welchem Doppel?“, gebucht wird mit
-„Leg bestätigen“ (Tastatur: 1/2/3 oder Pfeile, Enter; Löschen führt von der Doppel-Frage
-zurück), **Leg gewonnen** mit Rest, Darts und Doppel (wenn erfasst), Shortleg- bzw.
+mit Finish-Anzeigen bei offenem Doppel danach „Auf welchem Doppel?“. Der Tipp auf die
+Dartzahl bzw. das Doppel bucht das Leg sofort, „Leg bestätigen“ gibt es nicht mehr
+(Julius 28.11.; Tastatur: 1/2/3 bucht, Pfeile wählen, Enter bucht; Löschen führt von der
+Doppel-Frage zurück). Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
+Ecken. Jedes Ligaspiel beginnt am iPad im **Tastatur-Modus** (beim ersten Einzel, am Handy
+nicht); wer ihn im Lauf des Abends abschaltet, behält das für die folgenden Einzel.
+Weitere Dialoge: **Leg gewonnen** mit Rest, Darts und Doppel (wenn erfasst), Shortleg- bzw.
 Highfinish-Hinweis, Kurzstatistik und wer das nächste Leg anwirft, **Ergebnis nach dem
 Einzel** mit Sieger, Legs, Average, First 9, 180ern, höchstem Finish, bestem Leg und dem
 nächsten Einzel laut Bogen, **Aufnahme korrigieren** mit altem und neuem Wert. Das

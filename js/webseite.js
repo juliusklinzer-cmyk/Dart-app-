@@ -184,8 +184,14 @@
   }
 
   /* ---------- Live-Stand ---------- */
+  /* Kampflos und Abbruch mitten im Einzel (aufgabe): der Sieger hat die
+     Legs zum Sieg, wie im Bogen. zumSieg kommt aus bestOf des Turniers. */
+  var webZumSieg = 2;
   function legsGewonnen(m, pid) {
-    return (m.legs || []).filter(function (l) { return l.winner === pid; }).length;
+    if (m.kampflos && m.done) return m.winner === pid ? webZumSieg : 0;
+    var n = (m.legs || []).filter(function (l) { return l.winner === pid; }).length;
+    if (m.aufgabe && m.done && m.winner === pid && n < webZumSieg) return webZumSieg;
+    return n;
   }
   /* Zahlen aus dem Spielstand kommen vom Server und landen ungefiltert im
      Markup - was keine Zahl ist, wird 0, statt als Text durchzurutschen. */
@@ -229,6 +235,7 @@
   function liveZeichnen(t) {
     var box = $('live');
     var lg = t.liga || {};
+    webZumSieg = Math.floor((zahl(t.bestOf) || 3) / 2) + 1;
     var namen = t.namen || {};
     var nm = function (id) { return namen[id] || 'Spieler'; };
     var heimTeam = lg.heim ? TEAM : (lg.gegner || 'Heim');

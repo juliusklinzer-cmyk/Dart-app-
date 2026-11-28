@@ -8741,10 +8741,22 @@ html[data-hell="1"] .lh-zeile .wert { color: #9a6200; }
 .gd-hinweis { font-size: 13px; color: var(--t-leise); }
 .gd-hinweis.r { text-align: right; }
 .gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 0.95; }
-.gd-weg { display: flex; gap: 12px; min-height: 58px; flex-wrap: wrap; justify-content: center; }
-.gd-weg span { min-width: 92px; padding: 12px 18px; box-sizing: border-box; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 26px; text-align: center; }
-.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 28px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 20px; letter-spacing: 1px; cursor: pointer; }
+/* Mit nur vier Spielern je Team ist mehr Platz: das Minispiel gross
+   (Julius 28.11.). */
+.gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: clamp(120px, 24vh, 240px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.gd-weg { display: flex; gap: 14px; min-height: 72px; flex-wrap: wrap; justify-content: center; transition: opacity 0.25s ease; }
+.gd-weg span { min-width: 112px; padding: 14px 22px; box-sizing: border-box; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 34px; text-align: center; }
+.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 0 34px; border-radius: 10px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; cursor: pointer; }
+/* Wuerfeln (gdWuerfeln): rollen, landen, Weg blendet ein. */
+.gd-challenge.roll .gd-zahl { color: var(--t-leise); }
+.gd-challenge.roll .gd-weg { opacity: 0; }
+.gd-challenge.land .gd-zahl { animation: gdLand 0.55s cubic-bezier(0.22, 1.4, 0.36, 1); }
+.gd-challenge.land .gd-weg span { animation: gdWegRein 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.gd-challenge.land .gd-weg span:nth-child(2) { animation-delay: 0.08s; }
+.gd-challenge.land .gd-weg span:nth-child(3) { animation-delay: 0.16s; }
+@keyframes gdLand { from { transform: scale(1.22); } to { transform: scale(1); } }
+@keyframes gdWegRein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gd-challenge.land .gd-zahl, .gd-challenge.land .gd-weg span { animation: none; } }
 .gd-go-ecke { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 300px; }
 .gd-gameon { min-width: 240px; min-height: 60px; margin: 0; border-radius: 8px; border: 0; background: linear-gradient(to top right, #e5484d 0%, #b2508f 45%, #2f8fd0 100%); color: #fff; box-shadow: -10px 8px 28px rgba(229, 72, 77, 0.35), 10px -8px 28px rgba(47, 143, 208, 0.4); font-family: var(--font-display); font-size: 28px; letter-spacing: 1.5px; cursor: pointer; }
 .gd-gameon.gross { min-width: 420px; min-height: 76px; font-size: 40px; }
@@ -9243,6 +9255,10 @@ body.fix-setup #screen-tournament > #ligaspiel { flex: 1 1 auto; min-height: 0; 
 .la-haupt { display: flex; flex-direction: column; gap: 20px; padding: 14px 16px 24px; min-width: 0; }
 .la-spalte-links, .la-seite-rechts { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .la-seite-rechts { gap: 14px; }
+.la-spalte-links { gap: 12px; }
+.la-scheibe-kopf { padding: 6px 10px 0; flex-wrap: wrap; }
+.la-scheibe-kopf .la-leise { font-size: 13px; }
+.la-seite-rechts .la-wechsel { padding: 0; }
 .la-reiter-zeile { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 0 10px 6px; }
 .la-reiter-zeile > .la-leise { font-size: 13px; padding-bottom: 10px; }
 .la-reiter { display: flex; gap: 10px; }
@@ -9267,7 +9283,9 @@ button.la-namen { cursor: pointer; }
 .la-spieler.sieg .la-name { font-weight: 700; text-shadow: var(--la-glow); }
 .la-erg { position: relative; margin: 0; padding: 0 6px; border: 0; background: transparent; color: var(--t-text); font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; white-space: nowrap; }
 button.la-erg { min-height: 44px; cursor: pointer; }
-.la-erg small { margin-left: 6px; font-family: var(--font-cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; color: var(--t-leise); }
+/* "w.o." bzw. "Aufgabe" steht rechts neben dem Ergebnis, das Ergebnis
+   selbst bleibt mittig (Julius 28.11.). */
+.la-erg small { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 2px; font-family: var(--font-cond); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; color: var(--t-leise); white-space: nowrap; }
 .la-erg.laeuft { color: var(--t-blau); }
 .la-erg.laeuft i { position: absolute; right: 100%; top: 50%; margin-right: 4px; transform: translateY(-50%); width: 10px; height: 10px; border-radius: 50%; background: var(--t-blau); animation: la-puls 1.6s infinite; }
 .la-zustand { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--t-leise); white-space: nowrap; }
@@ -9351,8 +9369,10 @@ button.la-erg { min-height: 44px; cursor: pointer; }
   body.fix-setup .la-haupt { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   body.fix-setup .la-spalte-links > .la-liste.eigene { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   body.fix-setup .la-spalte-links > .la-liste.eigene::-webkit-scrollbar { display: none; }
-  body.fix-setup .la-spalte-links > .la-wechsel { margin-top: auto; }
-  body.fix-setup .la-drueben { flex: 1 1 auto; }
+  body.fix-setup .la-drueben { flex: 1 1 auto; min-height: 120px; }
+  body.fix-setup .la-drueben > .la-liste.rollt { flex: 1 1 auto; min-height: 0; }
+  .la-spalte-links > .la-stand.gross { padding: 24px 20px 20px; gap: 10px; }
+  .la-spalte-links > .la-stand.gross .la-stand-zahl { font-size: 76px; }
   body.fix-setup .la-haupt.erg > .la-erg-liste { overflow-y: auto; scrollbar-width: none; min-height: 0; }
   body.fix-setup .la-haupt.erg > .la-seite-rechts { overflow-y: auto; scrollbar-width: none; }
 }
@@ -9429,6 +9449,11 @@ button.la-erg { min-height: 44px; cursor: pointer; }
 .la-eingabe { min-height: 46px; width: 100%; box-sizing: border-box; padding: 0 14px; margin: 0; border-radius: 8px; border: 0; background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 16px; }
 .la-text::placeholder, .la-eingabe::placeholder, .la-zahl::placeholder { color: var(--t-leise); opacity: 0.8; }
 .la-seg { display: flex; padding: 3px; border-radius: 10px; background: var(--t-bg); }
+/* Testspiel-Dialog (Team B, Bots) */
+.la-ue-teams, .la-ue-optionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
+.la-ue-zeile { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.la-ue-zeile .la-pos-kreis { flex: none; }
+.la-ue-zeile select.la-eingabe { flex: 1 1 auto; min-width: 0; appearance: auto; }
 .la-seg-knopf { flex: 1 1 0; min-height: 42px; margin: 0; padding: 0 14px; border-radius: 8px; border: 0; background: transparent; color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .la-seg-knopf.active { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
 .la-seg-knopf:disabled { opacity: 0.5; cursor: default; }
@@ -9526,6 +9551,7 @@ html:not([data-hell="1"]) .overlay.la .la-sig .signatur { filter: invert(1) hue-
 .la-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .la-kachel { display: flex; align-items: center; gap: 10px; min-height: 54px; margin: 0; padding: 0 12px 0 8px; border-radius: 8px; border: 0; background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); text-align: left; cursor: pointer; min-width: 0; }
 .la-kachel.active { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); }
+.la-kachel.gesperrt { opacity: 0.45; cursor: not-allowed; }
 .la-kachel.neu { justify-content: center; gap: 8px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); font-size: 15px; font-weight: 700; padding: 0 12px; }
 .la-kachel.neu.an { background: var(--la-blaufl); box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
 .la-kachel-text { display: flex; flex-direction: column; min-width: 0; }
@@ -9595,6 +9621,10 @@ body.fix-setup #screen-winner > #ls-ende::-webkit-scrollbar { display: none; }
 .la-ende-h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 48px; line-height: 1; letter-spacing: 0; color: var(--t-text); }
 .la-ende-titel .la-kopf-text > .la-leise { font-size: 15px; }
 .la-ende-hinweis { font-size: 13px; }
+.la-ende-versandt { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; color: var(--t-gruen); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.la-ende-versandt svg { flex: none; margin-top: 1px; }
+/* Auswertung im Liga-Bereich: unter dem Liga-Kopf, die Seite rollt. */
+#liga-auswertung .la-ende-kopf { border-radius: 16px; }
 .la-ende-knoepfe { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .la-ic.gold, .la-symbol .gold { color: var(--t-gelb); }
 .la-motm-paar { display: flex; gap: 16px; }
@@ -10199,7 +10229,13 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
   min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; cursor: pointer;
   color: var(--t-leise); font-family: var(--font-body); font-size: 15px; font-weight: 600;
 }
-#overlay.lz .wahl { outline: 3px solid var(--t-blau); outline-offset: 3px; }
+/* Tastatur-Wahl: ein Ring mit runden Ecken statt eines eckigen Rahmens
+   (Julius 28.11.) - als Schatten, weil aeltere iPads den outline nicht
+   rund zeichnen. Der Textknopf bekommt dafuer Rundung und etwas Luft. */
+#overlay.lz .wahl { outline: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--t-blau); }
+#overlay.lz .lz-text.wahl { color: var(--t-text); }
+#overlay.lz .lz-knopfreihe .lz-text { padding: 0 14px; border-radius: 10px; }
+#overlay.lz .lz-ja.wahl { box-shadow: inset 0 0 0 1.5px var(--t-blau), 0 0 0 3px var(--t-fl), 0 0 0 6px var(--t-blau); }
 #overlay.lz button:focus-visible, .lz-spiel button:focus-visible, #screen-bulloff.lz button:focus-visible { outline-color: var(--t-blau); }
 #overlay.lz .lz-hinweis { font-size: 14px; color: var(--t-leise); }
 /* Checkout */

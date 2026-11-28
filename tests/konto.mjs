@@ -1613,6 +1613,11 @@ async function main() {
       check('und auf G2 - ausser in seinem laufenden Einzel', beiTobi.g2, JSON.stringify(beiTobi));
       check('sein laufendes Einzel bleibt unangetastet', beiTobi.eigenes === tobiVorher, beiTobi.eigenes + ' vs ' + tobiVorher);
       check('Tobi kennt den neuen Planstand', beiTobi.stand >= 2);
+      check('die Wechselpaare (G1, G2) reisen mit dem Plan zu Tobi', await tobi.page.evaluate(() => {
+        const lg = window.__dart.state().tour.liga, s = lg.heim ? 'G' : 'H';
+        const w = (lg.wechsel || []).filter((x) => x.seite === s);
+        return w.some((x) => x.pos === 0) && w.some((x) => x.pos === 1);
+      }), await tobi.page.evaluate(() => JSON.stringify(window.__dart.state().tour.liga.wechsel || null)));
 
       /* Und umgekehrt: Tobi wechselt, Julius bekommt es. */
       await tobi.page.locator('#screen-game [data-action="to-tournament"]').click().catch(() => {});
@@ -1900,9 +1905,12 @@ async function main() {
       await julius.page.waitForTimeout(2000);
       await julius.page.evaluate(() => window.DartSync.turnier.abgleich(true));
       await julius.page.waitForTimeout(800);
+      /* Seit 28.11.: mitten im Ligaspiel geht es in die Auswertung im
+         Liga-Bereich, der Hinweis steht dort oben (sonst als Dialog). */
       check('Julius\' Kopie raeumt sich auf und sagt Bescheid', await julius.page.evaluate((id) => {
-        const S = window.__dart.state(), o = window.__dart.ui().overlay;
-        return (S.tour === null || !S.tour || S.tour.sid !== id) && S.history.some((h) => h.id === id) && !!o && /abgeschlossen/.test(o.titel || '');
+        const S = window.__dart.state(), U = window.__dart.ui(), o = U.overlay;
+        return (S.tour === null || !S.tour || S.tour.sid !== id) && S.history.some((h) => h.id === id) &&
+          ((!!o && /abgeschlossen/.test(o.titel || '')) || (U.ligaAuswertung === id && /abgeschlossen/.test(U.ligaAuswertungHinweis || '')));
       }, fsid), await julius.page.evaluate(() => JSON.stringify({ tour: !!window.__dart.state().tour, ov: window.__dart.ui().overlay })));
       await leeren(julius); await leeren(tobi);
     });

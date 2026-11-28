@@ -491,6 +491,9 @@
   <div id="liga-tabelle" class="hidden lg-spalten lg-tabelle"></div>
   <!-- Teamseite eines Teams (Entwurf LigaTeam), ueber allen Reitern. -->
   <div id="liga-teamseite" class="hidden lg-teamseite"></div>
+  <!-- Auswertung eines gespielten Ligaspiels (aus dem Archiv): wie das
+       Spielende, im Liga-Bereich - "Ergebnisse" und nach dem Versand. -->
+  <div id="liga-auswertung" class="la-seite lg-auswertung hidden"></div>
   <!-- Liga-Einstellungen (Entwurf LigaEinst): Zahnrad im Liga-Kopf. -->
   <div id="liga-einstellungen" class="hidden le-seite"></div>
 
@@ -905,6 +908,8 @@
       <button class="btn ghost full hidden" id="game-menu-session" data-action="session-ende">Session beenden</button>
       <!-- Nur im freien Turnier: ein Spieler muss frueher gehen. -->
       <button class="btn ghost full hidden" id="game-menu-geht" data-action="spieler-geht">Spieler muss gehen</button>
+      <!-- Nur im Ligaspiel: Abbruch mitten im Einzel, als w.o. gewertet. -->
+      <button class="btn ghost full hidden" id="game-menu-wo" data-action="liga-aufgabe">Abbrechen · w.o. werten</button>
       <div class="game-menu-zeile">
         <button class="btn ghost game-menu-raus" data-action="to-tournament">Spiel verlassen</button>
         <button class="btn primary" data-action="game-menu-zu">Weiterspielen</button>
