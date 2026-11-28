@@ -558,8 +558,11 @@ async function main() {
       await bis(a, () => document.querySelectorAll('[data-action="gd-auf"]').length === 1);
       await auf(b, 'gegner');
       for (let i = 0; i < 5; i++) await neuerSpieler(b, 'Spieler' + i + ' Ersatzprobe');
-      check('der fuenfte Gegner steht als Ersatz G5/H5 und kommt am anderen iPad an', await bis(a, () => { const d = window.__dart.state().ligaTag.d; return (d.gegnerE || [])[0] === 'Spieler4'; }, null, 12000) &&
-        await bis(a, () => /ERSATZ/.test(document.getElementById('overlay-card').innerText)));
+      /* Seit 28.11. zeigt der Wartebereich nur die vier Startspieler, der
+         Ersatz steht im Hintergrund (und in der Aufstellung). */
+      check('der fuenfte Gegner steht als Ersatz G5/H5 und kommt am anderen iPad an, im Wartebereich nur die vier Startspieler', await bis(a, () => { const d = window.__dart.state().ligaTag.d; return (d.gegnerE || [])[0] === 'Spieler4'; }, null, 12000) &&
+        await bis(a, () => !/ERSATZ/.test(document.querySelector('#overlay-card .gd-teams').innerText) && document.querySelectorAll('#overlay-card .gd-teams .gd-liste').length === 2 &&
+          [...document.querySelectorAll('#overlay-card .gd-teams .gd-liste')].every((l) => l.querySelectorAll('.gd-pos').length === 4)));
       await vorne(a);
       await a.page.locator('[data-action="gd-panel"][data-value="ein"]').click();
       await a.page.locator('[data-action="gd-opt"][data-k="live"][data-value="anonym"]').click();
