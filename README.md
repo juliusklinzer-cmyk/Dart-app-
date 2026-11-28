@@ -886,7 +886,9 @@ Dartzahl bzw. das Doppel bucht das Leg sofort, „Leg bestätigen“ gibt es nic
 Doppel-Frage zurück). Geht das Finish nur mit drei Darts (z. B. 141), entfällt die Frage nach
 der Dartzahl (Julius 29.11.): gleich „Auf welchem Doppel?“, und steht das Doppel fest oder
 sind die Finish-Anzeigen aus, ist das Leg sofort gebucht; „Zurück“ führt dann zur getippten
-Zahl. Das Enter, das den Checkout bucht, schließt „Leg gewonnen“ nicht gleich wieder. Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
+Zahl. Das Enter, das den Checkout bucht, schließt „Leg gewonnen“ nicht gleich wieder.
+Die Zahlen im Spielbild (Rest, getippte Zahl, Zifferntasten) stehen seit 29.11. wieder in der
+Schrift des alten Liga-Modus und des schnellen X01: Barlow Condensed fett statt Anton. Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
 Ecken. Jedes Ligaspiel beginnt am iPad im **Tastatur-Modus** (beim ersten Einzel, am Handy
 nicht); wer ihn im Lauf des Abends abschaltet, behält das für die folgenden Einzel.
 Weitere Dialoge: **Leg gewonnen** mit Rest, Darts und Doppel (wenn erfasst), Shortleg- bzw.
