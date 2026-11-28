@@ -137,6 +137,12 @@ async function main() {
         await a.page.locator('#liga-karte .lg-gameday-knopf').isVisible());
       await a.page.locator('#liga-karte .lg-gameday-knopf').click();
       await b.page.locator('#liga-karte .lg-gameday-knopf').click();
+      /* Seit 28.11.: erst die Vorab-Seite, mit zwei iPads weiter zur Scheibe. */
+      for (const g of [a, b]) {
+        await bis(g, () => !!document.querySelector('#overlay.gd .gd-vorab'));
+        await g.page.locator('#overlay .gd-vorab [data-k="ipads"][data-value="zwei"]').click();
+        await g.page.locator('#overlay [data-action="gd-vorab-weiter"]').click();
+      }
       check('beide iPads stehen im Game Day bei „Wo bist du?“', await bis(a, () => !!document.querySelector('#overlay.gd .gd-wahl')) && await bis(b, () => !!document.querySelector('#overlay.gd .gd-wahl')));
       await a.page.locator('[data-action="tag-platz"][data-value="S1"]').click();
       check('Scheibe 1 am ersten iPad', await bis(a, () => (window.__dart.state().ligaTag || {}).platz === 'S1'));

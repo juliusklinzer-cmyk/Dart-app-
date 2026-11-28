@@ -256,7 +256,8 @@ Statistik (Julius 28.11.; die Karte eines vergangenen Spieltags zeigt statt des 
 Ergebnis groß mit Kästchen, das Datum klein darunter),
 darunter die kommenden (auf acht Zeilen aufgefüllt, mindestens vier); „Ganze
 Saison“ zeigt alle 18 mit den spielfreien, „In den Kalender“ lädt alle Termine.
-Das Lokal trägt die rote Stecknadel wie im Training. **Am iPad quer und am PC** (Karte und
+Das Lokal trägt die rote Stecknadel wie im Training; oben rechts in der Karte stehen zwei
+runde Knöpfe: Route in Karten und „In den Kalender“ für diesen Spieltag (Julius 28.11.). **Am iPad quer und am PC** (Karte und
 Liste nebeneinander, ab 1060 px quer) bleiben Liga-Kopf und Karte stehen, nur die Spieltage
 rechts rollen (beide `position: sticky`, eine sehr hohe Karte rollt in sich).
 **Am Handy** (unter 700 px) stehen alle Spieltage als Karten in einem Streifen
@@ -542,8 +543,14 @@ of 3 oder 5, **Finish-Anzeigen an oder aus** (aus ist Liga-konform, WDF 3.08) �
 und auf Wunsch **geteilt an zwei Scheiben**, wie es die SWO ohnehin verlangt.
 
 **Game Day nach dem Redesign (Nov. 2026, Entwürfe „Ligaspiel 1–8“):** Der Game Day ist
-eine eigene Seite. Zuerst **„Wo bist du?“: Scheibe 1, Scheibe 2 oder Zuschauer**
-(Zuschauer trägt nichts ein und schaut, sobald es läuft, live zu). Dann „Willkommen in
+eine eigene Seite. Zuerst kommt die **Vorab-Seite „Wie spielt ihr heute?“** (Julius 28.11.
+abends): in der App zählen oder nur Ergebnisse (wenn der Gegner, etwa auswärts, mit eigenem
+System zählt), ein oder zwei iPads (zwei nur angemeldet und mit Netz), Namen im Live-Ticker,
+Best of 3/5 und Finish-Anzeigen; „Ich schaue nur zu“ führt zum Zuschauen. Ist das andere
+iPad schon da, hat es eingestellt: dann nur zum Nachsehen. Mit **einem iPad** nimmt das
+Gerät gleich Scheibe 1 und trägt beide Teams ein; nur mit **zwei iPads** folgt
+**„Wo bist du?“: Scheibe 1, Scheibe 2 oder Zuschauer** (darüber die Einstellungen kurz,
+„ändern“ führt zurück; Zuschauer trägt nichts ein und schaut, sobald es läuft, live zu). Dann „Willkommen in
 der <Lokal>“ mit der Uhr bis 20:00 (danach rot „über der Zeit“), die beiden Teams mit
 Status „In Arbeit“/„Bereit!“ und den **vier Startspielern** (die Ersatzspieler stehen nur in
 der Aufstellung, Julius 28.11.), und eine **Challenge** bis es losgeht: eine Zahl unter 100
@@ -708,18 +715,23 @@ FAQ für Neue und Udos Regelecke.
 Ligaspiels tragen die Tokens `--t-*` und folgen der Darstellung hell/dunkel
 (`hellAblauf()` in `js/app.js`; Klassen `la-*`, Regeln in `css/styles.css` hinter
 `@@LIGASPIEL-ABLAUF@@`). Das freie Turnier bleibt, wie es ist.
-- **Übersicht (Aufteilung seit 28.11.):** Kopf „LIGASPIEL“ mit Spieltag, „Vorzeitig
-  beenden“, „Ligaspiel verlassen“ und das LIVE-Schild nur, wenn man wirklich zuschauen
-  kann (der Server hat einen Zuschauer-Link vergeben). **Links oben der Stand groß,
-  darunter die acht Einzel der eigenen Scheibe** (im geteilten Spiel die dieses iPads,
-  sonst Scheibe 1) nach Durchgängen; **rechts oben die Highlights des Abends** (180er,
-  High Finishes ab 100, Shortlegs, beide Teams), darunter die andere Scheibe, die
-  **Wechsel** und die Knöpfe „SPIELER WECHSELN / NACHMELDEN“ und „Spielbericht“ (ist
-  alles gespielt, „ZUM SPIELENDE“). Je Zeile steht **vorn, wer zuerst auf Bull wirft**
-  (`LIGA_BULL_ZUERST`, also auch mal der Gast links), mit Bogennummer (eingewechselt =
-  eingekreist, z. B. G5); das Ergebnis in der Mitte aus seiner Sicht, „läuft bei S2“,
-  „bei S2 hängengeblieben? ÜBERNEHMEN“ oder GAME ON (das nächste Einzel blau). Bei w.o.
-  bleibt das Ergebnis mittig, „w.o.“ steht rechts daneben.
+- **Übersicht (Entwurf „Ligaspiel 11“, überarbeitet von Julius am 28.11. abends; Zählen
+  und Nur Ergebnisse gleich aufgebaut):** Kopf „LIGASPIEL“ (bzw. „· NUR ERGEBNISSE“) mit
+  Spieltag, „Vorzeitig beenden“, „Ligaspiel verlassen“ und das LIVE-Schild nur, wenn man
+  wirklich zuschauen kann (Zuschauer-Link vom Server). **Oben** links der Stand groß
+  (Logos, Punkte, „9 von 16 Einzel · Legs 11 : 11“), rechts die **Highlights** als vier
+  Kacheln (Wert in Gold, darunter „Name · Art“; bei Nur Ergebnisse mit „+ Eintragen“).
+  **Darunter zwei Spalten**: Scheibe 1 links, Scheibe 2 rechts, die eigene trägt „dieses
+  iPad“, GAME ON bzw. EINGABE der anderen Scheibe ist blass (ein Tipp fragt nach); bei Nur
+  Ergebnisse auf einem iPad „Durchgang 1 und 2“ und „Durchgang 3 und 4“. Je Zeile steht
+  **vorn, wer zuerst auf Bull wirft** (`LIGA_BULL_ZUERST`), mit Bogennummer (eingewechselt
+  = eingekreist), das Ergebnis in der Mitte aus seiner Sicht, „läuft bei S2“, „bei S2
+  hängengeblieben? ÜBERNEHMEN“ oder GAME ON/EINGABE (das nächste blau). Bei w.o. bleibt das
+  Ergebnis mittig, „w.o.“ steht rechts daneben. **Unten über die ganze Breite die Wechsel**
+  („WECHSEL n von 8“, rechts „Spielbericht“ und „WECHSELN / NACHMELDEN“, ist alles
+  gespielt „ZUM SPIELENDE“) als Kacheln: ▲ rein mit Position und Name, ▼ raus leise, rechts
+  der Rücktausch-Knopf. Auf dem iPad quer steht alles fest im Rahmen, die Spalten rollen
+  innen; schmaler rollt die Seite.
 - **Wechselregel (Julius 28.11.):** Je Position gibt es höchstens einen Wechsel. Kommt
   Tobi für Dominik, sind die beiden ein Paar (`lg.wechsel`, reist mit dem Plan zum
   anderen iPad): auf der Position darf nur noch zurückgetauscht werden, und keiner der

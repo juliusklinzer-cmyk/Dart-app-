@@ -2935,7 +2935,7 @@ check('in der Statistik gibt es dafuer keinen Average', await page.evaluate(() =
   const D = window.__dart, m = D.state().matches[0], st = D.stats()[m.p[0]];
   return st.darts === 0 && !st.avg;
 }));
-check('die Highlights stehen in der Uebersicht (von Hand)', (await text('#ligaspiel .la-hl-liste')).includes('121') && (await text('#ligaspiel .la-hl-liste')).includes('18 D'));
+check('die Highlights stehen in der Uebersicht (von Hand)', (await text('#ligaspiel .la-hl')).includes('121') && (await text('#ligaspiel .la-hl')).includes('18 D'));
 check('aber nicht in der Statistik', await page.evaluate((ids) => window.__dart.stats()[ids[0]].s180 === 0, ergIds));
 /* Kritik 28.11.: der Dialog verspricht sie fuer den Spielbericht - also
    stehen sie auch auf dem Bogen (und damit in Karten und PDF). */
@@ -2946,7 +2946,9 @@ check('die von Hand eingetragenen Highlights stehen im Spielbericht', await page
   D.setScreen(vor);
   return /121 Finish/.test(t) && /18-Darter/.test(t) && /180/.test(t);
 }));
-check('der Stand zaehlt das Einzel: 1:0, Legs 2:1', (await text('#la-stand')).indexOf('Einzel 1:0 · Legs 2:1') >= 0, await text('#la-stand'));
+/* Entwurf "Ligaspiel 11": unter dem Stand nur "1 von 16 Einzel · Legs 2 : 1". */
+check('der Stand zaehlt das Einzel: 1:0, Legs 2 : 1', await page.evaluate(() => [...document.querySelectorAll('#la-stand .lg-zahl')].map((e) => e.textContent.trim()).join(':') === '1:0') &&
+  (await text('#la-stand')).indexOf('1 von 16 Einzel · Legs 2 : 1') >= 0, await text('#la-stand'));
 await page.locator('#ligaspiel .la-einzel.fertig [data-action="liga-ergebnis"]').click();
 check('"aendern" oeffnet die Kacheln mit dem Stand als gewaehlt', await visible('.la-varianten .la-variante.an[data-h="2"][data-g="1"]'));
 await page.locator('[data-action="liga-ergebnis-zurueck"]').click();
@@ -4395,7 +4397,7 @@ check('unser Heimspieler hat es 2:1 gewonnen', await page.evaluate(() => {
 await page.locator('#overlay-card [data-action="ende-uebersicht"]').click();
 check('der Team-Stand zaehlt 1:0 und Legs 2:1', await page.evaluate(() => {
   const t = document.getElementById('la-stand').innerText.replace(/\s+/g, ' ');
-  return t.includes('Legs 2:1') && t.includes('1 von 16 Einzel');
+  return t.includes('Legs 2 : 1') && t.includes('1 von 16 Einzel');
 }));
 check('die 180er stehen bei den Highlights', await page.evaluate(() =>
   [...document.querySelectorAll('#ligaspiel .la-hl-kachel small')].some((e) => e.textContent.trim() === '180')));
@@ -4438,7 +4440,7 @@ check('das Einzel ist ohne einen einzigen Wurf gewertet', await page.evaluate(()
 check('der Stand zaehlt es voll: 2:0 Punkte und Legs 4:1', await page.evaluate(() => {
   const z = [...document.querySelectorAll('#la-stand .lg-zahl')].map((e) => e.textContent.trim());
   const t = document.getElementById('la-stand').innerText.replace(/\s+/g, ' ');
-  return z.join(':') === '2:0' && t.includes('Legs 4:1');
+  return z.join(':') === '2:0' && t.includes('Legs 4 : 1');
 }));
 check('am gewerteten Einzel steht w.o. zum Aendern', (await text(`#ligaspiel .la-erg[data-action="liga-kampflos"][data-id="${woId}"]`)).includes('w.o.'));
 /* Und die Wertung laesst sich zuruecknehmen ... */
@@ -7179,11 +7181,16 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
     D.berichtNeu(); D.setScreen(scr);
   }, screen);
   await bauen('tournament');
-  check('im geteilten Ligaspiel steht links unter dem Stand die eigene Scheibe (hier S2), rechts die andere', await page.evaluate(() => {
-    const l = document.querySelector('#ligaspiel .la-spalte-links'), r = document.querySelector('#ligaspiel .la-seite-rechts');
-    return !!l.querySelector('.la-stand') && /SCHEIBE 2/.test(l.querySelector('.la-scheibe-kopf').textContent) &&
-      /SCHEIBE 1/.test(r.querySelector('.la-drueben .la-scheibe-kopf').textContent) && !!r.querySelector('.la-hl') && !document.querySelector('#ligaspiel .la-reiter-knopf');
+  /* Entwurf "Ligaspiel 11" (Julius 28.11. abends): oben Stand und Highlights,
+     darunter Scheibe 1 links, Scheibe 2 rechts, die eigene als "dieses iPad". */
+  check('Uebersicht nach Entwurf: oben Stand und Highlights, darunter Scheibe 1 und 2, hier S2 als „dieses iPad“, unten die Wechsel', await page.evaluate(() => {
+    const o = document.querySelector('#ligaspiel .la-oben'), sp = [...document.querySelectorAll('#ligaspiel .la-scheiben .la-scheibe')];
+    return !!o.querySelector('.la-stand') && !!o.querySelector('.la-hl') && sp.length === 2 &&
+      /SCHEIBE 1/.test(sp[0].querySelector('.la-scheibe-kopf').textContent) && !/dieses iPad/.test(sp[0].querySelector('.la-scheibe-kopf').textContent) &&
+      /SCHEIBE 2/.test(sp[1].querySelector('.la-scheibe-kopf').textContent) && /dieses iPad/.test(sp[1].querySelector('.la-scheibe-kopf').textContent) &&
+      !!document.querySelector('#ligaspiel .la-unten #la-fuss') && !document.querySelector('#ligaspiel .la-reiter-knopf');
   }));
+  check('GAME ON der anderen Scheibe ist blass', await page.evaluate(() => [...document.querySelectorAll('#ligaspiel .la-gameon')].every((b) => b.classList.contains('fremd') === (b.getAttribute('data-action') === 'la-andere-scheibe'))));
   check('ohne Live-Link steht oben kein LIVE', (await page.locator('#ligaspiel .la-live').count()) === 0);
   check('vorn steht, wer zuerst bullt: Einzel 2 (Gast bullt zuerst) zeigt den Gast links', await page.evaluate(() => {
     const z = document.querySelector('#ligaspiel .la-einzel[data-id="abm1"] .la-namen .la-spieler .la-pos');
@@ -7192,7 +7199,7 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
   const fremd = page.locator('#ligaspiel [data-action="la-andere-scheibe"]').first();
   const fremdId = await fremd.getAttribute('data-id');
   check('ein Einzel der anderen Scheibe fragt erst nach', (await page.evaluate((id) => window.__dart.state().matches.find((m) => m.id === id).scheibe, fremdId)) === 'S1' &&
-    (await page.locator('#ligaspiel .la-spalte-links [data-action="la-andere-scheibe"]').count()) === 0);
+    (await page.locator('#ligaspiel .la-scheibe:nth-child(2) [data-action="la-andere-scheibe"]').count()) === 0);
   await fremd.click();
   const frage = (await textKlein('#overlay-card'));
   check('Rueckfrage: geplant fuer Scheibe 1, an Scheibe 2 starten?', frage.includes('geplant für scheibe 1') && frage.includes('an scheibe 2 starten') && frage.includes('bleibt es beim bogen'), frage);
@@ -7306,7 +7313,7 @@ await gruppe('Ligaspiel 28.11.: Wechselpaare, Abbruch w.o., Auswertung im Liga-B
     const sm = e && e.querySelector('small');
     return !!e && /2 : 1|1 : 2/.test(e.textContent) && !!sm && sm.textContent === 'w.o.' && getComputedStyle(sm).position === 'absolute';
   }));
-  check('der Stand zaehlt die aufgefuellten Legs (Legs 10:1)', /Legs 10:1/.test(await page.locator('#la-stand').innerText()), await page.locator('#la-stand').innerText());
+  check('der Stand zaehlt die aufgefuellten Legs (Legs 10 : 1)', /Legs 10 : 1/.test(await page.locator('#la-stand').innerText()), await page.locator('#la-stand').innerText());
   /* Auswertung im Liga-Bereich aus dem Archiv. */
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
