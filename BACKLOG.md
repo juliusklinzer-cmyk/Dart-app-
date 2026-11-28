@@ -2,6 +2,7 @@
 
 ## In Arbeit
 
+- [ ] DRT-108 Rückmeldung Julius 28.11. spät: (1) Game Day mit Vorab-Seite „Wie spielt ihr heute?“ (zählen/nur Ergebnisse, ein/zwei iPads, Namen live, Best of, Finish), Scheibenfrage nur bei zwei iPads; (2)+(3) Übersicht und Nur Ergebnisse nach dem überarbeiteten Entwurf „Ligaspiel 11“ gleich aufgebaut; (4) Spieltag-Karte oben mit runden Knöpfen Route und Kalender · von:Julius · am:2026-11-28
 
 ## Wartet auf Julius
 

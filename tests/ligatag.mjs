@@ -68,11 +68,21 @@ const leeren = (g) => g.page.evaluate(() => {
 const anpfiff = (g, inMs) => g.page.evaluate((ms) => { window.__ligaAnpfiff = Date.now() + ms; localStorage.setItem('testAnpfiff', window.__ligaAnpfiff); }, inMs);
 const tag = (g) => g.page.evaluate(() => JSON.parse(JSON.stringify(window.__dart.state().ligaTag || null)));
 const ov = (g) => g.page.evaluate(() => (window.__dart.ui().overlay || {}));
+/* Seit 28.11. kommt zuerst die Vorab-Seite (wie spielt ihr heute?): mit
+   zwei iPads geht es weiter zur Scheibe. Ist das andere iPad schon da, sind
+   die Einstellungen fest und "zwei iPads" steht. */
+const vorabZwei = async (g) => {
+  if (!(await g.page.locator('#overlay .gd-vorab').count())) return;
+  const zwei = g.page.locator('#overlay .gd-vorab [data-action="gd-opt"][data-k="ipads"][data-value="zwei"]');
+  if (await zwei.count()) await zwei.click();
+  await g.page.locator('#overlay [data-action="gd-vorab-weiter"]').click();
+};
 const oeffnen = async (g) => {
   await g.page.evaluate(() => { const D = window.__dart; D.ui().overlay = null; D.setScreen('setup'); });
   await g.page.locator('#beitreten-liste [data-action="tag-oeffnen"]').click();
   await g.page.waitForSelector('#overlay.gd');
   await bis(g, () => window.__dart.state().ligaTag && window.__dart.state().ligaTag.geholt);
+  await vorabZwei(g);
 };
 /* Den Game Day wieder vorne haben (nach Hinweisen oder Unterschrift). */
 const vorne = (g) => g.page.evaluate(() => {
@@ -174,8 +184,15 @@ async function main() {
     await gruppe('Vorbereiten an zwei iPads', async () => {
       await a.page.evaluate(() => window.__dart.setScreen('setup'));
       check('das Startbild zeigt das Ligaspiel von heute', /Treff ma nix/.test(await a.page.locator('#beitreten-liste').innerText()));
-      await oeffnen(a);
-      check('zuerst: Wo bist du? Scheibe 1, Scheibe 2 oder Zuschauer', /WO BIST DU/.test(await a.page.locator('#overlay-card').innerText()) &&
+      await a.page.evaluate(() => { const D = window.__dart; D.ui().overlay = null; D.setScreen('setup'); });
+      await a.page.locator('#beitreten-liste [data-action="tag-oeffnen"]').click();
+      await bis(a, () => window.__dart.state().ligaTag && window.__dart.state().ligaTag.geholt);
+      check('zuerst die Vorab-Seite: zaehlen oder nur Ergebnisse, ein oder zwei iPads, Namen live, Best of, Finish (Julius 28.11.)', await a.page.evaluate(() => {
+        const t = document.getElementById('overlay-card').innerText, k = (x) => document.querySelectorAll('#overlay .gd-vorab [data-k="' + x + '"]').length === 2;
+        return /WIE SPIELT IHR HEUTE/.test(t) && k('mit') && k('ipads') && k('live') && k('legs') && k('finish') && !document.querySelector('[data-action="tag-platz"]');
+      }));
+      await vorabZwei(a);
+      check('mit zwei iPads: Wo bist du? Scheibe 1, Scheibe 2 oder Zuschauer', /WO BIST DU/.test(await a.page.locator('#overlay-card').innerText()) &&
         (await a.page.locator('[data-action="tag-platz"]').count()) === 2 && (await a.page.locator('[data-action="gd-zuschauer"]').count()) === 1);
       check('ohne Scheibe wird nichts eingetragen', !(await imBild(a, '[data-action="gd-auf"]')) && !(await imBild(a, '[data-action="liga-los"]')));
       check('Scheibe 1 gewaehlt', await platz(a, 'S1'));
@@ -593,6 +610,9 @@ async function main() {
       await pg.waitForFunction(() => !!window.__dart);
       await pg.evaluate(() => window.__dart.setScreen('setup'));
       await pg.locator('#beitreten-liste [data-action="tag-oeffnen"]').click();
+      check('ohne Konto: die Vorab-Seite, zwei iPads gesperrt', (await pg.locator('#overlay .gd-vorab').count()) === 1 &&
+        (await pg.locator('#overlay .gd-vorab button[data-k="ipads"]').count()) === 0 && /nur angemeldet/.test(await pg.locator('#overlay .gd-vorab').innerText()));
+      await pg.locator('#overlay [data-action="gd-vorab-weiter"]').click();
       check('keine Scheiben-Wahl ohne Konto: gleich die Seite, beide Teams hier', !(await imBild(g, '.gd-wahl')) && (await pg.locator('[data-action="gd-auf"]').count()) === 2);
       await gegnerFuellen(g, 'Solo');
       await pg.locator('.gd-panel [data-action="tag-bereit"]').click();

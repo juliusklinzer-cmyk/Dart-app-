@@ -5245,7 +5245,7 @@
   }
   function laStartKnopf(m, mitte) {
     var fremd = laZweiGeraete() && m.scheibe && m.scheibe !== meineScheibe();
-    return '<button type="button" class="la-gameon' + (mitte ? ' an' : '') + '" data-action="' + (fremd ? 'la-andere-scheibe' : 'open-match') + '" data-id="' + esc(m.id) + '"' +
+    return '<button type="button" class="la-gameon' + (mitte ? ' an' : '') + (fremd ? ' fremd' : '') + '" data-action="' + (fremd ? 'la-andere-scheibe' : 'open-match') + '" data-id="' + esc(m.id) + '"' +
       ' aria-label="Einzel ' + (S.matches.indexOf(m) + 1) + ' starten">GAME ON</button>';
   }
   /* Eine Einzel-Zeile: vorn steht, wer zuerst auf Bull wirft
@@ -5333,23 +5333,21 @@
     });
     return aus;
   }
-  function laWechselHtml(lg, kurz) {
+  /* Wechsel als Kacheln (Entwurf "Ligaspiel 11"): rein mit Position und
+     Name, raus leise, rechts der Ruecktausch. n = Zahl der Wechsel (je
+     Position hoechstens einer, also hoechstens 8). */
+  var LA_TAUSCH_SVG = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4L4 8M8 4l4 4M16 4v16l-4-4M16 20l4-4"/></svg>';
+  function laWechselKacheln(lg) {
     var liste = laWechselListe(lg);
-    if (!liste.length) return '';
-    var heimTeam = lg.heim ? LIGA.team : lg.gegner, gastTeam = lg.heim ? lg.gegner : LIGA.team;
-    return '<div class="la-wechsel"><span class="la-kopfzeile">' + laSvg(kurz ? 'wechsel' : 'person', 16) + '<b>WECHSEL</b></span>' +
-      liste.map(function (w) {
-        var nrRein = berichtNr(w.liste, w.rein, w.pos), nrRaus = berichtNr(w.liste, w.raus, w.pos);
-        var name = function (id) { return esc(kurz ? laKurz(ligaName(id)) : ligaName(id)); };
-        return '<div class="la-wechselzeile">' + teamLogoHtml(w.seite === 'H' ? heimTeam : gastTeam, 'la-logo-s') +
-          '<span class="la-wechselwer">' +
-            '<span class="rein"><i class="la-pfeil rauf" aria-label="rein">▲</i><span class="la-pos' + (nrRein !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRein + '</span>' + name(w.rein) + '</span>' +
-            '<span class="raus"><i class="la-pfeil runter" aria-label="raus">▼</i><span class="la-pos' + (nrRaus !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRaus + '</span>' + name(w.raus) + '</span>' +
-          '</span>' +
-          (S.tour.beendet ? '' : '<button type="button" class="la-knopf rand klein" data-action="la-ruecktausch" data-seite="' + w.seite + '" data-pos="' + w.pos + '" data-id="' + esc(w.raus) + '"' +
-            ' aria-label="' + esc(ligaName(w.raus)) + ' wieder einwechseln">' + laSvg('tausch', 18) + 'Rücktausch</button>') +
-          '</div>';
-      }).join('') + '</div>';
+    return { n: liste.length, html: liste.map(function (w) {
+      var nrRein = berichtNr(w.liste, w.rein, w.pos), nrRaus = berichtNr(w.liste, w.raus, w.pos);
+      return '<div class="la-wechselzeile">' +
+        '<span class="rein"><i class="la-pfeil rauf" aria-label="rein">▲</i><span class="la-pos' + (nrRein !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRein + '</span><b>' + esc(laKurz(ligaName(w.rein))) + '</b></span>' +
+        '<span class="raus"><i class="la-pfeil runter" aria-label="raus">▼</i><span class="la-pos' + (nrRaus !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRaus + '</span><span>' + esc(laKurz(ligaName(w.raus))) + '</span></span>' +
+        (S.tour.beendet ? '' : '<button type="button" class="la-tausch" data-action="la-ruecktausch" data-seite="' + w.seite + '" data-pos="' + w.pos + '" data-id="' + esc(w.raus) + '"' +
+          ' aria-label="' + esc(ligaName(w.raus)) + ' wieder einwechseln" title="Rücktausch">' + LA_TAUSCH_SVG + '</button>') +
+        '</div>';
+    }).join('') };
   }
   /* Die Highlights des Abends in der Reihenfolge der Einzel, beide Teams:
      jeder 180er, jedes Finish ab 100, jedes Leg bis 21 Darts - wie
@@ -5417,11 +5415,14 @@
     });
     return map;
   }
-  function laHighlightKacheln(liste, max) {
+  function laHighlightKacheln(liste, max, erg) {
     var zeigen = liste.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, max || 4);
-    if (!zeigen.length) return '<p class="la-leise la-hl-leer">Noch keine: 180er, High Finishes ab 100 und Shortlegs bis 21 Darts landen hier.</p>';
+    if (!zeigen.length) return '<p class="la-leise la-hl-leer">' + (erg
+      ? 'Noch keine. Beim Eintragen eines Ergebnisses lassen sich 180er, High Finishes und Shortlegs dazuschreiben.'
+      : 'Noch keine: 180er, High Finishes ab 100 und Shortlegs bis 21 Darts landen hier.') + '</p>';
+    /* Entwurf: Wert gross in Gold, darunter "Name · Art" in einer Zeile. */
     return '<div class="la-hl-kacheln">' + zeigen.map(function (h) {
-      return '<div class="la-hl-kachel"><b>' + esc(h.wert) + '</b><span>' + esc(ligaName(h.pid)) + '</span><small>' + esc(h.art) + '</small></div>';
+      return '<div class="la-hl-kachel"><b>' + esc(h.wert) + '</b><span><span class="la-hl-wer">' + esc(ligaName(h.pid)) + '</span> <small>' + esc(erg && h.art === '180' ? '180er' : h.art) + '</small></span></div>';
     }).join('') + '</div>';
   }
   /* Stand-Karte: Logos, Punkte gross, darunter Einzel und Legs. */
@@ -5433,7 +5434,7 @@
         '<span class="la-stand-zahl"><span class="lg-zahl">' + lsd.wirP + '</span><span class="la-doppel"> : </span><span class="lg-zahl">' + lsd.sieP + '</span></span>' +
         '<span class="la-stand-team">' + teamLogoHtml(lg.gegner, 'la-logo') + '<b>' + esc(lg.gegner) + '</b></span>' +
       '</div>' +
-      '<span class="la-leise lg-legs">' + lsd.fertige + ' von ' + S.matches.length + ' Einzel · Einzel ' + lsd.wirS + ':' + lsd.sieS + ' · Legs ' + lsd.wirL + ':' + lsd.sieL + '</span>' +
+      '<span class="la-leise lg-legs">' + lsd.fertige + ' von ' + S.matches.length + ' Einzel · Legs ' + lsd.wirL + ' : ' + lsd.sieL + '</span>' +
     '</div>';
   }
   function laKopfHtml(lg, nurErg) {
@@ -5462,75 +5463,60 @@
     var alleFertig = lsd.fertige === S.matches.length && ligaNochOffen();
     var nurErg = !!lg.nurErgebnis;
     var hl = laHighlights(S.matches, tourStart());
-    var fussKnoepfe = '<div class="la-fuss" id="la-fuss">' +
-      (alleFertig
-        ? '<button type="button" class="la-knopf blau gross" data-action="to-winner">' + laSvg('pokal', 18) + 'ZUM SPIELENDE</button>'
-        : '<button type="button" class="la-knopf ' + (nurErg ? 'rand' : 'blau') + ' gross" data-action="roster-change">' + laSvg(nurErg ? 'wechsel' : 'person', 18) + (nurErg ? 'Spieler wechseln oder nachmelden' : 'SPIELER WECHSELN / NACHMELDEN') + '</button>') +
-      '<button type="button" class="la-knopf rand" data-action="liga-bericht">' + (nurErg ? laSvg('bogen', 18) + 'Zum Spielbericht' : 'Spielbericht') + '</button>' +
-    '</div>';
-    if (nurErg) {
-      var ichSb = laZweiGeraete() ? meineScheibe() : null;
-      var naechstesE = S.matches.filter(function (m) { return !m.done && !m.void && !m.belegtVon && (!ichSb || m.scheibe === ichSb); })[0] || null;
-      var block = function (d) {
-        return '<div class="la-dg"><span class="la-dg-titel">Durchgang ' + (d + 1) + '</span>' +
-          S.matches.slice(d * 4, d * 4 + 4).map(function (m) { return laErgZeile(m, naechstesE); }).join('') + '</div>';
-      };
-      var zuletzt = laErgZuletzt();
-      box.innerHTML = laKopfHtml(lg, true) +
-        '<main class="la-haupt erg">' +
-          '<section class="la-erg-liste"><div class="la-erg-spalte">' + block(0) + block(1) + '</div><div class="la-erg-spalte">' + block(2) + block(3) + '</div></section>' +
-          '<aside class="la-seite-rechts">' +
-            laStandHtml(lsd, false) +
-            '<div class="la-hl-liste"><span class="la-kopfzeile">' + laSvg('stern', 16) + '<b>HIGHLIGHTS</b><span class="la-luft"></span>' +
-              (zuletzt && !S.tour.beendet ? '<button type="button" class="la-knopf klar klein" data-action="liga-ergebnis" data-id="' + esc(zuletzt.id) + '">' + laSvg('plus', 15) + 'Eintragen</button>' : '') + '</span>' +
-              (hl.length ? hl.slice().sort(function (a, b) { return b.n - a.n; }).map(function (h) {
-                return '<div class="la-hl-zeile"><span>' + esc(ligaName(h.pid)) + '</span><small>' + esc(h.art === '180' ? '180er' : h.art) + '</small><b>' + esc(h.wert) + '</b></div>';
-              }).join('') : '<p class="la-leise la-hl-leer">Noch keine. Beim Eintragen eines Ergebnisses lassen sich 180er, High Finishes und Shortlegs dazuschreiben.</p>') +
-            '</div>' +
-            laWechselHtml(lg, true) +
-            '<span class="la-luft"></span>' + fussKnoepfe +
-          '</aside>' +
-        '</main>';
-      return;
-    }
-    /* Aufteilung (Julius 28.11.): links oben der Stand, darunter die
-       Einzel der eigenen Scheibe (im geteilten Spiel die dieses iPads,
-       sonst Scheibe 1); rechts oben die Highlights des Abends, darunter
-       die andere Scheibe, dann Wechsel und Knoepfe. */
-    var ansicht = laZweiGeraete() ? meineScheibe() : 'S1';
-    var andere = ansicht === 'S1' ? 'S2' : 'S1';
-    var naechstes = laNaechstes(ansicht);
-    var naechstesDrueben = laZweiGeraete() ? null : laNaechstes(andere);
-    var eigene = S.matches.filter(function (m) { return m.scheibe === ansicht; });
-    var drueben = S.matches.filter(function (m) { return m.scheibe === andere; });
-    var gespielt = function (l) { return l.filter(function (m) { return m.done || m.void; }).length; };
-    var listeHtml = function (l, nx) {
+    var zwei = laZweiGeraete(), meine = zwei ? meineScheibe() : null;
+    /* Aufbau nach Entwurf "Ligaspiel 11" (Julius 28.11. abends), fuer das
+       Zaehlen und fuer Nur Ergebnisse gleich: oben Stand und Highlights,
+       darunter zwei Spalten mit den Einzeln (Scheibe 1 und 2; bei Nur
+       Ergebnisse auf einem iPad Durchgang 1/2 und 3/4), unten die Wechsel
+       als Kacheln mit Spielbericht und WECHSELN / NACHMELDEN. */
+    var zuletzt = nurErg ? laErgZuletzt() : null;
+    var oben = '<div class="la-oben">' + laStandHtml(lsd, true) +
+      '<div class="la-hl"><span class="la-kopfzeile">' + laSvg('stern', 16) + '<b>HIGHLIGHTS</b><span class="la-luft"></span>' +
+        (nurErg && zuletzt && !S.tour.beendet ? '<button type="button" class="la-text-knopf" data-action="liga-ergebnis" data-id="' + esc(zuletzt.id) + '">' + laSvg('plus', 15) + 'Eintragen</button>' : '') + '</span>' +
+        laHighlightKacheln(hl, 4, nurErg) + '</div></div>';
+    var zeilen = function (liste, nx) {
       var letzterDg = 0;
-      return l.map(function (m) {
+      return liste.map(function (m) {
         var dg = m.round || 1, kopf = dg !== letzterDg;
         letzterDg = dg;
-        return (kopf ? '<span class="la-dg-titel">Durchgang ' + dg + '</span>' : '') + laEinzelZeile(m, nx);
+        return (kopf ? '<span class="la-dg-titel">Durchgang ' + dg + '</span>' : '') + (nurErg ? laErgZeile(m, nx) : laEinzelZeile(m, nx));
       }).join('');
     };
-    var scheibeKopf = function (sb, l, hier) {
-      return '<span class="la-kopfzeile la-scheibe-kopf">' + laSvg('kalender', 16) + '<b>SCHEIBE ' + sb.slice(1) + '</b>' +
-        '<span class="la-leise">' + gespielt(l) + ' von ' + l.length + ' gespielt' + (hier ? ' · hier' : '') + '</span></span>';
+    var fertigZahl = function (l) { return l.filter(function (m) { return m.done || m.void; }).length; };
+    var spalte = function (titel, info, liste, nx) {
+      return '<section class="la-scheibe" aria-label="' + esc(titel) + '"><span class="la-kopfzeile la-scheibe-kopf">' + laSvg('kalender', 16) +
+        '<b>' + titel + ' · ' + fertigZahl(liste) + ' VON ' + liste.length + (nurErg ? ' EINGETRAGEN' : ' GESPIELT') + '</b><span class="la-luft"></span>' +
+        (info ? '<small class="la-leise">' + info + '</small>' : '') + '</span>' +
+        '<div class="la-liste">' + zeilen(liste, nx) + '</div></section>';
     };
-    box.innerHTML = laKopfHtml(lg, false) +
-      '<main class="la-haupt">' +
-        '<section class="la-spalte-links">' +
-          laStandHtml(lsd, true) +
-          scheibeKopf(ansicht, eigene, laZweiGeraete()) +
-          '<div class="la-liste eigene">' + listeHtml(eigene, naechstes) + '</div>' +
-        '</section>' +
-        '<aside class="la-seite-rechts">' +
-          '<div class="la-hl"><span class="la-kopfzeile">' + laSvg('stern', 16) + '<b>HIGHLIGHTS DES ABENDS</b></span>' + laHighlightKacheln(hl, 4) + '</div>' +
-          '<div class="la-drueben">' + scheibeKopf(andere, drueben, false) +
-            '<div class="la-liste rollt">' + listeHtml(drueben, naechstesDrueben) + '</div></div>' +
-          laWechselHtml(lg, true) +
-          fussKnoepfe +
-        '</aside>' +
-      '</main>';
+    var sb = function (x) { return S.matches.filter(function (m) { return m.scheibe === x; }); };
+    var naechstesIn = function (liste) {
+      return liste.filter(function (m) { return !m.done && !m.void && !m.belegtVon && laEinzelZustand(m) === 'offen'; })[0] || null;
+    };
+    var mitte;
+    if (nurErg && !zwei) {
+      var d12 = S.matches.slice(0, 8), d34 = S.matches.slice(8);
+      var nxE = naechstesIn(S.matches);
+      mitte = spalte('DURCHGANG 1 UND 2', '', d12, nxE) + spalte('DURCHGANG 3 UND 4', '', d34, nxE);
+    } else {
+      mitte = ['S1', 'S2'].map(function (x) {
+        var liste = sb(x);
+        var nx = zwei && x !== meine ? null : nurErg ? naechstesIn(liste) : laNaechstes(x);
+        return spalte('SCHEIBE ' + x.slice(1), zwei && x === meine ? 'dieses iPad' : '', liste, nx);
+      }).join('');
+    }
+    var wk = laWechselKacheln(lg);
+    var unten = '<section class="la-unten" aria-label="Wechsel"><span class="la-kopfzeile">' + laSvg('person', 16) + '<b>WECHSEL</b>' +
+        '<small class="la-leise">' + wk.n + ' von 8</small><span class="la-luft"></span>' +
+        '<span class="la-fuss" id="la-fuss"><button type="button" class="la-text-knopf" data-action="liga-bericht">Spielbericht</button>' +
+          (alleFertig
+            ? '<button type="button" class="la-knopf blau klein" data-action="to-winner">' + laSvg('pokal', 16) + 'ZUM SPIELENDE</button>'
+            : '<button type="button" class="la-knopf blau klein" data-action="roster-change">' + laSvg('person', 16) + 'WECHSELN / NACHMELDEN</button>') +
+        '</span></span>' +
+        (wk.n ? '<div class="la-wechsel-raster">' + wk.html + '</div>' : '<p class="la-leise la-wechsel-leer">Noch kein Wechsel. Je Position geht einer, danach nur der Rücktausch.</p>') +
+      '</section>';
+    box.innerHTML = laKopfHtml(lg, nurErg) +
+      '<main class="la-haupt la-neu' + (nurErg ? ' erg' : '') + '">' + oben + '<div class="la-scheiben">' + mitte + '</div>' + unten + '</main>';
   }
   /* Nur Ergebnisse: das zuletzt eingetragene Einzel (dorthin fuehrt
      "Highlights eintragen"). */
@@ -5568,7 +5554,7 @@
     } else if (z === 'laeuft') {
       mitte = '<button type="button" class="la-erg klein laeuft" data-action="open-match" data-id="' + esc(m.id) + '"><i aria-hidden="true"></i>' + laEinzelErg(m, vorn) + '</button>';
     } else {
-      mitte = '<button type="button" class="la-eintragen' + (nx ? ' an' : '') + '" data-action="liga-ergebnis" data-id="' + esc(m.id) + '">EINTRAGEN</button>';
+      mitte = '<button type="button" class="la-eintragen' + (nx ? ' an' : '') + (laZweiGeraete() && m.scheibe && m.scheibe !== meineScheibe() ? ' fremd' : '') + '" data-action="liga-ergebnis" data-id="' + esc(m.id) + '">EINGABE</button>';
     }
     var namenTipp = z === 'offen' && !partieAngefangen(m);
     return '<div class="la-einzel erg' + (nx ? ' naechstes' : '') + (z === 'fertig' ? ' fertig' : '') + (laZweiGeraete() ? ' mit-sb' : '') + (UI.planTastatur && UI.planWahlId === m.id ? ' wahl' : '') + '" data-id="' + esc(m.id) + '">' +
@@ -12360,7 +12346,14 @@
         var bK = String(ligaBogenEintrag(t).einzel).split(':');
         erg = { w: +(daheim ? bK[0] : bK[1]), s: +(daheim ? bK[1] : bK[0]) };
       }
-      var kopf = '<div class="lg-karte-kopf">' + etikett + '</div>' +
+      /* Oben rechts Route und Kalendereintrag als runde Knoepfe (Julius
+         28.11.: "wie wir es vorher hatten"). */
+      var tiOrtK = (window.LIGA_DATEN.teamInfo || {})[t.heim] || {};
+      var mapsUrl = 'https://maps.apple.com/?q=' + encodeURIComponent((tiOrtK.lokal || t.ort) + (tiOrtK.adresse ? ', ' + tiOrtK.adresse : ''));
+      var ikonen = '<span class="lg-ikonen">' +
+        '<a class="lg-rund" href="' + mapsUrl + '" target="_blank" rel="noopener" aria-label="Route in Karten" title="Route in Karten">' + MAPS_SVG + '</a>' +
+        '<button type="button" class="lg-rund" data-action="liga-ical" data-id="' + esc(t.id) + '" aria-label="Diesen Spieltag in den Kalender" title="In den Kalender">' + LG_KALENDER + '</button></span>';
+      var kopf = '<div class="lg-karte-kopf lg-zwischen"><span class="lg-etiketten">' + etikett + '</span>' + ikonen + '</div>' +
         '<div class="lg-wann">' +
           (live
             ? '<div class="lk-stand"><span class="lk-punkte">' + ld2.wirP + ' : ' + ld2.sieP + '</span><span class="lk-legs">Punkte · Legs ' + ld2.wirL + ' : ' + ld2.sieL + '</span></div>'
@@ -12373,7 +12366,7 @@
         '</div>';
       var tiOrt = (window.LIGA_DATEN.teamInfo || {})[t.heim] || {};
       var ortZeile = '<a class="lg-ort" href="https://maps.apple.com/?q=' + encodeURIComponent((tiOrt.lokal || t.ort) + (tiOrt.adresse ? ', ' + tiOrt.adresse : '')) + '" target="_blank" rel="noopener">' + LG_PIN_ROT +
-        '<b>' + esc(tiOrt.lokal || t.ort) + '</b><span class="lg-adresse">' + esc(tiOrt.adresse || '') + '</span><span class="lg-route">Route</span></a>';
+        '<b>' + esc(tiOrt.lokal || t.ort) + '</b><span class="lg-adresse">' + esc(tiOrt.adresse || '') + '</span></a>';
       /* Karten weit weg im Streifen nur mit Kopf und Lokal: die Gruppen
          tragen Fotos (data-URL), 16 volle Karten waeren am iPhone bei jedem
          Neuzeichnen Megabytes (Kritik 28.11.). */
@@ -19809,6 +19802,13 @@
     var zurueck = '<button type="button" class="gd-zurueck" data-action="tag-zu">' + LG_LINKS + '<span>' + (t.probe ? 'Training' : 'Spielplan') + '</span></button>';
     var fehler = o.fehler ? '<p class="gd-fehler" role="alert">' + esc(o.fehler) + '</p>' : '';
 
+    /* 0) Vorab (Julius 28.11. abends): die Einstellungen fuer heute -
+       zaehlen oder nur eintragen, ein oder zwei iPads, Namen live, Best of,
+       Finish-Anzeigen. Erst danach, und nur mit zwei iPads, die Scheibe.
+       Ist das andere iPad schon da, hat es eingestellt: dann nur ansehen. */
+    var andereDa = !!(online && t.plaetze && ['S1', 'S2'].some(function (s) { return t.plaetze[s] && !t.plaetze[s].meiner; }));
+    if (!t.einst && !t.platz && !t.turnier) return gdVorabHtml(t, lt, online, andereDa, zurueck, fehler, datum, lokal);
+
     /* 1) Wahl: Wo bist du? (nur geteilt und noch ohne Scheibe) */
     if (online && !t.platz && !t.turnier) {
       var wahlKnopf = function (s, titel, text, bild) {
@@ -19822,6 +19822,7 @@
       return '<div class="gd-seite">' +
         '<header class="gd-kopf">' + zurueck + '<b class="gd-titel">GAME DAY</b><span class="gd-sub">' + (t.probe ? 'Probe als Übungsspiel · ' : '') + lt.nr + '. Spieltag · ' + esc(lt.heim) + ' gegen ' + esc(lt.gast) + (t.probe ? '' : ' · heute 20:00') + (lokal ? ' · ' + esc(lokal) : '') + '</span></header>' +
         '<main class="gd-wahl"><b class="gd-frage-gross">WO BIST DU?</b>' + fehler +
+          '<button type="button" class="gd-klein-link gd-vorab-link" data-action="gd-vorab">' + gdVorabKurz(t.d) + ' · ändern</button>' +
           '<div class="gd-wahl-drei">' +
             wahlKnopf('S1', 'SCHEIBE 1', 'Trägt die Aufstellung von ' + esc(LIGA.team) + ' ein (' + (wirHeim ? 'Heim' : 'Gast') + ')', teamLogoHtml(LIGA.team, 'gd-gross')) +
             wahlKnopf('S2', 'SCHEIBE 2', 'Trägt die Aufstellung von ' + esc(gegnerTeam) + ' ein (' + (wirHeim ? 'Gast' : 'Heim') + ')', teamLogoHtml(gegnerTeam, 'gd-gross')) +
@@ -20003,6 +20004,38 @@
       '<button type="button" class="gd-bereit" data-action="gd-neu-hinzu">HINZUFÜGEN</button></div></div></div>';
   }
 
+  /* Die Vorab-Seite des Game Day (Einstellungen fuer heute). */
+  function gdVorabKurz(d) {
+    return (d.nurErgebnis ? 'Nur Ergebnisse' : 'Zählen in der App') + ' · ' + (d.zwei ? 'zwei iPads' : 'ein iPad') + ' · Best of ' + (d.bestOf === 5 ? 5 : 3) +
+      ' · Finish ' + (d.finish ? 'mit' : 'ohne') + ' · Live ' + (d.ohneNamen ? 'ohne Namen' : 'mit Namen');
+  }
+  function gdVorabHtml(t, lt, online, andereDa, zurueck, fehler, datum, lokal) {
+    var d = t.d;
+    if (andereDa) d.zwei = true;
+    var fest = andereDa;
+    var opt = function (k, titel, text, werte, akt, aus) {
+      return '<div class="gd-opt"><span class="gd-opt-text"><b>' + titel + '</b><small>' + text + '</small></span><div class="gd-seg">' +
+        werte.map(function (w) {
+          return '<button type="button" class="' + (akt === w[0] ? 'an' : '') + '"' + (fest || aus ? ' disabled' : ' data-action="gd-opt" data-k="' + k + '" data-value="' + w[0] + '"') + ' aria-pressed="' + (akt === w[0]) + '">' + w[1] + '</button>';
+        }).join('') + '</div></div>';
+    };
+    var andere = fest ? ['S1', 'S2'].filter(function (s) { return t.plaetze[s] && !t.plaetze[s].meiner; })[0] : null;
+    var anderePl = andere ? t.plaetze[andere] : null;
+    return '<div class="gd-seite">' +
+      '<header class="gd-kopf">' + zurueck + '<b class="gd-titel">GAME DAY</b><span class="gd-sub">' + (t.probe ? 'Probe als Übungsspiel · ' : '') + lt.nr + '. Spieltag · ' + esc(lt.heim) + ' gegen ' + esc(lt.gast) + ' · ' + datum + (lokal ? ' · ' + esc(lokal) : '') + '</span></header>' +
+      '<main class="gd-vorab"><b class="gd-frage-gross">WIE SPIELT IHR HEUTE?</b>' + fehler +
+        (fest ? '<p class="gd-hinweis gd-vorab-fest">Eingestellt am anderen iPad (' + esc(andere === 'S1' ? 'Scheibe 1' : 'Scheibe 2') + (anderePl && anderePl.name ? ', ' + esc(anderePl.name) : '') + '). Hier nur zum Nachsehen.</p>' : '') +
+        '<div class="gd-vorab-liste">' +
+          opt('mit', 'Zählen', 'Nur Ergebnisse, wenn der Gegner mit eigenem System zählt (z. B. auswärts): dann ohne Ausbullen und Würfe, nur die Leg-Stände.', [['app', 'in der App zählen'], ['erg', 'nur Ergebnisse']], d.nurErgebnis ? 'erg' : 'app') +
+          opt('ipads', 'iPads', online ? 'Mit zwei iPads trägt jedes seine Scheibe ein und zählt dort. Ein iPad macht beide Scheiben.' : 'Zwei iPads gehen nur angemeldet und mit Netz.', [['ein', 'ein iPad'], ['zwei', 'zwei iPads']], d.zwei && online ? 'zwei' : 'ein', !online) +
+          opt('live', 'Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.', [['namen', 'mit Namen'], ['anonym', 'ohne Namen']], d.ohneNamen ? 'anonym' : 'namen') +
+          opt('legs', 'Legs je Einzel', 'Liga 5 spielt Best of 3.', [['3', 'Best of 3'], ['5', 'Best of 5']], String(d.bestOf === 5 ? 5 : 3)) +
+          opt('finish', 'Finish-Anzeigen', 'Ohne ist ligakonform. Mit zeigt Finishwege und fragt beim Checkout nach dem Doppel.', [['ohne', 'ohne'], ['mit', 'mit']], d.finish ? 'mit' : 'ohne') +
+        '</div>' +
+        '<div class="gd-vorab-unten">' + (online ? '<button type="button" class="gd-klein-link" data-action="gd-zuschauer">Ich schaue nur zu</button>' : '<span></span>') +
+          '<button type="button" class="gd-bereit" data-action="gd-vorab-weiter">' + (d.zwei && online ? 'WEITER ZUR SCHEIBE' : 'WEITER') + '</button></div>' +
+      '</main></div>';
+  }
   function gdEinstellungenHtml(t, eins) {
     var d = t.d;
     var fest = !eins && t.platz === 'S2';
@@ -21962,6 +21995,7 @@
         else if (goK === 'live') goD.ohneNamen = goV === 'anonym';
         else if (goK === 'legs') goD.bestOf = goV === '5' ? 5 : 3;
         else if (goK === 'mit') goD.nurErgebnis = goV === 'erg';
+        else if (goK === 'ipads') goD.zwei = goV === 'zwei';
         ligaTagGetippt = Date.now(); save(); render();
         break;
       }
@@ -21993,6 +22027,24 @@
         ligaTagAbgleich({ gameOn: false }).then(function () { ligaTagZeichnen(true); });
         render();
         break;
+      /* Vorab-Seite: weiter. Zwei iPads: zur Frage nach der Scheibe. Ein iPad
+         (angemeldet): gleich Scheibe 1 nehmen, das iPad macht beide Teams. */
+      case 'gd-vorab-weiter': {
+        var gvT = ligaTagAktiv();
+        if (!gvT) break;
+        var gvAndere = !!(gvT.plaetze && ['S1', 'S2'].some(function (s) { return gvT.plaetze[s] && !gvT.plaetze[s].meiner; }));
+        gvT.einst = true;
+        ligaTagGetippt = Date.now(); save();
+        if (ligaTagGeteilt() && !gvT.platz && !gvAndere && !gvT.d.zwei && ligaTagOnline()) { ligaTagPlatz('S1'); render(); break; }
+        render();
+        break;
+      }
+      case 'gd-vorab': {
+        var gaT = ligaTagAktiv();
+        if (!gaT || gaT.platz) break;
+        gaT.einst = false; save(); render();
+        break;
+      }
       case 'gd-zuschauer': {
         /* Zuschauer: dieses Geraet traegt nichts ein. Laeuft das Spiel, geht
            es zum Live-Ticker, sonst zurueck zum Spielplan. */

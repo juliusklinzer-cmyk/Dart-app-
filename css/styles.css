@@ -8388,6 +8388,9 @@ html[data-hell="1"] #screen-liga .lg-karte .lk-punkte { text-shadow: none; }
 #screen-liga .lg-spalten { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 40px; padding: 0 20px 32px; }
 #screen-liga .lg-spalten.hidden { display: none; }
 .lg-zwischen { justify-content: space-between; }
+.lg-etiketten { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.lg-ikonen { display: flex; gap: 8px; flex: none; }
+.lg-ikonen .lg-rund { background: var(--t-bg); text-decoration: none; }
 .lg-rund { width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; border: 0; background: var(--t-bg); color: var(--t-text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
 .lg-rund svg { width: 20px; height: 20px; }
 .lg-mit-icon { display: inline-flex; align-items: center; gap: 8px; }
@@ -8687,6 +8690,18 @@ html[data-hell="1"] .lh-zeile .wert { color: #9a6200; }
 /* Wahl */
 .gd-wahl { flex: 1; display: flex; flex-direction: column; gap: 24px; padding: 30px 32px 36px; }
 .gd-frage-gross { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; text-align: center; }
+/* Vorab-Seite: Einstellungen fuer heute, dann ggf. die Scheibe. */
+.gd-vorab { flex: 1; display: flex; flex-direction: column; gap: 16px; width: min(860px, 100%); margin: 0 auto; padding: 26px 32px 30px; box-sizing: border-box; }
+.gd-vorab-liste { display: flex; flex-direction: column; }
+.gd-vorab-liste .gd-opt:last-child { border-bottom: 1px solid var(--t-linie); }
+.gd-vorab-fest { text-align: center; }
+.gd-vorab-unten { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 8px; }
+.gd-vorab-link { align-self: center; margin-top: -12px; }
+@media (max-width: 699.98px) {
+  .gd-vorab { padding: 18px 16px 24px; }
+  .gd-vorab .gd-opt { flex-direction: column; align-items: stretch; gap: 8px; }
+  .gd-vorab .gd-frage-gross { font-size: 32px; }
+}
 .gd-wahl-drei { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .gd-wahl-knopf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 280px; margin: 0; padding: 24px; border-radius: 8px; border: 0; background: var(--t-fl); box-shadow: var(--t-karte); color: var(--t-text); cursor: pointer; font-family: var(--font-body); }
 .gd-wahl-knopf b { font-family: var(--font-display); font-weight: 400; font-size: 52px; line-height: 1; letter-spacing: 1px; }
@@ -9402,6 +9417,73 @@ button.la-erg { min-height: 44px; cursor: pointer; }
   .la-hl-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .la-fuss { flex-wrap: wrap; }
   .la-fuss > .la-knopf.blau { flex: 1 1 100%; }
+}
+
+/* ---------- Uebersicht nach Entwurf "Ligaspiel 11" (Julius 28.11. abends) ----------
+   Fuer Zaehlen und Nur Ergebnisse gleich: oben Stand und Highlights, darunter
+   zwei Spalten mit den Einzeln, unten die Wechsel als Kacheln. Auf dem iPad
+   quer fest im Rahmen, die Listen rollen innen; schmaler rollt die Seite. */
+.la-haupt.la-neu { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 18px; }
+.la-neu .la-oben, .la-neu .la-scheiben { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 32px; }
+.la-neu .la-oben > .la-stand.gross { padding: 18px 24px 14px; gap: 8px; justify-content: center; }
+.la-neu .la-oben > .la-stand.gross .la-stand-zahl { font-size: 72px; letter-spacing: 2px; }
+.la-neu .la-oben > .la-stand.gross .lg-teamlogo.la-logo { width: 44px; height: 44px; }
+.la-neu .la-hl { display: flex; flex-direction: column; min-width: 0; }
+.la-neu .la-hl-kacheln { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.la-neu .la-hl-kachel { justify-content: center; padding: 8px 12px; }
+.la-neu .la-hl-kachel > span { font-size: 13px; font-weight: 600; }
+.la-neu .la-hl-kachel small { font-size: 13px; font-weight: 400; color: var(--t-leise); }
+.la-neu .la-hl-kachel small::before { content: '· '; }
+.la-neu .la-hl-leer { margin: 0; font-size: 13px; }
+.la-neu .la-scheibe { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.la-neu .la-scheibe-kopf { padding: 0 0 6px; }
+.la-neu .la-scheibe-kopf small { font-size: 12px; }
+.la-neu .la-liste { display: flex; flex-direction: column; min-width: 0; }
+.la-neu .la-dg-titel { padding: 2px 10px 0; }
+.la-gameon.fremd, .la-eintragen.fremd { opacity: 0.4; }
+.la-text-knopf { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--t-text); font-family: var(--font-body); font-size: 14px; font-weight: 700; cursor: pointer; position: relative; }
+.la-text-knopf::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.la-neu .la-unten { display: flex; flex-direction: column; min-width: 0; }
+.la-neu .la-unten > .la-kopfzeile { flex-wrap: wrap; gap: 8px; }
+.la-neu .la-unten > .la-kopfzeile > small { font-size: 12px; }
+.la-haupt.la-neu .la-fuss { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+.la-haupt.la-neu .la-fuss > .la-knopf { flex: none; min-height: 30px; font-size: 14px; gap: 8px; }
+.la-haupt.la-neu .la-fuss > .la-knopf::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.la-haupt.la-neu .la-fuss > .la-knopf { position: relative; }
+.la-wechsel-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 8px; }
+.la-wechsel-raster .la-wechselzeile { display: flex; align-items: center; gap: 7px; height: 36px; margin: 0; padding: 0 4px 0 8px; border-radius: 8px; background: var(--t-fl); min-width: 0; font-size: 13px; white-space: nowrap; box-sizing: border-box; }
+.la-wechsel-raster .rein, .la-wechsel-raster .raus { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.la-wechsel-raster .rein b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.la-wechsel-raster .raus { flex: 1; color: var(--t-leise); }
+.la-wechsel-raster .raus > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.la-wechsel-raster .la-pfeil { font-size: 11px; }
+.la-wechsel-raster .la-pos { width: 20px; min-width: 20px; height: 20px; font-size: 11px; flex: none; }
+.la-wechsel-raster .raus .la-pos { color: var(--t-leise); }
+.la-tausch { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--t-linie); color: var(--t-text); cursor: pointer; position: relative; }
+.la-tausch::after { content: ''; position: absolute; inset: -7px; }
+.la-wechsel-leer { margin: 0; font-size: 13px; }
+@media (min-width: 700px) {
+  .la-haupt.la-neu { padding: 12px 24px 18px; }
+  /* Nur Ergebnisse wie die normale Uebersicht: breite Mitte, EINGABE wie GAME ON. */
+  .la-neu .la-einzel.erg, .la-neu .la-einzel.erg.mit-sb { grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr) 26px; }
+  .la-neu .la-einzel.erg .la-namen { grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); }
+  .la-neu .la-eintragen { width: 112px; min-height: 38px; font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+  .la-neu .la-erg.klein { font-size: 26px; }
+  .la-neu .la-einzel.erg, .la-neu .la-einzel.erg .la-namen { column-gap: 12px; min-height: 44px; }
+  .la-neu .la-einzel.erg .la-spieler { font-size: 16px; }
+  .la-neu .la-oben { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .la-wechsel-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .la-haupt.la-neu { display: flex; padding: 12px 32px 14px; }
+  .la-neu .la-scheiben { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .la-wechsel-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body.fix-setup .la-haupt.la-neu { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  body.fix-setup .la-neu .la-oben, body.fix-setup .la-neu .la-unten { flex: none; }
+  body.fix-setup .la-neu .la-scheiben { flex: 1 1 auto; min-height: 0; }
+  body.fix-setup .la-neu .la-scheibe > .la-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  body.fix-setup .la-neu .la-scheibe > .la-liste::-webkit-scrollbar { display: none; }
+  body.fix-setup .la-neu .la-wechsel-raster { max-height: 78px; overflow-y: auto; scrollbar-width: none; }
 }
 
 /* ---------- Dialoge (Entwuerfe Liste 5a-15, 17, B) ---------- */

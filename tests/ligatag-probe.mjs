@@ -93,6 +93,12 @@ async function main() {
         /treff ma nix/i.test(await a.page.locator('[data-action="uebung-start"][data-gegner="liga"]').innerText()));
       await a.page.locator('[data-action="uebung-start"][data-gegner="liga"]').click();
       await b.page.locator('[data-action="uebung-start"][data-gegner="liga"]').click();
+      /* Seit 28.11.: erst die Vorab-Seite, mit zwei iPads weiter zur Scheibe. */
+      for (const g of [a, b]) {
+        await bis(g, () => !!document.querySelector('#overlay.gd .gd-vorab'));
+        await g.page.locator('#overlay .gd-vorab [data-k="ipads"][data-value="zwei"]').click();
+        await g.page.locator('#overlay [data-action="gd-vorab-weiter"]').click();
+      }
       check('kein alter Startbildschirm, sondern der Game Day mit „Wo bist du?“',
         await bis(a, () => !!document.querySelector('#overlay.gd .gd-wahl') && window.__dart.ui().overlay.type === 'liga-start' && window.__dart.ui().overlay.tag === true) &&
         await bis(b, () => !!document.querySelector('#overlay.gd .gd-wahl')));
