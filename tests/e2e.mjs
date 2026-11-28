@@ -4763,6 +4763,9 @@ await page.locator('#ligaspiel [data-action="la-einst"]').click();
   check('das Zahnrad stellt Finish-Anzeigen und Live ohne Namen mitten im Spiel um', await page.evaluate((v) => {
     const lg = window.__dart.state().tour.liga; return lg.finish === !v.f && lg.ohneNamen === true && window.__dart.ui().overlay.type === 'liga-einst';
   }, vorher));
+  await page.locator('#overlay-card [data-action="la-einst-opt"][data-k="feiern"][data-value="an"]').click();
+  check('und die Feiern (im Standard aus)', await page.evaluate(() => window.__dart.state().tour.liga.feiern === true));
+  await page.locator('#overlay-card [data-action="la-einst-opt"][data-k="feiern"][data-value="aus"]').click();
   await page.locator(`#overlay-card [data-action="la-einst-opt"][data-k="finish"][data-value="${vorher.f ? 'mit' : 'ohne'}"]`).click();
   await page.locator(`#overlay-card [data-action="la-einst-opt"][data-k="live"][data-value="${vorher.n ? 'anonym' : 'namen'}"]`).click();
 }
@@ -9020,6 +9023,16 @@ check('ohne Finish-Anzeigen: 141 bucht gleich mit 3 Darts, das Enter laesst „L
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1], o = window.__dart.ui().overlay;
   return v.c && v.d === 3 && !!o && o.type === 'leg-done';
 }));
+/* Julius 29.11.: Feiern im Ligaspiel im Standard aus, im Zahnrad bzw. am Game Day an. */
+await page.waitForFunction(() => !document.getElementById('feier').classList.contains('an'), null, { timeout: 8000 }).catch(() => {});
+await lzBau({ tast: true, finish: false });
+await page.keyboard.type('60'); await page.keyboard.press('Enter');
+await page.waitForTimeout(200);
+check('Ligaspiel: im Standard keine Feier bei 60', await page.evaluate(() => !document.getElementById('feier').classList.contains('an') && window.__dart.state().tour.liga.feiern !== true));
+await page.evaluate(() => { window.__dart.state().tour.liga.feiern = true; });
+await page.keyboard.type('60'); await page.keyboard.press('Enter');
+check('eingeschaltet feiert auch das Ligaspiel die 60', await page.waitForFunction(() => document.getElementById('feier').classList.contains('an'), null, { timeout: 3000 }).then(() => true).catch(() => false));
+await page.evaluate(() => { window.__dart.state().tour.liga.feiern = false; });
 
 /* --- Korrektur, Zwischenstand, Tastenbelegung --- */
 await lzBau({});

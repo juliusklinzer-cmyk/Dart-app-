@@ -14440,7 +14440,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Klaenge sind optional - ohne js/sound.js bleibt alles stumm. */
   /* "Ton & Feiern" im Setup: beides laesst sich abschalten. */
   function tonAn() { return !(S && S.settings && S.settings.ton === 0); }
-  function feiernAn() { return !(S && S.settings && S.settings.feiern === 0); }
+  /* Feiern (60, 180): sonst die Einstellung des Geraets. Im Ligaspiel
+     eigens je Spiel und im Standard aus (Julius 29.11.: lenkt ab) - an
+     nur, wenn es am Game Day oder im Zahnrad eingeschaltet ist. */
+  function feiernAn() {
+    if (S && S.tour && S.tour.liga && !S.game) return S.tour.liga.feiern === true;
+    return !(S && S.settings && S.settings.feiern === 0);
+  }
   function pomp() { if (window.DartSound && tonAn()) window.DartSound.pomp(); }
   function klick() { if (window.DartSound && tonAn()) window.DartSound.klick(); }
   /* Leiser Tastenton fuer Ziffern und Umschalter - Buchungen haben den Pomp. */
@@ -16648,14 +16654,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Zeitstempel fuer die Drehrad-Animation der letzten Aufnahme (renderGame). */
     UI.aufnahmeZeit = Date.now();
 
-    /* Im Ligaspiel wird nicht gefeiert - der Schreiber ist Schiedsrichter,
-       und ein Vollbild-Loewe mitten im Einzel gegen ein fremdes Team waere
-       genau die Zwischenaktion, die die SWO dem Schreiber verbietet. */
-    var ligaMatch = m.kind !== 'quick' && S.tour && S.tour.liga && !S.tour.liga.uebung;
+    /* Im Ligaspiel (auch im Uebungsspiel und in der Probe) wird im Standard
+       nicht gefeiert - der Schreiber ist Schiedsrichter, ein Vollbild-Loewe
+       lenkt ab. Am Game Day oder im Zahnrad laesst es sich je Spiel
+       einschalten (Julius 29.11.); das entscheidet feiernAn. */
     // Höher geht es mit drei Darts nicht.
-    if (!isBust && score === MAX_VISIT && !ligaMatch) feiere180(pid);
+    if (!isBust && score === MAX_VISIT) feiere180(pid);
     // Die 60 gehört dem Löwen – bei jeder geworfenen 60 (siehe feiere60).
-    else if (!isBust && score === FEIER_60 && !ligaMatch) feiere60(pid);
+    else if (!isBust && score === FEIER_60) feiere60(pid);
 
     UI.input = ''; UI.darts = []; UI.mult = 1; UI.error = ''; UI.warnung = null;
     /* "Punkte" von Hand gilt nur fuer diese Aufnahme, danach entscheidet
@@ -20186,6 +20192,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         [seg('finish', !lg.finish, 'ohne', 'ohne'), seg('finish', !!lg.finish, 'mit', 'mit')]) +
       zeile('Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.',
         [seg('live', !lg.ohneNamen, 'namen', 'mit Namen'), seg('live', !!lg.ohneNamen, 'anonym', 'ohne Namen')]) +
+      zeile('Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alle Spaß dran haben.',
+        [seg('feiern', lg.feiern !== true, 'aus', 'aus'), seg('feiern', lg.feiern === true, 'an', 'an')]) +
       '<div class="la-einst-wege">' +
         (laVorzeitigMoeglich(lg) ? '<button type="button" class="la-knopf rand" data-action="reset">' + laSvg('fahne', 18) + 'Vorzeitig beenden</button>' : '') +
         '<button type="button" class="la-knopf rand" data-action="to-setup">' + laSvg('pfeil-links', 18) + 'Ligaspiel verlassen</button>' +
@@ -33062,6 +33070,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           posH: heimListe.slice(0, 4), posG: gastListe.slice(0, 4),
           ort: t.ort || '', tag: t.tag || '',
           finish: !!d.finish, zeitVon: Date.now(), zeitBis: null,
+          feiern: d.feiern === true,
           /* Der Gegner zaehlt mit seinem System: je Einzel nur der Leg-Stand. */
           nurErgebnis: !!d.nurErgebnis,
           typen: typen
@@ -33280,7 +33289,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* ---- Felder: was dieses Geraet gerade eingetragen hat ---- */
   function ligaTagFeld(t, k) {
     var d = t.d, i = Number(k.charAt(k.length - 1));
-    if (k === 'opt') return { bestOf: d.bestOf === 5 ? 5 : 3, finish: !!d.finish, nurErgebnis: !!d.nurErgebnis, ohneNamen: !!d.ohneNamen };
+    if (k === 'opt') return { bestOf: d.bestOf === 5 ? 5 : 3, finish: !!d.finish, nurErgebnis: !!d.nurErgebnis, ohneNamen: !!d.ohneNamen, feiern: d.feiern === true };
     if (k.charAt(0) === 'n') return (t.nm && t.nm[k]) || null;
     /* Ersatz (Positionen 5-8): eigene Listen, die Spielpositionen bleiben vier. */
     if (i >= 4) {
@@ -33301,7 +33310,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      aus einem anderen Profil und wanderte sonst endlos hin und her). */
   function ligaTagAlsText(k, v) {
     if (!v) return 'null';
-    if (k === 'opt') return JSON.stringify([v.bestOf, !!v.finish, !!v.nurErgebnis, !!v.ohneNamen]);
+    if (k === 'opt') return JSON.stringify([v.bestOf, !!v.finish, !!v.nurErgebnis, !!v.ohneNamen, v.feiern === true]);
     if (k.charAt(0) === 'n') return JSON.stringify([v.pid || '', v.vor, v.nach, v.u18, v.g, v.unterschrift]);
     return JSON.stringify([v.id || '', v.vor || '', v.nach || '', v.typ || '']);
   }
@@ -33311,7 +33320,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   function ligaTagFeldSetzen(t, k, v) {
     var d = t.d, i = Number(k.charAt(k.length - 1));
-    if (k === 'opt') { d.bestOf = v.bestOf === 5 ? 5 : 3; d.finish = !!v.finish; d.nurErgebnis = !!v.nurErgebnis; d.ohneNamen = !!v.ohneNamen; return; }
+    if (k === 'opt') { d.bestOf = v.bestOf === 5 ? 5 : 3; d.finish = !!v.finish; d.nurErgebnis = !!v.nurErgebnis; d.ohneNamen = !!v.ohneNamen; d.feiern = v.feiern === true; return; }
     if (k.charAt(0) === 'n') { if (v) t.nm[k] = v; else delete t.nm[k]; return; }
     if (i >= 4) {
       gdPosSetzen(d, k.charAt(0) === 'g' ? 'gegner' : 'wir', i, v || {});
@@ -34334,7 +34343,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Die Vorab-Seite des Game Day (Einstellungen fuer heute). */
   function gdVorabKurz(d) {
     return (d.nurErgebnis ? 'Nur Ergebnisse' : 'Zählen in der App') + ' · ' + (d.zwei ? 'zwei iPads' : 'ein iPad') + ' · Best of ' + (d.bestOf === 5 ? 5 : 3) +
-      ' · Finish ' + (d.finish ? 'mit' : 'ohne') + ' · Live ' + (d.ohneNamen ? 'ohne Namen' : 'mit Namen');
+      ' · Finish ' + (d.finish ? 'mit' : 'ohne') + ' · Live ' + (d.ohneNamen ? 'ohne Namen' : 'mit Namen') + (d.feiern === true ? ' · Feiern an' : '');
   }
   function gdVorabHtml(t, lt, online, andereDa, zurueck, fehler, datum, lokal) {
     var d = t.d;
@@ -34358,6 +34367,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           opt('live', 'Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.', [['namen', 'mit Namen'], ['anonym', 'ohne Namen']], d.ohneNamen ? 'anonym' : 'namen') +
           opt('legs', 'Legs je Einzel', 'Liga 5 spielt Best of 3.', [['3', 'Best of 3'], ['5', 'Best of 5']], String(d.bestOf === 5 ? 5 : 3)) +
           opt('finish', 'Finish-Anzeigen', 'Ohne ist ligakonform. Mit zeigt Finishwege und fragt beim Checkout nach dem Doppel.', [['ohne', 'ohne'], ['mit', 'mit']], d.finish ? 'mit' : 'ohne') +
+          opt('feiern', 'Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alte Bekannte zu Gast sind, die Spaß dran haben.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
         '</div>' +
         '<div class="gd-vorab-unten">' + (online ? '<button type="button" class="gd-klein-link" data-action="gd-zuschauer">Ich schaue nur zu</button>' : '<span></span>') +
           '<button type="button" class="gd-bereit" data-action="gd-vorab-weiter">' + (d.zwei && online ? 'WEITER ZUR SCHEIBE' : 'WEITER') + '</button></div>' +
@@ -34378,6 +34388,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       opt('live', 'Live für Zuschauer', 'Ohne Namen zeigt nur H1, G1 und die Stände.', [['namen', 'mit Namen'], ['anonym', 'ohne Namen']], d.ohneNamen ? 'anonym' : 'namen') +
       opt('legs', 'Legs je Einzel', 'Liga 5 spielt Best of 3.', [['3', 'Best of 3'], ['5', 'Best of 5']], String(d.bestOf === 5 ? 5 : 3)) +
       opt('mit', 'Mitschreiben', 'Nur Ergebnisse, wenn der Gegner mit eigenem System zählt. Ohne Ausbullen und Würfe, Zuschauer sehen nur die Ergebnisse.', [['app', 'in der App'], ['erg', 'nur Ergebnisse']], d.nurErgebnis ? 'erg' : 'app') +
+      opt('feiern', 'Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
       '<div class="gd-ein-unten">' +
         (t.platz ? '<button type="button" class="gd-klein-link" data-action="tag-verlassen">Dieses iPad von der Scheibe abmelden</button>' : '<span></span>') +
         (t.bereit ? '<button type="button" class="gd-klein-link" data-action="tag-zu" data-spiel="1">Einwerfen: freies Spiel</button>' : '') +
@@ -34802,6 +34813,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       /* Einstellungen, die das Zahnrad mitten im Spiel aendert. */
       if (typeof lgNeu.finish === 'boolean') lg.finish = lgNeu.finish;
       if (typeof lgNeu.ohneNamen === 'boolean') lg.ohneNamen = lgNeu.ohneNamen;
+      if (typeof lgNeu.feiern === 'boolean') lg.feiern = lgNeu.feiern;
       /* Die Wechselpaare (ligaWechselRegel) - fehlen sie, kommt der Plan
          von einer aelteren App-Fassung: dann bleiben die hiesigen. */
       if (Array.isArray(lgNeu.wechsel)) {
@@ -35832,6 +35844,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var leK = el.getAttribute('data-k'), leV = el.getAttribute('data-value');
         if (leK === 'finish') leLg.finish = leV === 'mit';
         else if (leK === 'live') leLg.ohneNamen = leV === 'anonym';
+        else if (leK === 'feiern') leLg.feiern = leV === 'an';
         else break;
         save();
         /* Im geteilten Spiel: als geaenderter Spielplan an Server und anderes iPad. */
@@ -36333,6 +36346,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         else if (goK === 'legs') goD.bestOf = goV === '5' ? 5 : 3;
         else if (goK === 'mit') goD.nurErgebnis = goV === 'erg';
         else if (goK === 'ipads') goD.zwei = goV === 'zwei';
+        else if (goK === 'feiern') goD.feiern = goV === 'an';
         ligaTagGetippt = Date.now(); save(); render();
         break;
       }

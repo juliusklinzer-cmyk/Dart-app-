@@ -47,6 +47,7 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+- [x] DRT-113 Feiern (60, 180) im Ligaspiel im Standard aus, auch in Übungsspiel und Probe; einschaltbar auf der Vorab-Seite des Game Day, in den Game-Day-Einstellungen und im Zahnrad der Übersicht · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v239)
 - [x] DRT-112 Checkout im Ligaspiel: geht das Finish nur mit drei Darts, keine Frage nach der Dartzahl - gleich das Doppel bzw. gleich gebucht; Zahlen im Spielbild wieder in Barlow Condensed fett wie im schnellen X01 · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v239)
 - [x] DRT-111 Übersicht: Stand und Highlights wachsen in den freien Platz (größeres Ergebnis für Zuschauer), Einzel in voller Höhe unten, Wechsel bis vier doppelt hoch in einer Reihe; Zahnrad im Kopf mit Finish-Anzeigen und Live-Namen mitten im Spiel, Vorzeitig beenden, Ligaspiel verlassen; Wechselpaar gilt sofort (Rücktausch löscht es nicht mehr), gepaarte Spieler erscheinen im Dialog anderer Positionen nicht · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v238)
 - [x] DRT-110 Probe „Gegen den nächsten Gegner“ immer wieder testbar: Anpfiff eine Stunde nach dem Start, nach dem gespielten Übungsspiel setzt der Server die Probe zurück · von:Julius · am:2026-11-28 · fertig:2026-11-28 (v237)

@@ -1370,7 +1370,7 @@ export function createApi(db, config) {
     }
     if (!istObjekt(v)) throw new HttpFehler(400, 'Game Day: Feld ist unbrauchbar.');
     if (k === 'opt') {
-      return { bestOf: v.bestOf === 5 ? 5 : 3, finish: !!v.finish, nurErgebnis: !!v.nurErgebnis, ohneNamen: !!v.ohneNamen };
+      return { bestOf: v.bestOf === 5 ? 5 : 3, finish: !!v.finish, nurErgebnis: !!v.nurErgebnis, ohneNamen: !!v.ohneNamen, feiern: v.feiern === true };
     }
     if (k[0] === 'n') {
       const bild = ligaTagText(v.unterschrift, 60 * 1024, 'Unterschrift');

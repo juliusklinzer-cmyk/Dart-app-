@@ -648,8 +648,11 @@ Gewinner wirft Leg 1 an, danach wechselt der Anwurf. Im Übungs-Ligaspiel gegen
 Bots wirft der eigene Spieler ohne Ausbullen an. Die Übersicht zeigt den **Team-Stand** – groß die **Punkte
 als Summe der gewonnenen Einzel** (jedes gewonnene Einzel = 1 Punkt, egal ob 2:0 oder 2:1), darunter Einzel und Legs – und die **Highlights** für den Bogen
 (180er, High-Finishes ab 100, Shortlegs bis 21 Darts). Die 60er- und
-180er-Feiern bleiben im Ligaspiel aus – mitten im Einzel gegen ein fremdes
-Team wäre der Löwe fehl am Platz.
+180er-Feiern sind im Ligaspiel (auch im Übungsspiel und in der Probe) im Standard aus –
+mitten im Einzel lenkt der Löwe ab. Sind alte Bekannte zu Gast, lassen sie sich je Spiel
+einschalten (Julius 29.11.): auf der Vorab-Seite des Game Day („Feiern bei 60 und 180“,
+reist als Einstellung zum anderen iPad), in den Game-Day-Einstellungen und mitten im Spiel
+im Zahnrad der Übersicht (`lg.feiern`, `feiernAn`).
 
 Tritt eine Position nicht an (nur drei gemeldet), wertet ein Tipp auf die
 **Namen eines offenen Einzels** („Kampflos werten“: antippen, wer fehlt, dann
