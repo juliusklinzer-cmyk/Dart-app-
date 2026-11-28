@@ -2,6 +2,7 @@
 
 ## In Arbeit
 
+- [ ] DRT-105 Rückmeldung Julius 28.11. abends (23 Punkte): Spielplan (Kopf und Karte fest, nur die Liste scrollt; S/U/N statt Sieg/Niederlage, Ergebnis groß in vergangenen Karten; Ort-Symbol wie im Training), Ergebnisse/Testspiel/Bots/Ligaspiel-Ende im neuen Design mit hell, Highlights der Ligen 1–4, Pfeile für alle Teams in der Tabelle, Ligaspiel (nur 4 Startspieler in der Aufstellung, Gast trotz 8 besetzter Plätze, Minispiel größer und Neu würfelt, Start immer im Tastatur-Modus, Leg ohne Bestätigen, Markierung mit runden Ecken, LIVE nur wenn verfolgbar, Anwurf abwechselnd H/G, Wechselregeln, Rücktausch, neue Aufteilung der Übersicht, w.o. im Menü und neben dem Ergebnis, Einzel im Spielbericht mit Eingewechselten) · von:Julius · am:2026-11-28
 
 ## Wartet auf Julius
 

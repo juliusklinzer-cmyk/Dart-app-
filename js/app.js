@@ -11500,7 +11500,9 @@
         var wir = z.team === LIGA.team, platz = i + 1;
         var vorher = alt[z.team] || platz, diff = vorher - platz;
         var klasse = (wir ? ' wir' : '') + (aufstieg && i < LIGA_AUFSTEIGER && z.spiele > 0 ? ' aufstieg' : '') + (abstieg && i >= zeilen.length - 2 && z.spiele > 0 ? ' abstieg' : '') + (animieren && vorige && diff ? ' anim' : '');
-        var badge = wir && vorige ? '<span class="lg-badge ' + (diff > 0 ? 'hoch' : diff < 0 ? 'runter' : 'gleich') + '">' + (diff > 0 ? '▲ ' + diff : diff < 0 ? '▼ ' + (-diff) : '=') + '</span>' : '';
+        /* Jedes Team, das seit dem vorigen Spieltag den Platz gewechselt
+           hat, zeigt den Pfeil (Julius 28.11.); unser Team auch das "=". */
+        var badge = vorige && (diff || wir) ? '<span class="lg-badge ' + (diff > 0 ? 'hoch' : diff < 0 ? 'runter' : 'gleich') + '">' + (diff > 0 ? '▲ ' + diff : diff < 0 ? '▼ ' + (-diff) : '=') + '</span>' : '';
         return '<div class="lg-tab-zeile' + klasse + '" role="row" style="--dy:' + (diff * 42) + 'px" data-action="liga-tab-team" data-team="' + esc(z.team) + '" data-nr="' + nr + '" tabindex="0" title="' + (sicht.eigene ? 'Mannschaftsstatistik öffnen' : 'Teamseite öffnen') + '">' +
           '<span class="rank">' + platz + '</span>' + teamLogoHtml(z.team, 'klein') +
           '<span class="name"><span>' + esc(z.team) + '</span>' + badge + '</span>' +
@@ -11543,10 +11545,14 @@
       UI.ligaRunde = { nr: nr, i: rIndex };
     }
 
-    /* Rechts: gemeldete Highlights (nur unsere Liga hat sie in den Daten). */
+    /* Rechts: gemeldete Highlights - unsere Liga aus den eigenen Daten, die
+       anderen Ligen aus den Spielberichten der Ligaleitung (liga-gesamt). */
     var hlHtml = '';
-    if (sicht.eigene) {
-      var hl = window.LIGA_DATEN.highlightsAus(ligaSpieltage());
+    var hlKarte = {};
+    if (!sicht.eigene) sicht.runden.forEach(function (r) { hlKarte[r.id] = r.spiele; });
+    var hlDa = sicht.eigene || sicht.runden.some(function (r) { return r.spiele.some(function (sp) { return sp && sp.highlights && sp.highlights.length; }); });
+    if (hlDa) {
+      var hl = window.LIGA_DATEN.highlightsAus(sicht.eigene ? ligaSpieltage() : hlKarte);
       var liste = [];
       hl.highfinish.forEach(function (z) { liste.push({ z: z, art: 'High Finish', wert: String(z.wert), tag: z.tag || '', ico: LG_ZIEL }); });
       hl.shortleg.forEach(function (z) { liste.push({ z: z, art: 'Shortleg', wert: z.wert + ' Darts', tag: z.tag || '', ico: LG_UHR }); });
@@ -11564,7 +11570,7 @@
         '<span class="lg-tab-fuss">High Finishes ab 100, Shortlegs bis 21 Darts und jede 180, wie sie die Teams im Spielbericht melden.</span></section>';
     } else {
       hlHtml = '<section class="lh-block" aria-label="Gemeldete Highlights"><div class="lh-kopf"><span class="lg-klein-titel">Gemeldete Highlights</span></div>' +
-        '<p class="lg-text">Für die anderen Ligen liegen keine Highlights vor.</p></section>';
+        '<p class="lg-text">Die Ligaleitung hat für diese Liga noch keine Highlights gemeldet.</p></section>';
     }
     /* Nur neu zeichnen, wenn sich etwas geaendert hat - sonst bricht jeder
        Abgleich im Hintergrund die Rang-Animation ab. */
@@ -11939,6 +11945,12 @@
     });
   }
 
+  /* Ausgang eines Spieltags als Kaestchen wie in der Statistik (S/U/N). */
+  function ligaFormZelle(wir, sie) {
+    var k = wir > sie ? 's' : wir < sie ? 'n' : 'u';
+    return '<span class="lt-form ' + k + '" title="' + (k === 's' ? 'Sieg' : k === 'n' ? 'Niederlage' : 'Unentschieden') + '">' + k.toUpperCase() + '</span>';
+  }
+
   function renderLiga() {
     ligaDatenPruefen();
 
@@ -12102,9 +12114,10 @@
       } else if (vorbei) {
         wort = 'vorbei';
       }
+      /* Statt "Sieg"/"Niederlage" das Kaestchen aus der Statistik (Julius 28.11.). */
       function ausgang(wir, sie) {
-        rechtsKlasse = 'fertig ' + (wir > sie ? 'sieg' : wir < sie ? 'niederlage' : 'remis');
-        return wir > sie ? 'Sieg' : wir < sie ? 'Niederlage' : 'Remis';
+        rechtsKlasse = 'fertig';
+        return ligaFormZelle(wir, sie);
       }
       var info = 'Spieltag ' + t.nr + ' · ' + (daheim ? 'Heim, ' + esc(t.ort) : 'auswärts');
       if (h && !h.liga.abgeschlossen) info = 'Spieltag ' + t.nr + ' · Bericht offen';
@@ -12114,7 +12127,7 @@
         '<span class="lt-datum"><small>' + WOCHENTAGE[new Date(t.tag + 'T12:00:00').getDay()].replace('.', '').toUpperCase() + '</small><b>' + t.tag.slice(8, 10) + '.' + t.tag.slice(5, 7) + '.</b></span>' +
         teamLogoHtml(gegner) +
         '<span class="lt-wer"><span class="lt-gegner">' + esc(gegner) + '</span><span class="lt-unten">' + info + '</span></span>' +
-        '<span class="lt-rechts ' + rechtsKlasse + '">' + (zahl ? '<b>' + zahl + '</b>' : '') + (wort ? '<small>' + wort + '</small>' : '') + '</span>' +
+        '<span class="lt-rechts ' + rechtsKlasse + '">' + (zahl ? '<b>' + zahl + '</b>' : '') + (wort ? (rechtsKlasse === 'fertig' ? wort : '<small>' + wort + '</small>') : '') + '</span>' +
         '</div>';
     }).join('') +
       '<div class="lg-liste-fuss"><button type="button" class="lg-link" data-action="liga-saison">' + (ganz ? 'Weniger zeigen' : 'Ganze Saison') + '</button>' +
@@ -12153,17 +12166,27 @@
         ? '<span class="lk-live"><i></i>LIVE</span><span class="lg-etikett">' + (live ? 'Einzel ' + Math.min(ld2.fertige + 1, S.matches.length) + ' von ' + S.matches.length : 'Spieltag ' + t.nr) + '</span>'
         : '<span class="lg-etikett">Spieltag ' + t.nr + ' von ' + anzahlSpieltage + ' · ' + (daheim ? 'Heim' : 'Auswärts') + '</span>';
       var gz = gegnerZeile(gegnerName);
+      /* Vergangener Spieltag mit Ergebnis: das Ergebnis gross statt des
+         Datums (Julius 28.11.), wie in der Liste aus App oder Bogen. */
+      var erg = null;
+      if (!live && !fremd && h) { var eK = ligaErgebnisAus(h); erg = { w: eK.wirP, s: eK.sieP }; }
+      else if (!live && !fremd && vorbei && ligaBogenEintrag(t)) {
+        var bK = String(ligaBogenEintrag(t).einzel).split(':');
+        erg = { w: +(daheim ? bK[0] : bK[1]), s: +(daheim ? bK[1] : bK[0]) };
+      }
       var kopf = '<div class="lg-karte-kopf">' + etikett + '</div>' +
         '<div class="lg-wann">' +
           (live
             ? '<div class="lk-stand"><span class="lk-punkte">' + ld2.wirP + ' : ' + ld2.sieP + '</span><span class="lk-legs">Punkte · Legs ' + ld2.wirL + ' : ' + ld2.sieL + '</span></div>'
+            : erg
+            ? '<div class="lk-stand lk-ergebnis"><span class="lk-punkte">' + erg.w + ' : ' + erg.s + '</span>' + ligaFormZelle(erg.w, erg.s) +
+                '<span class="lk-legs">' + TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE_LANG[d.getMonth()] + '</span></div>'
             : '<div class="lk-datum"><span class="lg-tag">' + ('0' + d.getDate()).slice(-2) + '</span>' +
                 '<span class="lg-monat"><b>' + MONATE_LANG[d.getMonth()].toUpperCase() + '</b><small>' + TAGE_LANG[d.getDay()] + ', 20:00 · ' + wann + '</small></span></div>') +
           '<button type="button" class="lg-gegner lg-gegner-knopf" data-action="liga-team-info" data-team="' + esc(gegnerName) + '" title="Teamseite öffnen"><b>' + esc(gegnerName) + '</b>' + (gz ? '<small>' + esc(gz) + '</small>' : '') + '</button>' +
         '</div>';
       var tiOrt = (window.LIGA_DATEN.teamInfo || {})[t.heim] || {};
-      var ortZeile = '<a class="lg-ort" href="https://maps.apple.com/?q=' + encodeURIComponent((tiOrt.lokal || t.ort) + (tiOrt.adresse ? ', ' + tiOrt.adresse : '')) + '" target="_blank" rel="noopener">' +
-        '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>' +
+      var ortZeile = '<a class="lg-ort" href="https://maps.apple.com/?q=' + encodeURIComponent((tiOrt.lokal || t.ort) + (tiOrt.adresse ? ', ' + tiOrt.adresse : '')) + '" target="_blank" rel="noopener">' + LG_PIN_ROT +
         '<b>' + esc(tiOrt.lokal || t.ort) + '</b><span class="lg-adresse">' + esc(tiOrt.adresse || '') + '</span><span class="lg-route">Route</span></a>';
       /* Karten weit weg im Streifen nur mit Kopf und Lokal: die Gruppen
          tragen Fotos (data-URL), 16 volle Karten waeren am iPhone bei jedem

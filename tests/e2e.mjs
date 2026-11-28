@@ -4155,8 +4155,9 @@ await gruppe('Liga: alle Spiele des Spieltags', async () => {
      rechts mit Stand und "Niederlage" - ohne Link. */
   await ligaHeute('2026-10-07');
   const st01 = page.locator('#liga-liste .liga-spieltag[data-id="st01"] .lt-rechts');
-  check('vergangenes Spiel: Stand 7 : 9 und Niederlage', (await st01.evaluate((e) => e.className.includes('fertig') && e.className.includes('niederlage'))) &&
-    (await st01.locator('b').evaluate((e) => e.textContent)) === '7 : 9' && (await st01.locator('small').evaluate((e) => e.textContent)) === 'Niederlage');
+  check('vergangenes Spiel: Stand 7 : 9 und das N-Kästchen statt des Worts', (await st01.evaluate((e) => e.className.includes('fertig'))) &&
+    (await st01.locator('b').evaluate((e) => e.textContent)) === '7 : 9' && (await st01.locator('.lt-form.n').evaluate((e) => e.textContent)) === 'N' &&
+    !(await st01.evaluate((e) => /Niederlage|Sieg/.test(e.textContent))));
   await ligaHeute('2026-10-01');
   await page.evaluate(() => { const D = window.__dart; D.ui().overlay = { type: 'liga-runde', termin: 'st01' }; D.render(); });
   const zeilen = await page.locator('#overlay-card .lr-zeile').count();

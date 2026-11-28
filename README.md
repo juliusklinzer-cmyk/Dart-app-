@@ -251,9 +251,14 @@ der Gegner mit Tabellenplatz und Siegen, Lokal mit Adresse und Route, dann
 Gruppen Dabei, Noch keine Antwort, Abgesagt mit Foto. Darunter „Du bist dabei ·
 ändern“ bzw. die Frage „Kommst du? DABEI · KANN NICHT“ und am Spieltag der Knopf
 GAME DAY. Rechts der eigene Platz (führt zur Tabelle) und die Spieltage mit Logo,
-Zusagen bzw. Ergebnis: oben die vergangenen mit Stand und Sieg/Niederlage,
+Zusagen bzw. Ergebnis: oben die vergangenen mit Stand und dem Kästchen S/U/N wie in der
+Statistik (Julius 28.11.; die Karte eines vergangenen Spieltags zeigt statt des Datums das
+Ergebnis groß mit Kästchen, das Datum klein darunter),
 darunter die kommenden (auf acht Zeilen aufgefüllt, mindestens vier); „Ganze
 Saison“ zeigt alle 18 mit den spielfreien, „In den Kalender“ lädt alle Termine.
+Das Lokal trägt die rote Stecknadel wie im Training. **Am iPad quer und am PC** (Karte und
+Liste nebeneinander, ab 1060 px quer) bleiben Liga-Kopf und Karte stehen, nur die Spieltage
+rechts rollen (beide `position: sticky`, eine sehr hohe Karte rollt in sich).
 **Am Handy** (unter 700 px) stehen alle Spieltage als Karten in einem Streifen
 über der Liste: seitlich wischen wechselt den Spieltag, die Karte rastet mittig
 ein, links und rechts schaut die Nachbarkarte herein. Die eingerastete Karte ist
@@ -311,12 +316,15 @@ stündlich macht. Der Admin ist eine Rolle am Konto (`users.admin`, Migration 02
 Julius, `server/scripts/admin.mjs` setzt oder nimmt sie); in den Liga-Einstellungen steht
 dann „Admin“ bzw. „Teamcaptain“. Die Tabelle mit Logo, S · U · N, Einzel, Legs, Punkten; Platz 1 und 2 grün
 (Aufstieg, nicht in Liga 1), die letzten beiden rot (Abstieg, nicht in Liga 5); unsere
-Zeile hervorgehoben mit ▲/▼/= seit dem vorigen gespielten Spieltag (die Zeilen gleiten
+Zeile hervorgehoben; jedes Team, das den Platz gewechselt hat, trägt ▲/▼ mit der Zahl
+der Plätze, unseres auch das = (Julius 28.11.), seit dem vorigen gespielten Spieltag (die Zeilen gleiten
 einmal an ihren Platz). Ein Tipp auf ein Team öffnet in unserer Liga seine
 Mannschaftsstatistik, in den anderen seine Teamseite. Darunter ein Spieltag zum
 Blättern (Start: der letzte gespielte; als gespielt gilt eine Runde, wenn mehr als die
 Hälfte ihrer Spiele ein Ergebnis hat), ein Tipp zeigt die 16 Einzel. Rechts die
-gemeldeten Highlights (High Finishes, Shortlegs mit Datum, 180er der Saison). Die
+gemeldeten Highlights (High Finishes, Shortlegs mit Datum, 180er der Saison), in den
+Ligen 1 bis 4 aus den Spielberichten der Gesamtdaten (seit 28.11.; vorher stand dort nur
+„keine Highlights“). Die
 Einzelrangliste steht seitdem in der Statistik.
 
 **Teamseite** (Entwurf „Liga Team“): eigene Seite über den Reitern – Logo, Name, Lokal
