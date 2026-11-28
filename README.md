@@ -883,7 +883,10 @@ dem weichgezeichneten Spielbild: **Checkout** – erst die Dartzahl (1/2/3, „D
 mit Finish-Anzeigen bei offenem Doppel danach „Auf welchem Doppel?“. Der Tipp auf die
 Dartzahl bzw. das Doppel bucht das Leg sofort, „Leg bestätigen“ gibt es nicht mehr
 (Julius 28.11.; Tastatur: 1/2/3 bucht, Pfeile wählen, Enter bucht; Löschen führt von der
-Doppel-Frage zurück). Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
+Doppel-Frage zurück). Geht das Finish nur mit drei Darts (z. B. 141), entfällt die Frage nach
+der Dartzahl (Julius 29.11.): gleich „Auf welchem Doppel?“, und steht das Doppel fest oder
+sind die Finish-Anzeigen aus, ist das Leg sofort gebucht; „Zurück“ führt dann zur getippten
+Zahl. Das Enter, das den Checkout bucht, schließt „Leg gewonnen“ nicht gleich wieder. Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
 Ecken. Jedes Ligaspiel beginnt am iPad im **Tastatur-Modus** (beim ersten Einzel, am Handy
 nicht); wer ihn im Lauf des Abends abschaltet, behält das für die folgenden Einzel.
 Weitere Dialoge: **Leg gewonnen** mit Rest, Darts und Doppel (wenn erfasst), Shortleg- bzw.

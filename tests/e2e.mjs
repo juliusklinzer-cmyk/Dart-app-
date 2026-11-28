@@ -9003,6 +9003,23 @@ check('der Tipp auf 2 Darts bucht sofort, ohne Doppel', await page.evaluate(() =
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1];
   return v.c && v.d === 2 && !v.dd;
 }));
+/* Julius 29.11.: geht das Finish nur mit drei Darts, entfaellt die Frage nach der Dartzahl. */
+await lzBau({ tast: true, finish: true });
+await page.keyboard.type('141'); await page.keyboard.press('Enter');
+check('141 (nur mit 3 Darts): gleich „Auf welchem Doppel?“, keine Dartzahl-Frage', await page.evaluate(() => {
+  const o = window.__dart.ui().overlay; return !!o && o.type === 'checkout-doppel' && o.n === 3 && !document.querySelector('#overlay-card [data-action="co-darts"]');
+}));
+await page.locator('#overlay-card [data-action="co-doppel"]').first().click();
+check('der Tipp aufs Doppel bucht 3 Darts', await page.evaluate(() => {
+  const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1];
+  return v.c && v.d === 3 && !!v.dd && window.__dart.ui().overlay && window.__dart.ui().overlay.type === 'leg-done';
+}));
+await lzBau({ tast: true, finish: false });
+await page.keyboard.type('141'); await page.keyboard.press('Enter');
+check('ohne Finish-Anzeigen: 141 bucht gleich mit 3 Darts, das Enter laesst „Leg gewonnen“ stehen', await page.evaluate(() => {
+  const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1], o = window.__dart.ui().overlay;
+  return v.c && v.d === 3 && !!o && o.type === 'leg-done';
+}));
 
 /* --- Korrektur, Zwischenstand, Tastenbelegung --- */
 await lzBau({});

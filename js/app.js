@@ -2427,9 +2427,24 @@
       var opts = [];
       for (var n = 1; n <= 3; n++) if (Checkout.possible(rest, n)) opts.push(n);
       if (!opts.length) { UI.error = 'Kein gültiges Finish auf Doppel'; UI.input = ''; render(); return; }
+      /* Ligaspiel, nur mit drei Darts moeglich (Julius 29.11.): keine Frage
+         nach der Dartzahl - gleich "Auf welchem Doppel?", und wenn das
+         Doppel feststeht oder nicht gefragt wird, gleich gebucht. */
+      if (lzEin && opts.length === 1) {
+        var nurPlan = checkoutPlan(opts[0]);
+        if (nurPlan && nurPlan.art === 'frage') {
+          var nurAlle = nurPlan.k.logisch.concat(nurPlan.k.andere);
+          UI.overlay = { type: 'checkout-doppel', lz: true, score: v, n: opts[0], rest: nurPlan.rest, logisch: nurPlan.k.logisch, andere: nurPlan.k.andere, dp: nurAlle[0], options: opts };
+          save(); render();
+          return;
+        }
+        UI.overlay = null;
+        checkoutBuchen(v, opts[0]);
+        return;
+      }
       UI.overlay = { type: 'checkout-darts', score: v, options: opts };
       /* Ligaspiel: der Tipp auf die Dartzahl bucht (Entwurf LsCheckout, Julius 28.11.). */
-      if (lzEin) { UI.overlay.lz = true; UI.overlay.gew = opts.length === 1 ? opts[0] : null; }
+      if (lzEin) { UI.overlay.lz = true; UI.overlay.gew = null; }
       save();   // die offene Frage uebersteht einen Neustart
       render();
       return;
@@ -12874,6 +12889,13 @@
   function lzCoZurueck() {
     var o = UI.overlay;
     if (!o || o.type !== 'checkout-doppel') return;
+    /* Nur mit drei Darts moeglich (keine Dartzahl-Frage): zurueck heisst
+       zurueck zur getippten Zahl, sie laesst sich dann korrigieren. */
+    if (o.options && o.options.length === 1) {
+      UI.overlay = null; UI.input = String(o.score); UI.error = '';
+      save(); render();
+      return;
+    }
     var opts = o.options;
     if (!opts) { opts = []; for (var n = 1; n <= 3; n++) if (Checkout.possible(o.rest, n)) opts.push(n); }
     UI.overlay = { type: 'checkout-darts', lz: true, score: o.score, options: opts, gew: o.n };
@@ -24394,7 +24416,8 @@
         ov.wahl = ev.key === 'Tab' ? (ldW + 1) % ldN
           : (ev.key === 'ArrowDown' || ev.key === (ldLz ? 'ArrowLeft' : 'ArrowRight')) ? Math.min(ldN - 1, ldW + 1) : Math.max(0, ldW - 1);
         render(); ev.preventDefault();
-      } else if (ev.key === 'Enter' && !imDialog) {
+      } else if (ev.key === 'Enter' && !imDialog && !ev.eingabeGebucht && !ev.repeat) {
+        /* Nicht dasselbe Enter, das eben den Checkout gebucht hat. */
         ev.preventDefault();
         if (ldW === 1) { undo(); }
         else if (ldW === 2) { handleAction(legDoneDritte(ldM) || 'to-tournament', ev.target); }
