@@ -9278,6 +9278,16 @@ body.fix-setup #screen-tournament > #ligaspiel { flex: 1 1 auto; min-height: 0; 
 .la-titel { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.1; letter-spacing: 0; color: var(--t-text); }
 .la-kopf-text .la-leise { font-size: 13px; }
 .la-live { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+/* Zahnrad im Kopf der Uebersicht und sein Dialog (Julius 29.11.). */
+.la-rad { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--t-fl); color: var(--t-text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.la-einst-zeile { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--t-linie); }
+.la-einst-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.la-einst-text b { font-size: 16px; }
+.la-einst-text small { font-size: 13px; color: var(--t-leise); }
+.la-einst-zeile .la-seg { flex: none; }
+.la-einst-zeile .la-seg-knopf { flex: none; width: auto; min-width: 72px; padding: 0 16px; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.la-einst-wege { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 14px; border-top: 1px solid var(--t-linie); }
+@media (max-width: 699.98px) { .la-einst-zeile { flex-direction: column; align-items: stretch; } }
 .la-live-pille { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 6px; background: var(--la-live-fl); box-shadow: inset 0 0 0 1.5px var(--t-blau), var(--la-live-schein); color: var(--la-live-farbe); font-family: var(--font-cond); font-weight: 700; font-size: 15px; letter-spacing: 1.5px; }
 .la-live-pille i { width: 9px; height: 9px; border-radius: 50%; background: var(--la-rot); box-shadow: 0 0 8px var(--la-rot); animation: la-puls 1.2s infinite; }
 .la-haupt { display: flex; flex-direction: column; gap: 20px; padding: 14px 16px 24px; min-width: 0; }
@@ -9472,6 +9482,14 @@ button.la-erg { min-height: 44px; cursor: pointer; }
 .la-wechsel-raster .la-pfeil { font-size: 11px; }
 .la-wechsel-raster .la-pos { width: 20px; min-width: 20px; height: 20px; font-size: 11px; flex: none; }
 .la-wechsel-raster .raus .la-pos { color: var(--t-leise); }
+/* Bis vier Wechsel: eine Reihe, Kacheln doppelt hoch, rein und raus
+   untereinander, volle Namen (Julius 29.11.). */
+.la-wechsel-raster.gross .la-wechselzeile { height: 66px; padding: 0 10px 0 14px; gap: 10px; }
+.la-wechsel-raster.gross .la-wz-zwei { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.la-wechsel-raster.gross .rein { font-size: 16px; }
+.la-wechsel-raster.gross .raus { flex: none; font-size: 14px; }
+.la-wechsel-raster.gross .la-pos { width: 24px; min-width: 24px; height: 24px; font-size: 12px; }
+.la-wechsel-raster.gross .la-tausch { width: 40px; height: 40px; border-radius: 8px; }
 .la-tausch { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--t-linie); color: var(--t-text); cursor: pointer; position: relative; }
 .la-tausch::after { content: ''; position: absolute; inset: -7px; }
 .la-wechsel-leer { margin: 0; font-size: 13px; }
@@ -9492,11 +9510,26 @@ button.la-erg { min-height: 44px; cursor: pointer; }
   .la-neu .la-scheiben { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .la-wechsel-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   body.fix-setup .la-haupt.la-neu { flex: 1 1 auto; min-height: 0; overflow: hidden; }
-  body.fix-setup .la-neu .la-oben, body.fix-setup .la-neu .la-unten { flex: none; }
-  body.fix-setup .la-neu .la-scheiben { flex: 1 1 auto; min-height: 0; }
-  body.fix-setup .la-neu .la-scheibe > .la-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  /* Freier Platz geht an Stand und Highlights (Julius 29.11.: "groesser,
+     schoener fuer Zuschauer, die weiter weg sitzen"): die Einzel stehen in
+     ihrer vollen Hoehe unten und rollen nur, wenn der Platz nicht reicht. Zahl,
+     Logos und Highlight-Werte wachsen mit der Hoehe ihrer Karte (cqh). */
+  body.fix-setup .la-neu .la-oben { flex: 1 1 auto; min-height: 126px; grid-template-rows: minmax(0, 1fr); }
+  body.fix-setup .la-neu .la-unten { flex: none; }
+  body.fix-setup .la-neu .la-scheiben { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  body.fix-setup .la-neu .la-scheibe > .la-liste { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   body.fix-setup .la-neu .la-scheibe > .la-liste::-webkit-scrollbar { display: none; }
   body.fix-setup .la-neu .la-wechsel-raster { max-height: 78px; overflow-y: auto; scrollbar-width: none; }
+  body.fix-setup .la-neu .la-oben > .la-stand.gross { container-type: size; min-height: 0; padding: 12px 24px; gap: 6px; }
+  body.fix-setup .la-neu .la-oben > .la-stand.gross .la-stand-zahl { font-size: clamp(60px, 56cqh, 240px); }
+  body.fix-setup .la-neu .la-oben > .la-stand.gross .lg-teamlogo.la-logo { width: clamp(40px, 28cqh, 120px); height: clamp(40px, 28cqh, 120px); }
+  body.fix-setup .la-neu .la-oben > .la-stand.gross .la-stand-team b { font-size: clamp(14px, 7.5cqh, 28px); }
+  body.fix-setup .la-neu .la-oben > .la-stand.gross > .la-leise { font-size: clamp(13px, 5.5cqh, 22px); }
+  body.fix-setup .la-neu .la-hl { min-height: 0; }
+  body.fix-setup .la-neu .la-hl-kacheln { container-type: size; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  body.fix-setup .la-neu .la-hl-kachel { padding: 0 16px; gap: 4px; }
+  body.fix-setup .la-neu .la-hl-kachel b { font-size: clamp(24px, 17cqh, 64px); }
+  body.fix-setup .la-neu .la-hl-kachel > span, body.fix-setup .la-neu .la-hl-kachel small { font-size: clamp(13px, 6cqh, 20px); }
 }
 
 /* ---------- Dialoge (Entwuerfe Liste 5a-15, 17, B) ---------- */

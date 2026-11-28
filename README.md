@@ -722,8 +722,11 @@ Ligaspiels tragen die Tokens `--t-*` und folgen der Darstellung hell/dunkel
 `@@LIGASPIEL-ABLAUF@@`). Das freie Turnier bleibt, wie es ist.
 - **Übersicht (Entwurf „Ligaspiel 11“, überarbeitet von Julius am 28.11. abends; Zählen
   und Nur Ergebnisse gleich aufgebaut):** Kopf „LIGASPIEL“ (bzw. „· NUR ERGEBNISSE“) mit
-  Spieltag, „Vorzeitig beenden“, „Ligaspiel verlassen“ und das LIVE-Schild nur, wenn man
-  wirklich zuschauen kann (Zuschauer-Link vom Server). **Oben** links der Stand groß
+  Spieltag, das LIVE-Schild nur, wenn man wirklich zuschauen kann (Zuschauer-Link vom
+  Server), und rechts nur ein **Zahnrad** (Julius 29.11.): darin lassen sich mitten im
+  Ligaspiel Finish-Anzeigen und Namen im Live-Ticker umstellen (reist im geteilten Spiel als
+  geänderter Spielplan zum anderen iPad und zum Ticker, `planAnwenden` übernimmt `finish` und
+  `ohneNamen`), dazu „Vorzeitig beenden“ und „Ligaspiel verlassen“. **Oben** links der Stand groß
   (Logos, Punkte, „9 von 16 Einzel · Legs 11 : 11“), rechts die **Highlights** als vier
   Kacheln (Wert in Gold, darunter „Name · Art“; bei Nur Ergebnisse mit „+ Eintragen“).
   **Darunter zwei Spalten**: Scheibe 1 links, Scheibe 2 rechts, die eigene trägt „dieses
@@ -735,15 +738,19 @@ Ligaspiels tragen die Tokens `--t-*` und folgen der Darstellung hell/dunkel
   Ergebnis mittig, „w.o.“ steht rechts daneben. **Unten über die ganze Breite die Wechsel**
   („WECHSEL n von 8“, rechts „Spielbericht“ und „WECHSELN / NACHMELDEN“, ist alles
   gespielt „ZUM SPIELENDE“) als Kacheln: ▲ rein mit Position und Name, ▼ raus leise, rechts
-  der Rücktausch-Knopf. Auf dem iPad quer steht alles fest im Rahmen, die Spalten rollen
-  innen; schmaler rollt die Seite.
+  der Rücktausch-Knopf; bis vier Wechsel stehen in einer Reihe doppelt hoch mit vollen Namen
+  (rein und raus untereinander), ab dem fünften teilt sich die Reihe in zwei. Auf dem iPad
+  quer steht alles fest im Rahmen: die Einzel stehen in voller Höhe unten, der freie Platz
+  geht an Stand und Highlights, deren Zahlen, Logos und Werte mit ihrer Kartenhöhe wachsen
+  (Container-Einheiten, Julius 29.11.: „schöner für Zuschauer, die weiter weg sitzen“); reicht
+  der Platz nicht, rollen die Spalten innen. Schmaler rollt die Seite.
 - **Wechselregel (Julius 28.11.):** Je Position gibt es höchstens einen Wechsel. Kommt
   Tobi für Dominik, sind die beiden ein Paar (`lg.wechsel`, reist mit dem Plan zum
   anderen iPad): auf der Position darf nur noch zurückgetauscht werden, und keiner der
-  beiden springt für einen anderen ein. Bindend wird das Paar, sobald der Eingewechselte
-  auf der Position geworfen hat oder sein Einzel am anderen iPad läuft – bis dahin ersetzt
-  ein anderer Spieler einen Vertipper, und ein Rücktausch löscht das Paar wieder.
-  Im Wechsel-Dialog stehen gesperrte Spieler ausgegraut mit Grund. Nach einem
+  beiden springt für einen anderen ein. Das Paar gilt **sofort** mit dem Wechsel (Julius
+  29.11.: „ab dem Zeitpunkt verheiratet“), auch ohne Wurf; nur eine abgebrochene Nachmeldung
+  nimmt den Wechsel ganz zurück. Im Wechsel-Dialog stehen gesperrte Spieler gar nicht erst
+  da, auf einer gewechselten Position nur der Partner (ohne Kader und „Neu“). Nach einem
   **Rücktausch** bleibt die Wechselzeile stehen, nur die Namen drehen sich.
 - **Abbruch mitten im Einzel (Julius 28.11.):** Über die drei Punkte im Spiel „Abbrechen
   · w.o. werten“: wer abbricht oder gehen muss, verliert das Einzel. Die geworfenen Legs

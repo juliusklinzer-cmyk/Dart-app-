@@ -5160,6 +5160,8 @@
     kalender: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><path d="M8 14h3M8 17h7"/>',
     stern: '<path d="M12 2.5C12.5 8 16 11.5 21.5 12 16 12.5 12.5 16 12 21.5 11.5 16 8 12.5 2.5 12 8 11.5 11.5 8 12 2.5z"/>',
     tausch: '<path d="M8 20V4L4 8M8 4l4 4M16 4v16l-4-4M16 20l4-4"/>',
+    zahnrad: '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/>',
+    'pfeil-links': '<path d="M15 18l-6-6 6-6"/>',
     wechsel: '<circle cx="7.5" cy="7" r="2.4"/><circle cx="16.5" cy="7" r="2.4"/><path d="M3.5 14c1-2 2.4-3 4-3 1.4 0 2.4.6 3.5 2M13 13c1.1-1.4 2.3-2 3.5-2 1.6 0 3 1 4 3M5 18h14l-3-3M19 18l-3 3"/>',
     nachmelden: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 9v8M15 13h8"/>',
     bogen: '<path d="M6 3h9l4 4v14H6Z M15 3v5h4M9 12h7M9 16h7"/>',
@@ -5337,13 +5339,18 @@
      Name, raus leise, rechts der Ruecktausch. n = Zahl der Wechsel (je
      Position hoechstens einer, also hoechstens 8). */
   var LA_TAUSCH_SVG = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4L4 8M8 4l4 4M16 4v16l-4-4M16 20l4-4"/></svg>';
+  /* Bis zu vier Wechsel stehen in einer Reihe doppelt hoch, rein und raus
+     untereinander mit vollen Namen; ab dem fuenften teilt sich die Reihe
+     in zwei wie im Entwurf (Julius 29.11.). */
   function laWechselKacheln(lg) {
-    var liste = laWechselListe(lg);
-    return { n: liste.length, html: liste.map(function (w) {
+    var liste = laWechselListe(lg), gross = liste.length <= 4;
+    var nm = function (id) { return esc(gross ? ligaName(id) : laKurz(ligaName(id))); };
+    return { n: liste.length, gross: gross, html: liste.map(function (w) {
       var nrRein = berichtNr(w.liste, w.rein, w.pos), nrRaus = berichtNr(w.liste, w.raus, w.pos);
-      return '<div class="la-wechselzeile">' +
-        '<span class="rein"><i class="la-pfeil rauf" aria-label="rein">▲</i><span class="la-pos' + (nrRein !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRein + '</span><b>' + esc(laKurz(ligaName(w.rein))) + '</b></span>' +
-        '<span class="raus"><i class="la-pfeil runter" aria-label="raus">▼</i><span class="la-pos' + (nrRaus !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRaus + '</span><span>' + esc(laKurz(ligaName(w.raus))) + '</span></span>' +
+      return '<div class="la-wechselzeile">' + (gross ? '<span class="la-wz-zwei">' : '') +
+        '<span class="rein"><i class="la-pfeil rauf" aria-label="rein">▲</i><span class="la-pos' + (nrRein !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRein + '</span><b>' + nm(w.rein) + '</b></span>' +
+        '<span class="raus"><i class="la-pfeil runter" aria-label="raus">▼</i><span class="la-pos' + (nrRaus !== w.pos + 1 ? ' ein' : '') + '">' + w.seite + nrRaus + '</span><span>' + nm(w.raus) + '</span></span>' +
+        (gross ? '</span>' : '') +
         (S.tour.beendet ? '' : '<button type="button" class="la-tausch" data-action="la-ruecktausch" data-seite="' + w.seite + '" data-pos="' + w.pos + '" data-id="' + esc(w.raus) + '"' +
           ' aria-label="' + esc(ligaName(w.raus)) + ' wieder einwechseln" title="Rücktausch">' + LA_TAUSCH_SVG + '</button>') +
         '</div>';
@@ -5446,13 +5453,18 @@
     return '<header class="la-kopf">' +
       '<span class="la-kopf-text"><h1 class="la-titel">LIGASPIEL' + (nurErg ? ' · NUR ERGEBNISSE' : '') + '</h1><span class="la-leise">' + esc(sub) + '</span></span>' +
       '<span class="la-luft"></span>' +
-      (S.tour.beendet || berichtIstFinal(lg) || !S.matches.some(function (m) { return !m.done && !m.void; }) ? ''
-        : '<button type="button" class="la-leise-knopf" data-action="reset">Vorzeitig beenden</button>') +
-      '<button type="button" class="la-leise-knopf" data-action="to-setup">Ligaspiel verlassen</button>' +
       /* LIVE nur, wenn man wirklich zuschauen kann: der Server hat einen
          Zuschauer-Link vergeben (geteiltes Ligaspiel, keine Probe). */
       (S.tour.zuschauer ? '<button type="button" class="la-live" data-action="liga-ticker" aria-label="Live-Ticker öffnen"><span class="la-live-pille"><i aria-hidden="true"></i>LIVE</span></button>' : '') +
+      /* Aufgeraeumt (Julius 29.11.): Einstellungen, Vorzeitig beenden und
+         Ligaspiel verlassen hinter dem Zahnrad. */
+      '<button type="button" class="la-rad" data-action="la-einst" aria-label="Einstellungen des Ligaspiels">' +
+        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>' +
     '</header>';
+  }
+  /* Darf das Ligaspiel noch vorzeitig beendet werden? */
+  function laVorzeitigMoeglich(lg) {
+    return !(S.tour.beendet || berichtIstFinal(lg) || !S.matches.some(function (m) { return !m.done && !m.void; }));
   }
   /* Die Uebersicht im Ligaspiel (Entwuerfe "Ligaspiel 11", "Liste 9a" und
      bei Nur Ergebnisse "Ligaspiel A/C"). */
@@ -5513,7 +5525,7 @@
             ? '<button type="button" class="la-knopf blau klein" data-action="to-winner">' + laSvg('pokal', 16) + 'ZUM SPIELENDE</button>'
             : '<button type="button" class="la-knopf blau klein" data-action="roster-change">' + laSvg('person', 16) + 'WECHSELN / NACHMELDEN</button>') +
         '</span></span>' +
-        (wk.n ? '<div class="la-wechsel-raster">' + wk.html + '</div>' : '<p class="la-leise la-wechsel-leer">Noch kein Wechsel. Je Position geht einer, danach nur der Rücktausch.</p>') +
+        (wk.n ? '<div class="la-wechsel-raster' + (wk.gross ? ' gross' : '') + '">' + wk.html + '</div>' : '<p class="la-leise la-wechsel-leer">Noch kein Wechsel. Je Position geht einer, danach nur der Rücktausch.</p>') +
       '</section>';
     box.innerHTML = laKopfHtml(lg, nurErg) +
       '<main class="la-haupt la-neu' + (nurErg ? ' erg' : '') + '">' + oben + '<div class="la-scheiben">' + mitte + '</div>' + unten + '</main>';
@@ -5572,7 +5584,7 @@
   var LA_DIALOG_BREITE = {
     'ligatag-hinweis': 640, 'hinweis': 640, 'la-scheibe': 560, 'confirm-reset': 760, 'liga-kampflos': 640, 'liga-aufgabe': 640,
     'liga-ergebnis': 760, 'nachmeldung': 900, 'liga-wechsel': 980, 'liga-wechsel-zu': 900,
-    'unterschrift': 760, 'bericht-versand': 800, 'uebung-start': 820
+    'unterschrift': 760, 'bericht-versand': 800, 'uebung-start': 820, 'liga-einst': 720
   };
   function laDialogTyp(o) {
     if (!o || !LA_DIALOG_BREITE[o.type]) return false;
@@ -5831,6 +5843,31 @@
       '<div class="la-dlg-fuss"><span class="la-luft"></span>' + laNeben('ov-cancel', 'Abbrechen') + laHaupt('uebung-los', 'GAME ON') + '</div>';
   };
 
+  /* Zahnrad der Uebersicht (Julius 29.11.): Einstellungen, die sich auch
+     mitten im Ligaspiel noch aendern lassen (Finish-Anzeigen, Namen im
+     Live-Ticker - beschwert sich jemand, ist es gleich umgestellt), dazu
+     Vorzeitig beenden und Ligaspiel verlassen. Aenderungen reisen mit dem
+     Spielplan zum anderen iPad und zum Server (Live-Ticker). */
+  LA_DIALOGE_ZEICHNER['liga-einst'] = function () {
+    var lg = S.tour && S.tour.liga;
+    if (!lg) return false;
+    var seg = function (k, an, wert, text) { return laSegKnopf(an, ' data-action="la-einst-opt" data-k="' + k + '" data-value="' + wert + '"', text); };
+    var zeile = function (titel, text, knoepfe) {
+      return '<div class="la-einst-zeile"><span class="la-einst-text"><b>' + titel + '</b><small>' + text + '</small></span>' + laSegment(knoepfe) + '</div>';
+    };
+    return '<div class="la-dlg-kopf klein">' + laSvg('zahnrad', 24) + '<h3 class="la-dlg-titel mittel">EINSTELLUNGEN</h3></div>' +
+      '<p class="la-dlg-text leise klein">Gilt sofort, auch mitten im Ligaspiel' + (laZweiGeraete() ? ', und für beide iPads' : '') + '.</p>' +
+      zeile('Finish-Anzeigen', 'Ohne ist ligakonform. Mit zeigt Finishwege und fragt beim Checkout nach dem Doppel.',
+        [seg('finish', !lg.finish, 'ohne', 'ohne'), seg('finish', !!lg.finish, 'mit', 'mit')]) +
+      zeile('Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.',
+        [seg('live', !lg.ohneNamen, 'namen', 'mit Namen'), seg('live', !!lg.ohneNamen, 'anonym', 'ohne Namen')]) +
+      '<div class="la-einst-wege">' +
+        (laVorzeitigMoeglich(lg) ? '<button type="button" class="la-knopf rand" data-action="reset">' + laSvg('fahne', 18) + 'Vorzeitig beenden</button>' : '') +
+        '<button type="button" class="la-knopf rand" data-action="to-setup">' + laSvg('pfeil-links', 18) + 'Ligaspiel verlassen</button>' +
+      '</div>' +
+      '<div class="la-dlg-fuss"><span class="la-luft"></span>' + laHaupt('ov-cancel', 'FERTIG') + '</div>';
+  };
+
   /* Ligaspiel B: Ergebnis eintragen, mit freiwilligen Highlights fuer den
      Bericht. Erst waehlen, dann speichern. */
   LA_DIALOGE_ZEICHNER['liga-ergebnis'] = function (o) {
@@ -5992,6 +6029,11 @@
       return '';
     };
     var paarHier = ligaWechselPaar(lg, o.seite, o.pos);
+    /* Wer nicht darf, steht gar nicht erst da (Julius 29.11.: "sonst
+       entstehen Fehler im Spiel"). Auf einer schon gewechselten Position
+       bleibt nur der Partner, Neue gibt es dort nicht mehr. */
+    kandidaten = kandidaten.filter(function (p) { return !sperre(p.id); });
+    if (paarHier) kaderNamen = [];
     var kachel = function (p) {
       var inTeam = team.indexOf(p.id), st = karriere[p.id], t = ligaTyp(lg, p.id);
       var gesperrt = sperre(p.id);
@@ -6018,8 +6060,8 @@
       (paarHier && ligaWechselBindend(paarHier) ? '<p class="la-dlg-text leise klein">Auf ' + o.seite + (o.pos + 1) + ' wurde schon gewechselt (' + esc(ligaName(paarHier.b)) + ' für ' + esc(ligaName(paarHier.a)) + '). Je Position gibt es nur einen Wechsel, hier geht nur noch der Rücktausch.</p>' : '') +
       laFehler(o) +
       (kandidaten.length || o.eigene ? '<div class="la-abschnitt"><span class="la-etikett">' + (o.eigene ? 'AUS DEM KADER' : 'SCHON AUF DEM BOGEN') + '</span>' +
-        '<div class="la-kacheln">' + raster + (o.eigene ? neuKachel : '') + '</div></div>' : '') +
-      (!o.eigene ? '<div class="la-abschnitt"><span class="la-etikett">KADER ' + esc(String(lg.gegner).toUpperCase()) + '</span>' +
+        '<div class="la-kacheln">' + raster + (o.eigene && !paarHier ? neuKachel : '') + '</div></div>' : '') +
+      (!o.eigene && !paarHier ? '<div class="la-abschnitt"><span class="la-etikett">KADER ' + esc(String(lg.gegner).toUpperCase()) + '</span>' +
         '<div class="la-kacheln">' + kaderRaster + neuKachel + '</div></div>' : '') +
       (ohne ? '<div class="la-abschnitt"><span class="la-etikett">VOLLER NAME VON ' + esc(String(ohne.name).toUpperCase()) + ' · WIRD IM PROFIL GESPEICHERT</span>' +
         '<div class="la-zwei">' + vollFelderHtml(ohne, o.draft).replace(/class="dl-input"/g, 'class="la-eingabe dl-input"') + '</div></div>' : '') +
@@ -20425,6 +20467,9 @@
       ['posH', 'posG', 'heimSpieler', 'gastSpieler', 'wir', 'sie'].forEach(function (k) {
         if (Array.isArray(lgNeu[k])) lg[k] = lgNeu[k].slice();
       });
+      /* Einstellungen, die das Zahnrad mitten im Spiel aendert. */
+      if (typeof lgNeu.finish === 'boolean') lg.finish = lgNeu.finish;
+      if (typeof lgNeu.ohneNamen === 'boolean') lg.ohneNamen = lgNeu.ohneNamen;
       /* Die Wechselpaare (ligaWechselRegel) - fehlen sie, kommt der Plan
          von einer aelteren App-Fassung: dann bleiben die hiesigen. */
       if (Array.isArray(lgNeu.wechsel)) {
@@ -20543,25 +20588,18 @@
     if (note) note.textContent = wechselNote(o, lg);
   }
 
-  /* Wechselregel (Julius 28.11.): je Position gibt es hoechstens einen
-     Wechsel. Kommt Tobi fuer Dominik, sind die beiden ein Paar: auf der
-     Position darf nur noch zurueckgetauscht werden (Dominik fuer Tobi),
-     und keiner der beiden springt fuer einen anderen ein. Festgehalten in
-     lg.wechsel ([{seite, pos, a: raus, b: rein}], reist mit dem Plan zum
-     anderen iPad). Bindend wird ein Paar, sobald der Eingewechselte auf
-     der Position geworfen hat - bis dahin laesst sich ein Vertipper noch
-     durch einen anderen Spieler ersetzen. Der Ausgewechselte (a) ist sofort
-     an seine Position gebunden. */
+  /* Wechselregel (Julius 28./29.11.): je Position gibt es hoechstens einen
+     Wechsel. Kommt Tobi fuer Dominik, sind die beiden ab sofort ein Paar
+     ("verheiratet"): auf der Position darf nur noch zwischen den beiden
+     hin und her getauscht werden, und keiner der beiden springt je fuer
+     einen anderen ein. Festgehalten in lg.wechsel ([{seite, pos, a: raus,
+     b: rein}], reist mit dem Plan zum anderen iPad). Ein Ruecktausch
+     loescht das Paar nicht - die Zeile bleibt, nur die Namen drehen sich.
+     Nur eine abgebrochene Nachmeldung nimmt einen Wechsel ganz zurueck. */
   function ligaWechselPaar(lg, seite, pos) {
     return (Array.isArray(lg.wechsel) ? lg.wechsel : []).filter(function (w) { return w && w.seite === seite && w.pos === pos; })[0] || null;
   }
-  function ligaWechselBindend(w) {
-    if (ligaGespieltePos(w.b, w.seite).indexOf(w.pos) >= 0) return true;
-    /* Am anderen iPad laeuft schon ein Einzel mit ihm auf der Position
-       (hier nur belegtVon, noch ohne Wuerfe): auch das bindet (Kritik 28.11.). */
-    var idx = w.seite === 'H' ? 0 : 1;
-    return S.matches.some(function (m) { return m.belegtVon && !m.done && m.posPaar && m.posPaar[idx] === w.pos && m.p[idx] === w.b; });
-  }
+  function ligaWechselBindend(w) { return !!w; }
   function ligaWechselRegel(lg, seite, pos, neueId) {
     var hier = ligaWechselPaar(lg, seite, pos);
     var nr = function (w) { return w.seite + (w.pos + 1); };
@@ -20569,7 +20607,7 @@
       return 'Auf ' + nr(hier) + ' wurde schon gewechselt (' + ligaName(hier.b) + ' für ' + ligaName(hier.a) + '). Dort darf nur noch zurückgetauscht werden.';
     }
     var fremd = (Array.isArray(lg.wechsel) ? lg.wechsel : []).filter(function (w) {
-      return w && w.seite === seite && w.pos !== pos && (w.a === neueId || (w.b === neueId && ligaWechselBindend(w)));
+      return w && w.seite === seite && w.pos !== pos && (w.a === neueId || w.b === neueId);
     })[0];
     if (fremd) {
       return ligaName(neueId) + ' ist schon auf ' + nr(fremd) + ' gewechselt (' + ligaName(fremd.b) + ' für ' + ligaName(fremd.a) + ') und darf nur dort zurücktauschen.';
@@ -20580,13 +20618,8 @@
     if (!raus || raus === neueId) return;
     lg.wechsel = Array.isArray(lg.wechsel) ? lg.wechsel : [];
     var hier = ligaWechselPaar(lg, seite, pos);
-    if (!hier) { lg.wechsel.push({ seite: seite, pos: pos, a: raus, b: neueId }); return; }
-    /* Noch nicht bindend und ein dritter Spieler: der ersetzt den Eingewechselten. */
-    if (neueId !== hier.a && neueId !== hier.b) { hier.b = neueId; return; }
-    /* Zurueck zum Ausgewechselten, bevor der Eingewechselte geworfen hat:
-       ein Vertipper, das Paar faellt weg (Kritik 28.11.). Nach einem
-       echten Einsatz bleibt es stehen, die Namen drehen sich nur. */
-    if (neueId === hier.a && !ligaWechselBindend(hier)) lg.wechsel = lg.wechsel.filter(function (x) { return x !== hier; });
+    /* Ein Paar bleibt, wie es ist - auch nach jedem Ruecktausch. */
+    if (!hier) lg.wechsel.push({ seite: seite, pos: pos, a: raus, b: neueId });
   }
   function ligaWechseln(seite, pos, neueId) {
     var lg = S.tour && S.tour.liga;
@@ -21453,8 +21486,27 @@
         save(); render();
         break;
       case 'to-setup':
+        if (UI.overlay && UI.overlay.type === 'liga-einst') UI.overlay = null;
         S.screen = 'setup'; save(); render();
         break;
+      case 'la-einst':
+        if (!S.tour || !S.tour.liga) break;
+        UI.overlay = { type: 'liga-einst' };
+        render();
+        break;
+      case 'la-einst-opt': {
+        var leLg = S.tour && S.tour.liga;
+        if (!leLg || !UI.overlay || UI.overlay.type !== 'liga-einst') break;
+        var leK = el.getAttribute('data-k'), leV = el.getAttribute('data-value');
+        if (leK === 'finish') leLg.finish = leV === 'mit';
+        else if (leK === 'live') leLg.ohneNamen = leV === 'anonym';
+        else break;
+        save();
+        /* Im geteilten Spiel: als geaenderter Spielplan an Server und anderes iPad. */
+        if (geteiltesTurnier()) geteiltenPlanSenden();
+        render();
+        break;
+      }
       case 'to-tournament':
         UI.menu = false;
         // Aus dem Bull-Off eines Trainingsspiels führt der Weg ins Setup zurück.

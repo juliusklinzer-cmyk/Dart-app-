@@ -107,7 +107,8 @@ async function navTo(screen) {
      Spielende -> Zur Uebersicht -> Ligaspiel verlassen. */
   const ls = await page.evaluate(() => { const S = window.__dart && window.__dart.state(); return S && S.tour && S.tour.liga && !window.__dart.ui().overlay ? S.screen : ''; });
   if (ls === 'winner') await page.locator('#ls-ende [data-action="to-tournament"]').click();
-  if (ls === 'winner' || ls === 'tournament') await page.locator('#ligaspiel [data-action="to-setup"]').click();
+  /* Seit 29.11. hinter dem Zahnrad der Uebersicht. */
+  if (ls === 'winner' || ls === 'tournament') { await page.locator('#ligaspiel [data-action="la-einst"]').click(); await page.locator('#overlay-card [data-action="to-setup"]').click(); }
   await page.locator('#nav [data-screen="' + screen + '"]').click();
 }
 /* Spielerliste: am Handy oeffnet der Tipp auf die Karte das Profil, am
@@ -4112,7 +4113,8 @@ check('und der Mensch ist wieder am Wurf', await page.evaluate(() => {
 /* Abbrechen: das Uebungsspiel landet im Archiv, zaehlt aber nirgends
    in der Liga-Wertung. */
 await spielVerlassen();
-await page.locator('#ligaspiel [data-action="reset"]').click();
+await page.locator('#ligaspiel [data-action="la-einst"]').click();
+await page.locator('#overlay-card [data-action="reset"]').click();
 await page.locator('[data-action="ov-reset"]').click();
 check('das Uebungsspiel liegt als solches im Archiv', await page.evaluate(() =>
   window.__dart.state().history.some((h) => h.liga && h.liga.uebung)));
@@ -4750,7 +4752,21 @@ await page.evaluate(() => {
   lg.berichtKorrekturen = { [felder.indexOf(document.querySelector('#bericht-blatt .b-protest'))]: 'Beginn verspaetet wegen Stau' };
   D.setScreen('tournament');
 });
-await page.locator('#ligaspiel [data-action="reset"]').click();
+/* Zahnrad (Julius 29.11.): Finish-Anzeigen und Namen im Live-Ticker mitten im Spiel, dazu Beenden und Verlassen. */
+check('oben nur noch das Zahnrad (kein Vorzeitig beenden, kein Verlassen im Kopf)', (await page.locator('#ligaspiel .la-kopf [data-action="la-einst"]').count()) === 1 &&
+  (await page.locator('#ligaspiel .la-kopf [data-action="reset"], #ligaspiel .la-kopf [data-action="to-setup"]').count()) === 0);
+await page.locator('#ligaspiel [data-action="la-einst"]').click();
+{
+  const vorher = await page.evaluate(() => ({ f: !!window.__dart.state().tour.liga.finish, n: !!window.__dart.state().tour.liga.ohneNamen }));
+  await page.locator(`#overlay-card [data-action="la-einst-opt"][data-k="finish"][data-value="${vorher.f ? 'ohne' : 'mit'}"]`).click();
+  await page.locator('#overlay-card [data-action="la-einst-opt"][data-k="live"][data-value="anonym"]').click();
+  check('das Zahnrad stellt Finish-Anzeigen und Live ohne Namen mitten im Spiel um', await page.evaluate((v) => {
+    const lg = window.__dart.state().tour.liga; return lg.finish === !v.f && lg.ohneNamen === true && window.__dart.ui().overlay.type === 'liga-einst';
+  }, vorher));
+  await page.locator(`#overlay-card [data-action="la-einst-opt"][data-k="finish"][data-value="${vorher.f ? 'mit' : 'ohne'}"]`).click();
+  await page.locator(`#overlay-card [data-action="la-einst-opt"][data-k="live"][data-value="${vorher.n ? 'anonym' : 'namen'}"]`).click();
+}
+await page.locator('#overlay-card [data-action="reset"]').click();
 check('Beenden bietet genau zwei Wege: kampflos fuer Heim oder fuer Gast', (await page.locator('#overlay-card [data-action="reset-art"]').count()) === 2 &&
   (await page.locator('#overlay-card [data-action="reset-art"][data-value="heim"]').count()) === 1 && (await page.locator('#overlay-card [data-action="reset-art"][data-value="gast"]').count()) === 1 &&
   !(await textKlein('#overlay-card')).includes('verwerfen'));
@@ -4775,7 +4791,9 @@ check('eine fruehere Protest-Korrektur bleibt, der Grund steht darunter', await 
 }));
 check('alles gespielt: „Vorzeitig beenden“ gibt es nicht mehr', await page.evaluate(() => {
   const D = window.__dart; D.setScreen('tournament');
-  const da = !!document.querySelector('#ligaspiel [data-action="reset"]');
+  D.ui().overlay = { type: 'liga-einst' }; D.render();
+  const da = !!document.querySelector('#overlay-card [data-action="reset"]') || !!document.querySelector('#ligaspiel [data-action="reset"]');
+  D.ui().overlay = null;
   D.setScreen('bericht');
   return !da;
 }));
