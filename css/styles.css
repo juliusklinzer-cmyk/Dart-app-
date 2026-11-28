@@ -8928,6 +8928,18 @@ html[data-hell="1"] .lst {
 .lst-leer.gross { display: block; padding: 40px 12px; text-align: center; font-size: 15px; }
 .lst-reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .lst-reihe > .s2 { grid-column: span 2; }
+/* Karten aus der allgemeinen Statistik in der Liga-Statistik (Julius 28.11.):
+   Inhalt und Bewegung wie dort (st-*), der Rahmen und die Ueberschrift wie
+   die Liga-Karten. Dunkel sieht der Inhalt aus wie in der Statistik; hell
+   bekommen Raster und Achsen die hellen Toene. */
+.lst .st-karte.lst-st { --st-blau: #46aad7; --st-gold: #ffc14d; --st-gruen: #4ade80; --st-rot: #e5484d; --st-lila: #a78bfa;
+  box-sizing: border-box; min-width: 0; gap: 0; padding: 20px 22px; border: 0; border-radius: 20px; background: var(--t-fl); box-shadow: var(--lst-schein); color: var(--t-text); }
+.lst-reihe > .st-karte.zwei, .lst-reihe > .st-karte.breit { grid-column: span 2; }
+.lst .st-karte.lst-st > h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.2; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t-text); }
+.lst .st-karte.lst-st > .st-sub { margin: 2px 0 12px; font-size: 13px; color: var(--t-leise); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-gl { stroke: rgba(21, 16, 17, 0.08); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-ax { fill: var(--t-leise); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-legende, html[data-hell="1"] .lst .st-karte.lst-st .st-leer { color: var(--t-leise); }
 .lst-reihe > .s3, .lst-haupt > .s3 { grid-column: 1 / -1; }
 .lst-stapel2 { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .lst-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -9147,7 +9159,7 @@ html[data-hell="1"] .lst {
    schmale Fenster: zwei Spalten, gemischte Reihen untereinander. */
 @media (min-width: 700px) and (max-width: 999px), (min-width: 700px) and (orientation: portrait) {
   .lst-reihe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lst-reihe > .s2, .lst-reihe.mix > *, .lst-reihe.drei > :nth-child(3) { grid-column: 1 / -1; }
+  .lst-reihe > .s2, .lst-reihe.mix > *, .lst-reihe.drei > :nth-child(3), .lst-reihe > .st-karte.zwei { grid-column: 1 / -1; }
   .lst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lst-reks, .lst-pbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lst-akt { grid-template-columns: minmax(0, 1fr); }
@@ -9169,7 +9181,8 @@ html[data-hell="1"] .lst {
   .lst-pop, .lst-wahl-liga .lst-pop, .lst-wahl-spieler .lst-pop { left: 0; right: 0; width: auto; }
   .lst-reihe { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .lst-reihe > * { grid-column: auto; }
-  .lst-reihe > .s2, .lst-reihe > .s3 { grid-column: auto; }
+  .lst-reihe > .s2, .lst-reihe > .s3, .lst-reihe > .st-karte.zwei, .lst-reihe > .st-karte.breit { grid-column: auto; }
+  .lst .st-karte.lst-st { padding: 16px; border-radius: 16px; }
   .lst-karte { padding: 16px; border-radius: 16px; }
   .lst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lst-kpi-zahl { font-size: 34px; }

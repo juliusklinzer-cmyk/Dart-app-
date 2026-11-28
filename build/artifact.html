@@ -8931,6 +8931,18 @@ html[data-hell="1"] .lst {
 .lst-leer.gross { display: block; padding: 40px 12px; text-align: center; font-size: 15px; }
 .lst-reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .lst-reihe > .s2 { grid-column: span 2; }
+/* Karten aus der allgemeinen Statistik in der Liga-Statistik (Julius 28.11.):
+   Inhalt und Bewegung wie dort (st-*), der Rahmen und die Ueberschrift wie
+   die Liga-Karten. Dunkel sieht der Inhalt aus wie in der Statistik; hell
+   bekommen Raster und Achsen die hellen Toene. */
+.lst .st-karte.lst-st { --st-blau: #46aad7; --st-gold: #ffc14d; --st-gruen: #4ade80; --st-rot: #e5484d; --st-lila: #a78bfa;
+  box-sizing: border-box; min-width: 0; gap: 0; padding: 20px 22px; border: 0; border-radius: 20px; background: var(--t-fl); box-shadow: var(--lst-schein); color: var(--t-text); }
+.lst-reihe > .st-karte.zwei, .lst-reihe > .st-karte.breit { grid-column: span 2; }
+.lst .st-karte.lst-st > h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.2; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t-text); }
+.lst .st-karte.lst-st > .st-sub { margin: 2px 0 12px; font-size: 13px; color: var(--t-leise); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-gl { stroke: rgba(21, 16, 17, 0.08); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-ax { fill: var(--t-leise); }
+html[data-hell="1"] .lst .st-karte.lst-st .st-legende, html[data-hell="1"] .lst .st-karte.lst-st .st-leer { color: var(--t-leise); }
 .lst-reihe > .s3, .lst-haupt > .s3 { grid-column: 1 / -1; }
 .lst-stapel2 { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .lst-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -9150,7 +9162,7 @@ html[data-hell="1"] .lst {
    schmale Fenster: zwei Spalten, gemischte Reihen untereinander. */
 @media (min-width: 700px) and (max-width: 999px), (min-width: 700px) and (orientation: portrait) {
   .lst-reihe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lst-reihe > .s2, .lst-reihe.mix > *, .lst-reihe.drei > :nth-child(3) { grid-column: 1 / -1; }
+  .lst-reihe > .s2, .lst-reihe.mix > *, .lst-reihe.drei > :nth-child(3), .lst-reihe > .st-karte.zwei { grid-column: 1 / -1; }
   .lst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lst-reks, .lst-pbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lst-akt { grid-template-columns: minmax(0, 1fr); }
@@ -9172,7 +9184,8 @@ html[data-hell="1"] .lst {
   .lst-pop, .lst-wahl-liga .lst-pop, .lst-wahl-spieler .lst-pop { left: 0; right: 0; width: auto; }
   .lst-reihe { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .lst-reihe > * { grid-column: auto; }
-  .lst-reihe > .s2, .lst-reihe > .s3 { grid-column: auto; }
+  .lst-reihe > .s2, .lst-reihe > .s3, .lst-reihe > .st-karte.zwei, .lst-reihe > .st-karte.breit { grid-column: auto; }
+  .lst .st-karte.lst-st { padding: 16px; border-radius: 16px; }
   .lst-karte { padding: 16px; border-radius: 16px; }
   .lst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lst-kpi-zahl { font-size: 34px; }
@@ -22818,7 +22831,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   function stTipWeg() {
     if (stTipEl) stTipEl.classList.remove('an');
-    var cur = document.querySelectorAll('.st-dash .st-cursor');
+    var cur = document.querySelectorAll('.st-dash .st-cursor, .lst .st-cursor');
     for (var i = 0; i < cur.length; i++) cur[i].setAttribute('opacity', 0);
   }
   /* Ein Zeiger ueber einem Element mit data-tip zeigt dessen Text; ueber dem
@@ -22826,7 +22839,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function stTipZeiger(e) {
     var t = e.target;
     var ziel = t && t.closest ? t.closest('[data-tip], [data-st-chart]') : null;
-    if (!ziel || !ziel.closest('.st-dash')) { stTipWeg(); return; }
+    if (!ziel || !ziel.closest('.st-dash, .lst')) { stTipWeg(); return; }
     if (ziel.hasAttribute('data-tip')) { stTipZeigen(ziel.getAttribute('data-tip'), e.clientX, e.clientY); return; }
     var art = ziel.getAttribute('data-st-chart'), r = ziel.getBoundingClientRect(), tips = STATS_TIPS[art];
     if (!tips || !tips.length || !r.width) return;
@@ -23293,6 +23306,40 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function lstKarte(id, titel, sub, inhalt, span, extra) {
     return '<section class="lst-karte' + (span ? ' s' + span : '') + (extra ? ' ' + extra : '') + '" id="lst-' + id + '"><div class="lst-ktitel"><h3>' + titel + '</h3>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + inhalt + '</section>';
   }
+  /* Eine Karte der allgemeinen Statistik in der Liga-Statistik: Kennungen
+     mit lst- statt st- (Verlaufsfarben im SVG brauchen eindeutige ids). */
+  function lstStKarte(html) {
+    return html.replace(/ id="st-dbltrend"/, ' id="lst-dbl"').replace(/ id="st-/g, ' id="lst-').replace(/url\(#st-/g, 'url(#lst-')
+      .replace('class="st-karte', 'class="st-karte lst-st');
+  }
+  function lstDblSvg(spiele, team) {
+    var ms = stMonate(spiele).map(function (e) {
+      var a = sum(e.gs, function (s) { return s.st.doubleAttempts; }), h = sum(e.gs, function (s) { return s.st.doubleHits; });
+      return { k: e.k, q: a ? h / a * 100 : null, a: a, h: h };
+    }).filter(function (q) { return q.q !== null; }).slice(-6);
+    if (!ms.length) return '<p class="lst-leer">Noch kein Dart auf ein Doppel in einem Ligaspiel erfasst.</p>';
+    var W = 340, H = team ? 230 : 220, L = team ? 30 : 26, R = team ? 14 : 16, T = team ? 20 : 22, U = H - 24, n = ms.length;
+    var w = ms.map(function (q) { return q.q; });
+    var lo = Math.max(0, Math.floor(Math.min.apply(null, w) / 10) * 10 - 5), hi = Math.min(105, Math.ceil(Math.max.apply(null, w) / 10) * 10 + 5);
+    if (hi - lo < 20) hi = lo + 20;
+    var x = function (i) { return n > 1 ? L + i * (W - L - R) / (n - 1) : (L + W - R) / 2; }, y = function (v) { return U - (v - lo) * (U - T) / (hi - lo); };
+    var s = '<defs><linearGradient id="lst-gd-' + (team ? 't' : 's') + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80" stop-opacity=".4"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></linearGradient></defs>';
+    for (var t = lo; t <= hi; t += 10) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" class="lst-gl"/><text x="' + (L - 6) + '" y="' + (y(t) + 3).toFixed(1) + '" text-anchor="end" class="lst-ax">' + t + '</text>';
+    var pts = ms.map(function (q, i) { return [x(i), y(q.q)]; }), dd = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      if (!team) { dd += ' L' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1); continue; }
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      dd += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    if (n > 1) s += '<path d="' + dd + 'L' + x(n - 1).toFixed(1) + ' ' + U + 'L' + x(0).toFixed(1) + ' ' + U + 'Z" style="fill:url(#lst-gd-' + (team ? 't' : 's') + ')"/><path d="' + dd + '" fill="none" stroke-width="3" stroke-linecap="round" style="stroke:' + LST_GRUEN + '"/>';
+    s += ms.map(function (q, k) {
+      return '<circle cx="' + x(k).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="' + (team ? 5 : 4.5) + '" stroke-width="2.5" style="fill:var(--t-fl);stroke:' + LST_GRUEN + '"><title>' + stMonatText(q.k) + ': ' + stFmt(q.q, 1) + ' % (' + q.h + ' von ' + q.a + ')</title></circle>' +
+        '<text x="' + x(k).toFixed(1) + '" y="' + (y(q.q) - (team ? 11 : 10)).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" style="fill:var(--t-text)">' + Math.round(q.q) + '</text>' +
+        '<text x="' + x(k).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="lst-ax">' + ST_MONATE[Number(q.k.slice(5, 7)) - 1] + '</text>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" class="lst-svg" role="img" aria-label="Doppelquote je Monat">' + s + '</svg>';
+  }
+  /* Netz mit sechs Achsen; vals in 0..1 (0,5 = Mitte). */
   function lstReihe(karten, art) { return karten ? '<div class="lst-reihe' + (art ? ' ' + art : '') + '">' + karten + '</div>' : ''; }
   function lstLegende(liste) {
     return '<div class="lst-legende">' + liste.map(function (e) { return '<span><i style="background:' + e[0] + '"></i>' + e[1] + '</span>'; }).join('') + '</div>';
@@ -23517,34 +23564,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       lstLegende([['var(--t-blau)', 'Ø je Einzel'], ['var(--lst-gold)', 'Gleitender Schnitt (' + fenster + ')'], [LST_ROT, 'Trend']]);
   }
   /* Doppelquote je Monat. */
-  function lstDblSvg(spiele, team) {
-    var ms = stMonate(spiele).map(function (e) {
-      var a = sum(e.gs, function (s) { return s.st.doubleAttempts; }), h = sum(e.gs, function (s) { return s.st.doubleHits; });
-      return { k: e.k, q: a ? h / a * 100 : null, a: a, h: h };
-    }).filter(function (q) { return q.q !== null; }).slice(-6);
-    if (!ms.length) return '<p class="lst-leer">Noch kein Dart auf ein Doppel in einem Ligaspiel erfasst.</p>';
-    var W = 340, H = team ? 230 : 220, L = team ? 30 : 26, R = team ? 14 : 16, T = team ? 20 : 22, U = H - 24, n = ms.length;
-    var w = ms.map(function (q) { return q.q; });
-    var lo = Math.max(0, Math.floor(Math.min.apply(null, w) / 10) * 10 - 5), hi = Math.min(105, Math.ceil(Math.max.apply(null, w) / 10) * 10 + 5);
-    if (hi - lo < 20) hi = lo + 20;
-    var x = function (i) { return n > 1 ? L + i * (W - L - R) / (n - 1) : (L + W - R) / 2; }, y = function (v) { return U - (v - lo) * (U - T) / (hi - lo); };
-    var s = '<defs><linearGradient id="lst-gd-' + (team ? 't' : 's') + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80" stop-opacity=".4"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></linearGradient></defs>';
-    for (var t = lo; t <= hi; t += 10) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" class="lst-gl"/><text x="' + (L - 6) + '" y="' + (y(t) + 3).toFixed(1) + '" text-anchor="end" class="lst-ax">' + t + '</text>';
-    var pts = ms.map(function (q, i) { return [x(i), y(q.q)]; }), dd = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (var i = 0; i < pts.length - 1; i++) {
-      if (!team) { dd += ' L' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1); continue; }
-      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      dd += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
-    }
-    if (n > 1) s += '<path d="' + dd + 'L' + x(n - 1).toFixed(1) + ' ' + U + 'L' + x(0).toFixed(1) + ' ' + U + 'Z" style="fill:url(#lst-gd-' + (team ? 't' : 's') + ')"/><path d="' + dd + '" fill="none" stroke-width="3" stroke-linecap="round" style="stroke:' + LST_GRUEN + '"/>';
-    s += ms.map(function (q, k) {
-      return '<circle cx="' + x(k).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="' + (team ? 5 : 4.5) + '" stroke-width="2.5" style="fill:var(--t-fl);stroke:' + LST_GRUEN + '"><title>' + stMonatText(q.k) + ': ' + stFmt(q.q, 1) + ' % (' + q.h + ' von ' + q.a + ')</title></circle>' +
-        '<text x="' + x(k).toFixed(1) + '" y="' + (y(q.q) - (team ? 11 : 10)).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" style="fill:var(--t-text)">' + Math.round(q.q) + '</text>' +
-        '<text x="' + x(k).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="lst-ax">' + ST_MONATE[Number(q.k.slice(5, 7)) - 1] + '</text>';
-    }).join('');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" class="lst-svg" role="img" aria-label="Doppelquote je Monat">' + s + '</svg>';
-  }
-  /* Netz mit sechs Achsen; vals in 0..1 (0,5 = Mitte). */
   function lstNetz(W, H, cx, cy, R, achsen, reihen, lab) {
     var ang = function (i) { return -Math.PI / 2 + i * Math.PI / 3; };
     var pt = function (i, r) { return [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r]; };
@@ -23909,10 +23928,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var form = lstFormSpielerKarte(p);
     var rang = '<div class="lst-stapel2">' + lstTeamRangKarte(team, p) + lstUmfeldKarte(d, p) + '</div>';
     if (mitWurf.length) {
-      html += lstReihe(bilanz + lstKarte('avg', 'AVERAGE-ENTWICKLUNG', '3-Dart-Average je Liga-Einzel aus der App, gleitender Schnitt über 3 und Trendlinie',
-        lstAvgSvg('sp', mitWurf.map(function (s) { return { at: s.at, v: s.st.avg, tip: stDatum(s.at) + (s.gegner ? ' gegen ' + s.gegner : '') + ': Ø ' + stFmt(s.st.avg, 1) }; }), 3, 'bester', 250), 2), 'mix');
-      html += lstReihe(form + lstKarte('dbl', 'DOPPELQUOTE IM VERLAUF', 'Quote je Monat in Prozent, Ligaspiele aus der App', lstDblSvg(app, false), 1) + lstBigKarte(app), 'drei');
-      html += lstReihe(lstDoppelKarte(prof, app) + lstProfilSpielerKarte(p, prof, app), 'mix');
+      /* Average-Entwicklung, Doppelquote, Big Scores, Doppel-Analyse und
+         Spielerprofil genau wie in der allgemeinen Statistik (Julius 28.11.:
+         gleicher Aufbau, anklickbar, im Dunkeln gleich) - dieselben
+         Zeichner, nur mit den Liga-Einzeln aus der App. */
+      html += lstReihe(bilanz + lstStKarte(stAvgKarte(app)), 'mix');
+      html += lstReihe(form + lstStKarte(stDblTrendKarte(app)) + lstStKarte(stBigKarte(app)), 'drei');
+      html += lstReihe(lstStKarte(stDoppelKarte(prof, app)) + lstStKarte(stRadarKarte(prof, app, { modus: 'liga', bereich: 0 })), 'mix');
       html += lstBestsKarte(d, p, app);
       html += lstReihe(lstGegnerKarte(p, app) + rang, 'mix');
     } else {
@@ -23953,83 +23975,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<span class="luft">Aktuell: <b style="color:' + (w ? LST_GRUEN : LST_ROT) + '">' + akt + '</b></span><span>Längste Serie: <b class="gold">' + (lang ? plural(lang, 'Sieg', 'Siege') : 'noch keine') + '</b></span></div></div>' +
       '<span class="lst-klein lst-unten">Letzte 12 Einzel</span><div class="lst-zellen z12">' + zellen + '</div>';
     return lstKarte('form', 'FORM & SIEGQUOTE', 'Liga-Einzel, Ring = gewonnene Einzel', inhalt, 1);
-  }
-  function lstBigKarte(app) {
-    var ms = stMonate(app).slice(-6);
-    var a = sum(app, function (s) { return s.st.s100; }), b = sum(app, function (s) { return s.st.s140; }), c = sum(app, function (s) { return s.st.s180; });
-    var sub = 'Aufnahmen je Monat. Gesamt: ' + (a + b + c) + '× 100+, ' + (b + c) + '× 140+, ' + c + '× 180';
-    if (!ms.length || !(a + b + c)) return lstKarte('big', 'BIG SCORES', sub, '<p class="lst-leer">Noch keine Aufnahme ab 100 in einem Ligaspiel.</p>', 1);
-    var data = ms.map(function (e) { return { k: e.k, a: sum(e.gs, function (s) { return s.st.s100; }), b: sum(e.gs, function (s) { return s.st.s140; }), c: sum(e.gs, function (s) { return s.st.s180; }) }; });
-    var W = 340, H = 220, L = 26, R = 8, T = 12, U = 198, n = data.length;
-    var max = Math.max(2, Math.max.apply(null, data.map(function (q) { return q.a + q.b + q.c; })));
-    if (max % 2) max++;
-    var y = function (v) { return U - v / max * (U - T); }, bw = (W - L - R) / n;
-    var s = [0, max / 2, max].map(function (v) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="lst-gl"/><text x="' + (L - 5) + '" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end" class="lst-ax">' + v + '</text>'; }).join('');
-    data.forEach(function (q, i) {
-      var x = L + i * bw + bw * 0.2, w = bw * 0.6, basis = 0;
-      [['a', 'var(--t-blau)'], ['b', 'var(--lst-gold)'], ['c', LST_ROT]].forEach(function (e) {
-        if (!q[e[0]]) return;
-        s += '<rect x="' + x.toFixed(1) + '" y="' + y(basis + q[e[0]]).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(basis) - y(basis + q[e[0]])).toFixed(1) + '" style="fill:' + e[1] + '"><title>' + stMonatText(q.k) + ': ' + q.a + '× 100 bis 139, ' + q.b + '× 140 bis 179, ' + q.c + '× 180</title></rect>';
-        basis += q[e[0]];
-      });
-      s += '<text x="' + (x + w / 2).toFixed(1) + '" y="214" text-anchor="middle" class="lst-ax">' + ST_MONATE[Number(q.k.slice(5, 7)) - 1] + '</text>';
-    });
-    return lstKarte('big', 'BIG SCORES', sub, '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" class="lst-svg" role="img" aria-label="Big Scores je Monat">' + s + '</svg>' +
-      lstLegende([['var(--t-blau)', '100 bis 139'], ['var(--lst-gold)', '140 bis 179'], [LST_ROT, '180']]), 1);
-  }
-  /* Doppel je Feld wie im Entwurf: aeusserer Ring in Gruen, Gold oder Rot,
-     ★ = Finish-Kette aus den Lieblingsgruppen des Profils. */
-  function lstDoppelFarbe(q) { return q === null ? 'var(--t-linie)' : q >= 0.38 ? LST_GRUEN : q >= 0.22 ? 'var(--lst-gold)' : LST_ROT; }
-  function lstDoppelKarte(prof, app) {
-    var d = {};
-    app.forEach(function (s) { Object.keys(s.doppel).forEach(function (k) { if (!d[k]) d[k] = [0, 0]; d[k][0] += s.doppel[k][0]; d[k][1] += s.doppel[k][1]; }); });
-    var keys = Object.keys(d).filter(function (k) { return d[k][1] > 0; });
-    var favs = finishFavoriten(finishGruppen(prof)).map(String);
-    if (!favs.length) favs = ['16', '8', '4', '2', '1'];
-    var titel = 'DOPPEL-ANALYSE', sub = 'Trefferquote je Doppel in 301 und 501. Grün = stark, Rot = Baustelle. ★ = Finish-Kette ' + favs.map(function (k) { return k === '25' ? 'Bull' : 'D' + k; }).join(', ');
-    if (!keys.length) return lstKarte('doppel', titel, sub, '<p class="lst-leer">Noch kein Dart auf ein Doppel in einem Ligaspiel erfasst.</p>', 2);
-    var c = 160, P = function (r, a) { return [c + r * Math.sin(a), c - r * Math.cos(a)]; };
-    var fx = function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); };
-    var seg = function (r0, r1, a0, a1) { return 'M' + fx(P(r1, a0)) + 'A' + r1 + ' ' + r1 + ' 0 0 1 ' + fx(P(r1, a1)) + 'L' + fx(P(r0, a1)) + 'A' + r0 + ' ' + r0 + ' 0 0 0 ' + fx(P(r0, a0)) + 'Z'; };
-    var s = '<circle cx="160" cy="160" r="158.6" style="fill:var(--t-bg)"/>';
-    ST_BOARD.forEach(function (n, i) {
-      var a0 = (i * 18 - 9) * Math.PI / 180, a1 = (i * 18 + 9) * Math.PI / 180, v = d[String(n)], q = v && v[1] ? v[0] / v[1] : null, fav = favs.indexOf(String(n)) >= 0;
-      var tp = P(143, i * 18 * Math.PI / 180);
-      s += '<path d="' + seg(13.7, 127.2, a0, a1) + '" style="fill:' + (i % 2 ? 'var(--t-linie)' : 'var(--t-fl)') + '"/>' +
-        '<path d="' + seg(127.2, 136.8, a0, a1) + '" stroke-width=".8" style="fill:' + lstDoppelFarbe(q) + ';stroke:var(--t-bg)"><title>D' + n + (fav ? ' ★' : '') + ': ' + (v ? stFmt(q * 100, 1) + ' % (' + v[0] + ' von ' + v[1] + ')' : 'noch nicht geworfen') + '</title></path>' +
-        '<text x="' + tp[0].toFixed(1) + '" y="' + (tp[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="11.6" font-weight="' + (fav ? 800 : 600) + '" style="fill:' + (fav ? 'var(--lst-gold)' : 'var(--t-leise)') + '">' + n + '</text>';
-    });
-    var bv = d['25'], bq = bv && bv[1] ? bv[0] / bv[1] : null;
-    s += '<circle cx="160" cy="160" r="13.7" style="fill:' + (bq === null ? 'var(--t-linie)' : lstDoppelFarbe(bq)) + ';fill-opacity:.6"><title>Bull: ' + (bv ? stFmt(bq * 100, 1) + ' % (' + bv[0] + ' von ' + bv[1] + ')' : 'noch nicht geworfen') + '</title></circle>';
-    var favQ = favs.reduce(function (acc, k) { return [acc[0] + (d[k] ? d[k][0] : 0), acc[1] + (d[k] ? d[k][1] : 0)]; }, [0, 0]);
-    var balken = function (titelB, h, a, farbe, gold) {
-      return '<div class="lst-db"><span class="k"><b' + (gold ? ' class="gold"' : '') + '>' + titelB + '</b><span>' + (a ? stFmt(h / a * 100, 1) + ' % · ' + h + '/' + a : '–') + '</span></span>' +
-        '<span class="lst-voll"><i style="width:' + (a ? Math.min(100, h / a * 100 / 0.6) : 0).toFixed(1) + '%;background:' + farbe + '"></i></span></div>';
-    };
-    var bars = balken('★ Finish-Kette gesamt', favQ[0], favQ[1], 'var(--lst-gold)', true) + keys.sort(function (a, b) { return d[b][1] - d[a][1]; }).slice(0, 9).map(function (k) {
-      var fav = favs.indexOf(k) >= 0;
-      return balken((k === '25' ? 'Bull' : 'D' + k) + (fav ? ' ★' : ''), d[k][0], d[k][1], lstDoppelFarbe(d[k][0] / d[k][1]), fav);
-    }).join('') + '<span class="lst-klein">Balkenlänge: 60 % Quote = voller Balken. Sortiert nach Anzahl Darts.</span>';
-    return lstKarte('doppel', titel, sub, '<div class="lst-dbl"><svg viewBox="0 0 320 320" width="100%" class="lst-svg lst-board" role="img" aria-label="Trefferquote je Doppel">' + s + '</svg><div class="lst-dbs">' + bars + '</div></div>', 2);
-  }
-  function lstProfilSpielerKarte(p, prof, app) {
-    var vor = String(p.name).split(' ')[0];
-    var sub = esc(vor) + ' in Rot, der Schnitt der anderen im Team in Grau. Netzmitte = Teamschnitt';
-    var mein = statsSumme(app);
-    if (!mein || app.length < 2) return lstKarte('radar', 'SPIELERPROFIL', sub, '<p class="lst-leer">Mindestens 2 Liga-Einzel aus der App nötig.</p>', 1);
-    var rest = stCrewSpiele().filter(function (r) { return r.p.id !== prof.id; }).map(function (r) { return statsSumme(lstAppLiga(r.spiele)); }).filter(Boolean);
-    var andere = stRadarMittel(rest), hat = rest.length > 0;
-    var meinW = ST_RADAR.map(function (a) { return a[1](mein); });
-    var vals = ST_RADAR.map(function (a, i) {
-      var v = meinW[i], b = andere[i];
-      if (v === null || v === undefined || !isFinite(v) || b === null) return 0.5;
-      return Math.max(0.06, Math.min(1, 0.5 + (a[3] ? b - v : v - b) / a[2]));
-    });
-    var LAB = [[0, -124, 'middle'], [109.1, -61, 'start'], [109.1, 65, 'start'], [0, 128, 'middle'], [-109.1, 65, 'end'], [-109.1, -61, 'end']];
-    var achsen = ST_RADAR.map(function (a, i) { var v = meinW[i]; return [a[0], v === null || v === undefined || !isFinite(v) ? '–' : a[4](v)]; });
-    var reihen = (hat ? [{ vals: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], farbe: 'var(--t-leise)', op: 0.15 }] : []).concat([{ vals: vals, farbe: LST_ROT, op: 0.28 }]);
-    return lstKarte('radar', 'SPIELERPROFIL', sub, lstNetz(340, 300, 170, 154, 104, achsen, reihen, LAB) +
-      lstLegende([[LST_ROT, esc(p.name)]].concat(hat ? [['var(--t-leise)', 'Rest des Teams']] : [])), 1);
   }
   function lstBestsKarte(d, p, app) {
     var kacheln = [];
@@ -24151,6 +24096,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     lstInnenZuletzt = innen;
     wurzel.innerHTML = '<div class="lst lst-' + ansicht + (anim ? ' anim' : '') + '">' + innen + '</div>';
     lstNachRender(wurzel.firstElementChild, anim);
+    /* Die Karten aus der allgemeinen Statistik bewegen sich wie dort. */
+    if (wurzel.querySelector('.st-karte')) statsNachRender(wurzel.firstElementChild, 'liga|' + kennung);
   }
   /* Wie in der alten Statistik (statsNachRender): Karten kommen herein,
      Kennzahlen springen auf, Balken wachsen, Ringe fuellen sich, Zahlen

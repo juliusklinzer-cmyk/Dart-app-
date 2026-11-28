@@ -1745,8 +1745,13 @@ damit Text darauf lesbar bleibt.
 - **Einzelstatistik:** Bild (Profil bei uns, sonst das Team-Abzeichen), Rang im Team und in
   der Liga, **Liga-Bilanz** (Platz, Punkte, Einzel, Legs, bei uns Liga-Ø und Doppelquote aus
   der App, bestes Leg), **Form & Siegquote** (die letzten 12 Einzel), bei uns mit Würfen
-  **Average-Entwicklung** (gleitender Schnitt über 3), **Doppelquote im Verlauf**, **Big
-  Scores**, **Doppel-Analyse** und **Spielerprofil** (gegen den Rest des Teams), dann
+  **Average-Entwicklung**, **Doppelquote im Verlauf**, **Big Scores**, **Doppel-Analyse** und
+  **Spielerprofil** – seit 28.11. (Julius) genau die Karten der allgemeinen Statistik
+  (`stAvgKarte`, `stDblTrendKarte`, `stBigKarte`, `stDoppelKarte`, `stRadarKarte`, über
+  `lstStKarte` mit lst-Kennungen), nur mit den Liga-Einzeln aus der App: gleitender Schnitt
+  über 5, First 9, Bestwert und Trend, ein Tipp auf die Kurve bzw. das Netz zeigt das Spiel
+  bzw. die Achse (`stTipZeiger` gilt auch in `.lst`), Bewegung wie dort (`statsNachRender`);
+  dunkel sehen sie aus wie in der Statistik, hell bekommen Raster und Achsen helle Töne; dann
   **Personal Bests** (aus der App und den Spielberichten: Siege und Legs an einem Abend,
   längste Siegesserie), **Gegnerbilanz** (Head-to-Head, bei uns mit eigenem Ø),
   **Rang im Team** und **Umfeld in der Liga**.

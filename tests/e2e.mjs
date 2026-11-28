@@ -4949,6 +4949,18 @@ check('ein Name der Rangliste oeffnet die Einzelstatistik: unser Spieler mit Ave
   (await page.locator('#liga-statistik .lst-reiter button.an[data-wert="einzel"]').count()) === 1 &&
   (await page.locator('#lst-avg svg').count()) === 1 &&
   (await page.locator('#lst-doppel').count()) === 1 && (await page.locator('#lst-radar').count()) === 1 && (await page.locator('#lst-big').count()) === 1, String(appName));
+/* Julius 28.11.: dieselben Karten wie in der allgemeinen Statistik, anklickbar. */
+check('die Karten sind die der allgemeinen Statistik (Average mit First 9, Tipp-Info, Board, Netz)', await page.evaluate(() =>
+  !!document.querySelector('#lst-avg.st-karte svg[data-st-chart="avg"]') && /First 9/.test(document.querySelector('#lst-avg').textContent) &&
+  !!document.querySelector('#lst-radar svg[data-st-chart="radar"]') && !!document.querySelector('#lst-doppel.st-karte') && !document.querySelector('#liga-statistik [id^="st-"]')));
+{
+  const svg = page.locator('#lst-avg svg');
+  await svg.scrollIntoViewIfNeeded();
+  const bx = await svg.boundingBox();
+  await page.mouse.click(bx.x + bx.width * 0.6, bx.y + bx.height * 0.5);
+  check('ein Tipp auf die Average-Kurve zeigt das Spiel (wie in der Statistik)', await page.evaluate(() => { const t = document.getElementById('st-tip'); return !!t && t.classList.contains('an') && /Ø/.test(t.textContent); }));
+  await page.mouse.click(5, 5);
+}
 check('Einzelstatistik: Name, Rang im Team und in der Liga, Liga-Bilanz mit Liga-Ø aus der App, Form mit 12 Feldern, Gegnerbilanz, Umfeld', await page.evaluate((key) => {
   const name = key.split('|')[1], h = document.querySelector('#liga-statistik .lst-held');
   return h.querySelector('.lst-gross').textContent === name && /Rang \d+ im Team von \d+/.test(h.textContent) && /Rang \d+ in der Liga von \d+/.test(h.textContent) &&
