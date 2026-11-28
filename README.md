@@ -290,7 +290,12 @@ echte Spieltag bleibt unberührt; gestartet wird ein **Übungsspiel** (`uebung`,
 es zählt nirgends, bekommt keinen öffentlichen Live-Link, der Bericht geht nur an dich.
 Am Spieltag selbst gibt es keine Probe (dann läuft der echte Game Day über den Spielplan),
 und ein laufendes Spiel muss erst abgeschlossen sein. Der alte Startdialog bietet nur
-noch Team B und Bots. Test: `tests/ligatag-probe.mjs` (zwei iPads, echter Server).
+noch Team B und Bots. Die Probe lässt sich beliebig oft testen (Julius 28.11.): ihr Anpfiff
+liegt immer eine Stunde nach ihrem Start (Countdown und Texte nennen die echte Uhrzeit), und
+ist ihr Übungsspiel gespielt, setzt der Server die Probe beim nächsten Öffnen zurück (keine
+Plätze, keine Aufstellung, kein Spiel, Stand 0); beide iPads erkennen das am Stand und fangen
+mit der Vorab-Seite frisch an (`ligaTagProbeFrisch`). Der echte Game Day bleibt unberührt.
+Test: `tests/ligatag-probe.mjs` (zwei iPads, echter Server).
 
 **Kasse** (Entwurf „Liga Kasse“): links der Kassenstand mit Anfangsbestand,
 Einnahmen und Ausgaben, „Kasse führt“, „BUCHUNG ERFASSEN“ (das Formular klappt in der

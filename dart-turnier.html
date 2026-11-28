@@ -33133,7 +33133,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      wird fuer den Game Day nie still beendet. */
   function ligaTagTurnierOffen() { return S.matches.length > 0 && (!allMatchesDone() || ligaNochOffen()); }
   /* Anwurf immer 20:00 (Julius, 25.11.). window.__ligaAnpfiff: nur Tests. */
-  function ligaTagAnpfiff(t) { return window.__ligaAnpfiff || new Date(t.tag + 'T20:00:00').getTime(); }
+  /* Anpfiff: 20:00 am Spieltag. Die Probe beginnt immer eine Stunde nach
+     ihrem Start (Julius 28.11.: "damit ich immer testen kann"). */
+  function ligaTagAnpfiff(t) { return window.__ligaAnpfiff || (t && t.probe && t.anpfiff) || new Date(t.tag + 'T20:00:00').getTime(); }
+  /* Die Uhrzeit des Anpfiffs als Text (20:00, bei der Probe die echte). */
+  function ligaTagAnpfiffText(t) {
+    var d = new Date(ligaTagAnpfiff(t));
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
   function ligaTagGeraet() {
     if (!S.geraetId) { S.geraetId = uid() + uid(); save(); }
     return S.geraetId;
@@ -33168,6 +33175,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         t.d.bestOf = gdVor.bestOf; t.d.finish = gdVor.finish; t.d.ohneNamen = gdVor.ohneNamen; t.d.nurErgebnis = gdVor.nurErgebnis;
       }
       gdErsatzBereit(t.d);
+      if (t.probe) t.anpfiff = Date.now() + 3600e3;
       LIGA_TAG_FELDER.forEach(function (k) { t.abbild[k] = ligaTagText(t, k); });
       ligaTagSpaeterMerk = {};
     }
@@ -33296,7 +33304,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return false;
     });
   }
+  /* Die Probe faengt beim Server frisch an (ihr Uebungsspiel ist gespielt):
+     hier ebenso - neue Vorab-Seite, leere Aufstellung, Anpfiff in einer
+     Stunde. Ist der Game Day gerade nicht offen, beim naechsten Oeffnen. */
+  function ligaTagProbeFrisch(t) {
+    var termin = ligaTagTermin(t.terminId), offen = ligaTagVon(UI.overlay);
+    delete S.ligaTag;
+    save();
+    if (termin && offen) ligaTagOeffnen(Object.assign({}, termin, { tag: t.tag, probe: true }));
+    else render();
+  }
   function ligaTagUebernehmen(t, tag) {
+    if (t.probe && t.geholt && (tag.stand || 0) < (t.seit || 0)) { ligaTagProbeFrisch(t); return; }
     var bild = function () {
       return JSON.stringify([t.plaetze, t.platz, t.turnier, t.bereit, LIGA_TAG_FELDER.map(function (k) { return ligaTagText(t, k); }), ligaTagVerbunden(t)]).replace(/"(gameOn)?[aA]lter":\d+/g, '');
     };
@@ -34110,7 +34129,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<span class="gd-chip">' + scheibeText + '</span>' + zahnrad + '</header>' +
       '<main class="gd-haupt">' + fehler + (status ? '<p class="gd-status-zeile" role="status">' + esc(status) + '</p>' : '') +
         '<div class="gd-willkommen"><span><small>WILLKOMMEN IN DER</small><b>' + esc(lokal.toUpperCase()) + '</b></span>' +
-          '<span class="gd-uhr' + (vorbei ? ' ueber' : '') + '"><b data-gd-uhr>' + gdUhr(t) + '</b><small>' + (vorbei ? 'über der Zeit, Anwurf war 20:00' : 'bis zum Anwurf um 20:00') + '</small></span></div>' +
+          '<span class="gd-uhr' + (vorbei ? ' ueber' : '') + '"><b data-gd-uhr>' + gdUhr(t) + '</b><small>' + (vorbei ? 'über der Zeit, Anwurf war ' + ligaTagAnpfiffText(t) : 'bis zum Anwurf um ' + ligaTagAnpfiffText(t) + (t.probe ? ' (Probe: eine Stunde nach dem Start)' : '')) + '</small></span></div>' +
         '<div class="gd-teams">' + karte('wir') + karte('gegner') + liste('wir') + liste('gegner') + '</div>' +
         mitte +
       '</main></div>';
@@ -34289,7 +34308,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<button class="btn ghost" data-action="tag-nur-hier">Nur auf diesem iPad</button></div>';
     }
     if (o.art === 'anwurf') {
-      return '<h3>20:00 Uhr · Anwurf</h3><p>Beide Aufstellungen sind bereit. Das Ligaspiel startet mit GAME ON am Game Day, die andere Scheibe bestätigt.</p>' +
+      return '<h3>' + ligaTagAnpfiffText(t) + ' Uhr · Anwurf</h3><p>Beide Aufstellungen sind bereit. Das Ligaspiel startet mit GAME ON am Game Day, die andere Scheibe bestätigt.</p>' +
         '<div class="row-btns two"><button class="btn ghost" data-action="ov-cancel">Gleich</button>' +
         '<button class="btn hell" data-action="tag-oeffnen">Zum Game Day</button></div>';
     }
@@ -34303,7 +34322,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<button class="btn primary full" data-action="ov-cancel">Verstanden</button>';
     }
     if (o.art === 'fehlt' || o.art === 'warten') {
-      return '<h3>20:00 Uhr</h3><p>' + (o.art === 'fehlt' ? 'Für das Ligaspiel fehlt an diesem iPad noch „Bereit“.' : ligaTagZuZweit(t) && !t.plaetze[ligaTagAndere(t)].bereit ? 'Das andere iPad ist noch nicht bereit.' : 'Eine Aufstellung hat noch niemand mit „Bereit“ bestätigt.') + '</p>' +
+      return '<h3>' + ligaTagAnpfiffText(t) + ' Uhr</h3><p>' + (o.art === 'fehlt' ? 'Für das Ligaspiel fehlt an diesem iPad noch „Bereit“.' : ligaTagZuZweit(t) && !t.plaetze[ligaTagAndere(t)].bereit ? 'Das andere iPad ist noch nicht bereit.' : 'Eine Aufstellung hat noch niemand mit „Bereit“ bestätigt.') + '</p>' +
         '<div class="row-btns two"><button class="btn ghost" data-action="ov-cancel">Gleich</button>' +
         (g && !g.done ? '<button class="btn hell" data-action="tag-wechseln">Spiel beenden und hin</button>'
           : '<button class="btn hell" data-action="tag-oeffnen">Zum Game Day</button>') + '</div>';

@@ -1453,7 +1453,7 @@ export function createApi(db, config) {
   /* Ein Aufruf fuer alles: melden, Platz nehmen, bereit, Felder schreiben -
      und als Antwort alles, was seit `seit` neu ist. */
   async function ligaTagAbgleich(req, res, roh) {
-    const { u, id } = ligaTagZugang(req, roh);
+    const { u, id, probe } = ligaTagZugang(req, roh);
     const body = await leseJson(req, 600 * 1024);
     const geraet = ligaTagGeraet(body.geraet);
     const warte = limit.pruefe('liga-tag:' + u.id, 6000, 3600e3);
@@ -1476,6 +1476,14 @@ export function createApi(db, config) {
     let t, belegt = false;
     transaktion(db, function () {
       t = ligaTagZeile(id);
+      /* Probe (Julius 28.11.: "damit ich immer testen kann"): ist ihr
+         Uebungsspiel gespielt, faengt sie beim naechsten Abgleich frisch an -
+         ohne Plaetze, Aufstellung und Spiel. Stand 0 zeigt beiden iPads,
+         dass sie neu beginnt. Der echte Game Day bleibt, wie er ist. */
+      if (probe && t.turnierId && !ligaTagTurnier(t)) {
+        t.stand = 0; t.felder = {}; t.plaetze = {}; t.turnierId = null;
+        ligaTagSchreiben(t);
+      }
       let anders = false;
       if (!t.stand && Object.keys(neu).length) {
         db.prepare('DELETE FROM liga_tage WHERE updated_at < ?').run(new Date(Date.now() - LIGA_TAG_FRIST).toISOString());

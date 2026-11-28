@@ -155,6 +155,31 @@ async function main() {
       check('am Server ein eigener Game Day für die Probe, der echte Spieltag bleibt leer', ids.length === 1 && /^st06-2026-11-28-p/.test(ids[0]), ids.join(','));
     });
 
+    /* Julius 28.11.: "damit ich immer testen kann" - die Probe beginnt eine
+       Stunde nach dem Start, und ist ihr Spiel gespielt, faengt sie frisch an. */
+    await gruppe('4. Probe immer wieder: Anpfiff in einer Stunde, nach dem Spiel frisch', async () => {
+      /* Das Uebungsspiel ist vorbei (am Server beendet), beide iPads raeumen auf. */
+      const d = new DatabaseSync(dbDatei);
+      const tid = d.prepare('SELECT turnier_id FROM liga_tage').get().turnier_id;
+      d.prepare("UPDATE tournaments SET status = 'beendet' WHERE id = ?").run(tid);
+      d.close();
+      for (const g of [a, b]) {
+        await g.page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; S.matches = []; S.tour = null; S.current = null; D.ui().overlay = null; D.save(); D.setScreen('liga'); D.ui().ligaTab = 'training'; D.render(); });
+      }
+      await a.page.locator('[data-action="uebung-start"][data-gegner="liga"]').click();
+      check('a: die Probe faengt frisch an (Vorab-Seite, keine Scheibe, kein Spiel)', await bis(a, () => {
+        const t = window.__dart.state().ligaTag; return !!t && t.probe && !t.platz && !t.turnier && !t.einst && !!document.querySelector('#overlay .gd-vorab');
+      }, null, 15000));
+      const anpf = await a.page.evaluate(() => { const t = window.__dart.state().ligaTag; return t && t.anpfiff ? t.anpfiff - Date.now() : null; });
+      check('die Probe hat ihren Anpfiff eine Stunde nach dem Start', anpf !== null && anpf > 50 * 60e3 && anpf <= 60 * 60e3 + 1000, String(anpf));
+      const zeile = (() => { const d2 = new DatabaseSync(dbDatei); const r = d2.prepare('SELECT stand, plaetze, turnier_id FROM liga_tage').get(); d2.close(); return r; })();
+      check('am Server ist die Probe zurueckgesetzt', zeile.turnier_id === null && zeile.plaetze === '{}', JSON.stringify(zeile));
+      await b.page.locator('[data-action="uebung-start"][data-gegner="liga"]').click();
+      check('b: ebenso frisch, mit neuem Anpfiff in einer Stunde', await bis(b, () => {
+        const t = window.__dart.state().ligaTag; return !!t && !t.platz && !t.turnier && t.anpfiff - Date.now() > 50 * 60e3;
+      }, null, 15000));
+    });
+
     await gruppe('Fehlerfreiheit', async () => {
       const alle = a.fehlerLog.concat(b.fehlerLog);
       check('keine JS-Fehler', alle.length === 0, alle.join(' | '));
