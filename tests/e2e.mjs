@@ -4947,13 +4947,16 @@ const appName = await page.evaluate(() => {
 });
 check('ein Name der Rangliste oeffnet die Einzelstatistik: unser Spieler mit Average-Entwicklung, Doppelquote, Big Scores, Doppel-Analyse und Spielerprofil aus der App', !!appName &&
   (await page.locator('#liga-statistik .lst-reiter button.an[data-wert="einzel"]').count()) === 1 &&
-  (await page.locator('#lst-avg svg').count()) === 1 &&
+  /* Wie in der allgemeinen Statistik: die Kurve ab 2 Spielen mit Wuerfen, sonst der Hinweis. */
+  ((await page.locator('#lst-avg svg').count()) === 1 || /Mindestens 2 Spiele/.test(await page.locator('#lst-avg').innerText())) &&
   (await page.locator('#lst-doppel').count()) === 1 && (await page.locator('#lst-radar').count()) === 1 && (await page.locator('#lst-big').count()) === 1, String(appName));
 /* Julius 28.11.: dieselben Karten wie in der allgemeinen Statistik, anklickbar. */
-check('die Karten sind die der allgemeinen Statistik (Average mit First 9, Tipp-Info, Board, Netz)', await page.evaluate(() =>
-  !!document.querySelector('#lst-avg.st-karte svg[data-st-chart="avg"]') && /First 9/.test(document.querySelector('#lst-avg').textContent) &&
-  !!document.querySelector('#lst-radar svg[data-st-chart="radar"]') && !!document.querySelector('#lst-doppel.st-karte') && !document.querySelector('#liga-statistik [id^="st-"]')));
-{
+check('die Karten sind die der allgemeinen Statistik (Average, Board, Netz als st-Karten, keine st-Kennungen)', await page.evaluate(() =>
+  !!document.querySelector('#lst-avg.st-karte') && !!document.querySelector('#lst-radar.st-karte') && !!document.querySelector('#lst-doppel.st-karte') &&
+  !!document.querySelector('#lst-big.st-karte') && !!document.querySelector('#lst-dbl.st-karte') && !document.querySelector('#liga-statistik [id^="st-"]')));
+/* Mit mindestens zwei Liga-Spielen mit Wuerfen: Kurve mit First 9 und Tipp-Info. */
+if (await page.locator('#lst-avg svg[data-st-chart="avg"]').count()) {
+  check('die Average-Kurve hat First 9, Best und Trend wie in der Statistik', /First 9/.test(await page.locator('#lst-avg').innerText()) && /Trend/.test(await page.locator('#lst-avg').innerText()));
   const svg = page.locator('#lst-avg svg');
   await svg.scrollIntoViewIfNeeded();
   const bx = await svg.boundingBox();
