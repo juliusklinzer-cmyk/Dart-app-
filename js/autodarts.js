@@ -4,10 +4,10 @@
  * http://127.0.0.1:3190/ereignisse) und werden wie ein Tipp gebucht - jeder
  * Dart sofort, nicht erst die ganze Aufnahme.
  *
- * Nur freigeschaltet sichtbar: einmal die App mit ?autodarts=an oeffnen
- * (gilt fuer diesen Browser), ?autodarts=aus nimmt es wieder weg. Ohne
- * Freischaltung tut diese Datei nichts - fuer alle anderen bleibt die App
- * exakt wie sie ist.
+ * Seit dem Entwurf "Spiel" (29.11.2026) fuer alle sichtbar: im Startbild
+ * ist Autodarts eine Eingabe neben Standard und Gemischt. Solange es an
+ * diesem Geraet nicht eingeschaltet ist und die Einrichtung nicht offen
+ * steht, verbindet sich nichts. ?autodarts=aus schaltet es aus.
  *
  * Buchen nur ueber window.__dart.spielDart (dieselben Pruefungen wie ein
  * Tipp). Ist gerade ein Dialog offen (Leg gewonnen, Checkout-Frage), warten
@@ -27,9 +27,8 @@
   try {
     var q = new URLSearchParams(location.search).get('autodarts');
     if (q === 'an') { cfg.frei = true; speichern(); }
-    if (q === 'aus') { cfg.frei = false; cfg.an = false; speichern(); }
+    if (q === 'aus') { cfg.an = false; speichern(); }
   } catch (e) { /* alter Browser */ }
-  if (!cfg.frei) return;
 
   var D = null;
   var strom = null;
@@ -267,9 +266,9 @@
       (schlange.length ? '<span class="ad-v">· ' + schlange.length + ' wartet</span>' : '');
     panel.hidden = !panelAuf;
     if (window.__dart && window.__dart.state && window.__dart.state().screen === 'setup' && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
-      var zeile = document.getElementById('setting-autodarts');
+      var karte = document.getElementById('karte-einstellungen');
       var text = cfg.an ? l.text : 'aus';
-      if (zeile && zeile.getAttribute('data-stand') !== text) window.__dart.render();
+      if (karte && karte.getAttribute('data-ad-stand') !== text) window.__dart.render();
     }
     if (!panelAuf) return;
     var fokus = document.activeElement && panel.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
@@ -313,6 +312,14 @@
     verbinden: verbinden,
     /* Fuer app.js: ist Autodarts an diesem Geraet an, und wie steht es? */
     an: function () { return cfg.an; },
+    /* Aus dem Startbild: ein schon eingerichtetes Geraet (Testwurf erkannt)
+       gleich einschalten - sonst false, dann oeffnet app.js die Einrichtung. */
+    einschalten: function () {
+      if (!cfg.geprueft) return false;
+      cfg.an = true; speichern(); verbinden();
+      return true;
+    },
+    ausschalten: function () { if (!cfg.an) return; cfg.an = false; speichern(); verbinden(); },
     lage: function () { return cfg.an ? lage() : { farbe: '', text: 'aus' }; },
     oeffnen: function () { if (panel) oeffnen(); }
   };

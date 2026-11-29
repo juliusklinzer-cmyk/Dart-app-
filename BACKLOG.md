@@ -2,6 +2,7 @@
 
 ## In Arbeit
 
+- [ ] DRT-114 Redesign „Spiel“ (Artefakt Spiel): Kopf mit vier Reitern und Zahnrad (kein Reiter Profil mehr), Spiel starten mit Spielart-Symbolen, Spielerkacheln mit Bestwert, Optionen-Leisten, Autodarts als Eingabe für alle, Handy hoch mit Leiste unten, Handy quer mit Kurzzeile, hell und dunkel; danach Einstellungen (Profil, Konto und Zugang, Autodarts, Team, Spiel, Mitteilungen, Darstellung) · von:Julius · am:2026-11-29
 
 ## Wartet auf Julius
 

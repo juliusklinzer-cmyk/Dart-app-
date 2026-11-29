@@ -732,12 +732,12 @@
   /* Wer angemeldet ist, steht oben, danach die anderen Accounts, ganz unten
      die Gäste. Man sucht sich nicht selbst in einer Liste – und man wählt
      sich fast immer mit aus. */
-  function rosterReihenfolge() {
+  function rosterReihenfolge(karriere) {
     var ich = window.DartKonto && window.DartKonto.nutzer() ? window.DartKonto.nutzer().id : null;
     var liste = activeProfiles().slice();
     /* Wer die App am meisten nutzt, steht oben: Spiele ueber alle Modi,
        bei Gleichstand die Siege - ich selbst ganz vorn, Gaeste ans Ende. */
-    var map = career();
+    var map = karriere || career();
     var nutzung = function (id) {
       var s = map[id];
       if (!s) return 0;
@@ -4255,6 +4255,8 @@
   /* ================= Rendering ================= */
   var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto'];
   var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup' };
+  /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -4290,6 +4292,21 @@
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : null;
     if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
+    /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
+       unten) und Zahnrad wandern mit in den Kopf - das Zahnrad ganz rechts. */
+    var titelEl = $('kopf-titel');
+    if (titelEl) {
+      if (kopf && titelEl.parentElement !== kopf) kopf.insertBefore(titelEl, navEl);
+      var titelText = KOPF_TITEL[navFor] || '';
+      if (titelEl.textContent !== titelText) titelEl.textContent = titelText;
+    }
+    if (kontoBtn) {
+      if (kopf && kontoBtn.parentElement !== kopf) kopf.appendChild(kontoBtn);
+      else if (kopf && kopf.lastElementChild !== kontoBtn) kopf.appendChild(kontoBtn);
+      if (!kopf || !navFor) kontoBtn.classList.add('hidden');
+      kontoBtn.classList.toggle('active', navFor === 'konto');
+    }
+    document.body.classList.toggle('mit-nav', !!navFor);
     /* Das •••-Menue gibt es nur in den Spielbildern - ueberall sonst wird
        ein haengengebliebenes Menue (Zurueck-Taste aus dem offenen Menue)
        zugeklappt. */
@@ -4367,6 +4384,7 @@
        innen scrollen nur Spielerliste und Einstellungen (body.fix-setup). */
     document.body.classList.toggle('fix-setup', S.screen === 'setup' || S.screen === 'tournament' || S.screen === 'bulloff' ||
       (S.screen === 'liga' && !LIGA_NEU[UI.ligaTab || 'plan']) || S.screen === 'players' || S.screen === 'winner' || S.screen === 'profile' || S.screen === 'summary');
+    document.body.classList.toggle('s-setup', S.screen === 'setup');
     if (S.screen === 'setup') { gaesteAufraeumen(); renderSetup(); }
     /* Der Hintergrundtakt laeuft nur da, wo man ihn auch sieht: im
        Turnierbildschirm. Sonst fragt die App den ganzen Abend nach Daten,
@@ -4604,7 +4622,7 @@
      drei Schritte. Sie blockiert nichts und verschwindet mit "Verstanden"
      fuer immer - wer schon spielt, sieht sie nie. */
   function renderWillkommen() {
-    var links = document.querySelector('#screen-setup .setup-links');
+    var links = document.querySelector('#screen-setup .setup-spieler');
     if (!links) return;
     var karte = $('willkommen');
     var zeigen = !S.settings.willkommenWeg && !S.history.length && !S.game && !S.matches.length && !liveNutzer();
@@ -4705,21 +4723,58 @@
     hunter: ['Hunter', 'Mäusejagd auf der Scheibe: wer den Vordermann einholt, fängt ihn. Der Letzte gewinnt.']
   };
 
+  /* Bestwerte an den Spielerkacheln im Startbild, je nach Spielart
+     (Entwurf "Spiel"): Kaiwen PB allein und im Team, Finisher die hoechste
+     weggemachte Zahl, Round the World und Cricket die Treffer je Aufnahme
+     (MPR). Gold ist der Beste der Liste. Andere Spielarten: keine Zeile. */
+  var SETUP_WERTE = {
+    kaiwen: [['PB Solo', function (s) { return s.kwBestSolo; }, String], ['PB Team', function (s) { return s.kwBestTeam; }, String]],
+    finisher: [['PB', function (s) { return s.finHigh > 0 ? s.finHigh : null; }, String]],
+    rtw: [['MPR', function (s) { return s.rtwDarts ? (s.rtwHits / s.rtwDarts) * 3 : null; }, function (v) { return v.toFixed(2).replace('.', ','); }]],
+    cricket: [['MPR', function (s) { return s.cricketDarts >= 9 ? s.mpr : null; }, function (v) { return v.toFixed(1).replace('.', ','); }]]
+  };
+  function setupWerte(liste, karriere) {
+    var defs = SETUP_WERTE[S.mode];
+    if (!defs) return null;
+    var map = karriere || career();
+    var wert = function (d, id) { var st = map[id]; var v = st ? d[1](st) : null; return typeof v === 'number' && isFinite(v) ? v : null; };
+    var bestes = defs.map(function (d) {
+      var m = null;
+      liste.forEach(function (p) { var v = wert(d, p.id); if (v !== null && (m === null || v > m)) m = v; });
+      return m;
+    });
+    return {
+      zeilen: function (id) {
+        return defs.map(function (d, i) {
+          var v = wert(d, id);
+          var kl = v === null ? 'leer' : bestes[i] !== null && bestes[i] > 0 && v === bestes[i] ? 'gold' : '';
+          return '<div class="rw">' + esc(d[0]) + ' <b' + (kl ? ' class="' + kl + '"' : '') + '>' + (v === null ? '–' : esc(d[2](v))) + '</b></div>';
+        }).join('');
+      }
+    };
+  }
+
   function renderSetup() {
     renderBeitreten();
     renderWillkommen();
     /* Ohne Konto ist jeder neue Spieler ein ganz normales Profil - "Gast"
        gibt es nur angemeldet (dort haben die Kollegen Konten). */
-    var npKnopf = document.querySelector('#karte-spieler [data-action="new-profile"]');
-    if (npKnopf) npKnopf.textContent = liveNutzer() ? '+ Gastspieler' : '+ Spieler';
-    /* Nur Name und Nummer - die Statistik steht in der Rangliste, nicht in
-       der Aufstellung (Entwurf: keine Statistikzeilen). */
-    $('roster').innerHTML = rosterReihenfolge().map(function (p) {
+    var npText = document.querySelector('#karte-spieler [data-action="new-profile"] span');
+    if (npText) npText.textContent = liveNutzer() ? 'Gastspieler' : 'Spieler';
+    /* Name und Nummer, dazu je nach Spielart der Bestwert (Entwurf "Spiel",
+       Nov. 2026): Kaiwen PB allein und im Team, Finisher die hoechste Zahl,
+       Round the World und Cricket die Treffer je Aufnahme. Der Beste der
+       Liste steht in Gold. */
+    var karriere = career();
+    var rosterListe = rosterReihenfolge(karriere);
+    var rw = setupWerte(rosterListe, karriere);
+    $('roster').innerHTML = rosterListe.map(function (p) {
       var sel = S.lineup.indexOf(p.id) >= 0;
-      return '<div class="roster-item ' + (sel ? 'selected' : '') + '" data-action="toggle-lineup" data-id="' + esc(p.id) + '" role="button" tabindex="0">' +
+      return '<div class="roster-item ' + (sel ? 'selected' : '') + '" data-action="toggle-lineup" data-id="' + esc(p.id) + '" role="button" tabindex="0" aria-pressed="' + sel + '">' +
         avatarHTML(p, 'md') +
         '<div class="who"><div class="nm">' + esc(p.name) +
-        (p.gast || p.gastKonto ? ' <span class="gast-marke">Gast</span>' : p.test ? ' <span class="gast-marke">Test</span>' : '') + '</div></div>' +
+        (p.gast || p.gastKonto ? ' <span class="gast-marke">Gast</span>' : p.test ? ' <span class="gast-marke">Test</span>' : '') + '</div>' +
+        (rw ? rw.zeilen(p.id) : '') + '</div>' +
         /* Hier wird nur ausgewaehlt. Das eigene Profil pflegt man im Konto,
            und Gaeste bearbeitet man unter Spieler -- ein Stift neben jedem
            Namen laedt sonst dazu ein, mitten in der Aufstellung an fremden
@@ -4780,39 +4835,59 @@
     /* Eingabe-Wahl: Tastatur (Fernsteuerung ab Start), Standard (immer die
        Aufnahme als Zahl, Grenze 0) oder Gemischt (ab der Grenze Dart fuer
        Dart). Die Grenze selbst erscheint nur bei Gemischt. */
-    var eingabe = S.settings.tastatur === 1 ? 2 : S.settings.dartModeFrom > 0 ? 1 : 0;
+    /* Autodarts (3) gilt fuer das ganze Geraet und jede Spielart: ist es an,
+       ist es die gewaehlte Eingabe, darunter steht der Weg zur Einrichtung. */
+    var adAn = autodartsAn();
+    var eingabe = adAn ? 3 : S.settings.tastatur === 1 ? 2 : S.settings.dartModeFrom > 0 ? 1 : 0;
     document.querySelectorAll('#screen-setup [data-action="eingabe"]').forEach(function (b) {
-      /* Der Finisher kennt kein Gemischt - dort heisst alles ohne Tastatur Standard. */
-      var ziel = b.closest('#eingabe-wahl-fin, #eingabe-wahl-kw') ? (eingabe === 2 ? 2 : 0) : eingabe;
-      b.classList.toggle('active', Number(b.getAttribute('data-value')) === ziel);
+      /* Gemischt gibt es nur im X01, die Tastatur (Fernsteuerung) nur im X01,
+         Kaiwen und Finisher - wo es sie nicht gibt, steht Standard. */
+      var zeile = b.closest('.options');
+      var ziel = eingabe;
+      if (ziel === 1 && zeile.id !== 'eingabe-wahl') ziel = 0;
+      if (ziel === 2 && !zeile.querySelector('[data-value="2"]')) ziel = 0;
+      var an = Number(b.getAttribute('data-value')) === ziel;
+      b.classList.toggle('active', an);
+      b.setAttribute('aria-pressed', an ? 'true' : 'false');
+      if (b.classList.contains('ad-wahl')) b.classList.toggle('hidden', !window.DartAutodarts);
+    });
+    var adLage = window.DartAutodarts ? window.DartAutodarts.lage() : null;
+    var adKarte = $('karte-einstellungen');
+    if (adKarte && adLage) adKarte.setAttribute('data-ad-stand', adAn ? adLage.text : 'aus');
+    document.querySelectorAll('#screen-setup .ad-link').forEach(function (a) {
+      a.classList.toggle('hidden', !adAn);
+      var stand = a.querySelector('.ad-stand');
+      if (stand) stand.textContent = adAn && adLage ? '· ' + adLage.text : '';
     });
     var dartmode = $('setting-dartmode');
-    if (dartmode) dartmode.classList.toggle('hidden', eingabe !== 1 || autodartsAn());
-    /* Autodarts: in der Eingabe-Wahl steht dann nur noch Autodarts, die
-       Einrichtung wohnt bei den Geraete-Einstellungen unten. */
-    var adAn = autodartsAn();
-    document.querySelectorAll('#eingabe-wahl [data-action="eingabe"]').forEach(function (b) { b.classList.toggle('hidden', adAn); });
-    var adWahl = $('eingabe-autodarts');
-    if (adWahl) adWahl.classList.toggle('hidden', !adAn);
-    var adZeile = $('setting-autodarts');
-    if (adZeile) {
-      adZeile.classList.toggle('hidden', !window.DartAutodarts);
-      if (window.DartAutodarts) {
-        var adLage = window.DartAutodarts.lage();
-        adZeile.setAttribute('data-stand', adLage.text);
-        var adKnopf = adZeile.querySelector('[data-action="autodarts-einrichten"]');
-        adKnopf.innerHTML = '<i class="ad-punkt ' + esc(adLage.farbe || '') + '" aria-hidden="true"></i>' + (adAn ? esc(adLage.text) : 'Einrichten');
-        adKnopf.classList.toggle('active', adAn);
-      }
-    }
-    /* Ton: zwei Schalter. Feiern (180 und SECHZIG!) gibt es nur im X01. */
+    if (dartmode) dartmode.classList.toggle('hidden', eingabe !== 1);
+    /* Ton: zwei Haken. Feiern (180 und SECHZIG!) gibt es nur im X01 und Kaiwen. */
     document.querySelectorAll('#settings-ton [data-action="schalter"]').forEach(function (b) {
       var an = S.settings[b.getAttribute('data-key')] !== 0;
       b.classList.toggle('active', an);
       b.setAttribute('aria-pressed', an ? 'true' : 'false');
     });
     var feiernEl = $('setting-feiern');
-    if (feiernEl) feiernEl.classList.toggle('hidden', S.mode !== '501' && S.mode !== 'quick' && S.mode !== 'kaiwen');
+    var mitFeiern = S.mode === '501' || S.mode === 'quick' || S.mode === 'kaiwen';
+    if (feiernEl) feiernEl.classList.toggle('hidden', !mitFeiern);
+    /* Handy quer: die Zusatz-Zeilen in einer Zeile ("Gemischt ab 170 ·
+       Klaenge, Feiern"), ein Tipp klappt sie auf. */
+    var kurz = $('einst-kurz');
+    if (kurz) {
+      var teile = [];
+      if (kannTeilen) teile.push(S.settings.turnierGeteilt === 1 ? '2 Boards' : '1 Board');
+      if (onlineKarte && !onlineKarte.classList.contains('hidden')) teile.push(S.settings.online === 1 ? 'Online' : 'Lokal');
+      var x01 = S.mode === '501' || S.mode === 'quick';
+      teile.push(eingabe === 3 ? 'Autodarts' : eingabe === 2 && (x01 || S.mode === 'kaiwen' || S.mode === 'finisher') ? 'Tastatur' : eingabe === 1 && x01 ? 'Gemischt ab ' + S.settings.dartModeFrom : 'Standard');
+      var tonTeile = [];
+      if (S.settings.ton !== 0) tonTeile.push('Klänge');
+      if (mitFeiern && S.settings.feiern !== 0) tonTeile.push('Feiern');
+      teile.push(tonTeile.length ? tonTeile.join(', ') : 'ohne Ton');
+      kurz.innerHTML = '<span>' + esc(teile.join(' · ')) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (UI.setupMehr ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6') + '"/></svg>';
+      kurz.setAttribute('aria-expanded', UI.setupMehr ? 'true' : 'false');
+      kurz.setAttribute('aria-label', (UI.setupMehr ? 'Weniger Einstellungen: ' : 'Mehr Einstellungen: ') + teile.join(', '));
+    }
+    if (adKarte) adKarte.classList.toggle('mehr', !!UI.setupMehr);
     /* Turnier und Schnelles Spiel teilen sich die Einstellungen – Startpunkte
        und Einzel-Dart-Grenze gelten für beide. Nur die Legs sind Turniersache;
        zwei getrennte Karten wären zwei Bedienelemente für dieselbe Einstellung. */
@@ -7367,7 +7442,9 @@
   function darstellungAnwenden() {
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
-    var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen()));
+    /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
+    var start = !liga && S.screen === 'setup' && !gesperrt();
+    var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
     if (de.getAttribute('data-hell') !== w) de.setAttribute('data-hell', w);
     de.classList.toggle('in-liga', liga);
@@ -21384,14 +21461,29 @@
       case 'gross-an':
         UI.grossAus = false; render();
         break;
+      case 'setup-mehr':
+        UI.setupMehr = !UI.setupMehr; render();
+        break;
       case 'autodarts-einrichten':
         if (window.DartAutodarts && window.DartAutodarts.oeffnen) window.DartAutodarts.oeffnen();
         break;
       case 'eingabe': {
         var ew = Number(el.getAttribute('data-value'));
+        var adg = window.DartAutodarts;
+        /* Autodarts: gilt fuer das ganze Geraet. Schon einmal eingerichtet
+           (Testwurf erkannt) - gleich an; sonst die Einrichtung mit Anleitung. */
+        if (ew === 3) {
+          if (!adg) break;
+          if (!adg.an() && !(adg.einschalten && adg.einschalten())) { adg.oeffnen(); break; }
+          render(); break;
+        }
+        if (adg && adg.an() && adg.ausschalten) adg.ausschalten();
+        /* Cricket, Round the World und Hunter kennen nur Standard - der Tipp
+           schaltet Autodarts aus und laesst die Wahl der anderen Spielarten. */
+        if (el.closest('#eingabe-wahl-cr, #eingabe-wahl-rtw, #eingabe-wahl-hu')) { save(); render(); break; }
         S.settings.tastatur = ew === 2 ? 1 : 0;
-        /* Im Finisher gibt es nur Tastatur oder nicht - die Einzel-Dart-Grenze
-           des X01 bleibt davon unberuehrt. */
+        /* Im Finisher und Kaiwen gibt es nur Tastatur oder nicht - die
+           Einzel-Dart-Grenze des X01 bleibt davon unberuehrt. */
         if (el.closest('#eingabe-wahl-fin, #eingabe-wahl-kw')) { save(); render(); break; }
         if (ew === 0 && S.settings.dartModeFrom > 0) { S.settings.dartModeMerk = S.settings.dartModeFrom; S.settings.dartModeFrom = 0; }
         if (ew === 1 && !(S.settings.dartModeFrom > 0)) S.settings.dartModeFrom = S.settings.dartModeMerk > 0 ? S.settings.dartModeMerk : MAX_CHECKOUT;

@@ -41,29 +41,44 @@ mit HTTPS, „Zum Home-Bildschirm“ auf jedem Gerät, Updates per `git pull`.
 
 Der Modus wird im Setup gewählt, die Aufstellung gilt für alle vier gleich.
 
-**Das Startbild** (Entwurf „Setup Redesign“, zweite Fassung Oktober 2026) ist
-aufgeräumt: eine Schrift für Inhalte, kleine graue Überschriften, Flächen ohne
-Rahmen, keine Leuchteffekte und keine Statistikzeilen. Oben die Marke, rechts die
-Navigation als schlanke Text-Reiter (der aktive mit rotem Strich); darunter drei
-Spalten – **Spieler** (zwei Spalten, die Zahl im Kreis ist die Reihenfolge der
-Auswahl, also die Wurf-Reihenfolge; „N gewählt“ zählt mit; angemeldet ist beim
-Öffnen nur der eigene Spieler gewählt, lief an diesem Abend auf dem Gerät schon ein
-Spiel, dessen Aufstellung – ein laufendes Spiel bleibt unangetastet), **Spielart** (nur die
-Namen) und rechts die **Einstellungen**: oben der Name der Spielart mit einem
-Satz dazu, dann die Zeilen, ganz unten GAME ON (dunkel mit rotem Rand). Ausgewählt
-heißt überall dasselbe: weißer Rand bei Spielern und Spielart, hellere Fläche mit
-weißem Ring bei Optionen. Angemeldet kommt im Turnier die Zeile **Boards** (1 oder
-2 Boards = geteiltes Turnier) dazu, bei den freien Spielen **Spielort** (Lokal /
-Online); ohne Konto fehlen beide. **Ton** sind zwei Schalter: Klänge und Feiern.
+**Das Startbild** (Entwurf „Spiel“, November 2026, hell und dunkel wie die Liga):
+Oben der **Kopf** – Logo, die Reiter SPIEL · LIGA · STATISTIK · SPIELER in Anton
+und rechts das **Zahnrad** (Konto und Einstellungen; den Reiter „Profil“ gibt es
+nicht mehr). Am Handy hochkant steht im Kopf der Name der Seite, die vier Reiter
+sitzen als Leiste mit Symbolen unten. Darunter drei Spalten: links die
+**Spielart** mit Symbol (Schnelles X01, X01 Turnier, Kaiwen, Finisher, Round the
+World, Hunter, Cricket), in der Mitte die **Spieler** als Kacheln in zwei Spalten
+(die Zahl im blauen Kreis ist die Reihenfolge der Auswahl, also die
+Wurf-Reihenfolge; „N gewählt“ zählt mit; angemeldet ist beim Öffnen nur der eigene
+Spieler gewählt, lief an diesem Abend auf dem Gerät schon ein Spiel, dessen
+Aufstellung – ein laufendes Spiel bleibt unangetastet), rechts die
+**Einstellungen**: Name der Spielart mit einem Satz dazu, dann die Zeilen
+(Beschriftung klein darüber, die Optionen in einer dunklen Leiste), unten **Ton**
+als zwei Haken (Klänge, Feiern) und darunter GAME ON im Farbverlauf. Ausgewählt
+heißt überall: weißer Ring ohne Fläche (hell: schwarzer Ring). Je nach Spielart
+steht an den Spielerkacheln der Bestwert: bei Kaiwen PB allein und PB Team, beim
+Finisher die höchste weggemachte Zahl, bei Round the World und Cricket die MPR;
+der Beste der Liste in Gold. Angemeldet kommt im Turnier die Zeile **Boards** (1
+oder 2 Boards = geteiltes Turnier) dazu, bei den freien Spielen **Spielort**
+(Lokal / Online); ohne Konto fehlen beide.
+
+**„Eingabe“** steht bei jeder Spielart: *Tastatur* (Sinnbild, im X01, Kaiwen und
+Finisher) startet gleich in der Fernsteuerung (Board-iPad), *Standard* nimmt immer
+die Aufnahme als Zahl, *Gemischt* (nur X01) schaltet ab der gewählten
+Restpunktzahl auf Einzel-Darts um, *Autodarts* zählt über die Kameras (seit 29.11.
+für alle sichtbar, gilt für das ganze Gerät und jede Spielart). Wer Autodarts zum
+ersten Mal wählt, bekommt die Einrichtung mit den vier Schritten; ist das Gerät
+schon eingerichtet, schaltet der Tipp es gleich ein. Darunter steht dann
+„Autodarts einrichten“ mit dem Zustand; ein Tipp auf eine andere Eingabe schaltet
+Autodarts wieder aus. Im Spiel lässt sich jederzeit wechseln.
+
 Am Tablet und am quergedrehten Handy steht das Bild fest im Rahmen, innen scrollen
-nur Spielerliste und Einstellungen; am quergedrehten Handy rücken die
-Beschriftungen neben die Optionen und werden kurz (Start, Bo3, Std., Mix); hochkant
-am Handy steht alles untereinander. Bei X01, Schnellem X01 und Finisher fragt
-**„Eingabe“**: *Tastatur* (Sinnbild) startet gleich in der Fernsteuerung
-(Board-iPad), *Standard* nimmt immer die Aufnahme als Zahl, *Gemischt* schaltet ab
-der gewählten Restpunktzahl auf Einzel-Darts um. Im Spiel lässt sich jederzeit
-wechseln. **Kaiwen** und **Hunter** stehen schon in der Spielart-Liste – ihre Regeln
-folgen, bis dahin lässt sich dort nichts starten.
+nur die Listen; auf großen iPads wächst alles im selben Maß wie in der Liga. Am
+iPad hochkant stehen die Spielarten oben in zwei Reihen, darunter Spieler und
+Einstellungen nebeneinander. Am quergedrehten Handy sind die Spalten schmal, die
+Spielerkacheln ohne Bestwert, und Boards, Spielort, Eingabe, Einzel-Darts und Ton
+stehen als eine Zeile („Gemischt ab 170 · Klänge, Feiern“) – ein Tipp klappt sie
+auf. Hochkant am Handy steht alles untereinander.
 
 Cricket, Round the World, Finisher und das Schnelle X01 gehen auch **allein** –
 als Training gegen sich selbst. Allein wird nicht ausgebullt, es geht direkt los,
@@ -1305,7 +1320,7 @@ Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie für
 aus, „Großanzeige“ unten rechts holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
 
-**Einrichten (seit 26.11.):** Freigeschaltet (`?autodarts=an`) steht im Startbild bei den
+**Einrichten (seit 26.11., seit 29.11. für alle):** Im Startbild ist Autodarts eine Eingabe neben Standard und Gemischt (siehe Spielmodi); früher nur freigeschaltet (`?autodarts=an`) stand im Startbild bei den
 Einstellungen „Autodarts › Einrichten“. Die Karte prüft vier Schritte: Brücke läuft,
 Autodarts verbunden, Erkennung läuft, Testwurf erkannt (beim Einrichten wird nichts
 gebucht). Erst dann lässt es sich einschalten. Eingeschaltet zählt jedes Spiel an diesem
@@ -1321,9 +1336,9 @@ meldet jeden neuen Dart sofort als Ereignis auf `http://127.0.0.1:3190/ereigniss
 `unbekannt` und `status`. `js/autodarts.js` hört dort mit und bucht über `spielDart`,
 in allen Spielbildern.
 
-- **Unsichtbar für alle anderen:** Freigeschaltet wird der Anschluss nur in dem Browser,
-  der einmal `index.html?autodarts=an` öffnet. `?autodarts=aus` nimmt ihn wieder weg.
-  Ohne Freischaltung tut die Datei nichts.
+- **Für alle sichtbar (seit 29.11.):** Im Startbild ist Autodarts eine Eingabe. Solange
+  es an einem Gerät nicht eingeschaltet ist und die Einrichtung nicht offen steht,
+  verbindet sich nichts. `?autodarts=aus` schaltet es aus.
 - **Bedienung:** Oben in der Mitte zeigt ein Punkt den Zustand:
   - grau „aus“
   - rot „Brücke nicht erreichbar“
@@ -1490,7 +1505,7 @@ angemeldet war – dann zeigt der Link trotzdem das Formular, „Abbrechen“ f�
 App); andere Geräte sind abgemeldet, der
 Sicherheitshinweis „Passwort geändert“ geht raus. Ohne eingerichteten Mailversand sagt die
 App, dass Julius helfen muss. Darunter
-listet „Nicht hochgeladen“ Spiele, die der Server endgültig abgelehnt hat, mit Grund. Der Reiter **Profil** öffnet das eigene Profil; fremde Profile
+listet „Nicht hochgeladen“ Spiele, die der Server endgültig abgelehnt hat, mit Grund. Das **Zahnrad** oben rechts öffnet Konto und eigenes Profil; fremde Profile
 erreicht man über die Spielerliste. Am Tablet steht alles fest im Rahmen, am Handy
 scrollt die Seite.
 
@@ -1914,7 +1929,7 @@ Artikel und PDFs verlinken auf die Originalseite).
 ## Anmelden und gemeinsam spielen
 
 Wird die App von einem Server mit Kontoschicht ausgeliefert (siehe
-[DEPLOY.md](DEPLOY.md), Variante B), erscheint der Reiter **Profil**. Dann hat jeder
+[DEPLOY.md](DEPLOY.md), Variante B), erscheint oben rechts das **Zahnrad** (Konto und Profil). Dann hat jeder
 seine eigene Karriere, egal auf wessen Gerät mitgeschrieben wurde – und **alle
 Angemeldeten sehen alle Spiele der Mannschaft**: auch das Solo-Training eines
 Kollegen zählt auf jedem Gerät in Statistik und Rangliste gleich (die Namen

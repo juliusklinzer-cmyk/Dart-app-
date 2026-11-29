@@ -101,23 +101,22 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 
 try {
-  console.log('\nOhne Freischaltung');
+  console.log('\nFuer alle sichtbar, noch nicht eingerichtet');
   await page.goto(HERKUNFT + '/index.html');
-  await page.waitForFunction(() => window.__dart && window.__dart.state());
+  await page.waitForFunction(() => window.__dart && window.__dart.state() && window.DartAutodarts);
   await warte(300);
-  check('kein Autodarts-Knopf, kein DartAutodarts', (await page.locator('.ad-chip').count()) === 0 && !(await page.evaluate(() => !!window.DartAutodarts)));
-
-  console.log('\nFreigeschaltet, verbunden');
-  await page.evaluate((a) => localStorage.setItem('dart-autodarts-v1', JSON.stringify({ frei: false, an: false, adresse: a })), `http://127.0.0.1:${BR_PORT}`);
-  await page.goto(HERKUNFT + '/index.html?autodarts=an');
+  check('ohne Einrichtung: kein Knopf oben im Bild, keine Verbindung', !(await page.locator('.ad-chip').isVisible()) && !(await page.evaluate(() => window.DartAutodarts.zustand().verbunden)));
+  await page.evaluate((a) => localStorage.setItem('dart-autodarts-v1', JSON.stringify({ an: false, adresse: a })), `http://127.0.0.1:${BR_PORT}`);
+  await page.goto(HERKUNFT + '/index.html');
   await page.waitForFunction(() => window.__dart && window.DartAutodarts);
   /* Wie ein echter Mausklick an die Stelle. */
   const tippe = async (sel) => { const r = await page.locator(sel).boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await warte(120); };
   await page.evaluate(() => window.__dart.setScreen('setup'));
   check('aus: kein Knopf oben im Bild', !(await page.locator('.ad-chip').isVisible()));
-  check('die Einrichtung steht bei den Einstellungen', await page.locator('#setting-autodarts').isVisible() && /Einrichten/.test(await page.locator('#setting-autodarts').textContent()));
-  await tippe('#setting-autodarts [data-action="autodarts-einrichten"]');
-  check('Einrichten öffnet die Karte mit den Schritten', await page.locator('.ad-panel').isVisible() && (await page.locator('.ad-schritte li').count()) === 4);
+  check('Autodarts steht bei der Eingabe neben Standard und Gemischt, nicht gewaehlt', await page.locator('#eingabe-wahl .ad-wahl').isVisible() &&
+    !(await page.locator('#eingabe-wahl .ad-wahl').evaluate((b) => b.classList.contains('active'))) && !(await page.locator('#eingabe-wahl ~ .ad-link').isVisible()));
+  await tippe('#eingabe-wahl .ad-wahl');
+  check('noch nie eingerichtet: der Tipp oeffnet die Karte mit den Schritten', await page.locator('.ad-panel').isVisible() && (await page.locator('.ad-schritte li').count()) === 4);
   await page.waitForFunction(() => document.querySelectorAll('.ad-schritte li.ok').length === 3, null, { timeout: 5000 }).catch(() => {});
   check('Brücke, Autodarts und Erkennung grün, Einschalten noch gesperrt (Testwurf fehlt)',
     (await page.locator('.ad-schritte li.ok').count()) === 3 && await page.locator('.ad-panel [data-ad="an"]').isDisabled());
@@ -129,8 +128,13 @@ try {
   await page.waitForFunction(() => window.DartAutodarts.zustand().verbunden && window.DartAutodarts.zustand().board.verbunden, null, { timeout: 5000 }).catch(() => {});
   check('eingeschaltet: oben steht der Zustand', (await page.locator('.ad-chip').textContent()).includes('bereit'), await page.locator('.ad-chip').textContent());
   await tippe('.ad-panel [data-ad="zu"]');
-  check('bei der Eingabe steht nur noch Autodarts', await page.locator('#eingabe-autodarts').isVisible() && !(await page.locator('#eingabe-wahl [data-action="eingabe"]').first().isVisible()));
-  check('Freischaltung überlebt Neuladen', await page.evaluate(() => JSON.parse(localStorage.getItem('dart-autodarts-v1')).frei === true));
+  check('bei der Eingabe ist Autodarts gewaehlt, darunter der Weg zur Einrichtung mit dem Zustand', await page.evaluate(() => {
+    const w = document.querySelector('#eingabe-wahl');
+    return w.querySelector('.ad-wahl').classList.contains('active') && w.querySelectorAll('button.active').length === 1;
+  }) && await page.locator('#eingabe-wahl ~ .ad-link').isVisible() && /bereit/.test(await page.locator('#eingabe-wahl ~ .ad-link').textContent()));
+  check('auch Cricket zeigt Autodarts als Eingabe', await page.evaluate(() => { const S = window.__dart.state(); const m = S.mode; S.mode = 'cricket'; window.__dart.render();
+    const an = document.querySelector('#eingabe-wahl-cr .ad-wahl').classList.contains('active'); S.mode = m; window.__dart.render(); return an; }));
+  check('Einschaltung überlebt Neuladen', await page.evaluate(() => JSON.parse(localStorage.getItem('dart-autodarts-v1')).an === true));
 
   /* Schnelles X01, ein Spieler, 501. */
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; if (!D.activeProfiles().length) D.action('add-demo'); });
@@ -218,7 +222,15 @@ try {
   await page.goto(HERKUNFT + '/index.html?autodarts=aus');
   await page.waitForFunction(() => window.__dart && window.__dart.state());
   await warte(300);
-  check('?autodarts=aus nimmt alles wieder weg', (await page.locator('.ad-chip').count()) === 0);
+  check('?autodarts=aus schaltet es aus: kein Knopf oben im Bild', !(await page.locator('.ad-chip').isVisible()) && !(await page.evaluate(() => window.DartAutodarts.an())));
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; S.mode = 'quick'; D.setScreen('setup'); });
+  await warte(200);
+  await page.locator('#eingabe-wahl .ad-wahl').click();
+  check('schon eingerichtet: Autodarts bei der Eingabe schaltet gleich ein, ohne Karte', await page.evaluate(() => window.DartAutodarts.an()) && !(await page.locator('.ad-panel').isVisible()) &&
+    await page.locator('#eingabe-wahl .ad-wahl.active').isVisible());
+  await page.locator('#eingabe-wahl [data-action="eingabe"][data-value="0"]').click();
+  check('Standard schaltet Autodarts wieder aus', !(await page.evaluate(() => window.DartAutodarts.an())) && await page.locator('#eingabe-wahl [data-value="0"].active').isVisible() &&
+    !(await page.locator('#eingabe-wahl ~ .ad-link').isVisible()));
   check('keine Konsolenfehler außer der toten Verbindung', errors.filter((e) => !/EventSource|ERR_CONNECTION|net::/.test(e)).length === 0, errors.join(' | '));
 } catch (e) {
   failures++;
