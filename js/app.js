@@ -7477,6 +7477,23 @@
     if (k.style.marginLeft !== ml) k.style.marginLeft = ml;
     if (k.style.marginRight !== mr) k.style.marginRight = mr;
   }
+  /* Statusleiste der installierten App (iOS 26): sie nimmt die Farbe des
+     obersten festen Elements, liest sie aber nur neu, wenn dort ein Element
+     erscheint - nicht, wenn es nur die Farbe wechselt. Beim Wechsel hell/
+     dunkel den Streifen .ios-oben deshalb kurz entfernen und frisch
+     einsetzen (Julius 29.11.: im hellen Bereich blieb der Balken schwarz). */
+  var statusleisteTimer = null;
+  function statusleisteNeu() {
+    var alt = document.querySelector('.ios-oben');
+    if (!alt || !alt.parentNode) return;
+    var neu = alt.cloneNode(false), eltern = alt.parentNode, nach = alt.nextSibling;
+    eltern.removeChild(alt);
+    if (statusleisteTimer) clearTimeout(statusleisteTimer);
+    statusleisteTimer = setTimeout(function () {
+      statusleisteTimer = null;
+      if (!document.querySelector('.ios-oben')) eltern.insertBefore(neu, nach && nach.parentNode === eltern ? nach : eltern.firstChild);
+    }, 80);
+  }
   function darstellungAnwenden() {
     kopfAnRand();
     var de = document.documentElement;
@@ -7485,7 +7502,7 @@
     var start = !liga && (S.screen === 'setup' || S.screen === 'einst') && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
-    if (de.getAttribute('data-hell') !== w) de.setAttribute('data-hell', w);
+    if (de.getAttribute('data-hell') !== w) { de.setAttribute('data-hell', w); statusleisteNeu(); }
     de.classList.toggle('in-liga', liga);
     /* Wer die Liga-Statistik wieder betritt (auch ueber das Logo-Menue
        direkt auf den Reiter), sieht die Bewegung wieder. */
