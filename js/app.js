@@ -7448,7 +7448,22 @@
   var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
+  /* Der Kopf mit der Hauptnavigation reicht auf jeder Seite von Rand zu
+     Rand, egal wie viel Innenabstand und Hoechstbreite die Seite hat: die
+     Verschiebung wird gemessen (clientWidth ohne Scrollleiste, also nie
+     breiter als das Fenster). Vor der Anmeldung bleibt er, wie er ist. */
+  function kopfAnRand() {
+    var k = document.querySelector('.screen.active > .setup-kopf, #screen-liga.active > .lb-kopf');
+    if (!k) return;
+    if (document.body.classList.contains('gesperrt')) { k.style.marginLeft = ''; k.style.marginRight = ''; return; }
+    var r = k.parentElement.getBoundingClientRect();
+    var l = Math.round(r.left), re = Math.round(document.documentElement.clientWidth - r.right);
+    var ml = l > 0 ? -l + 'px' : '', mr = re > 0 ? -re + 'px' : '';
+    if (k.style.marginLeft !== ml) k.style.marginLeft = ml;
+    if (k.style.marginRight !== mr) k.style.marginRight = mr;
+  }
   function darstellungAnwenden() {
+    kopfAnRand();
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */

@@ -4725,7 +4725,11 @@ body.fix-spiel #screen-finisher.active { flex: 1 1 auto; height: auto; min-heigh
    ====================================================================== */
 
 /* ---------- Kopf (alle Seiten mit der Hauptnavigation) ---------- */
-.setup-kopf { display: flex; align-items: center; flex-wrap: nowrap; gap: 26px; min-height: 64px; padding: 0; border-bottom: 1px solid var(--t-linie); }
+/* Auf jeder Seite gleich: oben buendig und von Rand zu Rand (die seitliche
+   Verschiebung rechnet app.js, kopfAnRand), Logo und Reiter an derselben
+   Stelle wie im Liga-Kopf (Julius 29.11.). */
+.setup-kopf { display: flex; align-items: center; flex-wrap: nowrap; gap: 28px; min-height: 64px; padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--t-linie); }
+body:not(.gesperrt) :is(#screen-stats, #screen-players, #screen-tournament, #screen-winner, #screen-profile, #screen-summary, #screen-konto).active:not(.ls-modus) { padding-top: 0; }
 /* Logo und Reiter haben mindestens 44 px Trefferflaeche (Kritik 29.11.):
    das Logo sitzt in einem 44er-Feld, die Reiter tragen seitlich Polster
    statt Abstand. */
@@ -4876,7 +4880,7 @@ html[data-hell="1"] #screen-setup .card .btn.primary:not(.gast-knopf) { backgrou
 
 /* ---------- Handy hochkant: alles untereinander, Reiter unten ---------- */
 @media (max-width: 699px) {
-  .setup-kopf { gap: 6px; min-height: 56px; margin: 0 -12px; padding: 0 16px 0 10px; }
+  .setup-kopf { gap: 6px; min-height: 56px; padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 0 calc(10px + env(safe-area-inset-left, 0px)); }
   .setup-kopf .marke .blink-logo { width: 32px; height: 32px; }
   .kopf-titel { display: block; flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-size: 20px; letter-spacing: 0.5px; line-height: 1.1; text-transform: uppercase; color: var(--t-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .setup-kopf #nav {
@@ -4928,7 +4932,6 @@ html[data-hell="1"] #screen-setup .card .btn.primary:not(.gast-knopf) { backgrou
   body.fix-setup #screen-setup.active { flex: 1 1 auto; min-height: 0; padding: 0; gap: 14px; }
   body.fix-setup #screen-setup > * { flex: none; }
   body.fix-setup #screen-setup > .setup-spalten { flex: 1 1 auto; min-height: 0; }
-  #screen-setup > .setup-kopf { padding: 0 20px 0 30px; }
   #screen-setup > .card { margin: 0 28px; }
 
   .setup-spalten {
@@ -4974,11 +4977,10 @@ html[data-hell="1"] #screen-setup .card .btn.primary:not(.gast-knopf) { backgrou
 /* Handy quer (Entwurf StartQuer): flacher Kopf, schmale Spalten, die
    Zusatz-Einstellungen als eine Zeile, die sich aufklappen laesst. */
 @media (min-width: 700px) and (max-height: 500px) {
-  .setup-kopf { gap: 12px; min-height: 48px; }
+  .setup-kopf { gap: 12px; min-height: 48px; padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 0 calc(13px + env(safe-area-inset-left, 0px)); }
   .setup-kopf .marke .blink-logo { width: 30px; height: 30px; }
   .setup-kopf #nav { gap: 0; margin-left: -8px; }
   .setup-kopf #nav button { height: 47px; padding: 0 10px; font-size: 16px; }
-  #screen-setup > .setup-kopf { padding: 0 16px 0 13px; }
   body.fix-setup.s-setup { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
   body.fix-setup #screen-setup.active { gap: 10px; }
   #screen-setup > .card { margin: 0 14px; }
@@ -8263,6 +8265,9 @@ html[data-hell="1"].t-bereich { color-scheme: light; }
 /* Liga-Kopf (Entwurf LigaQuerHell): Logo, Reiter, Zeile, Zahnrad. */
 #screen-liga.active { gap: 0; padding-top: 0; color: var(--t-text); }
 .lb-kopf { display: flex; align-items: center; gap: 28px; padding: 0 8px 0 20px; margin: 0 -12px 24px; border-bottom: 1px solid var(--t-linie); }
+/* Ab dem Tablet von Rand zu Rand wie der Hauptkopf (kopfAnRand in app.js):
+   Logo und Zahnrad an derselben Stelle wie dort, auch auf grossen iPads. */
+@media (min-width: 700px) { .lb-kopf { padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px)); } }
 .lg-logo { flex: none; display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; }
 .lg-logo .blink-logo { width: 40px; height: 40px; border: 0; box-shadow: none; }
 .lg-nav { display: flex; gap: 28px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -21849,7 +21854,22 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
+  /* Der Kopf mit der Hauptnavigation reicht auf jeder Seite von Rand zu
+     Rand, egal wie viel Innenabstand und Hoechstbreite die Seite hat: die
+     Verschiebung wird gemessen (clientWidth ohne Scrollleiste, also nie
+     breiter als das Fenster). Vor der Anmeldung bleibt er, wie er ist. */
+  function kopfAnRand() {
+    var k = document.querySelector('.screen.active > .setup-kopf, #screen-liga.active > .lb-kopf');
+    if (!k) return;
+    if (document.body.classList.contains('gesperrt')) { k.style.marginLeft = ''; k.style.marginRight = ''; return; }
+    var r = k.parentElement.getBoundingClientRect();
+    var l = Math.round(r.left), re = Math.round(document.documentElement.clientWidth - r.right);
+    var ml = l > 0 ? -l + 'px' : '', mr = re > 0 ? -re + 'px' : '';
+    if (k.style.marginLeft !== ml) k.style.marginLeft = ml;
+    if (k.style.marginRight !== mr) k.style.marginRight = mr;
+  }
   function darstellungAnwenden() {
+    kopfAnRand();
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
