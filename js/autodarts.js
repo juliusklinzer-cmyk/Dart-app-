@@ -338,7 +338,9 @@
     einrichtung: function (auf) {
       if (einstAuf === !!auf) return;
       einstAuf = !!auf; einstStand = '';
-      if (einstAuf) { if (!strom) verbinden(); }
+      /* Erst nach dem laufenden Zeichnen verbinden - sonst zeichnete die
+         App mitten in sich selbst noch einmal (Kritik 29.11.). */
+      if (einstAuf) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
       else if (!cfg.an && !panelAuf) trennen();
     },
     einschaltenFertig: function () {

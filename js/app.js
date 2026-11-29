@@ -4362,6 +4362,7 @@
     /* Vor der Anmeldung gibt es nur den Anmeldebildschirm – kein Blick auf
        Spieler, Ranglisten oder ein laufendes Turnier. */
     if (gesperrt()) {
+      if (UI.einstVorher || UI.einstAusAutodarts) einstVerlassen();
       document.body.classList.remove('s-setup');
       document.body.classList.remove('s-einst');
       kontoInhaltHeim();
@@ -4374,7 +4375,10 @@
     /* Angemeldet ist der Konto-Bildschirm Teil der Einstellungen. */
     if (S.screen === 'konto') { S.screen = 'einst'; UI.einstBereich = 'konto'; }
     show(S.screen);
-    if (S.screen !== 'einst' && UI.einstAusAutodarts) { UI.einstAusAutodarts = false; if (window.DartAutodarts && window.DartAutodarts.einrichtung) window.DartAutodarts.einrichtung(false); }
+    if (S.screen !== 'einst' && !UI.profilAusEinst && (UI.einstVorher || UI.einstAusAutodarts)) einstVerlassen();
+    /* Finish-Tabelle aus den Einstellungen, aber anders als ueber "Fertig"
+       verlassen: dann gilt der Rueckweg nicht mehr. */
+    if (S.screen !== 'profile' && S.screen !== 'einst' && UI.profilAusEinst) { UI.profilAusEinst = false; einstVerlassen(); }
     /* Am Board nimmt die App die volle Bildschirmbreite ein - die uebliche
        Maximalbreite liesse am grossen iPad schwarze Raender, die den
        Schein des aktiven Spielers hart abschneiden. */
@@ -7413,6 +7417,7 @@
   /* Finish-Tabelle und Dartvergleich aus Einstellungen › Spiel: im eigenen
      Profil, "Fertig" fuehrt in die Einstellungen zurueck. */
   function profilAusEinst() {
+    UI.einstEntwurfMerk = UI.profilEdit;
     UI.profile = eigeneKontoId(); UI.profilEdit = null; UI.profilAusEinst = true;
     S.screen = 'profile';
   }
@@ -7548,7 +7553,15 @@
     });
   }
   function einstOeffnen(bereich, zurueck) {
-    if (S.screen !== 'einst') UI.einstZurueck = zurueck || S.screen;
+    if (S.screen !== 'einst') {
+      UI.einstZurueck = zurueck || S.screen;
+      /* Ein offener Entwurf in einem Profil (auch einem fremden) bleibt
+         unangetastet: beim Verlassen der Einstellungen kommt er zurueck
+         (Kritik 29.11.: sonst landete er auf dem eigenen Konto). */
+      if (!UI.einstVorher) UI.einstVorher = { profile: UI.profile, profilEdit: UI.profilEdit, profilPanel: UI.profilPanel, foto: UI.foto, gruppenWahl: UI.profilGruppenWahl };
+      UI.profilEdit = null; UI.profilPanel = null; UI.foto = null;
+    }
+    UI.einstGeraeteFehler = false; UI.einstPushFehler = false;
     if (bereich) UI.einstBereich = bereich;
     UI.einstMeldung = ''; UI.einstMail = null; UI.profilGruppenWahl = false;
     S.screen = 'einst';
@@ -7561,8 +7574,17 @@
     if (!z || z === 'einst' || z === 'konto' || SCREENS.indexOf(z) < 0) z = 'setup';
     if (z === 'setup' && S.game && !S.game.done) z = spielScreen(S.game.kind);
     else if (z === 'setup' && S.matches.length && !allMatchesDone()) z = 'tournament';
-    if (UI.einstAusAutodarts && window.DartAutodarts && window.DartAutodarts.einrichtung) window.DartAutodarts.einrichtung(false);
     S.screen = z; save(); render();
+  }
+  /* Beim Verlassen der Einstellungen (Zurueck, Reiter, Logo) das vorherige
+     Profil samt Entwurf zurueckgeben - ausser auf dem Weg in die eigene
+     Finish-Tabelle, von dort geht es wieder hinein. */
+  function einstVerlassen() {
+    var v = UI.einstVorher;
+    UI.einstVorher = null;
+    if (UI.einstAusAutodarts) { UI.einstAusAutodarts = false; if (window.DartAutodarts && window.DartAutodarts.einrichtung) window.DartAutodarts.einrichtung(false); }
+    if (!v) return;
+    UI.profile = v.profile; UI.profilEdit = v.profilEdit; UI.profilPanel = v.profilPanel; UI.foto = v.foto; UI.profilGruppenWahl = v.gruppenWahl;
   }
   /* Eine Zeile: Titel und Satz links, rechts Wert und Knopf (oder frei). */
   function eiZeile(titel, text, rechts, extra) {
@@ -7586,19 +7608,27 @@
     if (!gr.length) return 'egal';
     return (FINISH_KETTE[gr[0]] || []).slice(0, 3).map(function (n) { return n === 25 ? 'Bull' : 'D' + n; }).join(' · ');
   }
-  function einstProfilGeaendert() {
-    var d = UI.profilEdit, p = d && profile(d.pid);
-    if (!d || !p) return false;
+  /* Die Werte eines Profils, wie der Entwurf sie fuehrt - als Vergleich. */
+  function profilStand(p) {
     var t = vollSplit(p.voll);
-    return (d.name || '') !== (p.name || '') || (d.kuerzel || '') !== (typeof p.kuerzel === 'string' ? p.kuerzel : '') ||
-      (d.vor || '') !== (t.vor || '') || (d.nach || '') !== (t.nach || '') || d.hue !== (typeof p.hue === 'number' ? p.hue : hue(p.id)) ||
-      (d.wurfhand || null) !== (p.wurfhand === 'L' || p.wurfhand === 'R' ? p.wurfhand : null) || (d.avatar || null) !== (p.avatar || null);
+    return JSON.stringify([p.name || '', typeof p.kuerzel === 'string' ? p.kuerzel : '', t.vor || '', t.nach || '',
+      typeof p.hue === 'number' ? p.hue : hue(p.id), p.wurfhand === 'L' || p.wurfhand === 'R' ? p.wurfhand : null, p.avatar || null]);
+  }
+  function entwurfStand(d) {
+    return JSON.stringify([d.name || '', d.kuerzel || '', d.vor || '', d.nach || '', d.hue, d.wurfhand || null, d.avatar || null]);
+  }
+  /* Geaendert heisst: anders als beim Anlegen des Entwurfs. */
+  function einstProfilGeaendert() {
+    var d = UI.profilEdit;
+    return !!d && entwurfStand(d) !== d.basis;
   }
   function einstProfilHtml() {
     var id = eigeneKontoId(), p = profile(id);
     UI.profile = id;
     if (UI.profilPanel === 'foto' && UI.foto) return fotoPanelHtml(p);
-    if (!UI.profilEdit || UI.profilEdit.pid !== id) UI.profilEdit = profilEntwurf(p);
+    /* Unveraendert folgt der Entwurf dem Profil (Abgleich vom iPhone, Foto
+       am Profil); erst eine eigene Aenderung haelt ihn fest. */
+    if (!UI.profilEdit || UI.profilEdit.pid !== id || (!einstProfilGeaendert() && !UI.profilEdit.fehler && UI.profilEdit.basis !== profilStand(p))) UI.profilEdit = profilEntwurf(p);
     var d = UI.profilEdit;
     var vorschau = { id: p.id, name: d.name || p.name, kuerzel: d.kuerzel, avatar: d.avatar, hue: d.hue };
     var feld = function (role, label, wert, extra) {
@@ -7650,6 +7680,9 @@
     if (!(window.DartKonto && window.DartKonto.ruf)) return;
     var g = UI.einstGeraete;
     if (g && (g.laedt || (g.liste && !neu))) return;
+    /* Nach einem Fehler nicht gleich wieder fragen (sonst eine Schleife aus
+       Anfrage und Neuzeichnen) - erst beim naechsten Besuch des Bereichs. */
+    if (UI.einstGeraeteFehler && !neu) return;
     UI.einstGeraete = { laedt: true, liste: g ? g.liste : null, auf: g ? g.auf : false, fehler: '' };
     window.DartKonto.ruf('GET', '/api/sitzungen').then(function (d) {
       var liste = d.sitzungen || [];
@@ -7659,6 +7692,7 @@
       UI.einstGeraete = { laedt: false, liste: liste, auf: UI.einstGeraete ? UI.einstGeraete.auf : false, fehler: '' };
       render();
     }).catch(function (e) {
+      UI.einstGeraeteFehler = true;
       UI.einstGeraete = { laedt: false, liste: null, auf: false, fehler: e && e.message ? e.message : 'Keine Verbindung zum Server.' };
       render();
     });
@@ -7806,10 +7840,10 @@
   function einstPushHtml() {
     var DK = window.DartKonto;
     var ms = DK.mitteilungenStand ? DK.mitteilungenStand() : null;
-    if (!ms && !UI.einstPushLaedt && DK.mitteilungenLaden) {
+    if (!ms && !UI.einstPushLaedt && !UI.einstPushFehler && DK.mitteilungenLaden) {
       UI.einstPushLaedt = true;
       DK.mitteilungenLaden().then(function () { UI.einstPushLaedt = false; render(); }, function (e) {
-        UI.einstPushLaedt = false; UI.einstMeldung = e && e.message ? e.message : 'Keine Verbindung zum Server.'; render();
+        UI.einstPushLaedt = false; UI.einstPushFehler = true; UI.einstMeldung = e && e.message ? e.message : 'Keine Verbindung zum Server.'; render();
       });
     }
     var kopf = einstKopf('Mitteilungen', 'Was dir die App schickt, als Push auf dieses Gerät oder per Mail.');
@@ -7846,6 +7880,14 @@
     if (!rahmen) return;
     var bereiche = einstBereiche();
     var DK = window.DartKonto;
+    /* Anderer Mensch am Geraet (abgemeldet, neu angemeldet): nichts vom
+       Vorgaenger stehen lassen. */
+    var werIst = DK && DK.nutzer && DK.nutzer() ? DK.nutzer().id : '';
+    if (UI.einstFuer !== werIst) {
+      UI.einstFuer = werIst;
+      UI.einstGeraete = null; UI.einstGeraeteFehler = false; UI.einstPushFehler = false; UI.einstMail = null; UI.einstMeldung = '';
+      if (UI.profilEdit && UI.profilEdit.pid !== werIst) UI.profilEdit = null;
+    }
     var ansicht = DK && DK.ansicht ? DK.ansicht() : 'konto';
     var wahl = UI.einstBereich || (bereiche[0] && bereiche[0][0]);
     if (DK && DK.nutzer() && ['passwort', 'loeschen', 'zuordnung'].indexOf(ansicht) >= 0) wahl = 'konto';
@@ -8036,7 +8078,7 @@
     var t = vollSplit(p.voll);
     var eigen = !!eigeneKontoId() && p.id === eigeneKontoId();
     var nutzer = eigen && mitMail ? window.DartKonto.nutzer() : null;
-    return { pid: p.id, name: p.name || '', kuerzel: typeof p.kuerzel === 'string' ? p.kuerzel : '', vor: t.vor, nach: t.nach,
+    return { pid: p.id, basis: profilStand(p), name: p.name || '', kuerzel: typeof p.kuerzel === 'string' ? p.kuerzel : '', vor: t.vor, nach: t.nach,
       email: nutzer ? nutzer.email || '' : null, emailAlt: nutzer ? nutzer.email || '' : null, emailPass: '',
       hue: typeof p.hue === 'number' ? p.hue : hue(p.id), wurfhand: p.wurfhand === 'L' || p.wurfhand === 'R' ? p.wurfhand : null,
       avatar: p.avatar || null, fehler: '', doppeltOk: null, laeuft: false };
@@ -8094,7 +8136,7 @@
     '</div>';
   }
   function profilBearbeitenSpeichern() {
-    var d = UI.profilEdit, p = profile(UI.profile);
+    var d = UI.profilEdit, p = profile(d && d.pid ? d.pid : UI.profile);
     if (!d || !p || !bearbeitbar(p.id)) return;
     var name = (d.name || '').trim();
     if (!name) { d.fehler = 'Bitte einen Namen eingeben.'; render(); return; }
@@ -21607,7 +21649,7 @@
       case 'profil-tabelle': if (S.screen === 'einst') profilAusEinst(); UI.profilPanel = 'tabelle'; UI.tab = null; tabZustand(); render(); break;
       case 'profil-panel-zu':
         UI.profilPanel = null; UI.tab = null;
-        if (UI.profilAusEinst) { UI.profilAusEinst = false; S.screen = 'einst'; }
+        if (UI.profilAusEinst) { UI.profilAusEinst = false; S.screen = 'einst'; UI.profilEdit = UI.einstEntwurfMerk || null; UI.einstEntwurfMerk = null; }
         render(); break;
       /* Dartvergleich (DRT-049) */
       case 'profil-vergleich': if (S.screen === 'einst') profilAusEinst(); UI.profilPanel = 'vergleich'; UI.vglSpiel = false; UI.vglNeuFrage = false; UI.vglAbbruch = false; render(); break;
@@ -22322,6 +22364,8 @@
       case 'einst-bereich':
         UI.einstBereich = el.getAttribute('data-value') || 'profil';
         UI.einstMeldung = ''; UI.einstMail = null; UI.einstAdresse = null; UI.profilGruppenWahl = false;
+        UI.einstGeraeteFehler = false; UI.einstPushFehler = false;
+        if (UI.einstBereich === 'konto' && UI.einstGeraete && !UI.einstGeraete.laedt) UI.einstGeraete.liste = null;
         if (UI.profilPanel === 'foto') { UI.profilPanel = null; UI.foto = null; }
         if (window.DartKonto && window.DartKonto.ansicht && ['passwort', 'loeschen', 'zuordnung'].indexOf(window.DartKonto.ansicht()) >= 0) window.DartKonto.aktion('konto-zurueck', null);
         window.scrollTo(0, 0);
@@ -22414,7 +22458,8 @@
         UI.ligaAuswertung = null; UI.ligaAuswertungHinweis = null;
         UI.ligaTab = el.getAttribute('data-tab');
         UI.ligaTeamSeite = null; UI.ligaNrAuf = false; UI.ligaEinst = null;
-        if (UI.ligaTab === 'kasse' && el.closest && el.closest('#liga-einstellungen')) UI.kasseForm = true;
+        if (UI.ligaTab === 'kasse' && el.closest && el.closest('#liga-einstellungen, #screen-einst')) UI.kasseForm = true;
+        if (S.screen === 'einst') S.screen = 'liga';
         UI.boardLog = false;
         render();
         break;
@@ -25042,7 +25087,7 @@
    * Reiter zurueck, Bildschirm zurueck, zuletzt ins Setup.
    */
   var SPIEL_SCREENS = { game: 1, cricket: 1, rtw: 1, finisher: 1, kaiwen: 1, hunter: 1 };
-  var PFEIL_SCREENS = { setup: 1, tournament: 1, stats: 1, players: 1, profile: 1, liga: 1, konto: 1, summary: 1, winner: 1, bericht: 1 };
+  var PFEIL_SCREENS = { setup: 1, tournament: 1, stats: 1, players: 1, profile: 1, liga: 1, konto: 1, summary: 1, winner: 1, bericht: 1, einst: 1 };
 
   /* In welchem Bereich wandern die Pfeile gerade? Ein offener Dialog oder
      ein offenes Menue schliesst den Rest aus. */
@@ -25137,6 +25182,8 @@
     if (S.screen === 'profile' && (UI.profilPanel || UI.profilGruppenWahl)) { UI.profilPanel = null; UI.tab = null; UI.profilGruppenWahl = false; render(); return true; }
     if (S.screen === 'profile') { S.screen = 'players'; save(); render(); return true; }
     if (S.screen === 'konto' && gesperrt()) return false;
+    if (S.screen === 'einst' && UI.profilPanel === 'foto') { fotoSchliessen(); return true; }
+    if (S.screen === 'einst') { einstZurueck(); return true; }
     if (S.screen === 'winner' || S.screen === 'bericht' || S.screen === 'setup') return false;
     if (PFEIL_SCREENS[S.screen]) { S.screen = 'setup'; save(); render(); return true; }
     return false;

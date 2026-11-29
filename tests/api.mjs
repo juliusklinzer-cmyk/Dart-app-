@@ -410,6 +410,15 @@ async function main() {
     gleich(r.daten.nutzer, null, 'das abgemeldete iPad ist draussen');
     r = await fremd.ruf('GET', '/api/sitzungen');
     gleich(r.status, 401, 'ohne Anmeldung keine Liste');
+    r = await julius.rufOhneHeader('POST', '/api/sitzungen/abmelden', { andere: true });
+    gleich(r.status, 403, 'Abmelden anderer Geraete nur aus der App (CSRF)');
+    r = await julius.rufOhneHeader('POST', '/api/sitzungen/dieses', { geraet: 'X' });
+    gleich(r.status, 403, 'Geraet benennen nur aus der App (CSRF)');
+    r = await julius.ruf('POST', '/api/sitzungen/abmelden', null);
+    gleich(r.status, 404, 'leerer Koerper: 404 statt Serverfehler');
+    r = await julius.ruf('POST', '/api/sitzungen/dieses', { geraet: 'Cafe\u0301 ' + 'x'.repeat(60) });
+    r = await julius.ruf('GET', '/api/sitzungen');
+    ok(r.daten.sitzungen[0].geraet.startsWith('Café') && Array.from(r.daten.sitzungen[0].geraet).length <= 40, 'Namen kommen zusammengesetzt und gekuerzt an');
 
     console.log('\nPasswort aendern');
     r = await julius.ruf('POST', '/api/password', { alt: 'falsch', neu: 'neuespasswort2026' });

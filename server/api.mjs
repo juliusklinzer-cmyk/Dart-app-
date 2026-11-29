@@ -441,9 +441,9 @@ export function createApi(db, config) {
   async function sitzungAbmelden(req, res) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
     const eigenes = leseCookies(req)[sess.COOKIE];
-    if (body && body.andere === true) sess.destroyOtherSessions(db, u.id, eigenes);
+    if (body.andere === true) sess.destroyOtherSessions(db, u.id, eigenes);
     else {
       const id = typeof body.id === 'string' && /^[0-9a-f]{16}$/.test(body.id) ? body.id : '';
       if (!id || !sess.sitzungAbmelden(db, u.id, id, eigenes)) throw new HttpFehler(404, 'Dieses Gerät ist nicht (mehr) angemeldet.');
@@ -455,7 +455,7 @@ export function createApi(db, config) {
     pruefeHerkunft(req);
     verlangeNutzer(req);
     const body = await leseJson(req, MAX_BODY_KLEIN);
-    sess.geraetSetzen(db, leseCookies(req)[sess.COOKIE], body && body.geraet);
+    sess.geraetSetzen(db, leseCookies(req)[sess.COOKIE], body ? body.geraet : null);
     sendJson(res, 200, { ok: true });
   }
 

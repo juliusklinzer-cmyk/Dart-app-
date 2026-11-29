@@ -288,6 +288,7 @@
 
   function nachAnmeldung(neuerNutzer) {
     nutzer = neuerNutzer;
+    mitteilungenStand = null;
     setzeSchranke(false);
     merkeServer(nutzer);
     return holeRoster().then(function () {
@@ -316,7 +317,7 @@
       setzeSchranke(true);
       merkeServer(null);
       if (window.DartSync) window.DartSync.abgemeldet();
-      ansicht = 'login';
+      ansicht = 'login'; mitteilungenStand = null;
       setzeMeldung('Du bist abgemeldet. Deine Spiele bleiben auf diesem Gerät gespeichert.', 'ok');
       neuZeichnen();
     }
@@ -793,9 +794,9 @@
             nutzer = null; roster = [];
             setzeSchranke(true); merkeServer(null);
             if (window.DartSync) window.DartSync.abgemeldet();
-            ansicht = 'login';
+            ansicht = 'login'; mitteilungenStand = null;
             setzeMeldung('Dein Konto ist gelöscht.', 'ok');
-            neuZeichnen(true);
+            neuZeichnen();
           })
           .catch(fehlerZeigen);
         break;
@@ -807,6 +808,8 @@
           .then(function () {
             beschaeftigt = false;
             ansicht = 'konto';
+            /* Die anderen Geraete sind jetzt abgemeldet: Liste neu holen. */
+            if (D.ui) D.ui().einstGeraete = null;
             setzeMeldung('Passwort geändert. Andere Geräte wurden abgemeldet.', 'ok');
             neuZeichnen(true);
           })

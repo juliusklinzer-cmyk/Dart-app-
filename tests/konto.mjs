@@ -1315,6 +1315,9 @@ async function main() {
         await weg.page.locator('[data-action="konto-loeschen-ok"]').click();
         await weg.page.waitForSelector('[data-action="konto-login"]', { timeout: 10000 });
         check('danach abgemeldet mit Hinweis', (await weg.page.locator('#konto-inhalt').innerText()).includes('Konto ist gelöscht'));
+        check('…auf dem Anmeldebild, die Einstellungen sind zu', await weg.page.evaluate(() =>
+          document.getElementById('screen-konto').classList.contains('active') && !document.getElementById('screen-einst').classList.contains('active') &&
+          document.getElementById('nav').classList.contains('hidden')));
         check('die Schranke ist zu', await weg.page.evaluate(() => document.body.classList.contains('gesperrt')));
         await weg.page.locator('#konto-email').fill('wegzug@example.de');
         await weg.page.locator('#konto-pass').fill('abschied2026');

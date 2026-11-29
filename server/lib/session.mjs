@@ -37,7 +37,7 @@ export function createSession(db, userId, geraet) {
    Leer oder unbrauchbar: null. */
 export function geraetName(x) {
   if (typeof x !== 'string') return null;
-  const n = x.replace(/[^\p{L}\p{N} ·.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const n = Array.from(x.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ·.\-]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 40).join('').trim();
   return n || null;
 }
 
