@@ -393,8 +393,9 @@ await gruppe('Spiel starten: Bestwerte, Handy hoch und quer', async () => {
   check('Kaiwen: jede Spielerkachel nennt PB Solo und PB Team', await page.evaluate(() => [...document.querySelectorAll('#roster .roster-item')]
     .every((k) => k.querySelectorAll('.rw').length === 2 && /PB Solo/.test(k.textContent) && /PB Team/.test(k.textContent))));
   await page.locator('[data-action="set-mode"][data-value="cricket"]').click();
-  check('Cricket: MPR an den Kacheln, Eingabe Standard oder Autodarts', (await page.locator('#roster .roster-item .rw').first().textContent()).includes('MPR') &&
-    await page.locator('#eingabe-wahl-cr [data-value="0"].active').isVisible());
+  const mitAd = await page.evaluate(() => !!window.DartAutodarts);
+  check('Cricket: MPR an den Kacheln, Eingabe Standard oder Autodarts (im Buendel ohne Autodarts keine Zeile)', (await page.locator('#roster .roster-item .rw').first().textContent()).includes('MPR') &&
+    (mitAd ? await page.locator('#eingabe-wahl-cr [data-value="0"].active').isVisible() : !(await page.locator('#eingabe-wahl-cr').isVisible())));
   await page.locator('[data-action="set-mode"][data-value="501"]').click();
   check('X01: keine Wertzeile', (await page.locator('#roster .rw').count()) === 0);
   await page.setViewportSize({ width: 390, height: 844 });

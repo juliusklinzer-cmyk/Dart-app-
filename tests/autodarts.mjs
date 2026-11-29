@@ -225,9 +225,18 @@ try {
   check('?autodarts=aus schaltet es aus: kein Knopf oben im Bild', !(await page.locator('.ad-chip').isVisible()) && !(await page.evaluate(() => window.DartAutodarts.an())));
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; S.mode = 'quick'; D.setScreen('setup'); });
   await warte(200);
+  await page.locator('#eingabe-wahl [data-action="eingabe"][data-value="2"]').click();
   await page.locator('#eingabe-wahl .ad-wahl').click();
   check('schon eingerichtet: Autodarts bei der Eingabe schaltet gleich ein, ohne Karte', await page.evaluate(() => window.DartAutodarts.an()) && !(await page.locator('.ad-panel').isVisible()) &&
     await page.locator('#eingabe-wahl .ad-wahl.active').isVisible());
+  check('die gemerkte Tastatur greift unter Autodarts nicht: das Spiel startet ohne Fernsteuerung', await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    if (S.settings.tastatur !== 1) return false;
+    S.lineup = S.lineup.slice(0, 1); D.action('start-game');
+    const ok = S.screen === 'game' && !D.ui().turnier && !document.body.classList.contains('am-board');
+    S.game = null; D.setScreen('setup');
+    return ok;
+  }));
   await page.locator('#eingabe-wahl [data-action="eingabe"][data-value="0"]').click();
   check('Standard schaltet Autodarts wieder aus', !(await page.evaluate(() => window.DartAutodarts.an())) && await page.locator('#eingabe-wahl [data-value="0"].active').isVisible() &&
     !(await page.locator('#eingabe-wahl ~ .ad-link').isVisible()));

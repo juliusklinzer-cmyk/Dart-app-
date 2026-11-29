@@ -3646,7 +3646,7 @@
     if (kind === 'kaiwen') {
       S.game.versuche = [];
       neuerKaiwenVersuch(S.game, KAIWEN_START);
-      UI.kwFern = S.settings.tastatur === 1;
+      UI.kwFern = tastaturStart();
       UI.kwDelta = null; UI.kwBanner = null; UI.kwBlitz = null;
     }
     /*
@@ -3679,8 +3679,8 @@
     UI.overlay = null;
     /* "Tastatur" im Setup: Schnelles Spiel und Finisher starten gleich in
        der Fernsteuerung (allein: im Tastatur-Modus mit Statistik). */
-    UI.turnier = kind === 'quick' && S.settings.tastatur === 1;
-    if (kind === 'finisher') UI.finFern = S.settings.tastatur === 1;
+    UI.turnier = kind === 'quick' && tastaturStart();
+    if (kind === 'finisher') UI.finFern = tastaturStart();
     // Wie im Turnier wird auch hier ausgeworfen, wer anfängt - ausser
     // allein: gegen sich selbst bullt niemand aus. Das Spiel gilt dann
     // sofort als begonnen, sonst raeumte der Zurueck-Knopf es weg und
@@ -4306,7 +4306,10 @@
       if (!kopf || !navFor) kontoBtn.classList.add('hidden');
       kontoBtn.classList.toggle('active', navFor === 'konto');
     }
-    document.body.classList.toggle('mit-nav', !!navFor);
+    /* Platz unten fuer die Leiste (Handy hochkant) nur, wo sie zu sehen ist -
+       die Liga-Uebersicht und ihr Spielende blenden den Kopf samt Leiste aus. */
+    var ohneKopf = (screen === 'tournament' || screen === 'winner') && !!(S.tour && S.tour.liga);
+    document.body.classList.toggle('mit-nav', !!navFor && !ohneKopf);
     /* Das •••-Menue gibt es nur in den Spielbildern - ueberall sonst wird
        ein haengengebliebenes Menue (Zurueck-Taste aus dem offenen Menue)
        zugeklappt. */
@@ -4359,6 +4362,7 @@
     /* Vor der Anmeldung gibt es nur den Anmeldebildschirm – kein Blick auf
        Spieler, Ranglisten oder ein laufendes Turnier. */
     if (gesperrt()) {
+      document.body.classList.remove('s-setup');
       show('konto');
       if (window.DartKonto) window.DartKonto.render();
       renderOverlay();
@@ -4850,6 +4854,11 @@
       b.classList.toggle('active', an);
       b.setAttribute('aria-pressed', an ? 'true' : 'false');
       if (b.classList.contains('ad-wahl')) b.classList.toggle('hidden', !window.DartAutodarts);
+    });
+    /* Ohne Autodarts (Einzeldatei) bleibt bei Cricket, Round the World und
+       Hunter nur Standard - dann braucht es die Zeile nicht. */
+    ['eingabe-wahl-cr', 'eingabe-wahl-rtw', 'eingabe-wahl-hu'].forEach(function (id) {
+      var z = $(id); if (z) z.closest('.setting').classList.toggle('hidden', !window.DartAutodarts);
     });
     var adLage = window.DartAutodarts ? window.DartAutodarts.lage() : null;
     var adKarte = $('karte-einstellungen');
@@ -14386,6 +14395,10 @@
   /* Autodarts an diesem Geraet eingeschaltet (js/autodarts.js): dann zaehlen
      die Kameras, und das Spielbild zeigt die Einzel-Darts (Julius, 26.11.). */
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
+  /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
+     solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
+     steht Autodarts als gewaehlte Eingabe (Kritik 29.11.). */
+  function tastaturStart() { return !!(S && S.settings && S.settings.tastatur === 1) && !autodartsAn(); }
   function effectiveMode(rest) {
     if (autodartsAn()) return 'darts';
     if (UI.turnier && turnierErlaubt()) return 'turnier';
@@ -20809,7 +20822,7 @@
     }
     if (S.matches.length) archiveTournament();
     /* "Tastatur" im Setup: das Turnier beginnt gleich in der Fernsteuerung. */
-    UI.turnier = S.settings.tastatur === 1;
+    UI.turnier = tastaturStart();
     S.tour = { start: S.settings.start, bestOf: S.settings.bestOf, players: S.lineup.slice() };
     S.matches = buildSchedule(S.lineup.slice());
     S.current = null;
@@ -24761,9 +24774,9 @@
   UI.turnier = !!(S.settings && S.settings.turnierModus === 1 && S.tour && S.tour.liga) ||
     /* "Tastatur" im Setup: ein laufendes Schnelles Spiel oder Turnier kommt
        nach dem Neustart wieder in der Fernsteuerung hoch. */
-    !!(S.settings && S.settings.tastatur === 1 && ((S.game && S.game.kind === 'quick' && S.game.p && S.game.p.length > 1) || (!S.game && S.tour && !S.tour.liga)));
-  UI.finFern = !!(S.settings && S.settings.tastatur === 1 && S.game && S.game.kind === 'finisher');
-  UI.kwFern = !!(S.settings && S.settings.tastatur === 1 && S.game && S.game.kind === 'kaiwen');
+    !!(S.settings && tastaturStart() && ((S.game && S.game.kind === 'quick' && S.game.p && S.game.p.length > 1) || (!S.game && S.tour && !S.tour.liga)));
+  UI.finFern = !!(S.settings && tastaturStart() && S.game && S.game.kind === 'finisher');
+  UI.kwFern = !!(S.settings && tastaturStart() && S.game && S.game.kind === 'kaiwen');
   if (!S.lineup.length) S.lineup = activeProfiles().slice(0, 4).map(function (p) { return p.id; });
   if ((S.screen === 'cricket' || S.screen === 'rtw' || S.screen === 'finisher' || S.screen === 'kaiwen' || S.screen === 'hunter') && !S.game) S.screen = 'setup';
   /* Ein angefangenes Schnelles Spiel liegt in S.game, nicht im Spielplan –

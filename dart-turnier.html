@@ -4726,136 +4726,207 @@ body.fix-spiel #screen-finisher.active { flex: 1 1 auto; height: auto; min-heigh
 
 
 /* ======================================================================
-   Setup: das Startbild nach dem Entwurf "Setup Redesign" (Okt. 2026),
-   zweite Fassung - aufgeraeumt. Eine Schrift fuer Inhalte (Barlow), kleine
-   graue Ueberschriften (Barlow Condensed), Anton nur fuer Marke und GAME ON.
-   Flaechen ohne Rahmen, keine Leuchteffekte, keine Statistikzeilen.
-   Auswahl heisst ueberall dasselbe: weisser Rand bei Listen (Spieler,
-   Spielart), hellere Flaeche mit weissem Ring bei Optionen. Die Navigation
-   sind schlanke Text-Reiter oben rechts. Ab 700px Breite steht alles fest
-   im Rahmen (body.fix-setup), innen scrollen nur Spielerliste und
-   Einstellungen; am Handy hochkant bleibt alles untereinander.
+   Spiel starten nach dem Entwurf "Spiel" (Nov. 2026), hell und dunkel
+   (--t-*). Kopf wie in der Liga: Logo, vier Reiter in Anton, rechts das
+   Zahnrad; am Handy hochkant steht der Seitentitel im Kopf und die Reiter
+   als Leiste mit Symbolen unten. Darunter drei Spalten: Spielart mit
+   Symbol, Spieler (je nach Spielart mit Bestwert), Einstellungen und GAME
+   ON. Auswahl = weisser (hell: schwarzer) Ring ohne Flaeche, Optionen
+   sitzen in einer dunklen Leiste. Ab 700px Breite steht alles fest im
+   Rahmen (body.fix-setup), innen scrollen nur die Listen.
    ====================================================================== */
 
-#screen-setup.active { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 24px; }
-#screen-setup .card { margin: 0; border: none; background: var(--bg-2); border-radius: 18px; box-shadow: none; }
-/* Kleine Ueberschrift der Karten: Barlow Condensed, grau, gesperrt. */
-#screen-setup .kt { font-family: var(--font-cond); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-
-/* Kopfzeile: Marke links, die Reiter rechts (per JS hierher verschoben).
-   Reiter = Text mit Strich darunter, der aktive rot und weiss. */
-.setup-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 10px clamp(10px, 1.4vw, 22px); }
-.setup-kopf .marke { padding: 0; flex: none; gap: clamp(8px, 1vw, 14px); cursor: pointer; border-radius: 14px; }
-.setup-kopf .marke .blink-logo { width: 46px; height: 46px; box-shadow: 0 0 20px var(--schein-stark); border: none; border-radius: 50%; }
-.setup-kopf .marke .wort { font-size: 1.5rem; }
-.setup-kopf #nav { flex: 1 1 100%; margin: 0; padding: 0; gap: clamp(2px, 0.4vw, 6px); display: flex; }
+/* ---------- Kopf (alle Seiten mit der Hauptnavigation) ---------- */
+.setup-kopf { display: flex; align-items: center; flex-wrap: nowrap; gap: 26px; min-height: 64px; padding: 0; border-bottom: 1px solid var(--t-linie); }
+/* Logo und Reiter haben mindestens 44 px Trefferflaeche (Kritik 29.11.):
+   das Logo sitzt in einem 44er-Feld, die Reiter tragen seitlich Polster
+   statt Abstand. */
+.setup-kopf .marke { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 0; gap: 0; cursor: pointer; border-radius: 50%; }
+.setup-kopf .marke > div { display: none; }
+.setup-kopf .marke .blink-logo { width: 40px; height: 40px; border: 0; border-radius: 50%; box-shadow: none; }
+.setup-kopf #nav { display: flex; flex: 1 1 auto; min-width: 0; gap: 8px; margin: 0 0 0 -10px; padding: 0; background: transparent; overflow-x: auto; scrollbar-width: none; }
+.setup-kopf #nav::-webkit-scrollbar { display: none; }
 .setup-kopf #nav button {
-  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 2px;
-  background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 0;
-  color: var(--muted); font-family: var(--font-cond); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.95rem;
+  flex: none; height: 64px; min-height: 0; min-width: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;
 }
-.setup-kopf #nav button.active { background: transparent; border-color: var(--accent); color: #fff; }
-.setup-kopf #nav button, .setup-kopf #nav button.active { box-shadow: none; }
-/* Beim Tipp blitzt der Reiter nicht als helle Flaeche (das waere ein
-   Rechteck ohne Ecken-Rundung), sondern der Schriftzug leuchtet kurz auf
-   und klingt ab. Der Name beginnt mit "tastenblitz", damit app.js die
-   Klasse nach dem Ende wieder abnimmt. */
-@keyframes tastenblitz-schein {
-  from { color: #fff; text-shadow: 0 0 14px rgba(169, 228, 255, 0.95), 0 0 34px rgba(70, 170, 215, 0.75), 0 0 60px rgba(70, 170, 215, 0.45); }
-}
-.setup-kopf #nav button.blitzt { animation: tastenblitz-schein 520ms ease-out; background: transparent; transform: none; }
-/* Kurze Beschriftungen gibt es nur, wo es eng wird (schmal oder flach). */
-#karte-einstellungen .kurz { display: none; }
-/* GAME ON wie im Entwurf: dunkle Flaeche, roter Rand, Anton. */
-#screen-setup .btn.primary.start {
-  background: linear-gradient(180deg, #2a1416, #1a0d0e); border: 1.5px solid var(--accent); color: #fff;
-  box-shadow: 0 0 22px rgba(229, 72, 77, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  font-family: var(--font-display); font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase;
-}
-#screen-setup .btn.primary.start:active { background: linear-gradient(180deg, #3a1a1d, #22100f); }
+.setup-kopf #nav button.active, .setup-kopf #nav button:hover { color: var(--t-text); background: transparent; border: 0; box-shadow: none; }
+.setup-kopf #nav .nav-ic { display: none; }
+.setup-kopf #nav button.blitzt, .kopf-rad.blitzt { animation: tastenblitz-druck 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.kopf-titel { display: none; }
+/* Vor der Anmeldung (Konto-Kopf ueber dem grossen Logo) bleibt die Marke
+   mit Schriftzug wie bisher, ohne Linie. */
+body.gesperrt .setup-kopf { border-bottom: 0; min-height: 0; margin: 0; padding: 0; }
+body.gesperrt .setup-kopf .marke { gap: clamp(8px, 1vw, 14px); border-radius: 14px; }
+body.gesperrt .setup-kopf .marke > div { display: block; }
+body.gesperrt .setup-kopf .marke .blink-logo { width: 46px; height: 46px; box-shadow: 0 0 20px var(--schein-stark); }
+.kopf-rad { flex: none; width: 44px; height: 44px; min-height: 0; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--t-fl); color: var(--t-text); display: flex; align-items: center; justify-content: center; box-shadow: none; cursor: pointer; }
+.kopf-rad svg { width: 22px; height: 22px; }
+.kopf-rad.active { box-shadow: inset 0 0 0 1.5px var(--t-text); }
+.kopf-rad.hidden { display: none; }
 
-/* Karten-Kopf: Titel links, Zaehler rechts. */
-.karte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+/* ---------- Spiel starten ---------- */
+#screen-setup { --s-rahmen: inset 0 0 0 1px rgba(255, 255, 255, 0.12); --s-sel: inset 0 0 0 1.5px #ffffff; }
+html[data-hell="1"] #screen-setup { --s-rahmen: 0 1px 3px rgba(21, 16, 17, 0.08), inset 0 0 0 1px #e3dcda; --s-sel: inset 0 0 0 1.5px #151011; }
+#screen-setup.active { display: flex; flex-direction: column; gap: 14px; padding: 0 0 24px; color: var(--t-text); }
+#screen-setup .card { margin: 0; border: 0; border-radius: 16px; background: var(--t-fl); box-shadow: var(--s-rahmen); padding: 18px 20px 20px; color: var(--t-text); }
+#screen-setup .hint, #screen-setup .muted, #screen-setup .sm { color: var(--t-leise); }
+/* Kleine Ueberschrift der Karten: Barlow fett, gesperrt, leise. */
+#screen-setup .kt { font-family: var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; }
+.karte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; padding-bottom: 4px; }
+#screen-setup #roster-anzahl { color: var(--t-text); }
+#screen-setup button.blitzt, #screen-setup .roster-item.blitzt { animation: tastenblitz-druck 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* Spieler: Avatar, Name, bei Gaesten das Wort Gast, rechts die Nummer der
-   Auswahl. Nicht gewaehlt = grau und blasser Avatar, gewaehlt = weisser Rand. */
-#screen-setup .roster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 10px; }
+/* Spielart: Symbol und Name, gewaehlt mit Ring, das Symbol blau. */
+#screen-setup .modes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#screen-setup .modes button {
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; height: 78px; min-height: 0; padding: 0 16px;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-body); font-weight: 600; font-size: 16px; letter-spacing: 0; text-transform: none; text-align: left; white-space: nowrap;
+}
+#screen-setup .modes button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#screen-setup .modes .mode-ic { width: 22px; height: 22px; flex: none; color: var(--t-leise); }
+#screen-setup .modes button.active { background: transparent; box-shadow: var(--s-sel); color: var(--t-text); font-weight: 700; }
+#screen-setup .modes button.active .mode-ic { color: var(--t-blau); }
+
+/* Spieler: zwei Spalten Kacheln, gewaehlt mit Ring und blauer Nummer. */
+#screen-setup .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 78px; gap: 8px; margin: 0 0 8px; }
 #screen-setup .roster-item {
-  min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 12px;
-  background: var(--bg-3); border: 2px solid transparent; border-radius: 12px; box-shadow: none; color: var(--muted);
+  min-width: 0; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
 }
-#screen-setup .roster-item .av { flex: none; opacity: 0.55; }
-#screen-setup .roster-item .who { flex: 1 1 auto; min-width: 0; }
-#screen-setup .roster-item .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-#screen-setup .roster-item .gast-marke { border: none; padding: 0; margin-left: 6px; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.85em; vertical-align: 0; }
-#screen-setup .roster-item.selected { border-color: var(--aktiv-linie); color: var(--text); background: var(--bg-3); box-shadow: none; }
+#screen-setup .roster-item .av { width: 34px; height: 34px; flex: none; font-size: 15px; opacity: 0.45; border: 0; }
+#screen-setup .roster-item .who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#screen-setup .roster-item .nm { font-size: 16px; font-weight: 600; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-setup .roster-item .rw { font-size: 13px; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-setup .roster-item .rw b { font-weight: 700; color: var(--t-text); }
+#screen-setup .roster-item .rw b.gold { color: var(--t-gelb); }
+#screen-setup .roster-item .rw b.leer { color: var(--t-leise); }
+#screen-setup .roster-item .gast-marke { border: 0; padding: 0; margin-left: 6px; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.85em; color: var(--t-leise); background: transparent; }
+#screen-setup .roster-item.selected { background: transparent; box-shadow: var(--s-sel); }
 #screen-setup .roster-item.selected .av { opacity: 1; }
+#screen-setup .roster-item.selected .nm { color: var(--t-text); font-weight: 700; }
 #screen-setup .roster-item .check {
-  flex: none; width: 26px; height: 26px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 600; font-size: 0.95rem; background: var(--primary); color: var(--on-primary); visibility: hidden;
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; visibility: hidden;
+  background: var(--t-blau); color: var(--t-bg); font-family: var(--font-cond); font-weight: 700; font-size: 15px;
 }
 #screen-setup .roster-item.selected .check { visibility: visible; }
-#karte-spieler .gast-knopf { border: 2px dashed var(--line-hell); background: transparent; color: var(--muted); font-weight: 600; min-height: 48px; border-radius: 12px; }
-
-/* Spielart: sieben Knoepfe, nur der Name, linksbuendig. */
-#screen-setup .modes { display: grid; gap: 6px; }
-#screen-setup .modes button {
-  min-height: 48px; padding: 0 14px; text-align: left; border-radius: 12px; background: var(--bg-3); border: 2px solid transparent;
-  color: #c9c0c0; font-family: var(--font-body); font-weight: 500; font-size: 1.05rem; letter-spacing: 0; text-transform: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: none;
-  /* Name senkrecht mittig, links buendig (als block stand er in Safari oben
-     links); die gewaehlte Spielart ist fett. */
-  display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+#karte-spieler .gast-knopf {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise);
+  font-family: var(--font-body); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none;
 }
-#screen-setup .modes button.active { border-color: var(--aktiv-linie); color: var(--text); background: var(--bg-3); box-shadow: none; font-weight: 700; }
+#karte-spieler .gast-knopf svg { width: 18px; height: 18px; flex: none; }
 
-/* Einstellungen: Name der Spielart, ein Satz dazu, darunter die Zeilen -
-   Beschriftung ueber den Optionen. Die Abschnitte (.einst) sind nur
-   Gruppen, ihre Zeilen stehen im selben Fluss (display: contents). */
-#karte-einstellungen { display: flex; flex-direction: column; gap: 14px; }
-#karte-einstellungen .einst-kopf { display: flex; flex-direction: column; gap: 3px; }
-#karte-einstellungen .einst-kopf .hint { margin: 0; font-size: 0.9rem; line-height: 1.45; text-wrap: pretty; }
+/* Einstellungen: Titel in Anton, ein Satz, darunter die Zeilen -
+   Beschriftung klein darueber, die Optionen in einer Leiste. */
+#karte-einstellungen { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
+#karte-einstellungen .einst-kopf { display: flex; flex-direction: column; gap: 4px; }
+#karte-einstellungen #einst-titel { font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 0.5px; line-height: 1.1; color: var(--t-text); white-space: normal; }
+#karte-einstellungen .einst-kopf .hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--t-leise); text-wrap: pretty; }
 #karte-einstellungen .einst { display: contents; }
 #karte-einstellungen .setting { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-#karte-einstellungen .setting > label { color: var(--muted); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#karte-einstellungen .options { display: flex; flex-wrap: nowrap; gap: 6px; }
+#karte-einstellungen .setting > label { font-family: var(--font-body); font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#karte-einstellungen .options { display: flex; flex-wrap: nowrap; gap: 0; padding: 3px; border-radius: 10px; background: var(--t-bg); }
 #karte-einstellungen .options button {
-  flex: 1 1 0; min-width: 0; padding: 0 4px; min-height: 44px; border-radius: 12px; border: none;
-  background: var(--bg-3); color: var(--muted); font-family: var(--font-body); font-weight: 600; letter-spacing: 0; font-size: 1rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: none;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 1 1 0; min-width: 0; min-height: 44px; height: auto; padding: 0 6px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-body); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
-#karte-einstellungen .options button.active { background: #2a2224; color: #fff; border: none; box-shadow: inset 0 0 0 1.5px var(--aktiv-linie); }
-#karte-einstellungen .options.eingabe svg { width: 24px; height: 24px; flex: none; }
-#karte-einstellungen .note { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+#karte-einstellungen .options button.active { background: transparent; box-shadow: var(--s-sel); color: var(--t-text); font-weight: 700; }
+#karte-einstellungen .options button.hidden { display: none; }
+#karte-einstellungen .options.eingabe svg { width: 22px; height: 22px; flex: none; }
+#karte-einstellungen .note { font-size: 13px; line-height: 1.4; color: var(--t-leise); }
 #karte-einstellungen .note:empty { display: none; }
+#karte-einstellungen .kurz { display: none; }
 .stepper-reihe { display: flex; gap: 8px; }
 .stepper-reihe .stepper { flex: 1 1 0; min-width: 0; }
 #karte-einstellungen .stepper span { white-space: nowrap; }
 #karte-einstellungen .stepper button { border: none; }
+/* Unter der Eingabe, wenn Autodarts gewaehlt ist: der Weg zur Einrichtung. */
+#screen-setup .ad-link {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0;
+  border: 0; background: transparent; box-shadow: none; color: var(--t-blau); cursor: pointer;
+  font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none;
+}
+#screen-setup .ad-link svg { width: 16px; height: 16px; flex: none; }
+#screen-setup .ad-link small { font-size: 13px; font-weight: 600; color: var(--t-leise); }
+#screen-setup .ad-link.hidden { display: none; }
+/* Ton unten in der Karte: zwei Haken-Knoepfe, an = blauer Ring. */
+#karte-einstellungen #settings-ton { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 4px; }
+#karte-einstellungen .options.schalter { background: transparent; padding: 0; gap: 8px; }
+#karte-einstellungen .options.schalter button { min-height: 44px; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-weight: 600; }
+#karte-einstellungen .options.schalter button.active { box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-text); font-weight: 600; }
+#karte-einstellungen .options.schalter .haken { width: 18px; height: 18px; flex: none; border-radius: 5px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: var(--t-bg); }
+#karte-einstellungen .options.schalter button.active .haken { background: var(--t-blau); }
+#karte-einstellungen .options.schalter button.active .haken::after { content: '✓'; }
+/* Die Kurzzeile gibt es nur am Handy quer. */
+#screen-setup .einst-kurz { display: none; }
+/* GAME ON: Verlauf rot - violett - blau, Anton. */
+#screen-setup .btn.primary.start {
+  min-height: 68px; height: auto; margin: 0; border: 0; border-radius: 8px;
+  background: linear-gradient(to top right, #e5484d, #b2508f, #2f8fd0); color: #ffffff; box-shadow: 0 0 28px rgba(178, 80, 143, 0.35);
+  font-family: var(--font-display); font-weight: 400; font-size: 34px; letter-spacing: 2px; text-transform: uppercase;
+}
+html[data-hell="1"] #screen-setup .btn.primary.start { box-shadow: 0 6px 20px rgba(178, 80, 143, 0.25); }
+#screen-setup .btn.primary.start:active { filter: brightness(0.92); }
 #screen-setup .btn.start:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
 
-/* Fortsetzen-Box: roter Punkt, Text, zwei Knoepfe. */
-#screen-setup .card.resume { border: none; gap: 12px; }
+/* Fortsetzen-Box und laufende Turniere ueber den Spalten. */
+#screen-setup .card.resume { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 #screen-setup .card.resume .punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 #screen-setup .card.resume .resume-text { flex: 1 1 auto; min-width: 0; }
 #screen-setup .card.resume .resume-btns { flex: none; }
+#screen-setup .card h2 { font-family: var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); margin: 0 0 8px; }
+#screen-setup .beitreten-zeile { border-color: var(--t-linie); }
+#screen-setup .beitreten-zeile .nm { color: var(--t-text); }
+#screen-setup .beitreten-zeile .sm { color: var(--t-leise); }
+html[data-hell="1"] #screen-setup .card .btn:not(.gast-knopf) { background: var(--t-bg); color: var(--t-text); border: 0; box-shadow: inset 0 0 0 1.5px var(--t-linie); }
+html[data-hell="1"] #screen-setup .card .btn.primary:not(.gast-knopf) { background: var(--t-text); color: var(--t-fl); box-shadow: none; }
 
-/* Am Handy hochkant: die Spielerliste scrollt in einem festen Kasten,
-   damit eine Mannschaft mit zehn Leuten nicht alles aus dem Bild schiebt. */
+/* ---------- Handy hochkant: alles untereinander, Reiter unten ---------- */
 @media (max-width: 699px) {
-  #screen-setup .roster { max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-  #screen-setup .roster::-webkit-scrollbar { width: 0; height: 0; display: none; }
-  .setup-spalten { display: flex; flex-direction: column; gap: 12px; }
-  .setup-links, .setup-mitte, .setup-rechts { display: flex; flex-direction: column; gap: 12px; }
-  #karte-modus .kt { display: block; margin-bottom: 8px; }
+  .setup-kopf { gap: 6px; min-height: 56px; margin: 0 -12px; padding: 0 16px 0 10px; }
+  .setup-kopf .marke .blink-logo { width: 32px; height: 32px; }
+  .kopf-titel { display: block; flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-size: 20px; letter-spacing: 0.5px; line-height: 1.1; text-transform: uppercase; color: var(--t-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .setup-kopf #nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 0; margin: 0; overflow: visible;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid var(--t-linie); background: var(--t-bg);
+  }
+  .setup-kopf #nav button {
+    flex: 1 1 0; height: 64px; padding: 0 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-family: var(--font-body); font-weight: 700; font-size: 11px; letter-spacing: 0.5px;
+  }
+  .setup-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
+  body.mit-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  #screen-setup.active { padding: 0 0 16px; }
+  .setup-spalten, .setup-art, .setup-spieler, .setup-rechts { display: flex; flex-direction: column; gap: 14px; }
+  html:not([data-hell="1"]) #screen-setup .card { box-shadow: none; }
+  #screen-setup .card { padding: 14px 12px 12px; }
+  #karte-modus > .kt { padding: 0 4px; }
+  #screen-setup .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  #screen-setup .modes button { height: 48px; padding: 0 12px; gap: 10px; font-size: 15px; }
+  #karte-spieler .karte-kopf { padding: 0 4px 2px; }
+  #screen-setup .roster { grid-auto-rows: 52px; gap: 6px; }
+  #screen-setup .roster-item { padding: 0 10px; gap: 10px; }
+  #screen-setup .roster-item .av { width: 28px; height: 28px; font-size: 12px; }
+  #screen-setup .roster-item .nm { font-size: 15px; }
+  #screen-setup .roster-item .rw { font-size: 12px; }
+  #screen-setup .roster-item .who { gap: 1px; }
+  #screen-setup .roster-item .check { width: 22px; height: 22px; font-size: 13px; }
+  #karte-einstellungen { padding: 16px; gap: 12px; }
+  #karte-einstellungen #einst-titel { font-size: 22px; }
+  #karte-einstellungen .options button { font-size: 14px; }
+  #screen-setup .btn.primary.start { min-height: 60px; font-size: 28px; }
   #screen-setup .card.resume { flex-wrap: wrap; }
   #screen-setup .card.resume .resume-text { flex-basis: calc(100% - 22px); }
   #screen-setup .card.resume .resume-btns { flex: 1 1 100%; }
 }
 
-/* Tablet und quergedrehtes Handy: alles fest im Rahmen, drei Spalten. */
+/* ---------- Tablet und Handy quer: fest im Rahmen ---------- */
 @media (min-width: 700px) {
   body.fix-setup {
     height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
@@ -4864,113 +4935,100 @@ body.fix-spiel #screen-finisher.active { flex: 1 1 auto; height: auto; min-heigh
     padding: env(safe-area-inset-top) clamp(8px, 1.6vw, 26px) max(clamp(6px, 1.8vh, 22px), env(safe-area-inset-bottom, 0px));
   }
   body.fix-setup > * { flex: none; }
-  body.fix-setup #screen-setup.active { flex: 1 1 auto; min-height: 0; padding: clamp(6px, 1.8vh, 22px) 0 0; gap: clamp(8px, 1.8vh, 22px); }
+  /* Spiel starten: Kopf und Spalten bis an den Rand wie im Entwurf. */
+  body.fix-setup.s-setup { padding-left: 0; padding-right: 0; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  body.fix-setup #screen-setup.active { flex: 1 1 auto; min-height: 0; padding: 0; gap: 14px; }
   body.fix-setup #screen-setup > * { flex: none; }
   body.fix-setup #screen-setup > .setup-spalten { flex: 1 1 auto; min-height: 0; }
-
-  .setup-kopf { flex-wrap: nowrap; height: clamp(44px, 5.4vh, 58px); }
-  .setup-kopf .marke .blink-logo { width: clamp(44px, 5.4vh, 58px); height: clamp(44px, 5.4vh, 58px); }
-  .setup-kopf .marke .wort { font-size: clamp(14px, 3vh, 32px); }
-  .setup-kopf .marke .sub { font-size: clamp(11px, 1.4vh, 15px); margin-top: 2px; }
-  .setup-kopf #nav { flex: none; height: 100%; margin-left: auto; }
-  .setup-kopf #nav button { flex: none; height: 100%; min-height: 0; padding: 0 clamp(8px, 1.4vw, 22px); font-size: clamp(12px, 2.2vh, 23px); }
-
-  #screen-setup .card { padding: clamp(10px, 2vh, 22px); }
-  #screen-setup .kt { font-size: clamp(11px, 1.9vh, 20px); }
-  .karte-kopf { margin-bottom: clamp(8px, 1.4vh, 16px); }
+  #screen-setup > .setup-kopf { padding: 0 20px 0 30px; }
+  #screen-setup > .card { margin: 0 28px; }
 
   .setup-spalten {
-    flex: 1 1 auto; min-height: 0;
-    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1.05fr);
-    /* 1fr statt auto: eine auto-Zeile wuechse auf den Inhalt und schoebe
-       GAME ON aus dem Bild - so bleibt die Zeile genau bildschirmhoch. */
-    grid-template-rows: minmax(0, 1fr);
-    gap: clamp(8px, 1.4vw, 22px);
+    display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    /* 1fr statt auto: die Zeile bleibt genau bildschirmhoch, GAME ON im Bild. */
+    grid-template-rows: minmax(0, 1fr); gap: 18px; padding: 0 28px;
   }
-  .setup-links, .setup-mitte, .setup-rechts { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 16px); }
-  .setup-links > *, .setup-mitte > *, .setup-rechts > * { flex: none; }
-
-  /* Links: zwei Spalten Spieler, die Liste fuellt die Karte und scrollt innen. */
+  .setup-art, .setup-spieler, .setup-rechts { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .setup-art > *, .setup-spieler > *, .setup-rechts > * { flex: none; }
+  #karte-modus { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #karte-modus > .kt { flex: none; }
+  #screen-setup .modes { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  #screen-setup .modes::-webkit-scrollbar { display: none; }
+  #screen-setup .modes button { flex: 0 1 78px; height: auto; min-height: 44px; }
   #karte-spieler { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #karte-spieler > * { flex: none; }
-  #karte-spieler .roster {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-    scrollbar-width: none; grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: clamp(44px, 8.6vh, 92px); gap: clamp(6px, 1vh, 10px); align-content: start;
-    margin-bottom: clamp(8px, 1.4vh, 16px);
-  }
-  #karte-spieler .roster::-webkit-scrollbar { width: 0; height: 0; display: none; }
-  #screen-setup .roster-item { min-height: 0; padding: 0 clamp(10px, 1.2vw, 16px); gap: clamp(8px, 1vw, 14px); }
-  #screen-setup .roster-item .av { width: clamp(28px, 5vh, 52px); height: clamp(28px, 5vh, 52px); font-size: clamp(11px, 1.8vh, 18px); }
-  #screen-setup .roster-item .nm { font-size: clamp(14px, 2.3vh, 24px); }
-  #screen-setup .roster-item .gast-marke { font-size: clamp(12px, 1.8vh, 18px); }
-  #screen-setup .roster-item .check { width: clamp(22px, 3.6vh, 38px); height: clamp(22px, 3.6vh, 38px); font-size: clamp(12px, 2vh, 20px); }
-  #karte-spieler .gast-knopf { min-height: clamp(40px, 7vh, 72px); font-size: clamp(13px, 2.1vh, 21px); }
-
-  /* Mitte: sieben Knoepfe teilen sich die Hoehe. */
-  #karte-modus { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 16px); }
-  #karte-modus > .kt { flex: none; }
-  #screen-setup .modes { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: clamp(6px, 1vh, 10px); }
-  #screen-setup .modes button { min-height: 0; padding: 0 clamp(10px, 1.2vw, 18px); font-size: clamp(14px, 2.3vh, 24px); }
-
-  /* Rechts: die Einstellungen scrollen innen, GAME ON steht fest darunter. */
-  #karte-einstellungen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; gap: clamp(10px, 2vh, 22px); }
-  #karte-einstellungen::-webkit-scrollbar { width: 0; height: 0; display: none; }
-  #karte-einstellungen .setting { gap: clamp(4px, 0.8vh, 8px); }
-  #karte-einstellungen .einst-kopf .hint { font-size: clamp(12px, 1.9vh, 19px); }
-  #karte-einstellungen .setting > label { font-size: clamp(12px, 1.9vh, 19px); }
-  #karte-einstellungen .options { gap: clamp(5px, 0.6vw, 8px); }
-  #karte-einstellungen .options button { height: clamp(38px, 6.6vh, 66px); min-height: 0; font-size: clamp(13px, 2.1vh, 22px); }
-  #karte-einstellungen .options.eingabe svg { width: clamp(20px, 3.4vh, 36px); height: clamp(20px, 3.4vh, 36px); }
-  #karte-einstellungen .note { font-size: clamp(11px, 1.7vh, 17px); }
-  #karte-einstellungen .stepper button { width: clamp(36px, 6vh, 56px); height: clamp(36px, 6vh, 56px); min-height: 0; }
-  #karte-einstellungen .stepper span { font-size: clamp(14px, 2.3vh, 24px); }
-  #screen-setup .btn.start { height: clamp(46px, 8.4vh, 88px); min-height: 0; font-size: clamp(17px, 3.2vh, 34px); border-radius: 14px; }
-
-  /* Fortsetzen-Box im neuen Mass. */
-  #screen-setup .card.resume { padding: clamp(8px, 1.4vh, 16px) clamp(12px, 1.6vw, 22px); }
-  #screen-setup .card.resume strong { font-size: clamp(14px, 2.3vh, 24px); }
-  #screen-setup .card.resume span.muted { font-size: clamp(12px, 1.9vh, 19px); }
-  #screen-setup .resume-btns .btn { min-height: clamp(38px, 6.4vh, 62px); }
+  #karte-spieler .roster { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; align-content: start; }
+  #karte-spieler .roster::-webkit-scrollbar { display: none; }
+  #karte-einstellungen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+  #karte-einstellungen::-webkit-scrollbar { display: none; }
+}
+/* Grosse iPads: alles waechst im selben Mass wie die Liga (--t-zoom). */
+@media (min-width: 1000px) and (min-height: 600px) {
+  body.fix-setup #screen-setup > :not(.setup-kopf) { zoom: var(--t-zoom, 1); }
 }
 
-/* Schmaler als ein iPad quer (iPad hochkant, grosses Handy quer): eine
-   Spalte Spieler, kuerzere Woerter, kleinere Schrift in den Optionen. */
-@media (min-width: 700px) and (max-width: 1099px) {
-  .setup-spalten { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.15fr); }
-  #karte-spieler .roster { grid-template-columns: minmax(0, 1fr); }
+/* iPad hochkant: oben die Spielarten in zwei Reihen, darunter Spieler
+   und Einstellungen nebeneinander. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .setup-spalten { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .setup-art { grid-column: 1 / -1; }
+  #karte-modus { flex: none; }
+  #screen-setup .modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  #screen-setup .modes button { height: 56px; padding: 0 12px; gap: 10px; font-size: 15px; }
+}
+
+/* Schmaler als ein iPad quer: kuerzere Woerter in den Optionen. */
+@media (min-width: 700px) and (max-width: 1099px) and (orientation: landscape) {
   #karte-einstellungen .lang { display: none; }
   #karte-einstellungen .kurz { display: inline; }
-  #karte-einstellungen .options button { font-size: clamp(12px, 1.7vw, 20px); padding: 0 2px; }
-  #screen-setup .modes button { font-size: clamp(13px, 2vw, 22px); }
 }
 
-/* Knapp in der Hoehe (iPad mini quer): engere Zeilen in den Einstellungen. */
-@media (min-width: 700px) and (max-height: 800px) {
-  #karte-einstellungen { gap: clamp(8px, 1.4vh, 14px); }
-  #karte-einstellungen .options button { height: clamp(34px, 6vh, 60px); }
-}
-
-/* Flach (quergedrehtes Handy): Beschriftung links neben den Optionen,
-   flache Knoepfe, kein Satz zur Spielart - sieben Spielarten und die
-   Einstellungen muessen in 390px Hoehe passen. */
+/* Handy quer (Entwurf StartQuer): flacher Kopf, schmale Spalten, die
+   Zusatz-Einstellungen als eine Zeile, die sich aufklappen laesst. */
 @media (min-width: 700px) and (max-height: 500px) {
-  #karte-spieler .roster { grid-template-columns: minmax(0, 1fr); }
-  #karte-einstellungen { gap: 6px; }
-  #karte-einstellungen .einst-kopf .hint { display: none; }
-  #karte-einstellungen .setting { flex-direction: row; align-items: center; gap: 10px; }
-  #karte-einstellungen .setting > label { flex: none; width: 52px; }
-  #karte-einstellungen .setting > .options { flex: 1 1 auto; min-width: 0; }
-  #karte-einstellungen .setting > .stepper-reihe { flex: 1 1 auto; min-width: 0; }
-  #karte-einstellungen .setting > .note { flex: 1 1 100%; }
-  #karte-einstellungen .options button { height: 44px; font-size: 13px; }
-  #karte-einstellungen .stepper button { width: 44px; height: 44px; }
-  /* Sieben Spielarten zu je 44px passen nicht in 390px Hoehe: die Liste scrollt. */
-  #screen-setup .modes { gap: 4px; grid-template-rows: none; grid-auto-rows: minmax(44px, 1fr); overflow-y: auto; scrollbar-width: none; }
+  .setup-kopf { gap: 12px; min-height: 48px; }
+  .setup-kopf .marke .blink-logo { width: 30px; height: 30px; }
+  .setup-kopf #nav { gap: 0; margin-left: -8px; }
+  .setup-kopf #nav button { height: 47px; padding: 0 10px; font-size: 16px; }
+  #screen-setup > .setup-kopf { padding: 0 16px 0 13px; }
+  body.fix-setup.s-setup { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  body.fix-setup #screen-setup.active { gap: 10px; }
+  #screen-setup > .card { margin: 0 14px; }
+  .setup-spalten { grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 10px; padding: 0 14px; }
+  .setup-art, .setup-spieler, .setup-rechts { gap: 10px; }
+  #screen-setup .card { padding: 10px 8px; }
+  #karte-modus > .kt { display: none; }
+  #screen-setup .modes { gap: 0; margin: 0; }
+  #screen-setup .modes button { flex: none; height: 42px; min-height: 42px; padding: 0 12px; gap: 10px; font-size: 14px; }
+  #screen-setup .modes .mode-ic { width: 18px; height: 18px; }
+  #karte-spieler .karte-kopf { margin-bottom: 4px; padding: 0 6px; }
+  #screen-setup .roster { grid-auto-rows: 44px; gap: 4px 6px; }
+  #screen-setup .roster-item { padding: 0 10px; gap: 10px; }
+  #screen-setup .roster-item .av { width: 26px; height: 26px; font-size: 11px; }
+  #screen-setup .roster-item .nm { font-size: 14px; }
+  #screen-setup .roster-item .rw { display: none; }
+  #screen-setup .roster-item .check { width: 22px; height: 22px; font-size: 13px; }
   #karte-spieler .gast-knopf { min-height: 44px; }
-  #karte-einstellungen .options.eingabe svg { width: 20px; height: 20px; }
+  #karte-einstellungen { padding: 10px 12px; gap: 8px; }
+  #karte-einstellungen #einst-titel { font-size: 18px; line-height: 1; }
+  #karte-einstellungen .einst-kopf .hint { display: none; }
+  #karte-einstellungen .setting { gap: 4px; }
+  #karte-einstellungen .setting > label { font-size: 11px; }
+  #karte-einstellungen .options button { min-height: 44px; font-size: 13px; }
   #karte-einstellungen .lang { display: none; }
   #karte-einstellungen .kurz { display: inline; }
+  #karte-einstellungen:not(.mehr) .zusatz { display: none !important; }
+  #karte-einstellungen #settings-ton { margin-top: 0; }
+  #screen-setup .einst-kurz {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; margin: 0; padding: 0 2px;
+    border: 0; background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer; text-align: left;
+    font-family: var(--font-body); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  }
+  #screen-setup .einst-kurz span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #screen-setup .einst-kurz svg { width: 16px; height: 16px; flex: none; }
+  /* Aufgeklappt bleibt die Zeile zum Zuklappen unten in der Karte stehen. */
+  #karte-einstellungen.mehr .einst-kurz { position: sticky; bottom: -10px; margin: 0 -12px -10px; padding: 0 14px; background: var(--t-fl); border-top: 1px solid var(--t-linie); z-index: 1; }
+  #screen-setup .btn.primary.start { min-height: 52px; font-size: 24px; }
 }
 
 
@@ -10557,15 +10615,20 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
 
 <div id="sync-status" class="sync-status hidden"></div>
 
-<!-- Kurze Namen, damit die Leiste am Handy einzeilig bleibt. -->
-<nav id="nav" class="nav hidden">
-  <button data-action="nav" data-screen="setup">Spiel</button>
-  <button data-action="nav" data-screen="liga">Liga</button>
-  <button data-action="nav" data-screen="stats">Statistik</button>
-  <button data-action="nav" data-screen="players">Spieler</button>
-  <!-- Erscheint nur, wenn die Seite von einem Server kommt (siehe js/auth.js). -->
-  <button id="nav-konto" class="hidden" data-action="nav" data-screen="konto">Profil</button>
+<!-- Hauptnavigation (Entwurf "Spiel", Nov. 2026): vier Reiter in Anton, am
+     iPad und quer oben neben dem Logo, am Handy hochkant als Leiste unten mit
+     Symbolen. Das Zahnrad (#nav-konto) und der Seitentitel (#kopf-titel)
+     stehen eigens und wandern mit der Leiste in den Kopf der Seite. -->
+<nav id="nav" class="nav hidden" aria-label="Hauptnavigation">
+  <button data-action="nav" data-screen="setup"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="13.5" r="8.5"/><circle cx="10.5" cy="13.5" r="4.5"/><circle cx="10.5" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><path d="M15 13.5h4M13.68 16.68l2.83 2.83M10.5 18v4M7.32 16.68l-2.83 2.83M6 13.5H2M7.32 10.32 4.49 7.49M10.5 9V5"/><path d="M10.5 13.5 17.6 6.4"/><path d="m17.6 6.4-.4-3.4 3.6-.6.6 3.6-3.4.4z"/></svg><span>Spiel</span></button>
+  <button data-action="nav" data-screen="liga"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v3M9 17h6l1 3.5H8z"/></svg><span>Liga</span></button>
+  <button data-action="nav" data-screen="stats"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="15" width="3.5" height="6" rx=".6"/><rect x="10.25" y="11.5" width="3.5" height="9.5" rx=".6"/><rect x="17.5" y="8" width="3.5" height="13" rx=".6"/><path d="M3.5 10.5 9 6l4 2 6.5-5.2"/></svg><span>Statistik</span></button>
+  <button data-action="nav" data-screen="players"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2c0-3.3 3.4-5.5 7.5-5.5s7.5 2.2 7.5 5.5v2Z"/></svg><span>Spieler</span></button>
 </nav>
+<span id="kopf-titel" class="kopf-titel" aria-hidden="true"></span>
+<!-- Zahnrad oben rechts: Konto und Einstellungen. Erscheint nur, wenn die
+     Seite von einem Server kommt (siehe js/auth.js). -->
+<button id="nav-konto" class="kopf-rad hidden" data-action="nav" data-screen="konto" aria-label="Einstellungen und Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
 
 <!-- ============ SETUP ============ -->
 <section id="screen-setup" class="screen">
@@ -10602,39 +10665,42 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
     <div id="beitreten-liste"></div>
   </div>
 
+  <!-- Entwurf "Spiel" (Nov. 2026): links die Spielart mit Symbol, in der
+       Mitte die Spieler (je nach Spielart mit ihrem Bestwert), rechts die
+       Einstellungen, darunter GAME ON. Am Handy hochkant untereinander in
+       derselben Reihenfolge. -->
   <div class="setup-spalten">
-  <!-- Linke Spalte: die Spieler. Die Zahl im Kreis ist die Reihenfolge
-       der Auswahl - so steht fest, wer zuerst wirft. -->
-  <div class="setup-links">
+  <div class="setup-art">
+    <div class="card" id="karte-modus">
+      <span class="kt">Spielart</span>
+      <div class="modes" id="mode-select">
+        <button data-action="set-mode" data-value="quick"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13h6L9 22l10.5-12h-6L16 2z"/></svg><span>Schnelles X01</span></button>
+        <button data-action="set-mode" data-value="501"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h6v3.5a3 3 0 0 1-6 0z"/><path d="M9 3.5H7.5v1A1.5 1.5 0 0 0 9 6M15 3.5h1.5v1A1.5 1.5 0 0 1 15 6"/><path d="M12 9v2M10 11h4M12 11v3M5.5 14h13M5.5 14v3M18.5 14v3"/><rect x="2.5" y="17" width="6" height="4" rx=".8"/><rect x="15.5" y="17" width="6" height="4" rx=".8"/></svg><span>X01 Turnier</span></button>
+        <button data-action="set-mode" data-value="kaiwen"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><text x="12" y="14" font-size="5.4" font-family="'Barlow Condensed',Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">170</text></svg><span>Kaiwen</span></button>
+        <button data-action="set-mode" data-value="finisher"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="13.5" r="8"/><circle cx="10.5" cy="13.5" r="4.2"/><path d="M14.7 13.5h3.8M13.47 16.47l2.69 2.69M10.5 17.7v3.8M7.53 16.47l-2.69 2.69M6.3 13.5H2.5M7.53 10.53 4.84 7.84M10.5 9.3V5.5"/><path d="M10.5 13.5 17.6 6.4"/><path d="m17.6 6.4-.4-3.4 3.6-.6.6 3.6-3.4.4z"/></svg><span>Finisher</span></button>
+        <button data-action="set-mode" data-value="rtw"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M13.6 12h2.6M12 13.6v2.6M10.4 12H7.8M12 10.4V7.8"/><path d="M4.3 9.5A8.3 8.3 0 0 1 19 6.6"/><path d="m19.4 3.1.4 3.7-3.7.2"/><path d="M19.7 14.5A8.3 8.3 0 0 1 5 17.4"/><path d="m4.6 20.9-.4-3.7 3.7-.2"/></svg><span>Round the World</span></button>
+        <button data-action="set-mode" data-value="hunter"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg><span>Hunter</span></button>
+        <button data-action="set-mode" data-value="cricket"><svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0z"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/><path d="M8.1 15.75 4.21 13.5M9.75 14.1 7.5 10.21M12 13.5V9M14.25 14.1l2.25-3.89M15.9 15.75l3.89-2.25"/><text x="5" y="6.2" font-size="4.6" font-family="'Barlow Condensed',Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">5</text><text x="12" y="5.2" font-size="4.6" font-family="'Barlow Condensed',Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">20</text><text x="19" y="6.2" font-size="4.6" font-family="'Barlow Condensed',Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">18</text></svg><span>Cricket</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mitte: die Spieler. Die Zahl im Kreis ist die Reihenfolge der
+       Auswahl - so steht fest, wer zuerst wirft. -->
+  <div class="setup-spieler">
     <div class="card" id="karte-spieler">
       <div class="karte-kopf"><span class="kt">Spieler</span><span class="kt anzahl" id="roster-anzahl"></span></div>
       <div id="roster" class="roster"></div>
-      <button class="btn full gast-knopf" data-action="new-profile">+ Gastspieler</button>
+      <button class="btn full gast-knopf" data-action="new-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Spieler</span></button>
     </div>
   </div>
 
-  <!-- Mittlere Spalte: die Spielart, nur der Name. Was sie bedeutet, steht
-       als ein Satz ueber den Einstellungen. -->
-  <div class="setup-mitte">
-    <div class="card" id="karte-modus">
-    <span class="kt">Spielart</span>
-    <div class="modes" id="mode-select">
-      <button data-action="set-mode" data-value="quick">Schnelles X01</button>
-      <button data-action="set-mode" data-value="501">X01 Turnier</button>
-      <button data-action="set-mode" data-value="cricket">Cricket</button>
-      <button data-action="set-mode" data-value="rtw">Round the World</button>
-      <button data-action="set-mode" data-value="finisher">Finisher</button>
-      <!-- Zwei neue Spielarten aus dem Entwurf - die Regeln stehen noch
-           nicht fest, darum laesst sich hier noch nichts starten. -->
-      <button data-action="set-mode" data-value="kaiwen">Kaiwen</button>
-      <button data-action="set-mode" data-value="hunter">Hunter</button>
-    </div>
-    </div>
-  </div>
-
-  <!-- Rechte Spalte: Titel und ein Satz zur Spielart, darunter die
-       Einstellungen als Zeilen, ganz unten GAME ON. Die Abschnitte behalten
-       ihre Ids; sichtbar ist immer nur, was zur Spielart gehoert. -->
+  <!-- Rechts: Titel und ein Satz zur Spielart, darunter die Einstellungen
+       (Beschriftung klein darueber, Optionen als Leiste), unten der Ton und
+       GAME ON. Die Abschnitte behalten ihre Ids; sichtbar ist immer nur, was
+       zur Spielart gehoert. Am Handy quer stehen die Zusatz-Zeilen (Boards,
+       Spielort, Eingabe, Einzel-Darts, Ton) als eine Kurzzeile, ein Tipp
+       klappt sie auf. -->
   <div class="setup-rechts">
     <div class="card" id="karte-einstellungen">
     <div class="einst-kopf">
@@ -10643,7 +10709,7 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
     </div>
 
     <!-- Nur angemeldet und nur im Turnier: ein oder zwei Boards (geteiltes Turnier). -->
-    <div class="setting hidden" id="setting-geteilt">
+    <div class="setting zusatz hidden" id="setting-geteilt">
       <label>Boards</label>
       <div class="options" data-setting="turnierGeteilt">
         <button data-value="0">1 Board</button>
@@ -10654,7 +10720,7 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
     <!-- Nur angemeldet und nur bei freien Spielen (Schnelles Spiel, Cricket,
          Round the World, Finisher): der Stand wandert als Ganzes zum Server,
          Mitspieler mit Konto sehen ihn und tragen mit ein. -->
-    <div class="setting hidden" id="settings-online">
+    <div class="setting zusatz hidden" id="settings-online">
       <label>Spielort</label>
       <div class="options" data-setting="online">
         <button data-value="0">Lokal</button>
@@ -10665,7 +10731,7 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
 
     <div class="einst" id="settings-501">
     <div class="setting">
-      <label><span class="lang">Startpunkte</span><span class="kurz">Start</span></label>
+      <label>Startpunkte</label>
       <div class="options" data-setting="start">
         <button data-value="301">301</button>
         <button data-value="501">501</button>
@@ -10693,19 +10759,20 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
     </div>
     <!-- Wie wird eingetragen? Tastatur = Fernsteuerung vom Board-iPad aus,
          Standard = immer die Aufnahme als Zahl, Gemischt = im Finish-Bereich
-         Dart fuer Dart. Im Spiel laesst sich jederzeit wechseln. -->
-    <div class="setting" id="setting-eingabe">
+         Dart fuer Dart, Autodarts = die Kameras zaehlen (gilt fuer dieses
+         Geraet und jede Spielart). Im Spiel laesst sich jederzeit wechseln. -->
+    <div class="setting zusatz eingabe-zeile">
       <label>Eingabe</label>
       <div class="options eingabe" id="eingabe-wahl">
-        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"></rect><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11"></path></svg></button>
-        <button data-action="eingabe" data-value="0"><span class="lang">Standard</span><span class="kurz">Std.</span></button>
-        <button data-action="eingabe" data-value="1"><span class="lang">Gemischt</span><span class="kurz">Mix</span></button>
-        <!-- Autodarts an diesem Geraet an: die einzige Eingabe (Korrigieren von Hand im Spiel). -->
-        <button class="hidden active" id="eingabe-autodarts" data-action="autodarts-einrichten" aria-pressed="true">Autodarts</button>
+        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M7 16h10"/></svg></button>
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="1">Gemischt</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
       </div>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
     </div>
-    <div class="setting" id="setting-dartmode">
-      <label><span class="lang">Einzel-Darts ab Rest</span><span class="kurz">Einzel ab</span></label>
+    <div class="setting zusatz" id="setting-dartmode">
+      <label>Einzel-Darts ab Rest</label>
       <div class="options" data-setting="dartModeFrom">
         <button data-value="100">100</button>
         <button data-value="140">140</button>
@@ -10719,20 +10786,30 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
     <div class="setting">
       <label>Punkte</label>
       <div class="options" data-setting="cricketScoring">
-        <button data-value="1"><span class="lang">mit Punkten</span><span class="kurz">Punkte</span></button>
-        <button data-value="0"><span class="lang">ohne Punkte</span><span class="kurz">ohne</span></button>
+        <button data-value="1">mit Punkten</button>
+        <button data-value="0">ohne Punkte</button>
       </div>
+    </div>
+    <div class="setting zusatz eingabe-zeile">
+      <label>Eingabe</label>
+      <div class="options eingabe" id="eingabe-wahl-cr">
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
+      </div>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
     </div>
     </div>
 
     <div class="einst hidden" id="settings-kaiwen">
-    <div class="setting">
+    <div class="setting zusatz eingabe-zeile">
       <label>Eingabe</label>
       <div class="options eingabe" id="eingabe-wahl-kw">
-        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"></rect><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11"></path></svg></button>
-        <button data-action="eingabe" data-value="0"><span class="lang">Standard</span><span class="kurz">Std.</span></button>
+        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M7 16h10"/></svg></button>
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
       </div>
       <span class="note">Start 120. Ein Versuch hat 9 Darts, Aufnahmen zu je 3, abwechselnd. Check: Zahl plus 10, sonst eins runter. Rekord und PB zählen die höchste erreichte Zahl.</span>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
     </div>
     </div>
     <div class="einst hidden" id="settings-hunter">
@@ -10755,22 +10832,32 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
       <span class="note">So oft darf einer gefangen werden. Wer noch Leben hat, steigt gegenüber wieder ein.</span>
     </div>
     <div id="hu-handicap" class="hidden"></div>
+    <div class="setting zusatz eingabe-zeile">
+      <label>Eingabe</label>
+      <div class="options eingabe" id="eingabe-wahl-hu">
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
+      </div>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
+    </div>
     </div>
     <div class="einst hidden" id="settings-finisher">
     <div class="setting">
-      <label><span class="lang">Punkte zum Sieg</span><span class="kurz">Sieg bei</span></label>
+      <label>Punkte zum Sieg</label>
       <div class="options" data-setting="finisherTo">
         <button data-value="3">3</button>
         <button data-value="5">5</button>
         <button data-value="10">10</button>
       </div>
     </div>
-    <div class="setting">
+    <div class="setting zusatz eingabe-zeile">
       <label>Eingabe</label>
       <div class="options eingabe" id="eingabe-wahl-fin">
-        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"></rect><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11"></path></svg></button>
-        <button data-action="eingabe" data-value="0"><span class="lang">Standard</span><span class="kurz">Std.</span></button>
+        <button data-action="eingabe" data-value="2" aria-label="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M7 16h10"/></svg></button>
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
       </div>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
     </div>
     </div>
 
@@ -10790,26 +10877,30 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
         <button data-value="1">1 bis 20</button>
       </div>
     </div>
+    <div class="setting zusatz eingabe-zeile">
+      <label>Eingabe</label>
+      <div class="options eingabe" id="eingabe-wahl-rtw">
+        <button data-action="eingabe" data-value="0">Standard</button>
+        <button data-action="eingabe" data-value="3" class="ad-wahl">Autodarts</button>
+      </div>
+      <button type="button" class="ad-link hidden" data-action="autodarts-einrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg><span>Autodarts einrichten</span><small class="ad-stand"></small></button>
+    </div>
     </div>
 
     <!-- Ton: Klaenge (Einschlag, Tastenton, Klopfen) und die Feiern
-         (180 und SECHZIG!, nur im X01) als Schalter. -->
-    <div class="einst ton" id="settings-ton">
+         (180 und SECHZIG!, nur im X01 und Kaiwen) als Haken. -->
+    <div class="einst ton zusatz" id="settings-ton">
     <div class="setting">
       <label>Ton</label>
       <div class="options schalter">
-        <button data-action="schalter" data-key="ton" aria-pressed="true">Klänge</button>
-        <button data-action="schalter" data-key="feiern" id="setting-feiern" aria-pressed="true">Feiern</button>
-      </div>
-    </div>
-    <!-- Autodarts an diesem Geraet (js/autodarts.js): nur, wo freigeschaltet. -->
-    <div class="setting hidden" id="setting-autodarts">
-      <label>Autodarts</label>
-      <div class="options">
-        <button type="button" data-action="autodarts-einrichten">Einrichten</button>
+        <button data-action="schalter" data-key="ton" aria-pressed="true"><i class="haken" aria-hidden="true"></i>Klänge</button>
+        <button data-action="schalter" data-key="feiern" id="setting-feiern" aria-pressed="true"><i class="haken" aria-hidden="true"></i>Feiern</button>
       </div>
     </div>
     </div>
+
+    <!-- Handy quer: die Zusatz-Zeilen als eine Zeile, ein Tipp klappt sie auf. -->
+    <button type="button" class="einst-kurz" id="einst-kurz" data-action="setup-mehr" aria-expanded="false"></button>
 
     </div>
 
@@ -11761,8 +11852,8 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
 <input type="file" id="avatar-input" accept="image/*" class="hidden">
 <!-- "Kamera" in "Foto anpassen": am Handy und iPad oeffnet capture direkt die Kamera. -->
 <input type="file" id="avatar-kamera" accept="image/*" capture="user" class="hidden">
-<!-- Autodarts-Anschluss (Test): tut nichts, solange er nicht mit
-     ?autodarts=an in diesem Browser freigeschaltet ist. -->
+<!-- Autodarts-Anschluss: fuer alle sichtbar (Eingabe im Startbild), verbindet
+     sich erst, wenn Autodarts an diesem Geraet an ist oder eingerichtet wird. -->
 <script>
 /* Automatisch erzeugt von tools/liga-import.mjs am 2026-11-25 aus
    https://steeldart-muenchen.de/4er-liga/4er-5-liga.html
@@ -15056,12 +15147,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Wer angemeldet ist, steht oben, danach die anderen Accounts, ganz unten
      die Gäste. Man sucht sich nicht selbst in einer Liste – und man wählt
      sich fast immer mit aus. */
-  function rosterReihenfolge() {
+  function rosterReihenfolge(karriere) {
     var ich = window.DartKonto && window.DartKonto.nutzer() ? window.DartKonto.nutzer().id : null;
     var liste = activeProfiles().slice();
     /* Wer die App am meisten nutzt, steht oben: Spiele ueber alle Modi,
        bei Gleichstand die Siege - ich selbst ganz vorn, Gaeste ans Ende. */
-    var map = career();
+    var map = karriere || career();
     var nutzung = function (id) {
       var s = map[id];
       if (!s) return 0;
@@ -17970,7 +18061,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (kind === 'kaiwen') {
       S.game.versuche = [];
       neuerKaiwenVersuch(S.game, KAIWEN_START);
-      UI.kwFern = S.settings.tastatur === 1;
+      UI.kwFern = tastaturStart();
       UI.kwDelta = null; UI.kwBanner = null; UI.kwBlitz = null;
     }
     /*
@@ -18003,8 +18094,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     UI.overlay = null;
     /* "Tastatur" im Setup: Schnelles Spiel und Finisher starten gleich in
        der Fernsteuerung (allein: im Tastatur-Modus mit Statistik). */
-    UI.turnier = kind === 'quick' && S.settings.tastatur === 1;
-    if (kind === 'finisher') UI.finFern = S.settings.tastatur === 1;
+    UI.turnier = kind === 'quick' && tastaturStart();
+    if (kind === 'finisher') UI.finFern = tastaturStart();
     // Wie im Turnier wird auch hier ausgeworfen, wer anfängt - ausser
     // allein: gegen sich selbst bullt niemand aus. Das Spiel gilt dann
     // sofort als begonnen, sonst raeumte der Zurueck-Knopf es weg und
@@ -18579,6 +18670,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* ================= Rendering ================= */
   var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto'];
   var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup' };
+  /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -18614,6 +18707,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : null;
     if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
+    /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
+       unten) und Zahnrad wandern mit in den Kopf - das Zahnrad ganz rechts. */
+    var titelEl = $('kopf-titel');
+    if (titelEl) {
+      if (kopf && titelEl.parentElement !== kopf) kopf.insertBefore(titelEl, navEl);
+      var titelText = KOPF_TITEL[navFor] || '';
+      if (titelEl.textContent !== titelText) titelEl.textContent = titelText;
+    }
+    if (kontoBtn) {
+      if (kopf && kontoBtn.parentElement !== kopf) kopf.appendChild(kontoBtn);
+      else if (kopf && kopf.lastElementChild !== kontoBtn) kopf.appendChild(kontoBtn);
+      if (!kopf || !navFor) kontoBtn.classList.add('hidden');
+      kontoBtn.classList.toggle('active', navFor === 'konto');
+    }
+    /* Platz unten fuer die Leiste (Handy hochkant) nur, wo sie zu sehen ist -
+       die Liga-Uebersicht und ihr Spielende blenden den Kopf samt Leiste aus. */
+    var ohneKopf = (screen === 'tournament' || screen === 'winner') && !!(S.tour && S.tour.liga);
+    document.body.classList.toggle('mit-nav', !!navFor && !ohneKopf);
     /* Das •••-Menue gibt es nur in den Spielbildern - ueberall sonst wird
        ein haengengebliebenes Menue (Zurueck-Taste aus dem offenen Menue)
        zugeklappt. */
@@ -18666,6 +18777,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Vor der Anmeldung gibt es nur den Anmeldebildschirm – kein Blick auf
        Spieler, Ranglisten oder ein laufendes Turnier. */
     if (gesperrt()) {
+      document.body.classList.remove('s-setup');
       show('konto');
       if (window.DartKonto) window.DartKonto.render();
       renderOverlay();
@@ -18691,6 +18803,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        innen scrollen nur Spielerliste und Einstellungen (body.fix-setup). */
     document.body.classList.toggle('fix-setup', S.screen === 'setup' || S.screen === 'tournament' || S.screen === 'bulloff' ||
       (S.screen === 'liga' && !LIGA_NEU[UI.ligaTab || 'plan']) || S.screen === 'players' || S.screen === 'winner' || S.screen === 'profile' || S.screen === 'summary');
+    document.body.classList.toggle('s-setup', S.screen === 'setup');
     if (S.screen === 'setup') { gaesteAufraeumen(); renderSetup(); }
     /* Der Hintergrundtakt laeuft nur da, wo man ihn auch sieht: im
        Turnierbildschirm. Sonst fragt die App den ganzen Abend nach Daten,
@@ -18928,7 +19041,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      drei Schritte. Sie blockiert nichts und verschwindet mit "Verstanden"
      fuer immer - wer schon spielt, sieht sie nie. */
   function renderWillkommen() {
-    var links = document.querySelector('#screen-setup .setup-links');
+    var links = document.querySelector('#screen-setup .setup-spieler');
     if (!links) return;
     var karte = $('willkommen');
     var zeigen = !S.settings.willkommenWeg && !S.history.length && !S.game && !S.matches.length && !liveNutzer();
@@ -19029,21 +19142,58 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hunter: ['Hunter', 'Mäusejagd auf der Scheibe: wer den Vordermann einholt, fängt ihn. Der Letzte gewinnt.']
   };
 
+  /* Bestwerte an den Spielerkacheln im Startbild, je nach Spielart
+     (Entwurf "Spiel"): Kaiwen PB allein und im Team, Finisher die hoechste
+     weggemachte Zahl, Round the World und Cricket die Treffer je Aufnahme
+     (MPR). Gold ist der Beste der Liste. Andere Spielarten: keine Zeile. */
+  var SETUP_WERTE = {
+    kaiwen: [['PB Solo', function (s) { return s.kwBestSolo; }, String], ['PB Team', function (s) { return s.kwBestTeam; }, String]],
+    finisher: [['PB', function (s) { return s.finHigh > 0 ? s.finHigh : null; }, String]],
+    rtw: [['MPR', function (s) { return s.rtwDarts ? (s.rtwHits / s.rtwDarts) * 3 : null; }, function (v) { return v.toFixed(2).replace('.', ','); }]],
+    cricket: [['MPR', function (s) { return s.cricketDarts >= 9 ? s.mpr : null; }, function (v) { return v.toFixed(1).replace('.', ','); }]]
+  };
+  function setupWerte(liste, karriere) {
+    var defs = SETUP_WERTE[S.mode];
+    if (!defs) return null;
+    var map = karriere || career();
+    var wert = function (d, id) { var st = map[id]; var v = st ? d[1](st) : null; return typeof v === 'number' && isFinite(v) ? v : null; };
+    var bestes = defs.map(function (d) {
+      var m = null;
+      liste.forEach(function (p) { var v = wert(d, p.id); if (v !== null && (m === null || v > m)) m = v; });
+      return m;
+    });
+    return {
+      zeilen: function (id) {
+        return defs.map(function (d, i) {
+          var v = wert(d, id);
+          var kl = v === null ? 'leer' : bestes[i] !== null && bestes[i] > 0 && v === bestes[i] ? 'gold' : '';
+          return '<div class="rw">' + esc(d[0]) + ' <b' + (kl ? ' class="' + kl + '"' : '') + '>' + (v === null ? '–' : esc(d[2](v))) + '</b></div>';
+        }).join('');
+      }
+    };
+  }
+
   function renderSetup() {
     renderBeitreten();
     renderWillkommen();
     /* Ohne Konto ist jeder neue Spieler ein ganz normales Profil - "Gast"
        gibt es nur angemeldet (dort haben die Kollegen Konten). */
-    var npKnopf = document.querySelector('#karte-spieler [data-action="new-profile"]');
-    if (npKnopf) npKnopf.textContent = liveNutzer() ? '+ Gastspieler' : '+ Spieler';
-    /* Nur Name und Nummer - die Statistik steht in der Rangliste, nicht in
-       der Aufstellung (Entwurf: keine Statistikzeilen). */
-    $('roster').innerHTML = rosterReihenfolge().map(function (p) {
+    var npText = document.querySelector('#karte-spieler [data-action="new-profile"] span');
+    if (npText) npText.textContent = liveNutzer() ? 'Gastspieler' : 'Spieler';
+    /* Name und Nummer, dazu je nach Spielart der Bestwert (Entwurf "Spiel",
+       Nov. 2026): Kaiwen PB allein und im Team, Finisher die hoechste Zahl,
+       Round the World und Cricket die Treffer je Aufnahme. Der Beste der
+       Liste steht in Gold. */
+    var karriere = career();
+    var rosterListe = rosterReihenfolge(karriere);
+    var rw = setupWerte(rosterListe, karriere);
+    $('roster').innerHTML = rosterListe.map(function (p) {
       var sel = S.lineup.indexOf(p.id) >= 0;
-      return '<div class="roster-item ' + (sel ? 'selected' : '') + '" data-action="toggle-lineup" data-id="' + esc(p.id) + '" role="button" tabindex="0">' +
+      return '<div class="roster-item ' + (sel ? 'selected' : '') + '" data-action="toggle-lineup" data-id="' + esc(p.id) + '" role="button" tabindex="0" aria-pressed="' + sel + '">' +
         avatarHTML(p, 'md') +
         '<div class="who"><div class="nm">' + esc(p.name) +
-        (p.gast || p.gastKonto ? ' <span class="gast-marke">Gast</span>' : p.test ? ' <span class="gast-marke">Test</span>' : '') + '</div></div>' +
+        (p.gast || p.gastKonto ? ' <span class="gast-marke">Gast</span>' : p.test ? ' <span class="gast-marke">Test</span>' : '') + '</div>' +
+        (rw ? rw.zeilen(p.id) : '') + '</div>' +
         /* Hier wird nur ausgewaehlt. Das eigene Profil pflegt man im Konto,
            und Gaeste bearbeitet man unter Spieler -- ein Stift neben jedem
            Namen laedt sonst dazu ein, mitten in der Aufstellung an fremden
@@ -19104,39 +19254,64 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Eingabe-Wahl: Tastatur (Fernsteuerung ab Start), Standard (immer die
        Aufnahme als Zahl, Grenze 0) oder Gemischt (ab der Grenze Dart fuer
        Dart). Die Grenze selbst erscheint nur bei Gemischt. */
-    var eingabe = S.settings.tastatur === 1 ? 2 : S.settings.dartModeFrom > 0 ? 1 : 0;
+    /* Autodarts (3) gilt fuer das ganze Geraet und jede Spielart: ist es an,
+       ist es die gewaehlte Eingabe, darunter steht der Weg zur Einrichtung. */
+    var adAn = autodartsAn();
+    var eingabe = adAn ? 3 : S.settings.tastatur === 1 ? 2 : S.settings.dartModeFrom > 0 ? 1 : 0;
     document.querySelectorAll('#screen-setup [data-action="eingabe"]').forEach(function (b) {
-      /* Der Finisher kennt kein Gemischt - dort heisst alles ohne Tastatur Standard. */
-      var ziel = b.closest('#eingabe-wahl-fin, #eingabe-wahl-kw') ? (eingabe === 2 ? 2 : 0) : eingabe;
-      b.classList.toggle('active', Number(b.getAttribute('data-value')) === ziel);
+      /* Gemischt gibt es nur im X01, die Tastatur (Fernsteuerung) nur im X01,
+         Kaiwen und Finisher - wo es sie nicht gibt, steht Standard. */
+      var zeile = b.closest('.options');
+      var ziel = eingabe;
+      if (ziel === 1 && zeile.id !== 'eingabe-wahl') ziel = 0;
+      if (ziel === 2 && !zeile.querySelector('[data-value="2"]')) ziel = 0;
+      var an = Number(b.getAttribute('data-value')) === ziel;
+      b.classList.toggle('active', an);
+      b.setAttribute('aria-pressed', an ? 'true' : 'false');
+      if (b.classList.contains('ad-wahl')) b.classList.toggle('hidden', !window.DartAutodarts);
+    });
+    /* Ohne Autodarts (Einzeldatei) bleibt bei Cricket, Round the World und
+       Hunter nur Standard - dann braucht es die Zeile nicht. */
+    ['eingabe-wahl-cr', 'eingabe-wahl-rtw', 'eingabe-wahl-hu'].forEach(function (id) {
+      var z = $(id); if (z) z.closest('.setting').classList.toggle('hidden', !window.DartAutodarts);
+    });
+    var adLage = window.DartAutodarts ? window.DartAutodarts.lage() : null;
+    var adKarte = $('karte-einstellungen');
+    if (adKarte && adLage) adKarte.setAttribute('data-ad-stand', adAn ? adLage.text : 'aus');
+    document.querySelectorAll('#screen-setup .ad-link').forEach(function (a) {
+      a.classList.toggle('hidden', !adAn);
+      var stand = a.querySelector('.ad-stand');
+      if (stand) stand.textContent = adAn && adLage ? '· ' + adLage.text : '';
     });
     var dartmode = $('setting-dartmode');
-    if (dartmode) dartmode.classList.toggle('hidden', eingabe !== 1 || autodartsAn());
-    /* Autodarts: in der Eingabe-Wahl steht dann nur noch Autodarts, die
-       Einrichtung wohnt bei den Geraete-Einstellungen unten. */
-    var adAn = autodartsAn();
-    document.querySelectorAll('#eingabe-wahl [data-action="eingabe"]').forEach(function (b) { b.classList.toggle('hidden', adAn); });
-    var adWahl = $('eingabe-autodarts');
-    if (adWahl) adWahl.classList.toggle('hidden', !adAn);
-    var adZeile = $('setting-autodarts');
-    if (adZeile) {
-      adZeile.classList.toggle('hidden', !window.DartAutodarts);
-      if (window.DartAutodarts) {
-        var adLage = window.DartAutodarts.lage();
-        adZeile.setAttribute('data-stand', adLage.text);
-        var adKnopf = adZeile.querySelector('[data-action="autodarts-einrichten"]');
-        adKnopf.innerHTML = '<i class="ad-punkt ' + esc(adLage.farbe || '') + '" aria-hidden="true"></i>' + (adAn ? esc(adLage.text) : 'Einrichten');
-        adKnopf.classList.toggle('active', adAn);
-      }
-    }
-    /* Ton: zwei Schalter. Feiern (180 und SECHZIG!) gibt es nur im X01. */
+    if (dartmode) dartmode.classList.toggle('hidden', eingabe !== 1);
+    /* Ton: zwei Haken. Feiern (180 und SECHZIG!) gibt es nur im X01 und Kaiwen. */
     document.querySelectorAll('#settings-ton [data-action="schalter"]').forEach(function (b) {
       var an = S.settings[b.getAttribute('data-key')] !== 0;
       b.classList.toggle('active', an);
       b.setAttribute('aria-pressed', an ? 'true' : 'false');
     });
     var feiernEl = $('setting-feiern');
-    if (feiernEl) feiernEl.classList.toggle('hidden', S.mode !== '501' && S.mode !== 'quick' && S.mode !== 'kaiwen');
+    var mitFeiern = S.mode === '501' || S.mode === 'quick' || S.mode === 'kaiwen';
+    if (feiernEl) feiernEl.classList.toggle('hidden', !mitFeiern);
+    /* Handy quer: die Zusatz-Zeilen in einer Zeile ("Gemischt ab 170 ·
+       Klaenge, Feiern"), ein Tipp klappt sie auf. */
+    var kurz = $('einst-kurz');
+    if (kurz) {
+      var teile = [];
+      if (kannTeilen) teile.push(S.settings.turnierGeteilt === 1 ? '2 Boards' : '1 Board');
+      if (onlineKarte && !onlineKarte.classList.contains('hidden')) teile.push(S.settings.online === 1 ? 'Online' : 'Lokal');
+      var x01 = S.mode === '501' || S.mode === 'quick';
+      teile.push(eingabe === 3 ? 'Autodarts' : eingabe === 2 && (x01 || S.mode === 'kaiwen' || S.mode === 'finisher') ? 'Tastatur' : eingabe === 1 && x01 ? 'Gemischt ab ' + S.settings.dartModeFrom : 'Standard');
+      var tonTeile = [];
+      if (S.settings.ton !== 0) tonTeile.push('Klänge');
+      if (mitFeiern && S.settings.feiern !== 0) tonTeile.push('Feiern');
+      teile.push(tonTeile.length ? tonTeile.join(', ') : 'ohne Ton');
+      kurz.innerHTML = '<span>' + esc(teile.join(' · ')) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (UI.setupMehr ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6') + '"/></svg>';
+      kurz.setAttribute('aria-expanded', UI.setupMehr ? 'true' : 'false');
+      kurz.setAttribute('aria-label', (UI.setupMehr ? 'Weniger Einstellungen: ' : 'Mehr Einstellungen: ') + teile.join(', '));
+    }
+    if (adKarte) adKarte.classList.toggle('mehr', !!UI.setupMehr);
     /* Turnier und Schnelles Spiel teilen sich die Einstellungen – Startpunkte
        und Einzel-Dart-Grenze gelten für beide. Nur die Legs sind Turniersache;
        zwei getrennte Karten wären zwei Bedienelemente für dieselbe Einstellung. */
@@ -21691,7 +21866,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function darstellungAnwenden() {
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
-    var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen()));
+    /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
+    var start = !liga && S.screen === 'setup' && !gesperrt();
+    var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
     if (de.getAttribute('data-hell') !== w) de.setAttribute('data-hell', w);
     de.classList.toggle('in-liga', liga);
@@ -28633,6 +28810,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Autodarts an diesem Geraet eingeschaltet (js/autodarts.js): dann zaehlen
      die Kameras, und das Spielbild zeigt die Einzel-Darts (Julius, 26.11.). */
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
+  /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
+     solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
+     steht Autodarts als gewaehlte Eingabe (Kritik 29.11.). */
+  function tastaturStart() { return !!(S && S.settings && S.settings.tastatur === 1) && !autodartsAn(); }
   function effectiveMode(rest) {
     if (autodartsAn()) return 'darts';
     if (UI.turnier && turnierErlaubt()) return 'turnier';
@@ -35056,7 +35237,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     if (S.matches.length) archiveTournament();
     /* "Tastatur" im Setup: das Turnier beginnt gleich in der Fernsteuerung. */
-    UI.turnier = S.settings.tastatur === 1;
+    UI.turnier = tastaturStart();
     S.tour = { start: S.settings.start, bestOf: S.settings.bestOf, players: S.lineup.slice() };
     S.matches = buildSchedule(S.lineup.slice());
     S.current = null;
@@ -35708,14 +35889,29 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'gross-an':
         UI.grossAus = false; render();
         break;
+      case 'setup-mehr':
+        UI.setupMehr = !UI.setupMehr; render();
+        break;
       case 'autodarts-einrichten':
         if (window.DartAutodarts && window.DartAutodarts.oeffnen) window.DartAutodarts.oeffnen();
         break;
       case 'eingabe': {
         var ew = Number(el.getAttribute('data-value'));
+        var adg = window.DartAutodarts;
+        /* Autodarts: gilt fuer das ganze Geraet. Schon einmal eingerichtet
+           (Testwurf erkannt) - gleich an; sonst die Einrichtung mit Anleitung. */
+        if (ew === 3) {
+          if (!adg) break;
+          if (!adg.an() && !(adg.einschalten && adg.einschalten())) { adg.oeffnen(); break; }
+          render(); break;
+        }
+        if (adg && adg.an() && adg.ausschalten) adg.ausschalten();
+        /* Cricket, Round the World und Hunter kennen nur Standard - der Tipp
+           schaltet Autodarts aus und laesst die Wahl der anderen Spielarten. */
+        if (el.closest('#eingabe-wahl-cr, #eingabe-wahl-rtw, #eingabe-wahl-hu')) { save(); render(); break; }
         S.settings.tastatur = ew === 2 ? 1 : 0;
-        /* Im Finisher gibt es nur Tastatur oder nicht - die Einzel-Dart-Grenze
-           des X01 bleibt davon unberuehrt. */
+        /* Im Finisher und Kaiwen gibt es nur Tastatur oder nicht - die
+           Einzel-Dart-Grenze des X01 bleibt davon unberuehrt. */
         if (el.closest('#eingabe-wahl-fin, #eingabe-wahl-kw')) { save(); render(); break; }
         if (ew === 0 && S.settings.dartModeFrom > 0) { S.settings.dartModeMerk = S.settings.dartModeFrom; S.settings.dartModeFrom = 0; }
         if (ew === 1 && !(S.settings.dartModeFrom > 0)) S.settings.dartModeFrom = S.settings.dartModeMerk > 0 ? S.settings.dartModeMerk : MAX_CHECKOUT;
@@ -38993,9 +39189,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   UI.turnier = !!(S.settings && S.settings.turnierModus === 1 && S.tour && S.tour.liga) ||
     /* "Tastatur" im Setup: ein laufendes Schnelles Spiel oder Turnier kommt
        nach dem Neustart wieder in der Fernsteuerung hoch. */
-    !!(S.settings && S.settings.tastatur === 1 && ((S.game && S.game.kind === 'quick' && S.game.p && S.game.p.length > 1) || (!S.game && S.tour && !S.tour.liga)));
-  UI.finFern = !!(S.settings && S.settings.tastatur === 1 && S.game && S.game.kind === 'finisher');
-  UI.kwFern = !!(S.settings && S.settings.tastatur === 1 && S.game && S.game.kind === 'kaiwen');
+    !!(S.settings && tastaturStart() && ((S.game && S.game.kind === 'quick' && S.game.p && S.game.p.length > 1) || (!S.game && S.tour && !S.tour.liga)));
+  UI.finFern = !!(S.settings && tastaturStart() && S.game && S.game.kind === 'finisher');
+  UI.kwFern = !!(S.settings && tastaturStart() && S.game && S.game.kind === 'kaiwen');
   if (!S.lineup.length) S.lineup = activeProfiles().slice(0, 4).map(function (p) { return p.id; });
   if ((S.screen === 'cricket' || S.screen === 'rtw' || S.screen === 'finisher' || S.screen === 'kaiwen' || S.screen === 'hunter') && !S.game) S.screen = 'setup';
   /* Ein angefangenes Schnelles Spiel liegt in S.game, nicht im Spielplan –
