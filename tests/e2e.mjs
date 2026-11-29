@@ -167,6 +167,17 @@ async function modus(ziel) {
   const ist = (await padIst('darts')) ? 'darts' : 'total';
   if (ist !== ziel) await page.locator('#game-swap').click();
 }
+/* Turnier-Zahnrad (Redesign 29.11.): Nachtragen/Abmelden, Verlassen und
+   Beenden stehen nicht mehr auf der Seite, sondern im Zahnrad. */
+async function turnierAktion(aktion) {
+  /* Steht der Knopf sichtbar auf der Seite (z. B. in der Fortsetzen-Box), gilt der. */
+  const direkt = page.locator('.screen.active [data-action="' + aktion + '"]:visible').first();
+  if (!(await page.locator('#overlay:not(.hidden)').count()) && await direkt.count()) { await direkt.click(); return; }
+  if (await page.locator('#screen-tournament.active').count() && !(await page.locator('#overlay:not(.hidden) #overlay-card [data-action="' + aktion + '"]').count())) {
+    await page.locator('#screen-tournament [data-action="tour-einst"]').click();
+  }
+  await page.locator('#overlay:not(.hidden) #overlay-card [data-action="' + aktion + '"]').first().click();
+}
 /* Seit dem Redesign "Spiel" Teil 2 (29.11.) zeichnet jedes X01 das neue
    Spielbild (#lz-spiel): Karten .lz-karte (am Wurf: .aktiv). */
 const karte = (i) => page.locator('#lz-spiel .lz-karte').nth(i);
@@ -227,7 +238,7 @@ async function gruppe(name, fn) {
   if (process.env.NUR && !name.includes(process.env.NUR)) return;
   group(name);
   try { await fn(); }
-  catch (e) { check(name + ' (Gruppe abgebrochen)', false, String(e && e.message || e).split(String.fromCharCode(10))[0]); }
+  catch (e) { check(name + ' (Gruppe abgebrochen)', false, String(e && e.message || e).split(String.fromCharCode(10))[0]); if (process.env.DBG) console.log(String(e && e.stack || e).slice(0, 1500)); }
 }
 let names, matchCount, rounds, pairs, firstName, activeName, hist0, table1, winner, opts, sumText, final, afterReload, carr, board, c1, champ, avgBoard, legBoard, detail, profileNames, c2, c3, cs, pA, pB, fuehrend, cSum, cCar, cWinner, before, rtwStarter, rA, misses, weiter, rTarget, rGross, wurfZahl, vorWeiter, vorRest, rSum, rCar, rWin, rBefore, kategorien, lines, legend, colors, det, ids, winnerBefore, dartsBefore, restBefore, standingsBefore, loserId, visitsBefore, profileCount, matchesBefore, voided, addable, quoteDartWeg, quotePunkteWeg, histText, histLower, alleIds, wahlHoehe, cOrder, throwsBefore, throwsMid, deadColor, liveColor, bullTot, cgKey, finState, fst, fA, fB, zielzahl, stechenDa, rundeVorher, finSum, finCar, ffA, ffGegner, vorher, rfrage, nachher, wonVorher, bestVorher, qOrder, qIds, amWurf, qSum, qCar, wonNachher, sA, sB, dranId, stand, bA, bB, drei, drei2, tippeQ, soloId, soloVorher, soloNachher, soloProfil, tippe, ntBox, kaderIds, neuerGast, nachtrag, rtwAufbau, eZiel, rtwIds, aufnahme, rtwSt, stCar, feierText, werferName, vorWurf, feierAn, restVorBust, farben, chipFarbe, weg, engine, engineStd, kal, dblId, avgVor, fiErg, fiStand, fiGegner, fiAmWurf, dblName, fiLage1, tokensDrin, gRest, fiLage2, tabEig, ersterSpieltag, rundenSoll, ical, icalPfad, icalInhalt, einzel, wechselProbe, ltZeilen, ltSoll, ltPunkte, ltLegDiff, zoomVor, zoomNach, peNach, visit, malen, fuellIds, vorG3, planWahl, vpTablet, kachel, vorMenu, tVor, tDoppel, tLeer, erste, geht, sbInfo, eigen, eigenP, zwLineup, fehlerVor, zurueck;
 
@@ -803,10 +814,10 @@ check('das Ergebnis steht genau mittig, auch bei ungleich langen Namen', await p
 }));
 await page.locator('#summary-actions [data-action="to-winner"]').click();
 check('Sieger-Screen', await visible('#screen-winner'));
-check('Podest mit drei Stufen, der Erste in der Mitte, und Endstand mit 4 Plaetzen', (await page.locator('#winner-box .sg-stufe').count()) === 3 &&
-  await page.evaluate(() => document.querySelectorAll('#winner-box .sg-stufe')[1].classList.contains('erster')) &&
+check('Turniersieger nach Entwurf: Pokal, Endstand mit 4 Plaetzen, der Erste hervorgehoben', (await page.locator('#winner-box .eb-kopf .eb-svg').count()) === 1 &&
+  await page.evaluate(() => document.querySelectorAll('#winner-box .eb-row')[0].classList.contains('erster')) &&
   (await page.locator('#winner-box .sg-row').count()) === 4 && (await page.locator('#winner-kopf #nav').count()) === 1);
-check('Highlights des Turniers stehen beim Endstand', (await textKlein('#winner-box .sg-endstand')).includes('highlights'));
+check('Highlights des Turniers als sechs Kacheln, rechts Rekord und PB', (await page.locator('#winner-box .eb-hl .eb-k').count()) === 6 && (await page.locator('#winner-box .eb-rechts').count()) === 1);
 final = await st();
 check('alle 6 Spiele gewertet', final.reduce((a, p) => a + p.won, 0) === 6, JSON.stringify(final.map((p) => `${p.name}:${p.won}`)));
 check('Tabelle nach Siegen sortiert', final.every((p, i) => i === 0 || final[i - 1].won >= p.won));
@@ -1034,7 +1045,7 @@ check('Undo nimmt den letzten Dart zurück', !(await page.evaluate(() => window.
 await cDart('S25');
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 cSum = await text('#summary-box');
-check('Cricket-Statistik zeigt MPR und Marken', cSum.includes('MPR') && cSum.includes('Marken'));
+check('Cricket-Statistik zeigt MPR und Marken', cSum.toLowerCase().includes('mpr') && cSum.toLowerCase().includes('marken'));
 check('Cricket-Statistik zeigt Punkte und Felder', cSum.includes('Punkte') && cSum.includes('Felder zu'));
 await page.locator('#summary-actions [data-action="finish-game"]').click();
 check('Cricket gespeichert', await page.evaluate(() => window.__dart.state().history.filter((h) => h.kind === 'cricket').length) === 1);
@@ -1124,7 +1135,7 @@ check('nach der Schlussrunde ist das Spiel beendet', (await text('#overlay-card'
 check('Sieger ist der Bull-Werfer', await page.evaluate((id) => window.__dart.game().winner === id, rA));
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 rSum = await text('#summary-box');
-check('RTW-Ende als Sieger-Buehne: durch mit Bull, Darts, beste Quote', rSum.includes('durch mit Bull') && rSum.includes('Darts') && rSum.includes('Beste Quote') && (await page.locator('#summary-box .sg-stufe').count()) >= 1);
+check('RTW-Ende nach Entwurf: durch mit Bull, Darts, beste Quote', rSum.toLowerCase().includes('durch mit bull') && rSum.toLowerCase().includes('darts') && rSum.toLowerCase().includes('beste quote') && (await page.locator('#summary-box .eb-row').count()) >= 1);
 await page.locator('#summary-actions [data-action="finish-game"]').click();
 rCar = await carr();
 rWin = Object.values(rCar).find((s) => s.id === rA);
@@ -1246,7 +1257,7 @@ await page.locator('#bulloff-buttons button').first().click();
 await typeScore(180);
 restBefore = await rest(0);
 await spielVerlassen();
-await page.locator('[data-action="to-setup"]').click();
+await turnierAktion('to-setup');
 await page.locator('[data-setting="start"] button[data-value="301"]').click();
 await page.locator('[data-setting="bestOf"] button[data-value="5"]').click();
 await navTo('setup');
@@ -1276,7 +1287,7 @@ await page.evaluate((id) => {
 
 // (4) Neues Turnier fragt nach, wenn Ergebnisse vorliegen
 await spielVerlassen();
-await page.locator('[data-action="to-setup"]').click();
+await turnierAktion('to-setup');
 await page.locator('[data-action="start-game"]').click();
 check('Rückfrage vor dem Verwerfen eines laufenden Turniers',
   (await text('#overlay-card')).includes('Laufendes Turnier beenden'));
@@ -1372,7 +1383,7 @@ await page.locator('#overlay-card button[data-action="ov-cancel"]').click();
 // Spieler nachtragen und abmelden
 await spielVerlassen();
 matchesBefore = await page.evaluate(() => window.__dart.state().matches.length);
-await page.locator('[data-action="roster-change"]').click();
+await turnierAktion('roster-change');
 await page.locator('#overlay-card [data-action="abmelden-frage"]').first().click();
 check('Abmelden fragt: an die Gegner oder streichen',
   (await page.locator('#overlay-card [data-action="abmelden-wo"]').count()) === 1 &&
@@ -1383,7 +1394,7 @@ check('offene Spiele des Abgemeldeten entfallen', voided > 0, String(voided));
 check('gespielte Spiele bleiben erhalten',
   (await page.evaluate(() => window.__dart.state().matches.filter((m) => m.done && m.void).length)) === 0);
 check('Tabelle behält den Abgemeldeten', (await st()).length === 4);
-await page.locator('#screen-tournament [data-action="roster-change"]').click();
+await turnierAktion('roster-change');
 addable = await page.locator('#overlay-card [data-action="add-player"]').count();
 if (addable === 0) {
   await page.locator('#overlay-card [data-action="ov-cancel"]').click();
@@ -1392,7 +1403,7 @@ if (addable === 0) {
   await page.locator('[data-role="profile-name"]').fill('Nachzügler');
   await page.locator('[data-action="save-profile"]').click();
   await navTo('setup');
-  await page.locator('[data-action="roster-change"]').click();
+  await turnierAktion('roster-change');
 }
 await page.locator('#overlay-card [data-action="add-player"]').first().click();
 await page.locator('#overlay-card [data-action="ov-cancel"]').click();
@@ -1483,7 +1494,7 @@ check('die Scheibe des iPads lässt sich umstellen', await page.evaluate(() => w
 await page.evaluate(() => { const S = window.__dart.state(); S.tour.geteilt = false; S.matches.forEach((x) => { delete x.belegtVon; }); window.__dart.render(); });
 
 /* Fehltipp beim Namen: Abmeldung zurücknehmen öffnet alle Spiele wieder. */
-await page.locator('#screen-tournament [data-action="roster-change"]').click();
+await turnierAktion('roster-change');
 await page.locator('#overlay-card [data-action="abmelden-zurueck"][data-id="' + erste.b + '"]').click();
 zurueck = await page.evaluate((e) => {
   const S = window.__dart.state();
@@ -1526,7 +1537,7 @@ check('zwei gleiche Aufnahmen hintereinander zählen beide',
 
 // Legzeile folgt dem Turnier, nicht dem Setup
 await spielVerlassen();
-await page.locator('[data-action="to-setup"]').click();
+await turnierAktion('to-setup');
 await page.locator('[data-setting="bestOf"] button[data-value="5"]').click();
 await navTo('setup');
 await page.locator('.match-row .go').first().click();
@@ -1673,32 +1684,28 @@ await page.reload();
 check('vier Spieler in der Aufstellung', (await page.evaluate(() => window.__dart.state().lineup.length)) === 4);
 await page.locator('[data-action="set-mode"][data-value="cricket"]').click();
 await page.locator('[data-action="start-game"]').click();
-check('Bull-Off zeigt links alle vier zur Wahl - ohne Nummern',
-  (await page.locator('.bo-wahl [data-action="order-pick"]').count()) === 4 &&
-  (await page.locator('.bo-wahl .bo-pos').count()) === 0);
-check('rechts warten vier leere nummerierte Slots',
-  (await page.locator('.bo-reihe .bo-row').count()) === 0 &&
-  (await page.locator('.bo-reihe .bo-slot').count()) === 4);
+check('Bull-Off (Entwurf Ausbullen4): alle vier als Karten im Raster, keiner gewaehlt',
+  (await page.locator('.bo-raster .bo-karte[data-action="order-pick"]').count()) === 4 &&
+  (await page.locator('.bo-raster .bo-karte.wahl').count()) === 0);
 alleIds = await page.evaluate(() => window.__dart.game().players.slice());
 /* Der Naechste am Bull wird zuerst angetippt: hier der Vierte, dann der
    Zweite - danach zwei Erstbeste. Der letzte rueckt von selbst nach. */
-wahlHoehe = await page.locator('.bo-wahl').evaluate((e) => e.getBoundingClientRect().height);
+wahlHoehe = await page.locator('.bo-raster').evaluate((e) => e.getBoundingClientRect().height);
 await page.locator(`[data-action="order-pick"][data-id="${alleIds[3]}"]`).click();
 check('der Angetippte steht rechts als 1.', await page.evaluate((id) =>
   window.__dart.ui().bullReihe[0] === id, alleIds[3]));
-check('der Erste leuchtet mit „wirft an“', (await page.locator('.bo-reihe .bo-row.erster .bo-tag').count()) === 1);
+check('der Erste leuchtet mit „1 · wirft an“', /1 · wirft an/i.test(await page.locator(`.bo-karte.wahl[data-id="${alleIds[3]}"] .bo-tag`).innerText()));
 check('der Startknopf zaehlt: Noch 3 antippen', (await textKlein('[data-action="start-order"]')).includes('noch 3'));
-check('links bleibt sein Platz leer - nichts rueckt nach', await page.evaluate((h) => {
-  const w = document.querySelector('.bo-wahl');
-  return Math.abs(w.getBoundingClientRect().height - h) < 2 &&
-    w.querySelectorAll('.bo-weg').length === 1;
+check('nichts rueckt nach: die Karte bleibt an ihrem Platz, das Raster gleich hoch', await page.evaluate((h) => {
+  const w = document.querySelector('.bo-raster');
+  return Math.abs(w.getBoundingClientRect().height - h) < 2 && w.querySelectorAll('.bo-karte').length === 4;
 }, wahlHoehe));
 await page.locator(`[data-action="order-pick"][data-id="${alleIds[1]}"]`).click();
 check('der zweite Tipp reiht als 2. ein', await page.evaluate((id) =>
   window.__dart.ui().bullReihe[1] === id, alleIds[1]));
 /* Ein Fehltipp laesst sich rechts wieder herausnehmen. */
-await page.locator(`.bo-reihe [data-action="order-unpick"][data-id="${alleIds[1]}"]`).click();
-check('ein Tipp rechts nimmt den Spieler wieder heraus', await page.evaluate(() =>
+await page.locator(`.bo-raster [data-action="order-unpick"][data-id="${alleIds[1]}"]`).click();
+check('ein zweiter Tipp auf die Karte nimmt den Spieler wieder heraus', await page.evaluate(() =>
   window.__dart.ui().bullReihe.length === 1));
 await page.locator(`[data-action="order-pick"][data-id="${alleIds[1]}"]`).click();
 await page.locator(`[data-action="order-pick"][data-id="${alleIds[0]}"]`).click();
@@ -1953,8 +1960,8 @@ check('Glückwunsch-Overlay', (await text('#overlay-card')).includes('Glückwuns
 
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 finSum = await text('#summary-box');
-check('Finisher-Ende: Runden gewonnen, Ø Darts, hoechste Zahl', finSum.includes('Punkte') && finSum.includes('gewonnen') && finSum.includes('Höchste Zahl'));
-check('Sieger-Buehne mit Podest und Revanche', (await page.locator('#summary-box .sg-stufe.erster').count()) === 1 && (await textKlein('#summary-actions')).includes('revanche'));
+check('Finisher-Ende: Runden gewonnen, Ø Darts, hoechste Zahl', finSum.toLowerCase().includes('punkte') && finSum.toLowerCase().includes('gewonnen') && finSum.toLowerCase().includes('höchste zahl'));
+check('Spielende nach Entwurf mit Erstem und Revanche', (await page.locator('#summary-box .eb-row.erster').count()) === 1 && (await textKlein('#summary-actions')).includes('revanche'));
 await page.locator('#summary-actions [data-action="finish-game"]').click();
 check('Finisher gespeichert',
   (await page.evaluate(() => window.__dart.state().history.filter((h) => h.kind === 'finisher').length)) === 1);
@@ -2221,9 +2228,9 @@ check('Glückwunsch-Overlay', (await textKlein('#overlay-card')).includes('glüc
 
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 qSum = await text('#summary-box');
-check('Auswertung nennt alle drei', (await page.locator('#summary-box .sg-row').count()) === qIds.length && (await page.locator('#summary-box .sg-stufe').count()) === qIds.length);
+check('Auswertung nennt alle drei', (await page.locator('#summary-box .sg-row').count()) === qIds.length);
 check('Auswertung nennt den Modus', (await textKlein('#summary-box')).includes('schnelles x01'));
-check('X01-Ende als Sieger-Buehne: Podest mit Erstem in der Mitte, Endstand mit Legs und Ø, Zum Menue und Revanche', (await page.locator('#summary-box .sg-stufe.erster').count()) === 1 &&
+check('X01-Ende nach Entwurf: Erster vorn, Endstand mit Legs und Ø, Zur Startseite und Revanche', (await page.locator('#summary-box .eb-row.erster').count()) === 1 &&
   qSum.includes('Leg') && qSum.includes('Ø') && (await page.locator('#summary-actions [data-action="finish-game"]').count()) === 1 && (await textKlein('#summary-actions')).includes('revanche') &&
   (await page.locator('#screen-summary.sieger #summary-kopf #nav').count()) === 1);
 await page.locator('#summary-actions [data-action="finish-game"]').click();
@@ -4093,8 +4100,8 @@ check('Teamseite: Lokal mit Adresse, Spielerliste, 16 Spiele und 2 spielfrei',
   /Bar Sehnsucht\s*· Amalienstraße 26/.test(await text('#liga-teamseite')) && (await page.locator('#liga-teamseite .lg-sp-zeile').count()) >= 4 &&
   (await page.locator('#liga-teamseite .lg-sp-spiel:not(.frei)').count()) === 16 && (await page.locator('#liga-teamseite .lg-sp-spiel.frei').count()) === 2);
 await page.locator('#liga-teamseite .lg-sp-spiel.tap').first().click();
-check('ein gespieltes Spiel des Teams oeffnet die 16 Einzel', (await page.locator('#overlay-card .lp-tab tbody tr').count()) === 16);
-await page.locator('#overlay-card [data-action="ov-cancel"]').click();
+check('ein gespieltes Spiel des Teams oeffnet die 16 Einzel', (await page.locator('#overlay-card .lp2-zeile').count()) === 16);
+await page.locator('#overlay-card button[data-action="ov-cancel"]').click();
 await page.locator('#liga-teamseite [data-action="liga-team-zu"]').click();
 check('zurueck von der Teamseite', !(await visible('#liga-teamseite')) && (await visible('#liga-tabelle')));
 /* Eine andere Liga: die Daten kommen vom Server (hier: ohne Konto keine). */
@@ -4262,13 +4269,13 @@ await gruppe('Liga: alle Spiele des Spieltags', async () => {
   /* Treff ma nix - DCO ist die vierte Zeile des 1. Spieltags (nach Spielfrei,
      Haberer - Voodoo und unserem Spiel, das jetzt auch seine Einzel hat). */
   await page.locator('#overlay-card [data-action="liga-partien"][data-i="3"]').click();
-  check('ein Tipp auf Treff ma nix - DCO zeigt die 16 Einzel', (await visible('#overlay-card')) && (await page.locator('#overlay-card .lp-tab tbody tr').count()) === 16);
+  check('ein Tipp auf Treff ma nix - DCO zeigt die 16 Einzel', (await visible('#overlay-card')) && (await page.locator('#overlay-card .lp2-zeile').count()) === 16);
   const lp = await textKlein('#overlay-card');
   /* Michael Rogge fuehrt die Ligaleitung seit 10.11. als festen Spieler (vorher Gast). */
   check('mit Spieltag, Lokal und Highlights',
     lp.includes('michael rogge') && lp.includes('1. spieltag') && lp.includes('fiakerstüberl') && lp.includes('alex heuwald') && lp.includes('180'));
   check('Sieger je Einzel hervorgehoben: 9 Heim-, 7 Gast-Siege',
-    (await page.locator('#overlay-card .lp-tab td:first-child.sieg').count()) === 9 && (await page.locator('#overlay-card .lp-tab td:last-child.sieg').count()) === 7);
+    (await page.locator('#overlay-card .lp2-zeile .lp2-n:not(.rechts).sieg').count()) === 9 && (await page.locator('#overlay-card .lp2-zeile .lp2-n.rechts.sieg').count()) === 7);
   await page.keyboard.press('Escape');
   check('Escape schliesst den Dialog', !(await visible('#overlay-card')));
   await page.evaluate(() => { const D = window.__dart; D.ui().ligaWahl = null; D.render(); });
@@ -4957,8 +4964,10 @@ check('Form & Siegquote: Ring, S : U : N und zehn Felder fuer die letzten Begegn
   (await page.locator('#lst-form .lst-zelle').count()) === 10 && /\d+ : \d+ : \d+/.test(await text('#lst-form')));
 check('Naechster Gegner mit sechs Vergleichszeilen, Heim und auswaerts mit Liga-Schnitt', (await page.locator('#lst-naechster .lst-vgl').count()) === 6 &&
   (await page.locator('#lst-heimausw .lst-ha').count()) === 2 && (await page.locator('#lst-heimausw .lst-ha-bar em').count()) === 2);
-check('nur fuer unser Team: Team-Average aus den Wuerfen unserer Ligaspiele (Verlauf mit Punkten), Doppelquote und Spieleraktivitaet',
-  (await page.locator('#lst-teamavg svg circle').count()) >= 1 && (await page.locator('#lst-teamdbl').count()) === 1 && (await page.locator('#lst-aktivitaet svg rect').count()) >= 140);
+check('nur fuer unser Team: dieselben anklickbaren Karten wie in der Einzelstatistik (Average-Entwicklung, Doppelquote, Big Scores, Doppel-Analyse) und Spieleraktivitaet',
+  (await page.locator('#liga-statistik #lst-avg').count()) === 1 && (await page.locator('#liga-statistik #lst-dbl').count()) === 1 &&
+  (await page.locator('#liga-statistik #lst-big').count()) === 1 && (await page.locator('#liga-statistik #lst-doppel').count()) === 1 && (await page.locator('#lst-aktivitaet svg rect').count()) >= 140,
+  await page.evaluate(() => [...document.querySelectorAll('#liga-statistik [id^="lst-"]')].map((e) => e.id).join(',')));
 check('Mannschaftsprofil: Netz mit vier Ringen, Liga-Schnitt und Team; Einzel und Legs gewonnen je 9 Teams, wir markiert', await page.evaluate(() =>
   document.querySelectorAll('#lst-profil svg polygon').length === 6 && document.querySelectorAll('#lst-einzelgew .lst-bz').length === 9 &&
   document.querySelectorAll('#lst-legsgew .lst-bz').length === 9 && document.querySelector('#lst-einzelgew .lst-bz.an .n').textContent === 'Blink 180'));
@@ -4987,8 +4996,8 @@ check('fremdes Team: Titel gewechselt, Liste zu, keine Karten aus der App (Avera
 }));
 check('die Spieltag-Kacheln oeffnen die 16 Einzel des Spielberichts', (await page.locator('#lst-spieltage .lst-tag.tap').count()) >= 1);
 await page.locator('#lst-spieltage .lst-tag.tap').first().click();
-check('ein Tipp auf einen Spieltag zeigt die Einzel', (await page.locator('#overlay-card .lp-tab tbody tr').count()) >= 1);
-await page.locator('#overlay-card [data-action="ov-cancel"]').click();
+check('ein Tipp auf einen Spieltag zeigt die Einzel, hell im hellen Modus wie die Liga', (await page.locator('#overlay-card .lp2-zeile').count()) >= 1 && await page.evaluate(() => document.getElementById('overlay').classList.contains('la')));
+await page.locator('#overlay-card button[data-action="ov-cancel"]').click();
 
 /* Spieler-Rangliste mit Wertung (frueher die Einzelrangliste im Tabellen-Reiter). */
 await page.locator('#liga-statistik .lst-reiter [data-wert="rangliste"]').click();
@@ -5545,7 +5554,8 @@ check('die Wahl ist auch ohne Turnier-Modus SICHTBAR markiert (Rahmen)', await p
   const D = window.__dart; D.ui().turnier = false; D.ui().bullTastatur = true; D.render();
   const el = document.querySelector('#bulloff-buttons button.wahl');
   const st = el && getComputedStyle(el);
-  const ok = !!st && st.outlineStyle === 'solid' && parseFloat(st.outlineWidth) >= 2;
+  /* Rahmen als Umriss oder (Entwurf Ausbullen) als blauer Ring per box-shadow. */
+  const ok = !!st && ((st.outlineStyle === 'solid' && parseFloat(st.outlineWidth) >= 2) || (st.boxShadow && st.boxShadow !== 'none' && /3px/.test(st.boxShadow)));
   D.ui().turnier = true; D.render();
   return ok;
 }));
@@ -6855,7 +6865,7 @@ await gruppe('Kaiwen: Team-Checkout, Regeln, Rekord und PB', async () => {
   await page.locator('.kw-pad-kopf [data-action="game-menu"]').click();
   await page.locator('[data-action="kw-ende"]').click();
   const kwSum = await text('#summary-box');
-  check('Spiel beenden zeigt die Zusammenfassung: hoechste Zahl, Versuche, Checks, Rekord', kwSum.includes('167') && kwSum.includes('Versuche') && kwSum.includes('Checks') && kwSum.includes('Rekord'));
+  check('Spiel beenden zeigt die Zusammenfassung: hoechste Zahl, Versuche, Checks, Rekord', kwSum.includes('167') && kwSum.toLowerCase().includes('versuche') && kwSum.toLowerCase().includes('checks') && kwSum.toLowerCase().includes('rekord'), kwSum.slice(0, 400));
   await page.locator('#summary-actions [data-action="finish-game"]').click();
   check('Kaiwen gespeichert', (await page.evaluate(() => window.__dart.state().history.filter((h) => h.kind === 'kaiwen').length)) === 1);
   const kwCar = await carr();
@@ -7002,7 +7012,7 @@ await gruppe('Hunter: Maeusejagd, Startfelder, Fangen, Varianten, Solo', async (
   check('ein Triple ueber zwei Gegner faengt beide, A ist der Letzte und gewinnt', !!s.raus[hB] && !!s.raus[hC] && s.winner === hA);
   await page.locator('#overlay-card [data-action="open-summary"]').click();
   const huSum = await text('#summary-box');
-  check('die Zusammenfassung nennt Gewinner, Faenge, Darts und Trefferquote', huSum.toLowerCase().includes('gewinnt die jagd') && huSum.includes('Fänge') && huSum.includes('MPR') && huSum.includes('Doppelfang'));
+  check('die Zusammenfassung nennt Gewinner, Faenge, Darts und Trefferquote', huSum.toLowerCase().includes('gewinnt die jagd') && huSum.toLowerCase().includes('fänge') && huSum.toLowerCase().includes('mpr') && huSum.toLowerCase().includes('doppelfang'), huSum.slice(0, 400));
   await page.locator('#summary-actions [data-action="finish-game"]').click();
   /* Handicap: Stufe Doppel rueckt bei Single nicht weiter. */
   await page.evaluate(() => { window.__dart.state().settings.hunterVariante = 2; });

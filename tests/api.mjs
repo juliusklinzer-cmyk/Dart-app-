@@ -1737,8 +1737,8 @@ async function main() {
     gleich((r.daten.spiele.find((g) => g.id === 'livek') || {}).kurz, 'Tobi 456 b· Julius 501', 'die Kurzzeile zum Stand kommt bereinigt an');
     r = await julius.rufOhneHeader('POST', '/api/online/runde', { id: 'runde1', kind: 'cricket' });
     gleich(r.status, 403, 'Runde nur aus der App (CSRF)');
-    r = await julius.ruf('POST', '/api/online/runde', { id: 'runde1', kind: 'hunter' });
-    gleich(r.status, 400, 'nur Spielarten, die online gehen');
+    r = await julius.ruf('POST', '/api/online/runde', { id: 'runde1', kind: 'vergleich' });
+    gleich(r.status, 400, 'nur Spielarten, die online gehen (seit 29.11. alle ausser Dartvergleich)');
     r = await julius.ruf('POST', '/api/online/runde', { id: 'runde1', kind: 'cricket', einst: 'mit Punkten' });
     gleich(r.status, 201, 'Julius macht eine Runde auf und wartet');
     r = await tobi.ruf('POST', '/api/online', {});

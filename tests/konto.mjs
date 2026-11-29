@@ -724,7 +724,7 @@ async function main() {
       await tobi.page.waitForTimeout(600);
       await tobi.page.evaluate(() => window.__dart.render());
       check('bei Tobi steht "läuft bei Julius"',
-        (await tobi.page.locator('#schedule').innerText()).toLowerCase().includes('läuft bei julius'),   // CSS setzt den Hinweis in Versalien
+        (await tobi.page.locator('#schedule').innerText()).toLowerCase().replace(/\s+/g, ' ').includes('läuft bei julius'),   // CSS: Versalien, "bei …" in eigener Zeile
         (await tobi.page.locator('#schedule').innerText()).replace(/\n/g, ' | ') + ' // ' +
           await tobi.page.evaluate(() => JSON.stringify(window.__dart.state().matches.map((m) => ({ id: m.id, belegtVon: m.belegtVon || null, done: !!m.done })))));
       check('und kein Start-Knopf mehr dafuer',

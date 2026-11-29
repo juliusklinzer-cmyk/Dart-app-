@@ -258,7 +258,8 @@ Konradson statt Michi stand sonst auf der falschen Seite, 8:8 statt 7:9).
 
 **Redesign November 2026 (Entwurf „Liga Spielplan, iPad quer und Laptop“, hell
 und dunkel):** Die Liga ist ein eigener Bereich ohne Hauptnavigation. Oben das
-Blink-Logo (zurück zum Spiel), die Reiter in Versalien, rechts die Zeile zum
+Blink-Logo (zurück zum Spiel), seit 29.11. dazu der Knopf **Zum Training** (Training und
+Liga sind die beiden Alltagsbereiche, Julius), die Reiter in Versalien, rechts die Zeile zum
 Reiter („SDM 4er Liga 5 · Saison 2026/27“) und das Zahnrad: es öffnet seit
 29.11. die Einstellungen der App im Bereich **Team** (siehe Einstellungen unten). Die Farben kommen aus
 Tokens `--t-*` in `css/styles.css`, umgeschaltet über `html[data-hell]`; der Rest
@@ -345,7 +346,10 @@ der Plätze, unseres auch das = (Julius 28.11.), seit dem vorigen gespielten Spi
 einmal an ihren Platz). Ein Tipp auf ein Team öffnet in unserer Liga seine
 Mannschaftsstatistik, in den anderen seine Teamseite. Darunter ein Spieltag zum
 Blättern (Start: der letzte gespielte; als gespielt gilt eine Runde, wenn mehr als die
-Hälfte ihrer Spiele ein Ergebnis hat), ein Tipp zeigt die 16 Einzel. Rechts die
+Hälfte ihrer Spiele ein Ergebnis hat), ein Tipp öffnet die **Begegnung** (seit 29.11.
+hell und dunkel wie die Liga): Kopf mit beiden Logos und dem Stand, darunter alle Einzel
+und Doppel mit Legs, bei unseren in der App gespielten Spielen der Average je Spieler,
+die Highlights des Abends und „Ganze Auswertung“ (die Turnier-Auswertung des Spieltags). Rechts die
 gemeldeten Highlights (High Finishes, Shortlegs mit Datum, 180er der Saison), in den
 Ligen 1 bis 4 aus den Spielberichten der Gesamtdaten (seit 28.11.; vorher stand dort nur
 „keine Highlights“). Die
@@ -1048,12 +1052,25 @@ Solo Boost.
 2. **Spielplan** – Es wird automatisch „jeder gegen jeden“ ausgelost und auf Runden
    verteilt (4 Spieler = 6 Spiele in 3 Runden).
 3. **Bull-Off** – Vor jedem Spiel fragt die App, wer näher am Bull war. Dieser Spieler
-   wirft im ersten Leg an, danach wird pro Leg abgewechselt.
+   wirft im ersten Leg an, danach wird pro Leg abgewechselt. Ausbullen nach Entwurf (seit
+   29.11.): zwei Spieler stehen links und rechts; ab drei Spielern zeigt ein Raster je eine
+   Karte, die man in der Reihenfolge des Ausbullens antippt („1 · wirft an“, „2 ·
+   Reihenfolge“ …; erneutes Antippen nimmt zurück). Mit Tastatur wählen die Ziffern,
+   Rücktaste nimmt den letzten zurück, Enter startet.
 4. **Spielen** – Eingabe wie unten beschrieben.
 5. **Tabelle** – Sortiert nach Siegen, bei Gleichstand nach Leg-Differenz und dann
    nach Average. Sind alle drei Werte gleich, weist der Siegerbildschirm einen
    geteilten Sieg aus.
-6. **Nachzügler und Frühgeher** – „Spieler nachtragen oder abmelden" auf der
+6. **Turnier-Übersicht (Entwurf, seit 29.11.)** – Oben das Format („Jeder gegen jeden ·
+   4 Spieler · 501 Double Out · Best of 3“), LIVE, wenn zugeschaut wird, und das Zahnrad.
+   Darunter „Alle Spiele · x von y gespielt“: je Zeile die beiden Spieler und in der Mitte
+   GAME ON (offen), der Stand (läuft, bei einem anderen Gerät mit „bei …“) oder das
+   Ergebnis (antippen öffnet die Spielstatistik); die nächste Partie scrollt ins Bild.
+   Daneben die Tabelle und die Highlights (Shortleg, höchste Aufnahme, High Finish, bester
+   Average). Das **Zahnrad** sammelt, was früher als Knöpfe auf der Seite stand: Klänge,
+   Feiern, Eingabe (Punkte/Einzel-Darts, Einzel-Darts ab Rest), Spieler nachtragen oder
+   abmelden, Verlassen, Turnier beenden.
+7. **Nachzügler und Frühgeher** – „Spieler nachtragen oder abmelden" im Zahnrad der
    Turnierseite ergänzt einen Spieler samt Spielen gegen alle bisherigen Teilnehmer.
    Wer früher gehen muss, wird abgemeldet – auch mitten im Spiel über das Menü
    („Spieler muss gehen"). Zur Wahl: **An die Gegner werten** (eine angefangene
@@ -1064,13 +1081,13 @@ Solo Boost.
    gar nicht. Im geteilten Turnier gibt es nur „An die Gegner werten“, das als
    Ergebnis auch beim anderen iPad ankommt; eine Partie, die dort gerade läuft,
    beendet das andere iPad.
-7. **Zwei Scheiben** – Im geteilten Turnier (Boards 2) ist jedes iPad eine Scheibe:
+8. **Zwei Scheiben** – Im geteilten Turnier (Boards 2) ist jedes iPad eine Scheibe:
    wer anlegt S1, wer beitritt S2, oben im Spielplan umstellbar. Über dem Spielplan
    steht je Scheibe, was dort läuft oder als Nächstes dran ist; vorgeschlagen wird
    die erste offene Partie, deren Spieler gerade nicht an der anderen Scheibe stehen
    (sonst „wartet auf …“). Jede Partie trägt im Spielplan die Scheibe, auf der sie
    läuft oder lief.
-8. **Zwischendurch** – Unter dem Spielplan lässt sich ein kurzes Nebenspiel starten
+9. **Zwischendurch** – Unter dem Spielplan lässt sich ein kurzes Nebenspiel starten
    (Cricket, Round the World, Finisher, Hunter), vorausgewählt sind die Spieler, die
    gerade nicht spielen. Es ist ein normales freies Spiel mit eigener Statistik,
    jederzeit beendbar; „Spiel verlassen“ und „Zum Turnier“ führen zurück in den
@@ -1362,6 +1379,11 @@ Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie für
 aus, „Großanzeige“ unten rechts holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
 
+**Positionen (Brücke 1.1.0, seit 29.11.):** Die Brücke gibt zu jedem Dart die Stelle aus
+Autodarts mit (`coords`), die App speichert sie in der Aufnahme (`k[i].ax/ay` als Rohwert,
+`z` = Ziel); der Server lässt sie gefiltert durch. Genutzt von der Autodarts-Statistik
+(siehe Statistik) und dem Dartvergleich. Ältere Brücken zählen weiter, nur ohne Stellen.
+
 **Einrichten (seit 26.11., seit 29.11. für alle):** Im Startbild ist Autodarts eine Eingabe neben Standard und Gemischt (siehe Spielmodi); früher nur freigeschaltet (`?autodarts=an`) stand im Startbild bei den
 Einstellungen „Autodarts › Einrichten“. Die Karte prüft vier Schritte: Brücke läuft,
 Autodarts verbunden, Erkennung läuft, Testwurf erkannt (beim Einrichten wird nichts
@@ -1473,10 +1495,20 @@ die spätere Modell-Stufe.
 ## Spielabschluss
 
 Ist ein Spiel entschieden, kommt zuerst der Glückwunsch für den Sieger (mit „Letzten
-Dart zurück“). Danach folgt für die schnellen Spiele das **Spielende nach dem Entwurf
-„Sieger“**: Pokal und Titel, das Podest (Zweiter links, Erster höher in der Mitte,
-Dritter rechts), daneben der Endstand mit einer Zeile und Kennzahl je Spieler und die
-Highlights, unten „Zum Menü“ (speichert) und „Revanche“ (gleiches Spiel noch einmal).
+Dart zurück“). Danach folgt für die schnellen Spiele das **Spielende nach dem Entwurf**
+(seit 29.11., hell und dunkel): Pokal mit Strahlen und Titel („LENAS GEWINNT!“), darunter
+drei Spalten – links der Endstand (eine Zeile je Spieler mit Kennzahl, der Erste
+hervorgehoben; bei zwei Spielern der Vergleich), in der Mitte sechs Highlight-Kacheln,
+rechts **Bestleistungen** (neuer Rekord der Crew bzw. persönliche Bestleistung, sonst
+„Diesmal kein neuer Rekord …“). Unten „Zur Startseite“ (speichert), „Revanche“ (gleiches
+Spiel noch einmal) und „Letzten Dart zurück“ (öffnet das Spiel wieder: mit Einzel-Darts
+oder Autodarts genau einen Dart weniger, in der Punkte-Eingabe ohne die letzte Aufnahme). Das Podest mit Medaillen gibt es nicht mehr.
+
+- **Turniersieger**: derselbe Aufbau mit Pokal, Endstand aller Spieler (Siege, Ø) und den
+  Turnier-Highlights; Knöpfe „Zur Übersicht“, „Statistik ansehen“, „Neues Turnier“.
+- **Session beendet** (X01 allein): Rakete statt Pokal, links groß der Schnitt der
+  Session, in der Mitte Legs, bestes Leg, höchste Aufnahme, höchstes Finish, 180er,
+  Doppelquote; „Zur Startseite“ und „Neue Session“.
 
 - **Schnelles X01**: Legs und höchstes Finish, Ø; Highlights 180er, High-Finish,
   bestes Leg, höchster Ø, Doppelquote.
@@ -1515,7 +1547,7 @@ den Spielverlauf in der Rangliste wieder öffnen.
 **Der Reiter ONLINE** (zwischen SPIEL und LIGA, nur angemeldet, 29.11.2026, hell und
 dunkel) zeigt links **wer gerade online ist** (App offen in den letzten 2 Minuten, mit
 Ort: im Startbild, in der Liga, „spielt Cricket“ …; die App meldet sich alle 30 s, im
-Reiter alle 6 s), in der Mitte **was läuft** und rechts die **eigene Runde**. Ein
+Reiter alle 6 s), in der Mitte **was läuft** und rechts **Online spielen**. Ein
 grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
 
 - **Läuft gerade:** das Ligaspiel (heute: die Game-Day-Zeile; läuft es auf anderen
@@ -1524,10 +1556,15 @@ grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
   die schreibende App schickt sie mit, `live_games.kurz`), bei eigenen „Mitspielen“
   bzw. „Fortsetzen“, und Runden anderer, die auf Mitspieler warten („Mitspielen
   anfragen“, „Zurücknehmen“).
-- **Eigene Runde:** Spielart wählen (Schnelles X01, X01 Turnier, Cricket, Round the
-  World, Finisher; Einstellungen wie in Spiel starten), „Runde aufmachen“. Anfragen
-  erscheinen mit „Zulassen“ und „Ablehnen“; „Los geht’s“ startet mit allen
-  Zugelassenen – als Online-Spiel bzw. beim Turnier als geteiltes Turnier. Die
+- **Online spielen** (seit 29.11. statt „Eigene Runde“, Julius: jede Spielart startet
+  aus „Spiel starten“): je Spielart eine Kachel (Schnelles X01, X01 Turnier, Cricket,
+  Round the World, Finisher, Kaiwen, Hunter) führt nach „Spiel starten“ mit Spielort
+  Online (beim Turnier: 2 Boards, geteilt). Mit einem Mitspieler mit Konto in der
+  Aufstellung läuft das Spiel sofort online. Ohne einen solchen **wartet das Spiel im
+  Reiter Online** („Dein Spiel wartet“): andere sehen es unter „Läuft gerade“ und fragen
+  an, Anfragen erscheinen mit „Zulassen“ und „Ablehnen“; „Los geht’s“ startet mit der
+  Aufstellung aus Spiel starten plus allen Zugelassenen – als Online-Spiel bzw. beim
+  Turnier als geteiltes Turnier. „Nicht mehr warten“ nimmt das Angebot zurück. Die
   Zugelassenen bekommen „Mitspielen“ bzw. „Mitmachen“. Beim geteilten Turnier spielt
   jede Partie auf einem Gerät (wer sie zuerst beansprucht) – es ist für mehrere Boards
   an einem Ort gedacht, nicht für zwei Spieler an verschiedenen Orten. Deine
@@ -1835,16 +1872,31 @@ Zwei Definitionen, damit die Zahlen einordbar sind:
 
 - **First-9-Average**: Average der ersten drei Aufnahmen eines Legs, das übliche Maß
   für den Scoring-Antritt.
-- **Doppelquote**: getroffene Finishes je Dart, der auf ein *mögliches* Doppel geworfen
-  wurde (Rest gerade und ≤ 40 oder genau 50). Gezählt wird ausschließlich, was
-  dartgenau erfasst ist – also der Einzel-Dart-Modus, in den die App im Finish-Bereich
-  automatisch umschaltet. Aufnahmen, die als Gesamtpunktzahl eingetippt wurden,
-  bleiben außen vor: Wie viele der drei Darts dort auf einem Doppel lagen, weiß die
-  App nicht, und eine Schätzung würde die Quote vom Eingabeweg abhängig machen statt
-  von der Leistung.
+- **Doppelquote**: getroffene Finishes je Versuch auf ein *mögliches* Doppel (Rest
+  gerade und ≤ 40 oder genau 50). Mit Einzel-Darts (und Autodarts) ist jeder Dart ein
+  Versuch. In der Punkte-Eingabe weiß die App nicht, wie viele Darts auf dem Doppel
+  lagen; dort zählt jede Aufnahme, die auf einem Doppel begann, als **ein** Versuch –
+  ein Checkout als 1/1, eine Aufnahme ohne Checkout als 0/1. Bis 29.11. zählten dort nur
+  die Checkouts (immer 1/1), die verfehlten Aufnahmen fehlten – deshalb standen bei
+  Ligaspielern 100 % (Julius: Lenas 0/4, 0/3, 1/1, 1/1 – zusammen 2 von 9 = 22 %, die App
+zeigte 100 %).
 
 Damit Zufallswerte die Listen nicht verzerren, erscheinen Spieler in den
 Durchschnitts-Ranglisten erst ab 9 geworfenen Darts bzw. 3 Doppelversuchen.
+
+**Autodarts-Statistik** (Entwurf „AutodartsStatistik“, seit 29.11.): Wer mit Autodarts
+spielt, bekommt in seiner Statistik eine breite Karte **Autodarts**. Die Brücke ab
+Version 1.1.0 schickt zu jedem Dart die Position mit, die App speichert sie samt Ziel
+(der nächste Dart des Finish-Wegs, sonst T20) in der Aufnahme (`k[i].ax/ay/z`). Einheit
+und Achsen gleicht die App selbst ab: Sie nimmt die Deutung, bei der die meisten
+Positionen im gemeldeten Feld liegen. Oben die Wahl des Ziels (die fünf häufigsten) und
+des Zeitraums (Heute, 30 Tage, Alles). Darunter die **Heatmap** (Ausschnitt um das Ziel,
+jeder Dart ein Punkt, dazu dein Mittelpunkt und als Kreis die Streuung), **Abstand und
+Streuung** (Ø Abstand zum Ziel in mm, Streuung als Radius um den Mittelpunkt, Treffer im
+Zielfeld, Anteil im Zahlenfeld, jeweils mit Vergleich zum Vormonat ab 10 Darts),
+**Tendenz** („zu tief, leicht links“ mit Kompass und häufigstem Fehlwurf), **Wohin die
+Darts gehen** (Anteil je Feld) und **Ø Abstand je Training** (die letzten 12 Tage, blau
+die letzten 7). Darts ohne Position (Tippen, ältere Brücke) zählen hier nicht mit.
 
 Ein Turnier wandert per **„Turnier abschließen"** ins Archiv (die letzten 500 Spiele und Turniere bleiben
 gespeichert); abgebrochene Turniere behalten ihre bereits gespielten Spiele in der
@@ -1864,7 +1916,10 @@ Ligaleitung (Einzel, Legs, Highlights) samt unserer in der App gespielten, noch 
 gemeldeten Spiele. **Average, Doppelquote, Rekorde aus Würfen und die Aktivität gibt es
 nur für Blink 180** aus der App – Average, Doppelquote und Rekorde aus den Ligaspielen
 (keine Übung), die Aktivität aus allen X01-Spielen der Crew. Bei fremden Teams und
-Spielern fehlen diese Karten, statt dass etwas erfunden wird. Die Würfe gehören einem
+Spielern fehlen diese Karten, statt dass etwas erfunden wird. In der Ansicht
+**Mannschaft** stehen für Blink 180 seit 29.11. dieselben antippbaren Karten wie in der
+Einzelstatistik (Average-Entwicklung, Doppelquote im Verlauf, Big Scores, Doppel-Analyse),
+gerechnet aus den Ligaspielen aller zugeordneten Spieler. Die Würfe gehören einem
 Liga-Spieler nur, wenn sein Profil eindeutig zu ihm passt: erst der ganze Name, dann ein
 Vor- oder Nachname, den es nur einmal gibt; jedes Profil höchstens einmal, Gäste laut
 Spielbericht nie. In der hellen Darstellung sind Grün und Rot dunkler als im Entwurf,
@@ -2324,7 +2379,11 @@ Runde zu Runde. Gespielt wird im **Vollbild**: oben das Set, „Aufnahme 7 von 1
 volle Höhe), daneben bzw. darunter „Aufnahme 3 / 10“, das Ziel mit Namen („T20 · Triple 20 ·
 noch 2 Aufnahmen“), die Ziel-Chips, die drei Darts der Aufnahme, „Bisher 12 von 21 im Ziel ·
 letzte Aufnahme …“, **Dart zurück**, **Daneben** und **Ganze Scheibe**. Kein Rest – das
-Programm zählt Aufnahmen. Man wirft drei Darts und tippt sie danach nacheinander an: die
+Programm zählt Aufnahmen. **Mit Autodarts** (seit 29.11.) landet jeder Dart von selbst an
+seiner echten Stelle (Position aus der Brücke ab 1.1.0, Achsen und Einheit wie in der
+Autodarts-Statistik abgeglichen; ohne Position oder wenn sie nicht zum gemeldeten Feld
+passt, in der Mitte des Felds); Ziehen vor dem dritten Dart füllt mit „Daneben“ auf, ein
+zurückgenommener Dart verschwindet auch hier. Tippen geht weiterhin. Ohne Autodarts wirft man drei Darts und tippt sie danach nacheinander an: die
 Scheibe in echten Millimetern (Bull 6,35/15,9, Triple 99–107, Doppel 162–170) ist als Fenster
 von 190 mm aufs Zielsegment gezoomt – vom Doppel bis zum Bull, damit beide immer mit im Bild
 sind – und bleibt dort stehen, bis der Block vorbei ist; beim Wechsel sagt ein Banner „Jetzt

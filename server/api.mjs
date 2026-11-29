@@ -787,6 +787,7 @@ export function createApi(db, config) {
     } else {
       idListe(st.players, 'Spieler');
       if (kind === 'finisher') liste(st.rounds, 'Runden');
+      else if (kind === 'kaiwen') liste(st.versuche, 'Versuche');
       else liste(st.throws, 'Wuerfe');
     }
     if (st.winner !== undefined && st.winner !== null && !istId(st.winner)) throw kaputt('Sieger');
@@ -1744,6 +1745,8 @@ export function createApi(db, config) {
     const aufnahme = (v) => {
       const o = { p: kennungVon(v && v.p), s: nummer(v && v.s), d: nummer(v && v.d), b: !!(v && v.b), c: !!(v && v.c) };
       if (v && typeof v.dd === 'number' && Number.isFinite(v.dd)) o.dd = v.dd;
+      /* Nur Feld und Faktor: die Autodarts-Positionen (ax/ay/z) braucht der
+         oeffentliche Ticker nicht und bekommt sie nicht (Kritik 29.11.). */
       if (v && Array.isArray(v.k)) o.k = v.k.slice(0, 3).map((x) => ({ m: nummer(x && x.m), n: nummer(x && x.n) }));
       return o;
     };
@@ -2565,7 +2568,8 @@ export function createApi(db, config) {
    * Kein Dart-Wissen: `state` ist das JSON, das der Client als S.game
    * fuehrt. Der Server prueft nur Groesse, Mitgliedschaft und Version.
    */
-  const LIVE_KINDS = new Set(['quick', 'finisher', 'cricket', 'rtw']);
+  /* Seit 29.11. geht jede Spielart online (Julius): auch Kaiwen und Hunter. */
+  const LIVE_KINDS = new Set(['quick', 'finisher', 'cricket', 'rtw', 'kaiwen', 'hunter']);
   /* Ein Online-Spiel mit Einzeldarts braucht rund 120 Byte je Aufnahme;
      "First to 9" mit vier Spielern kommt weit ueber 128 KB. 256 KB wie
      bisher -- ein Stand, der hier abgewiesen wird, legt das Spiel lahm. */

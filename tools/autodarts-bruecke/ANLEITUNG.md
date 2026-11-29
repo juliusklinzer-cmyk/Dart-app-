@@ -30,11 +30,20 @@ Das MacBook geht nicht: Autodarts Desktop gibt es nur für Windows und Linux.
    - Warnt Windows beim ersten Doppelklick („Der Computer wurde durch Windows
      geschützt“), wähle „Weitere Informationen“ › „Trotzdem ausführen“.
 
+## Auf eine neue Version bringen
+
+Seit **1.1.0** (29.11.2026) schickt die Brücke zu jedem Dart auch die Stelle, an der er
+steckt. Daraus rechnet die App die Autodarts-Statistik (Heatmap, Abstand, Streuung,
+Tendenz) und setzt im Dartvergleich die Darts an ihre echte Stelle. Zum Aktualisieren das
+Fenster der Brücke schließen, `bruecke.mjs` durch die neue Datei ersetzen (wie beim
+Einrichten, Schritt 3) und wieder `start-windows.bat` starten. Steht im Fenster 1.1.0,
+passt es. Die alte Brücke zählt weiter, nur ohne Stellen.
+
 ## Jedes Mal
 
 1. Autodarts Desktop starten und dort die Erkennung starten.
 2. Doppelklick auf **`start-windows.bat`**. Im schwarzen Fenster steht dann:
-   - `Autodarts-Brücke 1.0.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
+   - `Autodarts-Brücke 1.1.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
    - wenige Augenblicke später `Board Manager verbunden`
    - danach bei jedem Wurf eine Zeile wie `dart T20 (1. Dart)`
 

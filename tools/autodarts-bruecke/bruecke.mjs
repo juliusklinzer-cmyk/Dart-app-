@@ -36,7 +36,7 @@
 import http from 'node:http';
 import readline from 'node:readline';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 /* ---------- Argumente ---------- */
 function arg(name, vorgabe) {
@@ -103,7 +103,12 @@ export function normalizeThrow(t) {
   if (number === 50) { number = 25; mult = 2; }
   if (mult === null || (mult > 0 && number === null)) return { label: name ? String(name) : '?', m: null, n: number, ok: false };
   const valid = mult === 0 || (mult >= 1 && mult <= 3 && ((number >= 1 && number <= 20) || (number === 25 && mult <= 2)));
-  return { label: makeLabel(number, mult), m: mult === 0 ? 1 : mult, n: mult === 0 ? 0 : number, ok: valid };
+  /* Seit 1.1.0: die Position des Darts, wenn Autodarts sie liefert (coords
+     {x, y}). Einheit und Achsen gleicht die App selbst ab (am gemeldeten Feld). */
+  const c = t.coords && typeof t.coords === 'object' ? t.coords : t.coordinates && typeof t.coordinates === 'object' ? t.coordinates : t;
+  const x = toNum(c.x), y = toNum(c.y);
+  const pos = x !== null && y !== null && Math.abs(x) < 1000 && Math.abs(y) < 1000 ? { x, y } : {};
+  return Object.assign({ label: makeLabel(number, mult), m: mult === 0 ? 1 : mult, n: mult === 0 ? 0 : number, ok: valid }, pos);
 }
 function keyOf(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z]/g, ''); }
 export function normalizeState(raw) {
@@ -171,7 +176,7 @@ export function erstelleVerfolger(senden) {
         }
         if (i >= 3) return;   // mehr als drei: Fehlerkennung, nicht buchen
         gemeldet.push(d.label);
-        if (d.ok) senden('dart', { aufnahme, nr: i + 1, m: d.m, n: d.n, label: d.label });
+        if (d.ok) senden('dart', Object.assign({ aufnahme, nr: i + 1, m: d.m, n: d.n, label: d.label }, d.x !== undefined ? { x: d.x, y: d.y } : {}));
         else senden('unbekannt', { aufnahme, nr: i + 1, label: d.label });
       });
     },

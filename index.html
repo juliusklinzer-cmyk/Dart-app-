@@ -351,7 +351,9 @@
       <h1>Turnier</h1>
       <p class="sub" id="tournament-format"></p>
     </div>
-    <button class="btn ghost small" data-action="to-setup">Verlassen</button>
+    <!-- Rechts LIVE (nur mit Live-Link) und das Turnier-Zahnrad (Entwurf
+         TurnierEinst): Ton, Eingabe, Nachtragen/Abmelden, Verlassen, Beenden. -->
+    <div class="tn-kopf-rechts" id="turnier-kopf-rechts"></div>
   </header>
   <div class="turnier-spalten">
 
@@ -364,10 +366,6 @@
       <h2 id="spielplan-titel">Spielplan</h2>
       <div id="schedule"></div>
       <button class="btn primary full hidden" id="turnier-endstand" data-action="to-winner">Endstand ansehen</button>
-      <div class="spielplan-aktionen">
-        <button class="btn ghost full" data-action="roster-change">Spieler nachtragen oder abmelden</button>
-        <button class="btn danger ghost full" data-action="reset">Turnier vorzeitig beenden</button>
-      </div>
     </div>
     <!-- Zwischendurch: ein kurzes Nebenspiel, waehrend an der anderen
          Scheibe noch gespielt wird; das Turnier laeuft weiter. -->
@@ -391,9 +389,11 @@
       </table>
     </div>
 
+    <!-- Highlights des Turniers (Entwurf Turnier): Shortleg, hoechste
+         Aufnahme, High Finish, bester Average. -->
     <div class="card" id="karte-turnier-statistik">
-      <h2>Turnier-Statistik</h2>
-      <div id="stats-grid" class="stats-grid"></div>
+      <h2 class="tn-kartentitel" id="turnier-hl-titel">Highlights</h2>
+      <div id="stats-grid" class="tn-hl"></div>
     </div>
   </div>
   </div>
@@ -494,6 +494,9 @@
       <button type="button" data-action="liga-tab" data-tab="regeln">Regeln</button>
     </nav>
     <span class="lg-info" id="liga-sub"></span>
+    <!-- Zurueck in den Alltag: Training, Spiel, Statistik, Spieler (Julius 29.11.:
+         Liga und Training sind die zwei Bereiche, zwischen denen man wechselt). -->
+    <button type="button" class="lg-zum-spiel" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zum Training"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg><span>Zum Training</span></button>
     <button type="button" class="lg-zahnrad" data-action="liga-einst" aria-label="Einstellungen, zum Beispiel hell oder dunkel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
   </header>
 

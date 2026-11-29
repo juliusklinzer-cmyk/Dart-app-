@@ -35,6 +35,8 @@ check('neues Format D16', B.normalizeThrow({ segmentName: 'D16', segmentNumber: 
 check('Bull (50) wird D Bull', (({ m, n }) => m === 2 && n === 25)(B.normalizeThrow({ segmentName: 'BULL', segmentNumber: 25, multiplier: 2 })));
 check('Outside ist ein Fehlwurf (0)', (({ m, n, ok }) => n === 0 && m === 1 && ok)(B.normalizeThrow({ segmentName: 'M3', segmentNumber: 3, multiplier: 1, bed: 'Outside' })));
 check('unlesbar bleibt unlesbar', B.normalizeThrow({ segmentName: 'X9' }).ok === false);
+check('Position (coords) kommt mit (Brücke 1.1.0)', (({ x, y }) => x === 0.1 && y === -0.6)(B.normalizeThrow({ segment: { name: 'T20', number: 20, multiplier: 3 }, coords: { x: 0.1, y: -0.6 } })));
+check('ohne Position bleibt das Format wie bisher', JSON.stringify(B.normalizeThrow({ segmentName: 'S5', segmentNumber: 5, multiplier: 1 })) === JSON.stringify({ label: 'S5', m: 1, n: 5, ok: true }));
 console.log('\nBrücke: Verfolger');
 {
   const ev = [];
@@ -242,6 +244,90 @@ try {
   await page.locator('#eingabe-wahl [data-action="eingabe"][data-value="0"]').click();
   check('Standard schaltet Autodarts wieder aus', !(await page.evaluate(() => window.DartAutodarts.an())) && await page.locator('#eingabe-wahl [data-value="0"].active').isVisible() &&
     !(await page.locator('#eingabe-wahl ~ .ad-link').isVisible()));
+  /* Position: Die App merkt sich Rohwerte und Ziel, die Statistik gleicht
+     Einheit und Achsen ab, der Dartvergleich setzt den Dart an seine Stelle. */
+  const pos = await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.game = null; S.matches = []; S.tour = null; S.mode = 'quick'; S.settings.bestOf = 1;
+    S.lineup = D.activeProfiles().slice(0, 1).map((p) => p.id); D.save(); D.setScreen('setup'); D.action('start-game');
+    const gegeben = D.spielDart(3, 20, { ax: 0.0118, ay: -0.6 }) && D.spielDart(1, 5, { ax: -0.2, ay: -0.5 });
+    const k = D.ui().darts.map((d) => ({ ax: d.ax, ay: d.ay, z: d.z }));
+    D.spielDart(1, 1, null);
+    const g = S.game, v = g && g.legs && g.legs[0] && g.legs[0].visits[0];
+    return { gegeben, k, gespeichert: v && v.k ? v.k : null };
+  });
+  check('ein Autodarts-Dart mit Position merkt sich Rohwerte und Ziel (T20 bei Rest 501)', pos.gegeben && pos.k[0].ax === 0.0118 && pos.k[0].ay === -0.6 && pos.k[0].z === 'T20', JSON.stringify(pos));
+  check('die gebuchte Aufnahme behält die Positionen, ein Dart ohne Position bleibt ohne', !!pos.gespeichert && pos.gespeichert[0].ax === 0.0118 && pos.gespeichert[1].z === 'T20' && pos.gespeichert[2].ax === undefined, JSON.stringify(pos.gespeichert));
+  /* Kritik 29.11.: das Ziel ist, was das Spielbild zeigt (Plan vom Anfang
+     der Aufnahme), und "Letzten Dart zurück" am Spielende nimmt genau einen
+     Dart zurueck. */
+  const plan = await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.game = null; S.matches = []; S.tour = null; S.mode = 'quick'; S.settings.bestOf = 1; S.settings.feiern = 0;
+    S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id); D.save(); D.setScreen('setup'); D.action('start-game');
+    if (S.screen === 'bulloff') { const b = document.querySelector('#screen-bulloff [data-action="pick-starter"]'); if (b) b.click(); }
+    const w = (m, n, pos) => D.spielDart(m, n, pos || null);
+    const daneben = () => { w(1, 0); w(1, 0); w(1, 0); };
+    w(3, 20); w(3, 20); w(3, 20); daneben();
+    w(3, 20); w(3, 20); w(3, 20); daneben();
+    w(1, 13); w(1, 0); w(1, 0); daneben();       // Rest 128
+    w(3, 20, { ax: 0.0118, ay: -0.6 });
+    w(3, 16, { ax: 0.3, ay: 0.5 });
+    const z = D.ui().darts.map((d) => d.z);
+    w(2, 4);                                     // 128 - 60 - 48 - 8 = 12? nein: Rest 20 bleibt
+    return { z, screen: S.screen };
+  });
+  check('Rest 128: nach der T20 zielt der zweite Dart wie angezeigt auf T16 (nicht T20)', plan.z[0] === 'T20' && plan.z[1] === 'T16', JSON.stringify(plan));
+  const ende = await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.game = null; D.setScreen('setup'); D.action('start-game');
+    if (S.screen === 'bulloff') { const b = document.querySelector('#screen-bulloff [data-action="pick-starter"]'); if (b) b.click(); }
+    const w = (m, n) => D.spielDart(m, n, null);
+    const daneben = () => { w(1, 0); w(1, 0); w(1, 0); };
+    w(3, 20); w(3, 20); w(3, 20); daneben();
+    w(3, 20); w(3, 20); w(3, 20); daneben();
+    w(3, 20); w(3, 19); w(2, 12);                 // 141 gecheckt
+    const fertig = !!(S.game && S.game.done);
+    D.ui().overlay = null;
+    D.action('eb-zurueck');
+    return { fertig, offen: !!(S.game && !S.game.done), darts: D.ui().darts.map((d) => d.m + ':' + d.n).join(' ') };
+  });
+  check('Spielende › Letzten Dart zurück: genau ein Dart weg, T20 T19 stehen wieder in der Aufnahme', ende.fertig && ende.offen && ende.darts === '3:20 3:19', JSON.stringify(ende));
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.ui().darts = []; D.setScreen('setup'); });
+  const vgl = await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), pid = D.activeProfiles()[0].id;
+    S.game = null; D.setScreen('setup');
+    D.ui().profile = pid; S.screen = 'profile'; D.ui().profilPanel = 'vergleich'; D.render();
+    D.action('vgl-start');
+    const vor = D.offeneAufnahme();
+    const ok = D.spielDart(3, 20, { ax: 0.0118, ay: -0.6 });
+    const d1 = S.vgl && S.vgl.legs[0].darts[0];
+    D.spielDart(1, 0, null);
+    const d2 = S.vgl && S.vgl.legs[0].darts[1];
+    const offen = D.offeneAufnahme();
+    D.letztenDartZurueck();
+    return { vor, ok, d1, d2, offen, nachUndo: S.vgl ? S.vgl.legs[0].darts.length : -1 };
+  });
+  check('Dartvergleich: Autodarts bucht dort, der Dart sitzt an seiner Stelle (mm, 20 oben)', vgl.vor === 0 && vgl.ok && vgl.d1 && vgl.d1.n === 20 && vgl.d1.m === 3 && Math.abs(vgl.d1.x - 2) < 0.6 && Math.abs(vgl.d1.y + 102) < 0.6, JSON.stringify(vgl));
+  check('Dartvergleich: daneben ohne Stelle, Zählung und Zurücknehmen stimmen', vgl.d2 && vgl.d2.x === null && vgl.offen === 2 && vgl.nachUndo === 1, JSON.stringify(vgl));
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); S.vgl = null; D.ui().vglSpiel = false; D.setScreen('setup'); });
+  const stat = await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), pid = D.activeProfiles()[0].id, gid = D.activeProfiles()[1].id;
+    /* 60 Darts auf T20, alle 8 mm links und 10 mm tief, Rohwerte wie Autodarts
+       (normiert auf den Doppelring, y nach unten). */
+    const visits = [];
+    for (let i = 0; i < 20; i++) {
+      const k = [0, 1, 2].map((j) => ({ m: 1, n: 20, ax: (-8 + (j - 1)) / 170, ay: -(103 - 10 + (i % 3 - 1)) / 170, z: 'T20' }));
+      visits.push({ p: pid, s: 60, d: 3, b: false, c: false, k }, { p: gid, s: 26, d: 3, b: false, c: false });
+    }
+    S.history.unshift({ id: 'adtest', kind: 'quick', at: Date.now() - 864e5, matches: [{ id: 'adtm', p: [pid, gid], at: Date.now() - 864e5, done: true, winner: pid, legs: [{ starter: pid, winner: pid, visits }] }] });
+    D.ui().statsUI = null; D.action('stats-person', { getAttribute: (n) => n === 'data-wert' ? pid : null });
+    const el = document.getElementById('st-autodarts');
+    const txt = el ? el.innerText.toLowerCase().replace(/\s+/g, ' ') : '';
+    S.history = S.history.filter((h) => h.id !== 'adtest'); D.setScreen('setup');
+    return txt;
+  });
+  check('Autodarts-Statistik: Abstand, Streuung, Tendenz aus den Positionen (zu tief, links)', stat.includes('heatmap') && stat.includes('abstand') && stat.includes('zu tief, links') && stat.includes('60 darts'), stat.slice(0, 400));
   check('keine Konsolenfehler außer der toten Verbindung', errors.filter((e) => !/EventSource|ERR_CONNECTION|net::/.test(e)).length === 0, errors.join(' | '));
 } catch (e) {
   failures++;

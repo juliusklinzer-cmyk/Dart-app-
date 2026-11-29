@@ -87,7 +87,8 @@
       verlauf.push(d.label); if (verlauf.length > 6) verlauf.shift();
       /* Beim Einrichten (noch aus): nur der Testwurf, gebucht wird nichts. */
       if (!cfg.an) { if (!cfg.geprueft) { cfg.geprueft = true; speichern(); } zeichnen(); return; }
-      schlange.push({ typ: 'dart', a: d.aufnahme, nr: d.nr, m: Number(d.m), n: Number(d.n), label: d.label, at: Date.now() });
+      schlange.push({ typ: 'dart', a: d.aufnahme, nr: d.nr, m: Number(d.m), n: Number(d.n), label: d.label, at: Date.now(),
+        pos: typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: d.x, y: d.y } : null });
       abarbeiten();
     });
     strom.addEventListener('ziehen', function (e) {
@@ -174,7 +175,8 @@
       if (!gebunden) bindung = { a: x.a, schluessel: schluessel };
       /* Ein angefangener Punktewert im Feld wuerde sonst neben den Darts stehen. */
       ui.input = '';
-      var ok = D.spielDart(x.m, x.n);
+      /* Mit Position (Bruecke ab 1.1.0): die Statistik weiss, wo der Dart sass. */
+      var ok = D.spielDart(x.m, x.n, x.pos ? { ax: x.pos.x, ay: x.pos.y } : null);
       if (!ok) {
         /* Schonfrist (Dialog gerade zu, Bildschirmwechsel): gleich nochmal. */
         if (jetzt - x.at < 1500) { setTimeout(abarbeiten, 120); break; }
