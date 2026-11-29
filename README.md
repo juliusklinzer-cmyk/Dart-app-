@@ -1108,6 +1108,45 @@ einfach auf die Kachel „14“, statt sie im Zahlenfeld zu suchen. Geht mit den
 restlichen Darts kein Finish mehr, steht in der nächsten Kachel gestrichelt der
 **Stellwurf** wie im Finisher (42 Rest → „10“, damit 32 bleibt) – auch antippbar.
 
+**Spielbild nach Entwurf für jedes X01** (Redesign „Spiel“ Teil 2, 29.11.2026, DRT-120):
+Turnier, Schnelles X01 und Session zählen im selben Spielbild wie das Ligaspiel
+(`#lz-spiel`, hell und dunkel). Was unten über Kopfleiste, Karten und Tastenfeld des
+alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
+- **Kopf:** links die Zeile je Spielart („Turnier · Spiel 10 von 15 · Best of 3 · 501“,
+  „Schnelles Spiel · 3 Spieler · Leg 2 · Best of 3 Legs · 501“, „Session Solo · Leg 5 ·
+  501 · Double Out“, online mit „Online mit …“), rechts ⌨ (Tastatur), ⓘ (Tastenbelegung)
+  und ••• (Menü). Den Teamstand gibt es nur im Ligaspiel. **Punkte oder Einzel-Darts**
+  wechselt man im Menü („Einzel-Darts eingeben“ / „Punkte eingeben“), die Tab-Taste geht
+  weiter durch alle Modi; von selbst schaltet „Einzel-Darts ab Rest“ um.
+- **Karten:** 1 Spieler eine Karte, darunter „Session heute · seit …“ (Legs, Ø Session,
+  bestes Leg, 100+, 140+, Doppelquote bzw. höchstes Finish); 2 wie im Ligaspiel; 3
+  untereinander; 4 im Raster 2 × 2; ab 5 stehen vier Karten: wer eben geworfen hat, wer
+  am Wurf ist und die zwei nächsten. Je Karte Legs (bei Sätzen auch Sätze, im Schnellen
+  Spiel über ein Leg die Darts) und Schnitt, der Weg als blaue Felder (antippen bucht das
+  Finish), die letzten sechs Aufnahmen, die jüngste groß (antippen korrigiert sie).
+- **Mit Tastatur:** eine Spalte je Spieler, unten die getippte Zahl; allein neben der
+  Karte die Tabelle Leg | Session | Gesamt mit dem Average je Leg. Allein oder am Handy
+  holt ein Tipp auf die Zahl die Zifferntastatur des Handys.
+- **Punkte:** Schnellwahl 26 · 41 · 45 · 60 · 81 · 85 (in Finish-Nähe macht 85 bzw. was
+  nicht mehr geht „Bust“ Platz) und das Ziffernfeld mit blau umrandetem OK wie in der
+  Liga.
+- **Einzel-Darts** (Entwurf ZaehlenEinzel): oben „Einzel-Darts ab Rest 170“ und die
+  Summe der Aufnahme, darunter die drei Pfeile – geworfen („Pfeil 1“) oder als Vorgabe
+  aus dem Finish-Weg, der nächste umrandet und antippbar; geht kein Finish mehr, steht
+  der **Stellwurf** da („5 · auf 16“). Dann Double · Triple · Miss · Bust, 1 bis 20,
+  Löschen · Bull · OK. Am Handy entfallen die drei Pfeile, Weg und Stellwurf stehen als
+  Tasten in der Karte.
+- **Autodarts:** statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem
+  nächsten Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile;
+  „Aufnahme korrigieren“ zeigt für diese Aufnahme das Einzel-Darts-Feld.
+- **Dialoge:** Checkout (geht das Finish nur mit drei Darts, gleich das Doppel), Leg
+  gewonnen (ab drei Spielern eine Spalte je Spieler; allein mit den Session-Zahlen und
+  „Session beenden“) und im Turnier das Spielende mit Sieg, Stand, Werten, „Nächstes
+  Spiel“, „Spielstatistik“ und „Letzte Aufnahme zurück“. Das Ende des Schnellen Spiels
+  und der Session folgt mit Paket 3.
+- **Handy:** hochkant Karten oben, Eingabe unten; auf kleinen Handys (unter 700 px hoch)
+  werden die Karten zu Zeilen. Quer stehen die Karten links, die Eingabe rechts.
+
 **Kopfleiste:** Links **•••** öffnet das Menü (Spiel und Stand, **Spiel verlassen**
 oder **Weiterspielen** – ein Tipp daneben oder Esc schließt es). In der Mitte stehen
 Spiel und Stand. Rechts **⌨** schaltet die Fernsteuerung (Board-Anzeige, siehe

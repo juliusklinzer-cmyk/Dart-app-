@@ -182,7 +182,8 @@ async function modusAuf(page, ziel) {
   if (await page.locator('#screen-game.lz.active').count()) {
     if (await page.locator('#lz-spiel.lz-tast').count()) await page.locator('#lz-spiel [data-action="game-fern"]').click();
     const lzIst = (await page.locator('#lz-spiel.lz-darts').count()) ? 'darts' : 'total';
-    if (lzIst !== ziel) await page.locator('#lz-spiel [data-action="game-swap"]').click();
+    /* Seit dem Redesign 29.11. wechselt das Menue (•••) Punkte und Einzel-Darts. */
+    if (lzIst !== ziel) { await page.locator('#lz-spiel [data-action="game-menu"]').click(); await page.locator('#game-menu-swap').click(); }
     return;
   }
   if (await sichtbar('#pad-key')) await page.locator('#game-fern').click();
@@ -747,8 +748,8 @@ async function main() {
         D.save(); D.render();
       });
       /* Rest 40: die App ist auf Einzel-Darts umgeschaltet, also D20 tippen. */
-      await tobi.page.locator('#num-grid button.mult[data-mult="2"]').click();
-      await tobi.page.locator('#num-grid button[data-num="20"]').click();
+      await tobi.page.locator('#lz-spiel .lz-ed button.mult[data-mult="2"]').click();
+      await tobi.page.locator('#lz-spiel .lz-ed button[data-num="20"]').click();
       if (await tobi.page.locator('#overlay-card [data-action="co-darts"]').count()) {
         await tobi.page.locator('#overlay-card [data-action="co-darts"]').first().click();
         if (await tobi.page.locator('#overlay-card [data-action="co-doppel"]').count()) await tobi.page.locator('#overlay-card [data-action="co-doppel"]').first().click();
@@ -1114,8 +1115,8 @@ async function main() {
       check('Tobi landet im Spiel, sobald Julius den Anwurf gewaehlt hat',
         await tobi.page.locator('#screen-game').isVisible());
       check('die Kopfzeile sagt, mit wem es online laeuft',
-        (await tobi.page.locator('#game-match-label').innerText()).toLowerCase().includes('online'),
-        await tobi.page.locator('#game-match-label').innerText());
+        (await tobi.page.locator('#lz-spiel .lz-zeile').innerText()).toLowerCase().includes('online'),
+        await tobi.page.locator('#lz-spiel .lz-zeile').innerText());
 
       /* Beide tippen Gesamtpunkte -- von frueheren Gruppen kann noch die
          Einzel-Dart-Eingabe eingestellt sein. */

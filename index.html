@@ -851,6 +851,11 @@
   <!-- Ligaspiel (Entwurf "Zaehlen", Nov. 2026): eigenes Spielbild, gezeichnet
        von lzSpielZeichnen in renderGame. Sonst leer und unsichtbar. -->
   <div id="lz-spiel" class="lz-spiel"></div>
+  <!-- Tastatur-Modus am Handy (allein oder schmal): ein Tipp auf die getippte
+       Zahl fokussiert dieses unsichtbare Feld, damit das Handy seine
+       Zifferntastatur zeigt. Nie von selbst fokussiert - am Board-iPad bleibt
+       die Systemleiste weg. Steht neben #lz-spiel, damit es fokussierbar ist. -->
+  <input id="key-input" class="key-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-hidden="true" tabindex="-1">
   <!-- Kopfleiste (Entwurf "X01 Redesign", 10/2026): links das Menue (Spiel
        verlassen), in der Mitte Spiel und Stand, rechts die Fernsteuerung
        (Board-Anzeige, Eingabe ueber Tastatur) und der Wechsel zwischen
@@ -924,11 +929,6 @@
            beiden Listen (renderGame fuellt sie). -->
       <div id="key-solo" class="key-solo hidden"></div>
     </div>
-    <!-- Nur allein (Tastatur-Modus am Handy): ein Tipp auf die Anzeige
-         fokussiert dieses unsichtbare Feld, damit das Handy seine
-         Zifferntastatur zeigt. Bewusst ausserhalb von #pad-key und nie von
-         selbst fokussiert - am Board-iPad bleibt die Systemleiste weg. -->
-    <input id="key-input" class="key-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-hidden="true" tabindex="-1">
   </div>
   </div>
 
@@ -944,6 +944,8 @@
       <!-- Nur mit optionaler Kamera-Schicht (js/kamera.js) sichtbar. -->
       <button class="btn ghost full hidden" id="game-menu-kamera" data-action="game-kamera">Kamera</button>
       <!-- Nur in der Solo-Session: die fertigen Legs ins Archiv, dann die Auswertung. -->
+      <!-- Nur im neuen X01-Spielbild ausserhalb der Liga: Punkte oder Einzel-Darts. -->
+      <button class="btn ghost full hidden" id="game-menu-swap" data-action="game-swap">Einzel-Darts eingeben</button>
       <button class="btn ghost full hidden" id="game-menu-session" data-action="session-ende">Session beenden</button>
       <!-- Nur im freien Turnier: ein Spieler muss frueher gehen. -->
       <button class="btn ghost full hidden" id="game-menu-geht" data-action="spieler-geht">Spieler muss gehen</button>

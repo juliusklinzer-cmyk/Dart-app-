@@ -2485,7 +2485,9 @@
       }
       UI.overlay = { type: 'checkout-darts', score: v, options: opts };
       /* Ligaspiel: der Tipp auf die Dartzahl bucht (Entwurf LsCheckout, Julius 28.11.). */
-      if (lzEin) { UI.overlay.lz = true; UI.overlay.gew = null; }
+      /* Am Board mit Tastatur (ausserhalb der Liga) steht die erste Antwort
+         schon gewaehlt, Pfeile wandern, Enter bucht - wie vor dem Redesign. */
+      if (lzEin) { UI.overlay.lz = true; UI.overlay.gew = !lzLiga() && UI.turnier && turnierErlaubt() ? opts[0] : null; }
       save();   // die offene Frage uebersteht einen Neustart
       render();
       return;
@@ -3898,9 +3900,9 @@
      'kacheln' = die sechs Werte neben dem Eingabefeld im Tastatur-Modus.
      Statt einer Checkout-Quote (die kennt die App nur aus Einzel-Darts)
      steht dort das hoechste Finish (Julius, 09.11.). */
-  function sessionKachelnHTML(m, art) {
+  function sessionKachelnHTML(m, art, komma) {
     var s = sessionStat(m);
-    var f1 = function (x, hat) { return hat ? x.toFixed(1) : '–'; };
+    var f1 = function (x, hat) { return hat ? (komma ? grossKomma(x, 1) : x.toFixed(1)) : '–'; };
     var k = art === 'dialog' ? [
       ['Legs', s.legs], ['Ø', f1(s.avg, s.darts)], ['Bestes Leg', s.bestLeg ? s.bestLeg + ' Darts' : '–'], ['180er', s.s180],
       ['Höchstes Finish', s.highCO || '–'], ['Darts', s.darts], ['Höchste Aufnahme', s.highScore || '–'], ['First 9', f1(s.first9, s.first9Darts)]
@@ -3917,8 +3919,10 @@
      dazu der Average je Leg als Balken mit Session- und Gesamt-Linie - so
      sieht man, wie man vom eigenen Schnitt abweicht (Julius, 10.11.2026). */
   var gesamtCache = { key: '', st: null };
-  function sessionMehrHTML(m) {
+  function sessionMehrHTML(m, komma) {
     var pid = m.p[0];
+    /* Im neuen Spielbild mit Komma wie auf den Karten (60,0). */
+    var zf = function (x) { return komma ? grossKomma(x, 1) : x.toFixed(1); };
     var start = matchStart(m);
     var statFuer = function (legs) {
       return finalize(collectStats([{ matches: [{ p: m.p, legs: legs }], start: start }], m.p)[pid]);
@@ -3932,7 +3936,7 @@
     var gKey = pid + '|' + S.history.length;
     if (gesamtCache.key !== gKey) { var c = career()[pid]; gesamtCache = { key: gKey, st: c ? finalize(c) : null }; }
     var sGes = gesamtCache.st;
-    var f1 = function (s, k, hat) { return s && (hat === undefined ? s.darts : hat) ? s[k].toFixed(1) : '–'; };
+    var f1 = function (s, k, hat) { return s && (hat === undefined ? s.darts : hat) ? zf(s[k]) : '–'; };
     var zahl = function (s, k) { return s && s[k] ? s[k] : '–'; };
     var reihen = [
       ['Ø', f1(sLeg, 'avg'), f1(sSes, 'avg'), f1(sGes, 'avg')],
@@ -3970,9 +3974,9 @@
         balken + linie(sSes.avg, 'session') + linie(sGes ? sGes.avg : 0, 'gesamt') + '</svg>';
     }
     var diff = sGes && sGes.darts && sSes.darts ? sSes.avg - sGes.avg : null;
-    var legende = '<p class="ss-legende"><i class="session"></i>Session' + (sSes.darts ? ' ' + sSes.avg.toFixed(1) : '') +
-      '<i class="gesamt"></i>Gesamt' + (sGes && sGes.darts ? ' ' + sGes.avg.toFixed(1) : '') +
-      (diff !== null ? '<b class="' + (diff >= 0 ? 'plus' : 'minus') + '">' + (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + '</b>' : '') + '</p>';
+    var legende = '<p class="ss-legende"><i class="session"></i>Session' + (sSes.darts ? ' ' + zf(sSes.avg) : '') +
+      '<i class="gesamt"></i>Gesamt' + (sGes && sGes.darts ? ' ' + zf(sGes.avg) : '') +
+      (diff !== null ? '<b class="' + (diff >= 0 ? 'plus' : 'minus') + '">' + (diff >= 0 ? '+' : '−') + zf(Math.abs(diff)) + '</b>' : '') + '</p>';
     return '<div class="ss-mehr">' + tabelle + chart + legende + '</div>';
   }
   /* Wie viele Legs eines laufenden Schnellen Spiels schon entschieden sind. */
@@ -13671,18 +13675,29 @@
    * rechts der Ziffernblock. Dazu das Ausbullen mit "w.o. werten" und die
    * Dialoge Checkout, Leg gewonnen, Ergebnis nach dem Einzel, Aufnahme
    * korrigieren, Zwischenstand und Tastenbelegung. Farben ueber die Tokens
-   * --t-* (hell/dunkel). Normale Spiele, Turniere und Training zeichnen wie
-   * bisher - alles hier haengt an lzAktiv().
+   * --t-* (hell/dunkel). Seit dem Redesign "Spiel" Teil 2 (29.11.) zeichnet
+   * jedes X01 so (Turnier, Schnelles X01 mit 1 bis 4 Spielern, Session):
+   * lzAktiv() fuer alles, was das Spielbild und seine Dialoge betrifft,
+   * lzLiga() fuer das, was nur im Ligaspiel gilt (Ausbullen, nur Punkte).
    */
-  function lzAktiv() {
+  function lzLiga() {
     if (!S.tour || !S.tour.liga) return false;
     if (S.screen !== 'game' && S.screen !== 'bulloff') return false;
     if (S.screen === 'bulloff' && S.game && !S.game.started) return false;
     var m = currentMatch();
     return !!(m && m.kind !== 'quick' && S.matches.indexOf(m) >= 0);
   }
+  function lzAktiv() {
+    if (S.screen !== 'game') return lzLiga();
+    var m = currentMatch();
+    if (!m) return false;
+    return m.kind === 'quick' || S.matches.indexOf(m) >= 0;
+  }
+  /* Im Ligaspiel die buergerlichen Namen, sonst der Spielername. */
+  function lzIstLiga(m) { return !!(m && m.kind !== 'quick' && S.tour && S.tour.liga); }
+  function lzVoll(pid, m) { return lzIstLiga(m || currentMatch()) ? ligaName(pid) : pname(pid); }
   /* Die Dialoge, die im Ligaspiel nach Entwurf gezeichnet werden. */
-  var LZ_DIALOGE = { 'checkout-darts': 1, 'checkout-doppel': 1, 'leg-done': 1, 'turnier-ende': 1, 'edit-visit': 1, 'team-stand': 1, 'lz-info': 1 };
+  var LZ_DIALOGE = { 'checkout-darts': 1, 'checkout-doppel': 1, 'leg-done': 1, 'turnier-ende': 1, 'match-done': 1, 'edit-visit': 1, 'team-stand': 1, 'lz-info': 1 };
   function lzDialog(o) {
     if (!o || !LZ_DIALOGE[o.type] || o.fin || o.kw) return false;
     if (o.type === 'team-stand') return !!(S.tour && S.tour.liga);
@@ -13979,7 +13994,8 @@
         return '<div class="lz-wert-zeile"><b class="' + (z.besserA ? 'gut' : '') + '">' + z.a + '</b><span>' + z.t + '</span><b class="' + (z.besserA ? '' : 'gut') + '">' + z.b + '</b></div>';
       }).join('') + '</div>';
   }
-  function lzKurzName(pid) {
+  function lzKurzName(pid, m) {
+    if (!lzIstLiga(m || currentMatch())) return pname(pid);
     var t = String(ligaName(pid) || pname(pid)).trim().split(/\s+/);
     return t.length > 1 ? t[0] + ' ' + t[t.length - 1].charAt(0) + '.' : t[0];
   }
@@ -13989,10 +14005,11 @@
     if (!m || m.done) return false;
     var leg = activeLeg(m), pid = activePlayer(leg, m);
     var s2 = o.type === 'checkout-doppel';
-    var mitFinish = !!S.tour.liga.finish;
+    var liga = lzIstLiga(m);
+    var mitFinish = liga ? !!S.tour.liga.finish : true;
     var kopf = '<div class="lz-co-kopf"><span class="lz-marke gold">' + LZ_SVG.checkout + 'Checkout</span>' +
       (s2 ? '<button type="button" class="lz-text" data-action="co-zurueck">Zurück</button>' : '') + '</div>' +
-      '<div class="lz-co-zahl"><b>' + o.score + '</b><span>zugemacht von <b>' + esc(ligaName(pid)) + '</b></span></div>';
+      '<div class="lz-co-zahl"><b>' + o.score + '</b><span>zugemacht von <b>' + esc(lzVoll(pid, m)) + '</b></span></div>';
     var inhalt;
     if (!s2) {
       var frageBei = [];
@@ -14029,12 +14046,21 @@
         (rest.length ? '<div class="lz-dp-rest">' + rest.map(function (d) { return dk(d, false); }).join('') + '</div>' : '') +
         '<div class="lz-co-fuss"><span class="lz-co-satz">Antippen bucht das Leg.</span><button type="button" class="lz-text" data-action="co-doppel" data-d="0">Weiß nicht</button></div>';
     }
-    return lzHuelle(kopf + inhalt, { kopf: true, m: m, klasse: 'lz-dlg-co' });
+    return lzHuelle(kopf + inhalt, { kopf: liga, m: m, klasse: 'lz-dlg-co' });
   }
 
+  /* Werte-Tabelle fuer einen, drei oder vier Spieler (zwei: lzWerteHtml). */
+  function lzWerteNHtml(zeilen, ids, namen) {
+    return '<div class="lz-werte lz-werte-n" style="--lz-sp:' + ids.length + '"><div class="lz-werte-kopf"><span></span>' +
+      namen.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' +
+      zeilen.map(function (z) {
+        return '<div class="lz-wert-zeile"><span>' + z.t + '</span>' + z.w.map(function (w, i) { return '<b class="' + (z.best === i ? 'gut' : '') + '">' + w + '</b>'; }).join('') + '</div>';
+      }).join('') + '</div>';
+  }
   function lzLegHtml(o) {
     var m = currentMatch();
     if (!m) return false;
+    var liga = lzIstLiga(m), schnell = m.kind === 'quick';
     var ldLeg = m.legs.filter(function (l) { return l.winner; }).pop();
     var sieger = o.pid, A = m.p[0], B = m.p[1];
     var nr = S.matches.indexOf(m) + 1;
@@ -14052,22 +14078,54 @@
     var hl = [];
     if (dartsLeg && dartsLeg <= 21) hl.push('Shortleg');
     if (co && co.s >= 100) hl.push('Highfinish');
-    if (dartsLeg) teile.push('Leg in ' + dartsLeg + ' Darts' + (hl.length ? ', das ist ein ' + hl.join(' und ein ') + ' für den Bogen' : '') + '.');
+    if (dartsLeg) teile.push('Leg in ' + dartsLeg + ' Darts' + (liga && hl.length ? ', das ist ein ' + hl.join(' und ein ') + ' für den Bogen' : '') + '.');
     var st = ldLeg ? collectStats([{ matches: [{ p: m.p, legs: [ldLeg] }], start: matchStart(m) }], m.p) : null;
     if (st) m.p.forEach(function (id) { finalize(st[id]); });
     var w = function (id, f) { return st ? f(st[id]) : '–'; };
-    var siegerA = sieger === A;
-    var zeile = function (t, f, kleiner) {
-      var a = w(A, f), b = w(B, f);
-      return { t: t, a: a, b: b, besserA: lzBesser(a, b, kleiner, siegerA) };
-    };
-    var zeilen = [
-      zeile('Average', function (s) { return s.darts ? grossKomma(s.avg, 1) : '–'; }),
-      /* Die Darts zaehlen nur beim Sieger - der andere hat ja nicht ausgemacht. */
-      { t: 'Darts', a: w(A, function (s) { return s.darts || '–'; }), b: w(B, function (s) { return s.darts || '–'; }), besserA: siegerA },
-      zeile('Höchste Aufnahme', function (s) { return s.highScore || '–'; }),
-      zeile('Finish', function (s) { return s.highCO || '–'; })
-    ];
+    var fAvg = function (s) { return s.darts ? grossKomma(s.avg, 1) : '–'; };
+    var fDarts = function (s) { return s.darts || '–'; };
+    var fHoch = function (s) { return s.highScore || '–'; };
+    var fFin = function (s) { return s.highCO || '–'; };
+    var tabelle;
+    /* Ueber mehrere Legs auch der Schnitt des ganzen Spiels (wie bisher "Ø Spiel"). */
+    var mitSpielSchnitt = !liga && !m.session && (schnell ? mehrereLegs(m) : (tour().bestOf || 1) > 1);
+    var fSpiel = function (id) { return lzSchnitt(m, id, 0, 0); };
+    if (m.p.length === 2) {
+      var siegerA = sieger === A;
+      var zeile = function (t, f, kleiner) {
+        var a = w(A, f), b = w(B, f);
+        return { t: t, a: a, b: b, besserA: lzBesser(a, b, kleiner, siegerA) };
+      };
+      tabelle = lzWerteHtml([
+        zeile('Average', fAvg),
+        /* Die Darts zaehlen nur beim Sieger - der andere hat ja nicht ausgemacht. */
+        { t: 'Darts', a: w(A, fDarts), b: w(B, fDarts), besserA: siegerA },
+        zeile('Höchste Aufnahme', fHoch),
+        zeile('Finish', fFin)
+      ].concat(mitSpielSchnitt ? [{ t: 'Ø Spiel', a: fSpiel(A), b: fSpiel(B), besserA: lzBesser(fSpiel(A), fSpiel(B), false, siegerA) }] : []), lzKurzName(A, m), lzKurzName(B, m));
+    } else {
+      var bestVon = function (werte, kleiner) {
+        var bi = -1, bw = null;
+        werte.forEach(function (x, i) {
+          var v = parseFloat(String(x).replace(',', '.'));
+          if (!isFinite(v)) return;
+          if (bw === null || (kleiner ? v < bw : v > bw)) { bw = v; bi = i; }
+        });
+        return bi;
+      };
+      var reihe = function (t, f, kleiner) { var ws = m.p.map(function (id) { return w(id, f); }); return { t: t, w: ws, best: bestVon(ws, kleiner) }; };
+      var dRe = reihe('Darts', fDarts); dRe.best = m.p.indexOf(sieger);
+      var zeilenN = [reihe('Average', fAvg), dRe, reihe('Höchste Aufnahme', fHoch), reihe('Finish', fFin)];
+      if (mitSpielSchnitt) { var spW = m.p.map(fSpiel); zeilenN.push({ t: 'Ø Spiel', w: spW, best: bestVon(spW, false) }); }
+      tabelle = m.p.length > 4
+        /* Ab fuenf Spielern je Spieler eine Zeile - als Spalten wurden sie am Handy zu schmal. */
+        ? '<div class="lz-werte lz-werte-n lz-werte-quer" style="--lz-sp:' + zeilenN.length + '"><div class="lz-werte-kopf"><span></span>' +
+            zeilenN.map(function (z) { return '<span>' + esc(z.t === 'Höchste Aufnahme' ? 'Höchste' : z.t) + '</span>'; }).join('') + '</div>' +
+            m.p.map(function (id, i) {
+              return '<div class="lz-wert-zeile"><span>' + esc(lzKurzName(id, m)) + '</span>' + zeilenN.map(function (z) { return '<b class="' + (z.best === i ? 'gut' : '') + '">' + z.w[i] + '</b>'; }).join('') + '</div>';
+            }).join('') + '</div>'
+        : lzWerteNHtml(zeilenN, m.p, m.p.map(function (id) { return lzKurzName(id, m); }));
+    }
     /* Das naechste Leg legt das Spielbild schon an (ensureLeg). */
     var offen = m.legs[m.legs.length - 1];
     var naechstesNr = offen && !offen.winner ? m.legs.length : m.legs.length + 1;
@@ -14075,21 +14133,41 @@
     var naechster = offen && !offen.winner ? offen.starter : m.p[(sIdx + m.legs.length) % m.p.length];
     var wahl = (UI.turnier && turnierErlaubt()) || tastaturBetrieb() ? (o.wahl || 0) : -1;
     var kl = function (i, grund) { return grund + (i === wahl ? ' wahl' : ''); };
-    var knoepfe = (legDoneUebersicht() ? '<button type="button" class="' + kl(2, 'lz-text') + '" data-action="to-tournament">Zur Übersicht</button>' : '') +
+    /* Der dritte Knopf: zur Uebersicht (Turnier, Liga), Session beenden oder
+       im Schnellen Spiel ueber mehrere Legs vorzeitig beenden. */
+    var dritte = legDoneDritte(m);
+    var dritteText = dritte === 'to-tournament' ? 'Zur Übersicht' : dritte === 'session-ende' ? 'Session beenden' : dritte === 'spiel-ende' ? 'Spiel beenden' : '';
+    var knoepfe = (dritte ? '<button type="button" class="' + kl(2, 'lz-text') + '" data-action="' + dritte + '">' + dritteText + '</button>' : '') +
       '<button type="button" class="' + kl(1, 'lz-text') + '" data-action="undo">Eingabe rückgängig</button>' +
-      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">Nächstes Leg</button>';
-    var inhalt = '<span class="lz-marke blau">' + LZ_SVG.haken + 'Einzel ' + nr + ' · Leg ' + legNr + '</span>' +
-      '<div class="lz-leg-titel"><h3>Leg an ' + esc(lzKurzName(sieger)) + '</h3><b>' + legsWon(m, A) + ' : ' + legsWon(m, B) + '</b></div>' +
+      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + '</button>';
+    var marke = liga ? 'Einzel ' + nr + ' · Leg ' + legNr
+      : !schnell ? 'Turnier · Spiel ' + nr + ' · Leg ' + legNr
+      : m.session ? 'Session · Leg ' + legNr : 'Schnelles Spiel · Leg ' + legNr;
+    var solo = m.p.length === 1;
+    var qsL = schnell ? satzStand(m) : null;
+    var mitSaetzen = !!qsL && qsL.gewinnSaetze > 1;
+    var stand = solo ? '' : m.p.length === 2 && !schnell ? legsWon(m, A) + ' : ' + legsWon(m, B)
+      : m.p.length === 2 ? (o.satz ? qsL.saetze[A] + ' : ' + qsL.saetze[B] : mitSaetzen ? qsL.legs[A] + ' : ' + qsL.legs[B] : legsWon(m, A) + ' : ' + legsWon(m, B)) : '';
+    /* Ab drei Spielern und bei Saetzen der ganze Stand in einer Zeile
+       ("Sätze 0:0 · Legs 1:0"). */
+    var standZeileN = !solo && (m.p.length > 2 || mitSaetzen) ? '<p class="lz-leg-stand">' + standZeile(m, qsL || null, false) + '</p>' : '';
+    var titel = solo ? 'Leg ' + legNr + (dartsLeg ? ' in ' + dartsLeg + ' Darts' : '') : (o.satz ? 'Satz' : 'Leg') + ' an ' + esc(lzKurzName(sieger, m));
+    var inhalt = '<span class="lz-marke blau">' + LZ_SVG.haken + esc(marke) + '</span>' +
+      '<div class="lz-leg-titel"><h3>' + titel + '</h3>' + (stand ? '<b>' + stand + '</b>' : '') + '</div>' +
+      standZeileN +
       (teile.length ? '<p class="lz-leg-satz">' + esc(teile.join(' · ')) + '</p>' : '') +
-      lzWerteHtml(zeilen, lzKurzName(A), lzKurzName(B)) +
-      '<div class="lz-dlg-fuss"><span class="lz-leise">Leg ' + naechstesNr + ' wirft ' + esc(ligaName(naechster)) + ' an.</span>' +
+      (solo ? sessionKachelnHTML(m, 'dialog', true) : tabelle) +
+      '<div class="lz-dlg-fuss"><span class="lz-leise">' + (solo ? 'Das nächste Leg läuft schon.' : 'Leg ' + naechstesNr + ' wirft ' + esc(lzVoll(naechster, m)) + ' an.') + '</span>' +
         '<div class="lz-knopfreihe">' + knoepfe + '</div></div>';
-    return lzHuelle(inhalt, { kopf: true, m: m, klasse: 'lz-dlg-leg' });
+    return lzHuelle(inhalt, { kopf: liga, m: m, klasse: 'lz-dlg-leg' + (m.p.length > 2 ? ' lz-dlg-breit' : '') });
   }
 
   function lzEinzelHtml(o) {
-    var tm = matchById(o.id);
-    if (!tm || !tm.done || S.current !== o.id) return false;
+    /* 'turnier-ende' traegt die Partie, 'match-done' (freies Turnier von
+       Hand) meint die laufende. */
+    var tm = o.id ? matchById(o.id) : currentMatch();
+    if (!tm || !tm.done || tm.kind === 'quick' || (o.id && S.current !== o.id)) return false;
+    var liga = lzIstLiga(tm);
     var sieger = tm.winner, verlierer = tm.p[0] === sieger ? tm.p[1] : tm.p[0];
     var st = collectStats([{ matches: [tm], start: matchStart(tm) }], tm.p);
     tm.p.forEach(function (id) { finalize(st[id]); });
@@ -14110,34 +14188,44 @@
       return '<span class="lz-leg-chip' + (gew ? ' gewonnen' : '') + '"><small>Leg ' + (i + 1) + '</small><b>' + (gew ? dartsInLeg(l, sieger) + ' D' : 'verloren') + '</b></span>';
     }).join('');
     var nr = S.matches.indexOf(tm) + 1;
-    var nx = planNaechstes();
+    var nx = liga ? planNaechstes() : nextOpenMatch();
     var links = nx
-      ? '<span class="lz-leise">Laut Bogen frei für ' + esc(lzScheibe(nx) || 'diese Scheibe') + '</span><b>' + esc(ligaName(nx.p[0])) + ' gegen ' + esc(ligaName(nx.p[1])) + '</b>'
-      : !nextOpenMatch() ? '<b>Alle ' + S.matches.length + ' Einzel gespielt</b>' : '';
+      ? (liga ? '<span class="lz-leise">Laut Bogen frei für ' + esc(lzScheibe(nx) || 'diese Scheibe') + '</span><b>' + esc(ligaName(nx.p[0])) + ' gegen ' + esc(ligaName(nx.p[1])) + '</b>'
+        : '<span class="lz-leise">Als Nächstes</span><b>' + esc(pname(nx.p[0])) + ' gegen ' + esc(pname(nx.p[1])) + '</b>')
+      : !nextOpenMatch() ? '<b>' + (S.matches.length === 1 ? 'Spiel gespielt' : 'Alle ' + S.matches.length + (liga ? ' Einzel' : ' Spiele') + ' gespielt') + '</b>' : '';
     /* Dieselben Knoepfe wie bisher (Tastatur: te-knoepfe, ohne Ruecknahme
        waehlbar) - im DOM die Hauptaktion zuerst, gezeigt von rechts. */
     var kn = [];
-    if (!nextOpenMatch()) kn.push(['to-winner', 'Ergebnisse & Man of the Day']);
+    if (!nextOpenMatch()) kn.push(['to-winner', liga ? 'Ergebnisse & Man of the Day' : 'Zum Endstand']);
     kn.push(['ende-uebersicht', 'Zur Übersicht']);
     var tasten = (UI.turnier && turnierErlaubt()) || tastaturBetrieb();
     var wahl = tasten ? Math.min(o.wahl || 0, kn.length - 1) : -1;
     var knoepfe = kn.map(function (k, i) {
       return '<button type="button" class="' + (i === 0 ? 'lz-ja' : 'lz-text') + (i === wahl ? ' wahl' : '') + '" data-action="' + k[0] + '">' + esc(k[1]) + '</button>';
     }).join('') + '<button type="button" class="lz-text" data-action="undo">Letzte Aufnahme zurück</button>';
-    var inhalt = '<span class="lz-marke">Einzel ' + nr + ' · Runde ' + tm.round + (tm.scheibe ? ' · ' + esc(lzScheibe(tm)) : '') + '</span>' +
+    /* Freies Turnier: direkt weiter und die ausfuehrliche Statistik der
+       Partie wie bisher - ausserhalb von .te-knoepfe, damit die Pfeil-Wahl
+       der Tastatur nur Endstand/Uebersicht trifft (Kritik 29.11.). */
+    var zusatz = liga ? '' : (nextOpenMatch() ? '<button type="button" class="lz-text" data-action="ov-next-match">Nächstes Spiel</button>' : '') +
+      '<button type="button" class="lz-text" data-action="open-summary" data-kind="501" data-id="' + esc(tm.id) + '">Spielstatistik</button>';
+    var marke = liga ? 'Einzel ' + nr + ' · Runde ' + tm.round + (tm.scheibe ? ' · ' + lzScheibe(tm) : '')
+      : 'Turnier · Spiel ' + nr + ' · Runde ' + tm.round;
+    var inhalt = '<span class="lz-marke">' + esc(marke) + '</span>' +
       '<div class="lz-erg">' +
         '<div class="lz-sieg">' +
           '<span class="lz-sieg-marke">' + LZ_SVG.pokal + '<b>Sieg</b></span>' +
           avatarHTML(profile(sieger), 'lz-av-gross') +
-          '<h3>' + esc(ligaName(sieger)) + '</h3>' +
+          '<h3>' + esc(lzVoll(sieger, tm)) + '</h3>' +
           '<b class="lz-sieg-stand">' + legsWon(tm, sieger) + ' : ' + legsWon(tm, verlierer) + '</b>' +
-          '<span class="lz-gegen">gegen ' + avatarHTML(profile(verlierer), 'lz-av-klein') + esc(ligaName(verlierer)) + '</span>' +
+          '<span class="lz-gegen">gegen ' + avatarHTML(profile(verlierer), 'lz-av-klein') + esc(lzVoll(verlierer, tm)) + '</span>' +
           '<div class="lz-legs">' + legs + '</div>' +
         '</div>' +
-        lzWerteHtml(zeilen, lzKurzName(A), lzKurzName(B)) +
+        lzWerteHtml(zeilen, lzKurzName(A, tm), lzKurzName(B, tm)) +
       '</div>' +
-      '<div class="lz-dlg-fuss"><span class="lz-naechstes">' + links + '</span><div class="lz-knopfreihe te-knoepfe">' + knoepfe + '</div></div>';
-    return lzHuelle(inhalt, { kopf: true, m: tm, klasse: 'lz-dlg-erg' });
+      '<div class="lz-dlg-fuss"><span class="lz-naechstes">' + links + '</span>' +
+        (zusatz ? '<div class="lz-knopfreihe lz-zusatz">' + zusatz + '</div>' : '') +
+        '<div class="lz-knopfreihe te-knoepfe">' + knoepfe + '</div></div>';
+    return lzHuelle(inhalt, { kopf: liga, m: tm, klasse: 'lz-dlg-erg' });
   }
 
   function lzKorrekturHtml(o) {
@@ -14149,7 +14237,7 @@
       '<button type="button" data-editkey="0">0</button>' +
       '<button type="button" class="lz-ed-ok" data-editkey="ok">Übernehmen</button>';
     var inhalt = '<span class="lz-ed-titel">' + LZ_SVG.korrektur + '<h3>Aufnahme korrigieren</h3></span>' +
-      '<p class="lz-ed-text">Eingetragen waren <b>' + o.old + '</b> Punkte für ' + esc(ligaName(o.pid)) + '.</p>' +
+      '<p class="lz-ed-text">Eingetragen waren <b>' + o.old + '</b> Punkte für ' + esc(lzVoll(o.pid)) + '.</p>' +
       '<div class="lz-ed-wert"><s>' + o.old + '</s>' + LZ_SVG.pfeil + '<b>' + (o.value === '' ? '–' : esc(o.value)) + '</b></div>' +
       (fehler ? '<p class="lz-ed-fehler" role="alert">' + esc(fehler) + '</p>' : '') +
       '<div class="lz-ed-tasten">' + tasten + '</div>' +
@@ -14193,7 +14281,7 @@
       ['Löschen', 'Ziffer weg, bei leerem Feld letzte Aufnahme zurück'], ['1 · 2 · 3', 'Checkout: mit wie vielen Darts'],
       ['−', 'Überworfen buchen'], ['Clear', 'Rest buchen: Rest 50, 8 tippen, Clear = 42 geworfen'],
       ['Shift halten', 'Alle Würfe groß zeigen'], ['* halten', 'Teamstand groß zeigen'],
-      ['Tab', 'Eingabe wechseln'], ['Esc', 'Tastatureingabe beenden']];
+      ['Tab', 'Eingabe wechseln'], ['Esc', 'Tastatureingabe beenden']].filter(function (t) { return t[0] !== '* halten' || lzIstLiga(currentMatch()); });
     var inhalt = '<div class="lz-info-kopf"><h3>Zählen mit der Tastatur</h3><button type="button" class="lz-text" data-action="ov-cancel">Schließen (Esc)</button></div>' +
       '<div class="lz-info-raster">' + T.map(function (t) { return '<div><kbd>' + t[0] + '</kbd><span>' + t[1] + '</span></div>'; }).join('') + '</div>' +
       '<p class="lz-leise">Ziffernblock ohne Pfeiltasten: 8, 2, 4, 6 wählen in Dialogen hoch, runter, links, rechts. / wirkt wie Tab, + gedrückt halten zeigt alle Würfe.</p>';
@@ -14203,11 +14291,128 @@
   function lzDialogHtml(o) {
     if (o.type === 'checkout-darts' || o.type === 'checkout-doppel') return lzCheckoutHtml(o);
     if (o.type === 'leg-done') return lzLegHtml(o);
-    if (o.type === 'turnier-ende') return lzEinzelHtml(o);
+    if (o.type === 'turnier-ende' || o.type === 'match-done') return lzEinzelHtml(o);
     if (o.type === 'edit-visit') return lzKorrekturHtml(o);
     if (o.type === 'team-stand') return lzStandHtml(o);
     if (o.type === 'lz-info') return lzInfoHtml(o);
     return null;
+  }
+
+  /* ---- X01 ausserhalb der Liga (Redesign "Spiel" Teil 2, 29.11.) ----
+     Die Kopfzeile je Spielart: "Turnier · Spiel 10 von 15 · Best of 3 · 501",
+     "Schnelles Spiel · Leg 2 · First to 3 Legs · 501", "Session Solo · Leg 5
+     · 501 · Double Out". */
+  function lzZeileTeile(m, qSt) {
+    var start = String(matchStart(m));
+    if (m.kind !== 'quick') {
+      var bo = tour().bestOf || 1;
+      return ['Turnier', 'Spiel ' + (S.matches.indexOf(m) + 1) + ' von ' + S.matches.length, bo > 1 ? 'Best of ' + bo : '', start, bo > 1 ? '' : 'Double Out'];
+    }
+    var lst = m.online && window.DartSync && window.DartSync.live ? window.DartSync.live.status() : null;
+    var online = m.online ? 'Online' + ((m.online.mit || []).length ? ' mit ' + m.online.mit.map(pname).join(', ') : '') +
+      (m.online.wartet ? ' · wird angelegt …' : lst && lst.stoerung ? ' · keine Verbindung' : '') : '';
+    var legNr = qSt ? (m.done ? Math.max(1, qSt.legNr - 1) : qSt.legNr) : 1;
+    if (m.session) return [m.p.length === 1 ? 'Session Solo' : 'Session', 'Leg ' + legNr, start, 'Double Out', online];
+    var teile = ['Schnelles Spiel'];
+    if (m.p.length > 2) teile.push(m.p.length + ' Spieler');
+    if (qSt) {
+      if (qSt.gewinnSaetze > 1) teile.push('Satz ' + qSt.satzNr);
+      teile.push('Leg ' + legNr, dauerText(m));
+    }
+    teile.push(start);
+    if (!qSt) teile.push('Double Out');
+    teile.push(online);
+    return teile;
+  }
+  /* Allein: die Session. Von Hand sechs Werte unter der Karte (Entwurf
+     SchnellSolo), mit Tastatur neben der Karte die Tabelle Leg/Session/
+     Gesamt mit dem Average je Leg (Entwurf SchnellSoloTastatur). */
+  function lzSessionHtml(m, fern) {
+    var seit = S.gameSeit && S.gameSeit.id === m.id ? S.gameSeit.seit : 0;
+    var uhr = seit ? new Date(seit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+    var ss = sessionStat(m);
+    var titel = '<h3 class="lz-ses-titel">Session heute' + (fern ? ' · Leg ' + (ss.legs + (m.done ? 0 : 1)) : '') + (uhr ? ' · seit ' + uhr : '') + '</h3>';
+    if (fern) return '<section class="lz-session lz-ses-tab">' + titel + sessionMehrHTML(m, true) + '</section>';
+    var st = collectStats([{ matches: [{ p: m.p, legs: m.legs }], start: matchStart(m) }], m.p)[m.p[0]];
+    finalize(st);
+    var k = [
+      [ss.legs, 'Legs'],
+      [ss.darts ? grossKomma(ss.avg, 1) : '–', 'Ø Session'],
+      [ss.bestLeg || '–', 'Bestes Leg'],
+      [st.s100 + st.s140 + st.s180, '100+'],
+      [st.s140 + st.s180, '140+'],
+      /* Die Doppelquote kennt die App nur aus Einzel-Darts - sonst das
+         hoechste Finish (wie bisher in den Session-Kacheln). */
+      st.doubleAttempts ? [Math.round(st.doubleHits / st.doubleAttempts * 100) + ' %', 'Doppel'] : [ss.highCO || '–', 'Höchstes Finish']
+    ];
+    return '<section class="lz-session">' + titel + '<div class="lz-ses-raster">' +
+      k.map(function (z) { return '<div class="lz-ses-wert"><b>' + z[0] + '</b><span>' + z[1] + '</span></div>'; }).join('') + '</div></section>';
+  }
+  /* Die drei Pfeile der Aufnahme: geworfen (Pfeil 1), sonst der Weg als
+     Vorgabe - der naechste umrandet und antippbar wie eine Zahlentaste. */
+  function lzPfeileHtml(route, klasse, stell) {
+    var h = '';
+    for (var i = 0; i < 3; i++) {
+      var d = UI.darts[i];
+      if (d) { h += '<div class="lz-pf geworfen"><b>' + (d.n === 0 ? 'Miss' : esc(dartLabel(d))) + '</b><span>Pfeil ' + (i + 1) + '</span></div>'; continue; }
+      var v = route ? route[i - UI.darts.length] : null;
+      if (v) {
+        var z = labelDart(v);
+        h += '<button type="button" class="lz-pf vorgabe' + (i === UI.darts.length ? ' jetzt' : '') + '" data-num="' + z.n + '" data-mult="' + z.m + '" aria-label="' + esc(Checkout.pretty(v)) + ' getroffen">' +
+          '<b>' + esc(Checkout.pretty(v)) + '</b><span>Vorgabe</span></button>';
+        continue;
+      }
+      /* Kein Finish mehr mit den restlichen Darts: der Stellwurf aus der
+         Tabelle (21 mit einem Dart: die 5, damit 16 bleibt), am letzten
+         die Zahl, auf die er stellt. */
+      var sv = !route && stell ? stell.darts[i - UI.darts.length] : null;
+      if (sv) {
+        var sz = labelDart(sv), letzter = i - UI.darts.length === stell.darts.length - 1;
+        h += '<button type="button" class="lz-pf vorgabe stellen' + (i === UI.darts.length ? ' jetzt' : '') + '" data-num="' + sz.n + '" data-mult="' + sz.m + '" aria-label="Stellwurf ' + esc(Checkout.pretty(sv)) + ' getroffen' + (letzter ? ', stellt auf ' + stell.auf : '') + '">' +
+          '<b>' + esc(Checkout.pretty(sv)) + '</b><span>' + (letzter ? 'auf ' + stell.auf : 'Stellwurf') + '</span></button>';
+        continue;
+      }
+      h += '<div class="lz-pf leer"><b>–</b><span>Pfeil ' + (i + 1) + '</span></div>';
+    }
+    return '<div class="lz-pfeile ' + (klasse || '') + '" role="group" aria-label="Die drei Pfeile der Aufnahme">' + h + '</div>';
+  }
+  /* Einzel-Darts (Entwurf ZaehlenEinzel): oben "Einzel-Darts ab Rest 170"
+     und die Summe der Aufnahme, die drei Pfeile, Double/Triple/Miss,
+     1 bis 20, Loeschen, Bull, OK. Double und Triple sind Schalter. */
+  function lzEinzelDartsHtml(route, summe, stell) {
+    var next = route && UI.darts.length < 3 ? route[0] : null;
+    var hl = next ? labelDart(next) : null;
+    var prefix = UI.mult === 3 ? 'T' : UI.mult === 2 ? 'D' : '';
+    var t = S.settings.dartModeFrom;
+    var titel = autodartsAn() ? 'Autodarts · von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
+    var nums = '<button type="button" class="mult' + (UI.mult === 2 ? ' active' : '') + '" data-mult="2" aria-pressed="' + (UI.mult === 2) + '">Double</button>' +
+      '<button type="button" class="mult' + (UI.mult === 3 ? ' active' : '') + '" data-mult="3" aria-pressed="' + (UI.mult === 3) + '">Triple</button>' +
+      '<button type="button" class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">Miss</button>' +
+      /* Bust ohne jeden Dart einzutippen (Julius 12.11.) - bleibt auch im neuen Feld. */
+      '<button type="button" class="bust" data-action="bust-visit" aria-label="Aufnahme als Bust buchen">Bust</button>';
+    for (var dn = 1; dn <= 20; dn++) {
+      var an = hl && hl.n === dn && hl.m === UI.mult;
+      nums += '<button type="button" data-num="' + dn + '" class="zahl' + (an ? ' hl' : '') + '">' + (prefix ? '<span class="mx">' + prefix + '</span>' : '') + dn + '</button>';
+    }
+    var bullAn = hl && hl.n === 25 && (hl.m === 2) === (UI.mult >= 2);
+    nums += '<button type="button" class="zurueck" data-action="undo" aria-label="Letzten Dart zurücknehmen">' + LZ_SVG.loeschen + '</button>' +
+      '<button type="button" class="bull' + (bullAn ? ' hl' : '') + '" data-num="25">' + (UI.mult >= 2 ? 'D Bull' : 'Bull') + '</button>' +
+      '<button type="button" class="end-visit" data-action="end-visit">OK</button>';
+    return '<div class="lz-eingabe lz-eingabe-darts">' + lzMeldungHtml(true) +
+      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span><b>Aufnahme <i>' + summe + '</i></b></div>' +
+      lzPfeileHtml(route, '', stell) +
+      '<div class="num-grid lz-ziffern lz-ed" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
+  }
+  /* Autodarts (Entwurf ZaehlenAutodarts): Lage, Scheibe, die drei Pfeile. */
+  function lzAutodartsHtml(route) {
+    var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+    var text = lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text || 'Autodarts';
+    return '<div class="lz-eingabe lz-ad">' +
+      '<div class="lz-ad-kopf"><span class="lz-ad-lage ' + esc(lage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(text) + '</span></div>' +
+      '<div class="lz-ad-scheibe">' + grossScheibe(UI.darts, route && UI.darts.length < 3 ? route[0] : null) + '</div>' +
+      lzPfeileHtml(route, 'lz-ad-pfeile') +
+      '<div class="lz-ad-fuss"><span class="lz-leise">Falsch erkannt? Dann von Hand.</span>' +
+        '<button type="button" class="lz-text" data-action="ad-korrigieren">Aufnahme korrigieren</button></div></div>';
   }
 
   /* Bullt im Einzel m der Gast zuerst? Die Stelle im Spielplan kommt aus
@@ -14230,7 +14435,7 @@
     /* Ligaspiel (Entwurf LsAusbullen): Tokens hell/dunkel, unten die Tasten
        und "Nicht da? w.o. werten". Ist das Einzel inzwischen gewertet
        (w.o. oder nur das Ergebnis), geht es zurueck in die Uebersicht. */
-    var lzBo = lzAktiv();
+    var lzBo = lzLiga();
     /* Ligaspiel: vorne steht, wer zuerst auf Bull wirft (LIGA_BULL_ZUERST) -
        die Reihenfolge der Partie (Heim, Gast) bleibt dabei unberuehrt. */
     if (!forGame && S.tour && S.tour.liga && ids.length === 2 && bullZuerstGast(currentMatch())) ids = [ids[1], ids[0]];
@@ -14424,6 +14629,14 @@
     $('game-menu-geht').classList.toggle('hidden', schnell || !S.tour || !!S.tour.liga || m.done || m.p.length !== 2);
     /* Im Ligaspiel: Abbruch mitten im Einzel als w.o. (Julius 28.11.). */
     $('game-menu-wo').classList.toggle('hidden', schnell || !S.tour || !S.tour.liga || m.done || m.p.length !== 2 || berichtIstFinal(S.tour.liga));
+    /* Punkte oder Einzel-Darts: im neuen Spielbild ueber das Menue statt
+       ueber den Knopf im Kopf (Redesign 29.11.). Nicht im Ligaspiel (nur
+       Punkte), nicht mit Tastatur und nicht mit Autodarts. */
+    var mSwap = $('game-menu-swap');
+    if (mSwap) {
+      mSwap.classList.toggle('hidden', !(lzAktiv() && !lzLiga() && !fern && !autodartsAn() && !m.done));
+      mSwap.textContent = anzeige === 'darts' ? 'Punkte eingeben' : 'Einzel-Darts eingeben';
+    }
     $('game-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('game-menu-overlay'));
     var hz = $('spiel-hinweis');
@@ -14585,18 +14798,27 @@
       UI.letzterModus = mode;
       $('screen-game').classList.toggle('turnier', mode === 'turnier');
       if (mode !== 'turnier') $('screen-game').classList.remove('verlauf');
-      var lg = S.tour.liga;
+      var liga = lzIstLiga(m);
+      var lg = liga ? S.tour.liga : null;
       var nr = S.matches.indexOf(m) + 1;
-      var tsd = ligaStandDaten() || { wirP: 0, sieP: 0 };
-      var zeile = ['Einzel ' + nr + ' von ' + S.matches.length, lzScheibe(m), 'Best of ' + (tour().bestOf || 3), String(matchStart(m))]
-        .filter(Boolean).join(' · ');
+      var tsd = liga ? (ligaStandDaten() || { wirP: 0, sieP: 0 }) : null;
+      var zeile = (liga ? ['Einzel ' + nr + ' von ' + S.matches.length, lzScheibe(m), 'Best of ' + (tour().bestOf || 3), String(matchStart(m))]
+        : lzZeileTeile(m, qSt)).filter(Boolean).join(' · ');
+      /* Ab fuenf Spielern stehen vier Karten: wer eben geworfen hat, wer am
+         Wurf ist und die zwei naechsten (wie im Cricket-Entwurf). */
+      var sichtbar = m.p;
+      if (m.p.length > 4) {
+        var nachAktiv = spielerDanach(m, active);
+        sichtbar = [nachAktiv[nachAktiv.length - 1], active, nachAktiv[0], nachAktiv[1]];
+      }
+      var nSicht = sichtbar.length;
       var kopf = '<header class="lz-kopf">' +
         '<span class="lz-zeile">' + esc(zeile) + '</span>' +
         '<div class="lz-kopf-rechts">' +
-          '<button type="button" class="lz-stand" data-action="lz-stand" aria-label="Zwischenstand groß zeigen">' +
-            '<span class="lz-leise">' + esc(LIGA.team) + '</span> ' + tsd.wirP + ' : ' + tsd.sieP + ' <span class="lz-leise">' + esc(lzTeamKurz(lg.gegner)) + '</span></button>' +
+          (liga ? '<button type="button" class="lz-stand" data-action="lz-stand" aria-label="Zwischenstand groß zeigen">' +
+            '<span class="lz-leise">' + esc(LIGA.team) + '</span> ' + tsd.wirP + ' : ' + tsd.sieP + ' <span class="lz-leise">' + esc(lzTeamKurz(lg.gegner)) + '</span></button>' : '') +
           '<div class="lz-knoepfe">' +
-            '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' +
+            (turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
             '<button type="button" class="lz-rund leise" data-action="lz-info" aria-label="Tastenbelegung erklären">' + LZ_SVG.info + '</button>' +
             '<button type="button" class="lz-rund leise" data-action="game-menu" aria-label="Menü">' + LZ_SVG.menue + '</button>' +
           '</div>' +
@@ -14634,9 +14856,42 @@
          zugleich die Kurzeingabe (ein Tipp bucht das Finish), am Board sieht
          auch der Wartende seinen Weg (abgedunkelt). In Einzel-Darts stehen
          hier die drei Darts der Aufnahme. */
+      /* Einzel-Darts: der Plan vom Anfang der Aufnahme gilt weiter, solange
+         jeder Dart ihn getroffen hat (128: T20 T16 D10 auch nach der T20,
+         nicht T20 D4) - wie im alten Spielbild (felderHTML). Kein Finish
+         mehr: der Stellwurf (Pfeile und Karte). */
+      var routeLz = route, stellLz = null;
+      if (anzeige === 'darts' && !ohneFinish && !m.done && UI.darts.length < 3) {
+        var plDbl = lieblingsDoppel(active, lage);
+        var plan = UI.darts.length ? planFuer(remainingIn(leg, active), 3, plDbl) : null;
+        var planGilt = !!plan && plan.darts.length > UI.darts.length && UI.darts.every(function (d, i) {
+          var soll = plan.darts[i] ? labelDart(plan.darts[i]) : null;
+          return !!soll && soll.n === d.n && soll.m === d.m;
+        });
+        if (planGilt) {
+          var planRest = plan.darts.slice(UI.darts.length);
+          if (plan.auf === null) routeLz = planRest;
+          else { routeLz = null; stellLz = { darts: planRest, auf: plan.auf }; }
+        }
+        if (!routeLz && !stellLz && restActive > 1) stellLz = stellwurfFuer(restActive, 3 - UI.darts.length, plDbl);
+      }
       function wegHtml(pid, istAktiv) {
         if (m.done) return '';
-        if (anzeige === 'darts' || (fern && UI.darts.length)) return istAktiv ? felderHTML(pid, true) : '';
+        if (anzeige === 'darts' || (fern && UI.darts.length)) {
+          if (!istAktiv) return '';
+          var geworfen = UI.darts.map(function (d) { return '<span class="lz-geworfen">' + (d.n === 0 ? 'Miss' : esc(dartLabel(d))) + '</span>'; }).join('');
+          var rw = !fern && routeLz && UI.darts.length < 3 ? routeLz.slice(0, 3 - UI.darts.length) : [];
+          var stellt = !fern && !rw.length && stellLz ? stellLz.darts.slice(0, 3 - UI.darts.length) : [];
+          var chips = rw.map(function (d) {
+            var z = labelDart(d);
+            return '<button type="button" class="lz-feld" data-num="' + z.n + '" data-mult="' + z.m + '" aria-label="' + esc(Checkout.pretty(d)) + ' getroffen">' + esc(Checkout.pretty(d)) + '</button>';
+          }).join('') + stellt.map(function (d, si) {
+            var z = labelDart(d), letzter = si === stellt.length - 1;
+            return '<button type="button" class="lz-feld stellen" data-num="' + z.n + '" data-mult="' + z.m + '" aria-label="Stellwurf ' + esc(Checkout.pretty(d)) + ' getroffen' + (letzter ? ', stellt auf ' + stellLz.auf : '') + '">' +
+              esc(Checkout.pretty(d)) + (letzter ? '<small>auf ' + stellLz.auf + '</small>' : '') + '</button>';
+          }).join('');
+          return geworfen || chips ? '<div class="lz-weg lz-weg-darts">' + geworfen + chips + '</div>' : '';
+        }
         var weg = null;
         if (!ohneFinish) {
           if (istAktiv) weg = route;
@@ -14652,47 +14907,50 @@
           ? '<button type="button" class="lz-weg" data-action="finish-weg" data-weg="' + esc(weg.join(',')) + '" aria-label="Finish ' + esc(text) + ' getroffen">' + felder + '</button>'
           : '<div class="lz-weg wartet" role="img" aria-label="Finish-Weg ' + esc(text) + '">' + felder + '</div>';
       }
-      var karten = m.p.map(function (pid, ki) {
+      var karten = sichtbar.map(function (pid) {
+        var ki = m.p.indexOf(pid);
         var istAktiv = pid === active && !m.done;
         var rest = remainingIn(leg, pid) - (istAktiv ? pendingSum : 0);
-        var pos = m.posPaar ? (ki === 0 ? 'H' + (m.posPaar[0] + 1) : 'G' + (m.posPaar[1] + 1)) : '';
+        var pos = liga && m.posPaar ? (ki === 0 ? 'H' + (m.posPaar[0] + 1) : 'G' + (m.posPaar[1] + 1)) : '';
         var schnitt = lzSchnitt(m, pid, istAktiv ? pendingSum : 0, istAktiv ? UI.darts.length : 0);
-        return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(ligaName(pid)) + (istAktiv ? ', am Wurf' : '') + '">' +
-          '<div class="lz-k-name"><b>' + esc(lzKurzName(pid)) + '</b><span>' + esc(pos) + '</span></div>' +
-          '<div class="lz-k-werte"><div class="lz-wert"><b>' + legsWon(m, pid) + '</b><span>Legs</span></div>' +
-            '<div class="lz-wert"><b>' + schnitt + '</b><span>Schnitt</span></div></div>' +
+        /* Legs (Turnier, Liga, Schnelles Spiel ueber mehrere Legs, bei
+           Saetzen auch die Saetze), im Schnellen Spiel ueber ein Leg die Darts. */
+        var werte = [];
+        if (qSt) {
+          if (qSt.gewinnSaetze > 1) werte.push([qSt.saetze[pid], 'Sätze']);
+          werte.push([qSt.legs[pid], 'Legs']);
+        } else if (schnell) werte.push([dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']);
+        else werte.push([legsWon(m, pid), 'Legs']);
+        werte.push([schnitt, 'Schnitt']);
+        return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
+          '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
+          '<div class="lz-k-werte">' + werte.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' +
           '<span class="lz-rest">' + rest + '</span>' +
           '<div class="lz-weg-zeile">' + wegHtml(pid, istAktiv) + '</div>' +
           aufnahmenHtml(pid) +
           '</section>';
       });
       var haupt, fuss = '';
+      /* Allein (Session): neben bzw. unter der Karte die Werte der Session. */
+      var sessionHtml = m.p.length === 1 ? lzSessionHtml(m, fern) : '';
       if (fern) {
-        haupt = '<main class="lz-haupt">' + karten.join('') + '</main>';
+        haupt = '<main class="lz-haupt">' + karten.join('') + sessionHtml + '</main>';
+        /* Allein oder am Handy gibt es keine Tastatur am Board: ein Tipp auf
+           die Zahl holt ueber #key-input die Zifferntastatur des Systems. */
+        var tippbar = m.p.length === 1 || (window.matchMedia && window.matchMedia('(max-width: 699px)').matches);
+        var kiLz = $('key-input');
+        if (kiLz && kiLz.value !== UI.input) kiLz.value = UI.input;
         fuss = '<footer class="lz-fuss">' + lzMeldungHtml(false) +
-          '<div class="lz-tipp-feld" role="status" aria-live="polite" aria-label="Getippte Zahl">' + lzTippHtml() + '</div><span></span></footer>';
+          '<div class="lz-tipp-feld" aria-live="polite"' + (tippbar ? ' data-action="key-tippen" role="button" tabindex="0" aria-label="Aufnahme eintippen"' : ' role="status" aria-label="Getippte Zahl"') + '>' + lzTippHtml() + '</div><span></span></footer>';
       } else {
         var eingabe;
-        if (anzeige === 'darts') {
-          /* Einzel-Darts: dasselbe Raster wie sonst (Double/Triple-Schalter,
-             Bull, Bust, 1-20, Zurueck, 0, OK) - im Stil des Entwurfs. */
-          var hl = route ? route[0] : null;
-          var hlMult = hl ? (hl.charAt(0) === 'T' ? 3 : hl.charAt(0) === 'D' || hl === 'BULL' ? 2 : 1) : 0;
-          var hlNum = hl && hl !== 'BULL' && hl !== '25' && UI.mult === hlMult ? parseInt(hl.slice(1), 10) : null;
-          var prefix = UI.mult === 3 ? 'T' : UI.mult === 2 ? 'D' : '';
-          var bullHl = (hl === '25' && UI.mult === 1) || (hl === 'BULL' && UI.mult >= 2);
-          var nums = '<button class="mult' + (UI.mult === 2 ? ' active' : '') + '" data-mult="2" aria-pressed="' + (UI.mult === 2) + '">Double</button>' +
-            '<button class="mult' + (UI.mult === 3 ? ' active' : '') + '" data-mult="3" aria-pressed="' + (UI.mult === 3) + '">Triple</button>' +
-            '<button class="bull ' + (bullHl ? 'hl' : '') + '" data-num="25">' + (UI.mult >= 2 ? '<span class="mx">D</span>Bull' : 'Bull') + '</button>' +
-            '<button class="bust" data-action="bust-visit" aria-label="Aufnahme als Bust buchen">Bust</button>';
-          for (var dn = 1; dn <= 20; dn++) {
-            nums += '<button data-num="' + dn + '" class="' + (dn === hlNum ? 'hl' : '') + '">' + (prefix ? '<span class="mx">' + prefix + '</span>' : '') + dn + '</button>';
-          }
-          nums += '<button class="zurueck" data-action="undo" aria-label="Letzten Dart zurücknehmen">' + LZ_SVG.loeschen + '</button>' +
-            '<button class="miss" data-num="0" aria-label="Fehlwurf">0</button>' +
-            '<button class="end-visit" data-action="end-visit">OK</button>';
-          eingabe = '<div class="lz-eingabe lz-eingabe-darts">' + lzMeldungHtml(true) +
-            '<div class="num-grid lz-ziffern" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
+        if (anzeige === 'darts' && autodartsAn() && UI.adKorr !== m.id + ':' + m.legs.length + ':' + leg.visits.length) {
+          /* Autodarts (Entwurf ZaehlenAutodarts): die Scheibe mit den Darts
+             der Aufnahme statt des Tastenfelds; von Hand korrigieren ueber
+             "Aufnahme korrigieren" (bis zur naechsten Aufnahme). */
+          eingabe = lzAutodartsHtml(routeLz);
+        } else if (anzeige === 'darts') {
+          eingabe = lzEinzelDartsHtml(routeLz, pendingSum, stellLz);
         } else {
           var qRest = m.done ? 0 : remainingIn(leg, active);
           var tasten = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-key="' + n + '">' + n + '</button>'; }).join('') +
@@ -14704,10 +14962,10 @@
             '<div class="lz-schnell" role="group" aria-label="Kurzwahl, bucht sofort">' + schnellReihe(qRest, 'bust-visit') + '</div>' +
             '<div class="lz-tasten" role="group" aria-label="Zahlenfeld">' + tasten + '</div></div>';
         }
-        haupt = '<main class="lz-haupt"><div class="lz-karten">' + karten.join('') + '</div>' + eingabe + '</main>';
+        haupt = '<main class="lz-haupt"><div class="lz-karten">' + karten.join('') + sessionHtml + '</div>' + eingabe + '</main>';
       }
       /* Shift (oder +) gedrueckt halten: alle Wuerfe des Einzels gross. */
-      var verlauf = fern ? '<div class="lz-verlauf history" id="lz-verlauf">' + verlaufZweiHtml() + '</div>' : '';
+      var verlauf = fern ? '<div class="lz-verlauf history" id="lz-verlauf" style="--lz-v:' + m.p.length + '">' + verlaufZweiHtml() + '</div>' : '';
       /* Wechsel zwischen Tastatur und Hand: die neue Ansicht kommt herein
          (Entwurf ZaehlenWechsel). */
       /* Nur fuer die Dauer des Hereingleitens: jede Eingabe zeichnet das
@@ -14722,7 +14980,9 @@
       UI.lzArt = art;
       var reinSeit = UI.lzRein ? Date.now() - (UI.lzReinSeit || 0) : 0;
       if (UI.lzRein && (reinSeit < 0 || reinSeit >= 600)) UI.lzRein = null;
-      box.className = 'lz-spiel lz-' + art + (anzeige === 'darts' ? ' lz-darts' : '') + (UI.lzRein ? ' lz-rein-' + UI.lzRein : '');
+      box.className = 'lz-spiel lz-' + art + ' lz-n' + nSicht + (liga ? ' lz-liga' : '') + (m.p.length === 1 ? ' lz-solo' : '') + (anzeige === 'darts' ? ' lz-darts' : '') +
+        (anzeige === 'darts' && autodartsAn() && UI.adKorr !== m.id + ':' + m.legs.length + ':' + leg.visits.length ? ' lz-ad-an' : '') + (UI.lzRein ? ' lz-rein-' + UI.lzRein : '');
+      box.style.setProperty('--lz-n', nSicht);
       box.style.setProperty('--lz-rein-verz', UI.lzRein && reinSeit > 0 ? '-' + reinSeit + 'ms' : '0ms');
       box.innerHTML = kopf + haupt + fuss + verlauf;
       lzFlugStarten(box, flugVorher);
@@ -15234,7 +15494,7 @@
     if (UI.darts.length) return 'darts';
     /* Ligaspiel: nur die Punkte-Eingabe wie im Entwurf, keine Einzel-Darts -
        auch nicht ueber "Einzel-Darts ab Rest" (Julius 28.11.). */
-    if (lzAktiv()) return 'total';
+    if (lzLiga()) return 'total';
     if (UI.modeOverride) return UI.modeOverride;
     var t = S.settings.dartModeFrom;
     return (t > 0 && rest <= t) ? 'darts' : 'total';
@@ -23770,9 +24030,16 @@
         UI.menu = false;
         fernsteuerung(!UI.turnier);
         break;
+      case 'ad-korrigieren': {
+        /* Autodarts: fuer diese Aufnahme das Tastenfeld statt der Scheibe. */
+        var akM = currentMatch(), akL = akM ? activeLeg(akM) : null;
+        if (akM && akL) { tipp(); UI.adKorr = akM.id + ':' + akM.legs.length + ':' + akL.visits.length; render(); }
+        break;
+      }
       case 'game-swap': {
-        if (lzAktiv()) break;   // Ligaspiel: nur Punkte (Julius 28.11.)
+        if (lzLiga()) break;   // Ligaspiel: nur Punkte (Julius 28.11.)
         tipp();
+        UI.menu = false;
         /* Ein Tipp wechselt zwischen Punkten und Einzel-Darts. */
         var gsJetzt = UI.letzterModus === 'kamera' ? 'darts' : UI.letzterModus;
         waehleEingabemodus(gsJetzt === 'darts' ? 'total' : 'darts');

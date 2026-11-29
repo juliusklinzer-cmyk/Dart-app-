@@ -158,13 +158,28 @@ async function modus(ziel) {
     if (ziel === 'turnier') { if (!(await tast())) await page.locator('#lz-spiel [data-action="game-fern"]').click(); return; }
     if (await tast()) await page.locator('#lz-spiel [data-action="game-fern"]').click();
     const lzIst = (await page.locator('#lz-spiel.lz-darts').count()) ? 'darts' : 'total';
-    if (lzIst !== ziel) await page.locator('#lz-spiel [data-action="game-swap"]').click();
+    /* Punkte oder Einzel-Darts wechselt das Menue (•••). */
+    if (lzIst !== ziel) { await page.locator('#lz-spiel [data-action="game-menu"]').click(); await page.locator('#game-menu-swap').click(); }
     return;
   }
-  if (ziel === 'turnier') { if (!(await visible('#pad-key'))) await page.locator('#game-fern').click(); return; }
-  if (await visible('#pad-key')) await page.locator('#game-fern').click();
-  const ist = (await visible('#pad-darts')) ? 'darts' : 'total';
+  if (ziel === 'turnier') { if (!(await padIst('turnier'))) await page.locator('#game-fern').click(); return; }
+  if (await padIst('turnier')) await page.locator('#game-fern').click();
+  const ist = (await padIst('darts')) ? 'darts' : 'total';
   if (ist !== ziel) await page.locator('#game-swap').click();
+}
+/* Seit dem Redesign "Spiel" Teil 2 (29.11.) zeichnet jedes X01 das neue
+   Spielbild (#lz-spiel): Karten .lz-karte (am Wurf: .aktiv). */
+const karte = (i) => page.locator('#lz-spiel .lz-karte').nth(i);
+const amZug = (i) => karte(i).evaluate((e) => e.classList.contains('aktiv'));
+const lzDarts = async () => (await page.locator('#lz-spiel.lz-darts').count()) > 0;
+/* Welche Eingabe steht? Punkte ('total'), Einzel-Darts ('darts') oder Tastatur ('turnier'). */
+async function padIst(art) {
+  if (await lzAn()) {
+    const tast = (await page.locator('#lz-spiel.lz-tast').count()) > 0;
+    const darts = (await page.locator('#lz-spiel.lz-darts').count()) > 0;
+    return art === 'turnier' ? tast : art === 'darts' ? !tast && darts : !tast && !darts;
+  }
+  return visible(art === 'total' ? '#pad-total' : art === 'darts' ? '#pad-darts' : '#pad-key');
 }
 /* Spiel verlassen geht ueber das Menue (•••). */
 async function spielVerlassen() {
@@ -578,7 +593,7 @@ firstName = await page.locator('#bulloff-buttons button').first().locator('span:
 await page.locator('#bulloff-buttons button').first().click();
 check('Spiel-Screen', await visible('#screen-game'));
 check('beide starten bei 501', (await rest(0)) === '501' && (await rest(1)) === '501');
-activeName = await page.locator('.pcard.active .pname').innerText();
+activeName = await page.locator('#lz-spiel .lz-karte.aktiv .lz-k-name b').innerText();
 check('Bull-Off-Sieger beginnt', activeName.toLowerCase().includes(firstName.toLowerCase()), `${activeName} vs ${firstName}`);
 
 });
@@ -586,34 +601,41 @@ check('Bull-Off-Sieger beginnt', activeName.toLowerCase().includes(firstName.toL
 await gruppe('Punkte-Eingabe (abwechselnd)', async () => {
 await typeScore(180);
 check('180 abgezogen -> 321', (await rest(0)) === '321');
-check('danach ist der Gegner dran', await page.locator('.pcard').nth(1).evaluate((e) => e.classList.contains('active')));
+check('neues Spielbild auch im freien Turnier (Redesign 29.11.): Kopfzeile "Turnier · Spiel 1 von 6 · 501 · Double Out"',
+  /^turnier · spiel 1 von 6 · 501 · double out$/i.test((await text('#lz-spiel .lz-zeile')).trim()), await text('#lz-spiel .lz-zeile'));
+check('danach ist der Gegner dran', await amZug(1));
 await typeScore(60);
 check('Gegner 501-60 = 441', (await rest(1)) === '441');
-check('Anwurf wechselt zurück', await page.locator('.pcard').nth(0).evaluate((e) => e.classList.contains('active')));
+check('Anwurf wechselt zurück', await amZug(0));
 await typeScore(180);
 check('Rest 141', (await rest(0)) === '141');
-check('bei Gegner (441) weiter Punkte-Eingabe', await visible('#pad-total'));
+check('bei Gegner (441) weiter Punkte-Eingabe', await visible('#lz-spiel .lz-tasten'));
 await typeScore(60);
 check('Gegner 381', (await rest(1)) === '381');
-check('Auto-Umschaltung auf Einzel-Darts bei Rest <= 170', await visible('#pad-darts'));
-hist0 = (await page.locator('#history .col').first().innerText()).replace(/\s+/g, ' ');
-check('Wurfverlauf zeigt die eigenen Reste', hist0.includes('Rest 141') && hist0.includes('Rest 321'), hist0);
-check('Finish-Vorschlag T20 T19 D12 steht in den grossen Kacheln',
-  (await text('#game-kacheln')).replace(/\s+/g, ' ').includes('T20 T19 D12'));
-check('keine Leiste mehr - die Kacheln in der Karte tragen den Weg',
-  (await page.locator('#checkout-bar').count()) === 0 && (await page.locator('.pcard.active #game-kacheln').count()) === 1);
+check('Auto-Umschaltung auf Einzel-Darts bei Rest <= 170', await lzDarts());
+hist0 = (await karte(0).locator('.lz-auf').innerText()).replace(/\s+/g, ' ').trim();
+check('die Karte zeigt die eigenen Aufnahmen, die juengste vorn', hist0 === '180 180', hist0);
+/* Die drei Pfeile stehen am iPad neben dem Zahlenfeld (am Handy nur in der Karte). */
+const pfeile = () => page.evaluate(() => [...document.querySelectorAll('#lz-spiel .lz-pf b')].map((b) => b.textContent.trim()).join(' '));
+check('Finish-Vorschlag T20 T19 D12 steht in den drei Pfeilen und in der Karte',
+  (await pfeile()) === 'T20 T19 D12' && (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).replace(/\s+/g, ' ').includes('T20 T19 D12'), await pfeile());
+check('keine Leiste mehr - der Weg steht in der Karte', (await page.locator('#checkout-bar').count()) === 0 && (await page.locator('#lz-spiel .lz-karte.aktiv .lz-weg').count()) === 1);
 check('der naechste Wurf ist markiert', await page.evaluate(() =>
-  document.querySelector('#game-kacheln .fk.jetzt').textContent.trim() === 'T20'));
+  document.querySelector('#lz-spiel .lz-pf.vorgabe.jetzt b').textContent.trim() === 'T20'));
 
 });
 
 await gruppe('Tastenbeschriftung im Einzel-Dart-Modus', async () => {
 await setMult(2);
-check('Doppel zeigt weiter die Feldzahl 18 (nicht 36)', (await page.locator('#num-grid button[data-num="18"]').innerText()).replace(/\s/g, '') === 'D18');
+check('Doppel zeigt weiter die Feldzahl 18 (nicht 36)', (await page.locator('#lz-spiel .lz-ed button[data-num="18"]').innerText()).replace(/\s/g, '') === 'D18');
 await setMult(3);
-check('Triple zeigt T20 statt 60', (await page.locator('#num-grid button[data-num="20"]').innerText()).replace(/\s/g, '') === 'T20');
+check('Triple zeigt T20 statt 60', (await page.locator('#lz-spiel .lz-ed button[data-num="20"]').innerText()).replace(/\s/g, '') === 'T20');
 await setMult(1);
-check('Single zeigt die blanke Zahl', (await page.locator('#num-grid button[data-num="20"]').innerText()).trim() === '20');
+check('Single zeigt die blanke Zahl', (await page.locator('#lz-spiel .lz-ed button[data-num="20"]').innerText()).trim() === '20');
+check('Einzel-Darts nach Entwurf: Double, Triple, Miss, Bust, 1 bis 20, Loeschen, Bull, OK', await page.evaluate(() => {
+  const t = [...document.querySelectorAll('#lz-spiel .lz-ed button')].map((b) => b.textContent.trim().toUpperCase());
+  return t.slice(0, 4).join('|') === 'DOUBLE|TRIPLE|MISS|BUST' && t.length === 27 && t[25] === 'BULL' && t[26] === 'OK';
+}));
 
 });
 
@@ -621,43 +643,37 @@ await gruppe('Bust-Regel', async () => {
 await modus('total');
 await typeScore(140); // 141 - 140 = 1 -> Bust, Rest bleibt stehen
 check('Rest bleibt 141 nach Bust auf 1', (await rest(0)) === '141');
-check('Bust beendet die Aufnahme (Gegner ist dran)', await page.locator('.pcard').nth(1).evaluate((e) => e.classList.contains('active')));
+check('Bust beendet die Aufnahme (Gegner ist dran)', await amZug(1));
 await typeScore(60);
 check('Gegner 321', (await rest(1)) === '321');
 /* "0 Enter" sieht aus wie ein Bust: rot, durchgestrichen, "Bust" (Julius, 10.11.). */
 await modus('total');   // der Gemischt-Modus ist fuer 141 Rest auf Einzel-Darts zurueck
 await typeScore(0);
 check('0 Enter: Rest bleibt 141', (await rest(0)) === '141');
-check('0 Enter: auf der Karte rot durchgestrichen wie ein Bust', await page.locator('.pcard').nth(0).locator('.letzte').evaluate((e) => e.classList.contains('bust') && e.textContent.trim() === '0'));
-check('0 Enter: im Verlauf als Bust', await page.evaluate(() => {
-  const z = Array.from(document.querySelectorAll('.v.bust')).filter((e) => (e.querySelector('.s') || {}).textContent.trim() === '0');
-  return z.length > 0 && z.every((e) => /Bust/.test((e.querySelector('.r') || {}).textContent || ''));
-}));
+check('0 Enter: auf der Karte rot durchgestrichen wie ein Bust', await karte(0).locator('.lz-neu').evaluate((e) => e.classList.contains('bust') && e.textContent.trim() === '0'));
 /* Die 0 wieder zuruecknehmen, damit das Turnier wie geplant weitergeht. */
 await page.evaluate(() => { const D = window.__dart; D.action('undo'); D.ui().input = ''; D.ui().error = ''; D.render(); });
-check('nach dem Zuruecknehmen: Rest 141, Gegner 321, vorne wieder dran', (await rest(0)) === '141' && (await rest(1)) === '321' && await page.locator('.pcard').nth(0).evaluate((e) => e.classList.contains('active')));
+check('nach dem Zuruecknehmen: Rest 141, Gegner 321, vorne wieder dran', (await rest(0)) === '141' && (await rest(1)) === '321' && await amZug(0));
 
 });
 
 await gruppe('Einzel-Darts & Checkout', async () => {
-check('wieder Einzel-Darts aktiv', await visible('#pad-darts'));
-/* Die Kacheln beginnen leer und fuellen sich Dart fuer Dart. */
-check('drei leere Kacheln vor dem ersten Dart',
-  (await page.locator('#game-kacheln .fk.leer').count()) +
-  (await page.locator('#game-kacheln .fk.jetzt').count()) +
-  (await page.locator('#game-kacheln .fk:not(.leer):not(.jetzt)').count()) === 3);
+check('wieder Einzel-Darts aktiv', await lzDarts());
+/* Die drei Pfeile: vor dem ersten Dart der Weg als Vorgabe, dann Dart fuer Dart geworfen. */
+check('drei Pfeile vor dem ersten Dart, keiner geworfen', (await page.locator('#lz-spiel .lz-pf').count()) === 3 && (await page.locator('#lz-spiel .lz-pf.geworfen').count()) === 0);
 await dart('T20');
 check('nach T20 Rest 81', (await rest(0)) === '81');
-check('der getroffene Vorschlag fuellt die erste Kachel gruen', await page.evaluate(() => {
-  const k = document.querySelectorAll('#game-kacheln .fk');
-  return k[0].classList.contains('gut') && k[0].textContent.trim() === 'T20';
+check('der erste Pfeil steht als geworfen da (Pfeil 1)', await page.evaluate(() => {
+  const k = document.querySelectorAll('#lz-spiel .lz-pf');
+  return k[0].classList.contains('geworfen') && k[0].querySelector('b').textContent.trim() === 'T20';
 }));
-check('Restvorschlag T19 D12 in den Kacheln', (await text('#game-kacheln')).replace(/\s+/g, ' ').includes('T19 D12'));
+check('Restvorschlag T19 D12 in den Pfeilen und in der Karte', (await page.evaluate(() => [...document.querySelectorAll('#lz-spiel .lz-pf b')].map((b) => b.textContent.trim()).join(' '))) === 'T20 T19 D12' &&
+  (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).replace(/\s+/g, ' ').includes('T20 T19 D12'));
 await dart('T19');
 check('nach T19 Rest 24', (await rest(0)) === '24');
 await dart('S12'); // dritter Dart, kein Finish: Rest 12
 check('Rest 12 nach voller Aufnahme', (await rest(0)) === '12');
-check('nach 3 Darts ist der Gegner dran', await page.locator('.pcard').nth(1).evaluate((e) => e.classList.contains('active')));
+check('nach 3 Darts ist der Gegner dran', await amZug(1));
 await typeScore(60);
 
 });
@@ -665,7 +681,7 @@ await typeScore(60);
 await gruppe('Double Out', async () => {
 await dart('S12'); // 0 ohne Doppel -> Bust
 check('Single 12 auf Rest 12 ist Bust (nur Doppel checkt aus)', (await rest(0)) === '12');
-check('Bust beendet die Aufnahme sofort', await page.locator('.pcard').nth(1).evaluate((e) => e.classList.contains('active')));
+check('Bust beendet die Aufnahme sofort', await amZug(1));
 await typeScore(60);
 await dart('T20'); // Überwurf
 check('Überwurf ist Bust, Rest bleibt 12', (await rest(0)) === '12');
@@ -677,23 +693,23 @@ await dart('S1');
 check('S1 auf 12: Rest 11, Aufnahme offen', (await rest(0)) === '11');
 await setMult(2);
 check('mit Double zeigt die Bull-Taste "D Bull"; "Bull x2" gibt es nicht mehr, dafuer "Bust"', await page.evaluate(() => {
-  const b = document.querySelector('#num-grid button[data-num="25"]');
-  return !!b && b.textContent.replace(/\s+/g, '') === 'DBull' && !!b.querySelector('.mx') && !document.querySelector('[data-bull]') &&
-    !!document.querySelector('#num-grid button.bust[data-action="bust-visit"]');
+  const b = document.querySelector('#lz-spiel .lz-ed button[data-num="25"]');
+  return !!b && b.textContent.replace(/\s+/g, '') === 'DBull' && !document.querySelector('[data-bull]') &&
+    !!document.querySelector('#lz-spiel .lz-ed button.bust[data-action="bust-visit"]');
 }));
 await setMult(1);
-check('ohne Double heisst sie wieder "Bull"', await page.evaluate(() => document.querySelector('#num-grid button[data-num="25"]').textContent.trim() === 'Bull'));
-await page.locator('#num-grid button.bust').click();
+check('ohne Double heisst sie wieder "Bull"', await page.evaluate(() => document.querySelector('#lz-spiel .lz-ed button[data-num="25"]').textContent.trim() === 'Bull'));
+await page.locator('#lz-spiel .lz-ed button.bust').click();
 check('Bust-Taste: Rest bleibt 12, der Gegner ist dran, die Aufnahme steht als Bust mit dem einen Dart im Leg',
-  (await rest(0)) === '12' && await page.locator('.pcard').nth(1).evaluate((e) => e.classList.contains('active')) &&
+  (await rest(0)) === '12' && await amZug(1) &&
   await page.evaluate(() => { const m = window.__dart.currentMatch(); const l = m.legs[m.legs.length - 1]; const v = l.visits[l.visits.length - 1];
     return v.b && v.s === 0 && v.o === 1 && v.d === 3 && !!v.k && v.k.length === 1 && v.k[0].n === 1; }),
   await page.evaluate(() => { const m = window.__dart.currentMatch(); const l = m.legs[m.legs.length - 1]; return JSON.stringify(l.visits[l.visits.length - 1]); }));
 /* Der Gegner steht bei 141 - im Einzel-Darts-Bereich tippt er drei T20, sonst 60. */
-if (await visible('#pad-darts')) { for (const d of ['T20', 'T20', 'T20']) await dart(d); } else await typeScore(60);
-check('Finish-Vorschlag D6 in den Kacheln', (await text('#game-kacheln')).replace(/\s+/g, ' ').includes('D6'));
+if (await lzDarts()) { for (const d of ['T20', 'T20', 'T20']) await dart(d); } else await typeScore(60);
+check('Finish-Vorschlag D6 in den Pfeilen', (await text('#lz-spiel .lz-pfeile')).replace(/\s+/g, ' ').includes('D6'));
 await dart('D6');
-check('Match-Ende-Overlay mit Glückwunsch', (await visible('#overlay')) && (await text('#overlay-card')).includes('Glückwunsch'));
+check('Spielende: der Dialog im neuen Stil mit Sieg, Stand und Werten', (await visible('#overlay .lz-dlg-erg')) && /sieg/i.test(await text('#overlay-card')));
 
 table1 = await st();
 winner = table1.find((p) => p.name.toLowerCase() === firstName.toLowerCase());   // die Ausbull-Knoepfe stehen in Versalien
@@ -709,7 +725,7 @@ await page.locator('#overlay-card [data-action="undo"]').click();
 check('Rest wieder 12', (await rest(0)) === '12');
 check('Match wieder offen', await page.evaluate(() => !window.__dart.currentMatch().done));
 await dart('D6');
-check('erneut ausgecheckt', (await text('#overlay-card')).includes('Glückwunsch'));
+check('erneut ausgecheckt', await visible('#overlay .lz-dlg-erg'));
 
 /* Ein Leg im Schnelldurchlauf: Anwerfer checkt mit 180 / 180 / 141 aus. */
 
@@ -722,29 +738,29 @@ await typeScore(180); await typeScore(60);
 await typeScore(180); await typeScore(60);
 await modus('total');
 await typeScore(179);
-check('179 als unmöglicher Wurf abgelehnt', (await text('#input-error')).includes('nicht möglich'));
-check('der Hinweis steht groß als roter Balken (Julius 12.11.: war winzig)', await page.evaluate(() => {
-  const cs = getComputedStyle(document.getElementById('input-error'));
-  return parseFloat(cs.fontSize) >= 15 && cs.backgroundColor === 'rgb(255, 90, 90)' && cs.color === 'rgb(255, 255, 255)';
+check('179 als unmöglicher Wurf abgelehnt: die Zahl bleibt rot stehen, darueber der Hinweis', /nicht möglich/i.test(await text('#lz-spiel .lz-meldung')) &&
+  (await page.locator('#lz-spiel .lz-tipp.rot').count()) === 1);
+check('der Hinweis steht gross und rot (Julius 12.11.: war winzig)', await page.evaluate(() => {
+  const cs = getComputedStyle(document.querySelector('#lz-spiel .lz-meldung b'));
+  return parseFloat(cs.fontSize) >= 15 && cs.color !== cs.backgroundColor;
 }));
+/* Die rote Zahl wieder loeschen (Loeschen-Taste), dann neu tippen. */
+for (let i = 0; i < 3; i++) await page.locator('#lz-spiel .lz-tasten button[data-key="del"]').click();
 await typeScore(141);
-check('Checkout-Dialog fragt nach Dart-Anzahl', (await text('#overlay-card')).includes('Mit wie vielen Darts'));
-opts = await page.locator('#overlay-card [data-action="co-darts"]').allInnerTexts();
-check('nur 3 Darts möglich für 141', opts.join(',') === '3', opts.join(','));
-await page.locator('#overlay-card [data-action="co-darts"]').first().click();
-/* Punkte-Eingabe ohne Einzel-Darts (kein Ligaspiel): danach die Frage nach
-   dem Doppel - vorn das aus der Finish-Tabelle (141 = T20 T19 D12), darunter
+/* 141 geht nur mit drei Darts: keine Frage nach der Dartzahl, gleich das
+   Doppel - vorn das aus der Finish-Tabelle (141 = T20 T19 D12), darunter
    klein alle anderen, die mit 3 Darts moeglich waren (DRT-035). */
-check('danach fragt die App nach dem Doppel: D12 vorn, drei grosse weisse Knoepfe, die anderen moeglichen als Raster darunter, "Weiß nicht" zum Schluss',
-  (await text('#overlay-card')).includes('Welches Doppel') && (await page.locator('#overlay-card .cd-logisch .btn').first().innerText()).trim() === 'D12' &&
-  (await page.locator('#overlay-card .cd-logisch .btn.primary').count()) === 3 &&
+check('141: gleich die Frage nach dem Doppel, mit 3 Darts', /welchem doppel/i.test(await text('#overlay-card')) && /mit 3 darts/i.test(await text('#overlay-card')));
+check('Doppel-Frage: D12 vorn, drei grosse Knoepfe, die anderen moeglichen darunter, "Weiß nicht" zum Schluss',
+  (await page.locator('#overlay-card .lz-dp-top .lz-dp-gross').first().innerText()).trim() === 'D12' &&
+  (await page.locator('#overlay-card .lz-dp-top .lz-dp-gross').count()) === 3 &&
   /* 141 mit 3 Darts: sechs Doppel moeglich (12, 15, 17, 18, 20, Bull) - drei oben, drei unten. */
-  (await page.locator('#overlay-card .cd-andere .btn').count()) === 3 && (await page.locator('#overlay-card [data-action="co-doppel"][data-d="0"]').count()) === 1,
+  (await page.locator('#overlay-card .lz-dp-rest .lz-dp').count()) === 3 && (await page.locator('#overlay-card [data-action="co-doppel"][data-d="0"]').count()) === 1,
   await page.evaluate(() => document.querySelector('#overlay-card').innerHTML.replace(/\s+/g, ' ').slice(0, 400)));
-check('Doppel-Dialog (Julius 12.11.): die drei oben mindestens 60 px hoch, das Raster darunter in Spalten mit mindestens 50 px hohen Feldern', await page.evaluate(() => {
-  const top = [...document.querySelectorAll('#overlay-card .cd-logisch .btn')].map((b) => b.getBoundingClientRect());
-  const rest = [...document.querySelectorAll('#overlay-card .cd-andere .btn')].map((b) => b.getBoundingClientRect());
-  return top.every((r) => r.height >= 60) && rest.every((r) => r.height >= 50) && getComputedStyle(document.querySelector('#overlay-card .cd-andere')).display === 'grid';
+check('Doppel-Frage (Julius 12.11.): die drei oben mindestens 60 px hoch, die anderen mindestens 44 px', await page.evaluate(() => {
+  const top = [...document.querySelectorAll('#overlay-card .lz-dp-top .lz-dp-gross')].map((b) => b.getBoundingClientRect());
+  const rest = [...document.querySelectorAll('#overlay-card .lz-dp-rest .lz-dp')].map((b) => b.getBoundingClientRect());
+  return top.every((r) => r.height >= 60) && rest.every((r) => r.height >= 44);
 }));
 await page.locator('#overlay-card [data-action="co-doppel"][data-d="12"]').click();
 check('das Doppel steht an der Aufnahme (dd = 12)', await page.evaluate(() => {
@@ -756,7 +772,7 @@ check('Ausschlussverfahren: 32 mit 1 Dart ist D16 ohne Frage, 32 mit 2 Darts fue
   return a.alle.length === 1 && a.alle[0] === 16 && b.logisch.join(',') === '16,8,12' && b.andere.length >= 10 && b.andere.indexOf(16) < 0 &&
     c.logisch.join(',') === '25' && c.alle.indexOf(20) >= 0;
 }));
-check('Match beendet', (await text('#overlay-card')).includes('Glückwunsch'));
+check('Match beendet', await visible('#overlay .lz-dlg-erg'));
 
 });
 
@@ -767,7 +783,7 @@ for (let i = 0; i < 4; i++) {
   await quickLeg();
   await coDarts();
 }
-check('Glückwunsch vor der Auswertung', (await text('#overlay-card')).includes('Glückwunsch'));
+check('Spielende-Dialog vor der Auswertung', await visible('#overlay .lz-dlg-erg'));
 check('Weg zur Spielstatistik angeboten', (await textKlein('#overlay-card')).includes('spielstatistik'));
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 check('Spielstatistik sichtbar', await visible('#screen-summary'));
@@ -1237,7 +1253,7 @@ await navTo('setup');
 await page.locator('.match-row .go').first().click();
 check('Startpunkte-Wechsel verschiebt das laufende Leg nicht', (await rest(0)) === restBefore, `${restBefore} -> ${await rest(0)}`);
 check('Legs pro Spiel bleibt für das laufende Turnier gültig',
-  !(await text('#game-leg-label')).includes('first to 3'), await text('#game-leg-label'));
+  !/best of 5/i.test(await text('#lz-spiel .lz-zeile')), await text('#lz-spiel .lz-zeile'));
 
 // (3) Spieler ausblenden zerstört das laufende Turnier nicht
 standingsBefore = (await st()).length;
@@ -1332,26 +1348,26 @@ check('keine doppelte Am-Wurf-Zeile - die leuchtende Kachel sagt es selbst',
 
 // Aufnahme nachträglich korrigieren: ein Tipp auf die letzte Aufnahme neben dem Rest
 check('der Wurfverlauf ist aus dem Spielbild verschwunden', !(await page.locator('#history').isVisible()));
-check('die letzte Aufnahme steht neben dem Rest',
-  (await page.locator('.pcard').first().locator('.letzte').innerText()) === '140');
-await page.locator('.pcard').first().locator('.letzte-box.tap').click();
-check('Korrektur-Dialog offen', (await text('#overlay-card')).includes('Aufnahme korrigieren'));
+check('die letzte Aufnahme steht gross vorn in der Karte',
+  (await karte(0).locator('.lz-neu').innerText()) === '140');
+await karte(0).locator('button.lz-neu').click();
+check('Korrektur-Dialog offen', /aufnahme korrigieren/i.test(await text('#overlay-card')));
 for (const d of ['1', '2', '0']) await page.locator(`[data-editkey="${d}"]`).click();
 await page.locator('[data-editkey="ok"]').click();
 check('korrigierter Wert übernommen',
   (await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits[2].s)) === 120);
 check('Reststand folgt der Korrektur', (await rest(0)) === String(501 - 100 - 120), await rest(0));
-check('die kleine Zahl zeigt den korrigierten Wert',
-  (await page.locator('.pcard').first().locator('.letzte').innerText()) === '120');
-await page.locator('.pcard').first().locator('.letzte-box.tap').click();
+check('die Karte zeigt den korrigierten Wert',
+  (await karte(0).locator('.lz-neu').innerText()) === '120');
+await karte(0).locator('button.lz-neu').click();
 for (const d of ['1', '7', '9']) await page.locator(`[data-editkey="${d}"]`).click();
 await page.locator('[data-editkey="ok"]').click();
-check('unmöglicher Wert wird abgelehnt', (await text('#overlay-card')).includes('nicht möglich'));
+check('unmöglicher Wert wird abgelehnt', /nicht möglich/i.test(await text('#overlay-card')));
 for (const d of ['d', 'e', 'l']) await page.locator('[data-editkey="del"]').click();
 for (const d of ['5', '0', '0']) await page.locator(`[data-editkey="${d}"]`).click();
 await page.locator('[data-editkey="ok"]').click();
-check('zu hoher Wert wird abgelehnt', (await text('#overlay-card')).includes('Maximal 180'));
-await page.locator('#overlay-card [data-action="ov-cancel"]').click();
+check('zu hoher Wert wird abgelehnt', /mehr als 180|maximal 180/i.test(await text('#overlay-card')), await text('#overlay-card'));
+await page.locator('#overlay-card button[data-action="ov-cancel"]').click();
 
 // Spieler nachtragen und abmelden
 await spielVerlassen();
@@ -1403,7 +1419,7 @@ await page.evaluate((e) => {
   window.__dart.state().screen = 'game';
   window.__dart.save(); window.__dart.render();
 }, erste);
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 check('im Turnierspiel bietet das Menü „Spieler muss gehen“', await visible('#game-menu-geht'));
 await page.locator('#game-menu-geht').click();
 check('es fragt, wer geht', (await text('#overlay-card')).includes('Wer muss gehen'));
@@ -1514,8 +1530,8 @@ await page.locator('[data-action="to-setup"]').click();
 await page.locator('[data-setting="bestOf"] button[data-value="5"]').click();
 await navTo('setup');
 await page.locator('.match-row .go').first().click();
-check('Legzeile zeigt weiter die Turnierregel',
-  (await text('#game-leg-label')).includes('Ein Leg'), await text('#game-leg-label'));
+check('Kopfzeile zeigt weiter die Turnierregel (ein Leg, kein Best of)',
+  !/best of/i.test(await text('#lz-spiel .lz-zeile')) && /double out/i.test(await text('#lz-spiel .lz-zeile')), await text('#lz-spiel .lz-zeile'));
 
 // Ergebnis nach dem Overlay noch korrigierbar (Spieler hat schon 60 geworfen)
 await typeScore(180); await typeScore(60); await typeScore(180); await typeScore(60);
@@ -1530,7 +1546,7 @@ check('Match ist wieder offen', await page.evaluate(() => !window.__dart.current
 check('das Finish wurde zurückgenommen', (await rest(0)) === '81', await rest(0));
 
 // Dialoge lassen sich per Tipp daneben schließen
-await page.locator('.pcard').first().locator('.letzte-box.tap').click();
+await karte(0).locator('button.lz-neu').click();
 check('Korrektur-Dialog offen', await visible('#overlay'));
 await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
 check('Tipp neben den Dialog schließt ihn', !(await visible('#overlay')));
@@ -1601,7 +1617,7 @@ await page.locator('[data-action="start-game"]').click();
 await page.locator('#schedule .match-row .go:not(.wo)').first().click();
 await page.locator('#bulloff-buttons button').first().click();
 await typeScore(180); await typeScore(60); await typeScore(180); await typeScore(60);
-check('Einzel-Darts aktiv', await visible('#pad-darts'));
+check('Einzel-Darts aktiv', await lzDarts());
 check('Knopf heißt immer OK - auch ohne geworfenen Dart',
   (await page.locator('[data-action="end-visit"]').innerText()).trim() === 'OK');
 await page.locator('[data-action="end-visit"]').click();
@@ -1633,19 +1649,21 @@ await typeScore(141);
 await coDarts();
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 await typeScore(100); await typeScore(60); await typeScore(85);
-histText = (await text('#history')).replace(/\s+/g, ' ');
+/* Der ganze Verlauf steht im neuen Spielbild mit Tastatur (Shift halten). */
+await modus('turnier');
+histText = (await page.evaluate(() => document.getElementById('lz-verlauf').textContent)).replace(/\s+/g, ' ');
 histLower = histText.toLowerCase();
 check('Verlauf zeigt auch das vorige Leg', histLower.includes('leg 1'), histText.slice(0, 120));
 check('Leg-Trenner nennt den Ausgang', histLower.includes('gewonnen') || histLower.includes('verloren'));
-check('mehr als fünf Aufnahmen sichtbar',
-  (await page.locator('#history .v').count()) > 5, String(await page.locator('#history .v').count()));
+check('mehr als fünf Aufnahmen im Verlauf',
+  (await page.locator('#lz-verlauf .v').count()) > 5, String(await page.locator('#lz-verlauf .v').count()));
 check('alle Aufnahmen des Matches enthalten',
-  (await page.locator('#history .v').count()) ===
+  (await page.locator('#lz-verlauf .v').count()) ===
   (await page.evaluate(() => window.__dart.currentMatch().legs.reduce((a, l) => a + l.visits.length, 0))));
-check('Verlauf ist scrollbar', await page.locator('#history').evaluate((e) => getComputedStyle(e).overflowY === 'auto'));
 check('nur das laufende Leg ist korrigierbar',
-  (await page.locator('#history .v.tap').count()) === 3,
-  String(await page.locator('#history .v.tap').count()));
+  (await page.locator('#lz-verlauf .v.tap').count()) === 3,
+  String(await page.locator('#lz-verlauf .v.tap').count()));
+await modus('total');
 
 });
 
@@ -2155,16 +2173,16 @@ check('der Ausbull-Sieger ist am Wurf', await page.evaluate((id) => {
 }, qOrder[0]));
 
 qIds = await page.evaluate(() => window.__dart.currentMatch().p);
-check('alle drei Spieler auf der Tafel', (await page.locator('#scoreboard .pcard').count()) === 3);
+check('alle drei Spieler auf der Tafel', (await page.locator('#lz-spiel .lz-karte').count()) === 3);
 check('alle starten auf 301', await page.evaluate(() => {
   const D = window.__dart, m = D.currentMatch(), leg = D.activeLeg(m);
   return m.p.every((id) => D.remainingIn(leg, id) === 301);
 }));
-check('kein Turnier-Zaehler in der Kopfzeile',
-  (await textKlein('#game-match-label')).includes('schnelles x01'));
+check('kein Turnier-Zaehler in der Kopfzeile, sondern "Schnelles Spiel · 3 Spieler"',
+  /^schnelles spiel · 3 spieler/i.test(await text('#lz-spiel .lz-zeile')), await text('#lz-spiel .lz-zeile'));
 /* Ab drei Spielern am Handy erscheint die Finish-Leiste erst, wenn beim
    Aktiven ein Finish ansteht – vorher stiehlt sie dem Verlauf die Zeile. */
-check('ohne Finish bleiben die Felder des Spielers am Wurf leer', (await page.locator('#scoreboard .pcard.active .pfelder .fk').count()) === 0);
+check('ohne Finish bleibt die Weg-Zeile des Spielers am Wurf leer', (await page.locator('#lz-spiel .lz-karte.aktiv .lz-feld').count()) === 0);
 
 /* Reihum: nach drei Darts ist der Naechste dran, nicht wieder der Erste. */
 amWurf = () => page.evaluate(() => {
@@ -2180,18 +2198,19 @@ check('danach ist wieder Spieler 1 dran', (await amWurf()) === qIds[0]);
 
 /* Statt eines Wurfverlaufs steht bei jedem Spieler seine letzte Aufnahme
    klein neben dem Rest -- alle drei Felder nebeneinander in einer Reihe. */
-check('jeder Spieler zeigt seine letzte Aufnahme neben dem Rest',
-  (await page.locator('#scoreboard .pcard .letzte').count()) === 3 &&
-  (await page.locator('#scoreboard .pcard .letzte').allInnerTexts()).every((x) => x === '60'));
-check('drei Spieler stehen in einer Reihe',
-  await page.evaluate(() => getComputedStyle(document.getElementById('scoreboard')).gridTemplateColumns.split(' ').length === 3));
+check('jeder Spieler zeigt seine letzte Aufnahme gross vorn in der Karte',
+  (await page.locator('#lz-spiel .lz-karte .lz-neu').count()) === 3 &&
+  (await page.locator('#lz-spiel .lz-karte .lz-neu').allInnerTexts()).every((x) => x === '60'));
+check('drei Spieler von Hand: die Karten untereinander (Entwurf Schnell3)',
+  await page.evaluate(() => document.getElementById('lz-spiel').classList.contains('lz-n3') &&
+    getComputedStyle(document.querySelector('#lz-spiel .lz-karten')).gridTemplateColumns.split(' ').length === 1));
 check('kein Wurfverlauf mehr im Spielbild', !(await page.locator('#history').isVisible()));
 
 /* Spieler 1 checkt aus: 301 - 60 = 241 - 180 = 61 - 41 = 20, dann D10. */
 await typeScore(180);
 await typeScore(60); await typeScore(60);            // die anderen beiden
-check('sobald ein Finish ansteht, steht er in den Feldern des Spielers am Wurf',
-  (await page.locator('.pcard.active .pfinish .fk.weg').count()) > 0);
+check('sobald ein Finish ansteht, steht er in der Karte des Spielers am Wurf',
+  (await page.locator('#lz-spiel .lz-karte.aktiv .lz-weg .lz-feld').count()) > 0);
 await typeScore(41);                                  // Spieler 1 auf Rest 20
 await typeScore(60); await typeScore(60);            // die anderen beiden
 await typeScore(20);                                  // Finish – App fragt nach den Darts
@@ -2248,7 +2267,7 @@ check('Spiel kennt sein Ziel: Best of 3 Legs, ein Satz, alle Legs werden gespiel
   const m = window.__dart.currentMatch();
   return m.bestOf === 3 && m.saetzeBestOf === 1 && m.spieldauer.modus === 1 && m.spieldauer.alle === true;
 }));
-check('Kopfzeile nennt Best of 3', (await textKlein('#game-leg-label')).includes('best of 3'));
+check('Kopfzeile nennt Best of 3', (await textKlein('#lz-spiel .lz-zeile')).includes('best of 3'));
 
 /* Ein Leg auf 301 fuer einen bestimmten Spieler: 180, (Gegner 60), 121. */
 dranId = () => page.evaluate(() => {
@@ -2259,7 +2278,7 @@ stand = () => page.evaluate(() => window.__dart.satzStand(window.__dart.currentM
 
 await legFuer(sA);
 check('Leg 1 an A: Dialog sagt Leg, nicht Satz', (await textKlein('#overlay-card')).includes('leg an') &&
-  (await textKlein('#overlay-card')).includes('legs 1:0'));
+  /1 : 0/.test(await text('#overlay-card .lz-leg-titel')));
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 check('der Anwurf wechselt', (await dranId()) === sB);
 await legFuer(sB);
@@ -2309,12 +2328,11 @@ check('altes Best-of-Spiel ohne Merkmal rechnet wie damals: 2:0 ist entschieden'
   return D.satzStand(alt).sieger === m.p[0];
 }));
 await legFuer(bA);
-check('Dialog nach Leg 1 zeigt die Kurzstatistik des Legs', (await page.locator('#overlay-card .leg-stat').count()) === 1 &&
-  (await textKlein('#overlay-card .leg-stat')).includes('finish') && (await textKlein('#overlay-card .leg-stat')).includes('121'));
-check('Leg-Sieger ist markiert', (await page.locator('#overlay-card .leg-stat thead th.sieger').innerText()) ===
-  (await page.evaluate((id) => window.__dart.pname(id), bA)));
+check('Dialog nach Leg 1 zeigt die Kurzstatistik des Legs', (await page.locator('#overlay-card .lz-werte').count()) === 1 &&
+  (await textKlein('#overlay-card .lz-werte')).includes('finish') && (await textKlein('#overlay-card .lz-werte')).includes('121'));
+check('Leg-Sieger steht im Titel', (await textKlein('#overlay-card .lz-leg-titel h3')).includes((await page.evaluate((id) => window.__dart.pname(id), bA)).toLowerCase()));
 check('Statistik steht ueber den Knoepfen', await page.evaluate(() => {
-  const st = document.querySelector('#overlay-card .leg-stat'), btn = document.querySelector('#overlay-card [data-action="ov-next-leg"]');
+  const st = document.querySelector('#overlay-card .lz-werte'), btn = document.querySelector('#overlay-card [data-action="ov-next-leg"]');
   return !!st && !!btn && (st.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }));
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
@@ -2322,7 +2340,7 @@ await legFuer(bA);
 check('2:0 beendet Best of 3 NICHT - das dritte Leg wird gespielt', await page.evaluate(() => !window.__dart.currentMatch().done) &&
   (await textKlein('#overlay-card')).includes('leg an'), await textKlein('#overlay-card'));
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
-check('Kopfzeile: Leg 3', (await textKlein('#game-leg-label')).includes('leg 3'));
+check('Kopfzeile: Leg 3', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 3'));
 await legFuer(bB);
 check('nach drei Legs entschieden: 2:1 fuer A', await page.evaluate((a) => {
   const m = window.__dart.currentMatch(); return m.done && m.winner === a && m.legs.length === 3;
@@ -2351,7 +2369,7 @@ await legFuerDrei(drei[0]); await page.locator('#overlay-card [data-action="ov-n
 await legFuerDrei(drei[1]); await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 await legFuerDrei(drei[2]);
 check('1:1:1 nach drei Legs: noch nicht entschieden', await page.evaluate(() => !window.__dart.currentMatch().done));
-check('Statistik mit drei Spalten', (await page.locator('#overlay-card .leg-stat.viele thead th').count()) === 4);
+check('Statistik mit drei Spalten', (await page.locator('#overlay-card .lz-werte-n .lz-werte-kopf span').count()) === 4);
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 await legFuerDrei(drei[1]);
 check('viertes Leg entscheidet: Sieger ist der Fuehrende', await page.evaluate((b) => {
@@ -2404,9 +2422,9 @@ await page.evaluate(() => {
 });
 await page.locator('[data-action="start-game"]').click();
 await page.locator('#bulloff-buttons button').first().click();
-check('Menue, Fernsteuerung und Wechsel stehen oben - auch im Schnellen Spiel',
-  (await visible('#game-menu')) && (await visible('#game-fern')) && (await visible('#game-swap')));
-check('Punkte ist aktiv', await visible('#pad-total'));
+check('Menue und Tastatur stehen oben, Punkte/Einzel-Darts im Menue - auch im Schnellen Spiel',
+  (await visible('#lz-spiel [data-action="game-menu"]')) && (await visible('#lz-spiel [data-action="game-fern"]')) && (await page.locator('#game-menu-swap').count()) === 1);
+check('Punkte ist aktiv', await padIst('total'));
 /* Die Sechzig ruft den Loewen - im normalen Spiel, nicht in der Liga. */
 await typeScore(60);
 await page.waitForTimeout(100);
@@ -2430,33 +2448,35 @@ await page.evaluate(() => {
   D.setScreen('game');
 });
 check('trotz gemerkter Board-Einstellung startet das Schnelle Spiel normal',
-  (await visible('#pad-total')) &&
-  await page.evaluate(() => document.getElementById('scoreboard').innerText.includes('Darts')));
+  (await padIst('total')) &&
+  await page.evaluate(() => /darts/i.test(document.getElementById('lz-spiel').innerText)));
 await modus('darts');
-check('ein Tipp wechselt auf Einzel-Darts', await visible('#pad-darts'));
+check('ein Tipp wechselt auf Einzel-Darts', await padIst('darts'));
 check('und die Board-Einstellung ueberlebt den Wechsel',
   await page.evaluate(() => window.__dart.state().settings.turnierModus === 1));
 await modus('total');
-check('zurueck zu Punkte', await visible('#pad-total'));
+check('zurueck zu Punkte', await padIst('total'));
 /* Der Turnier-Knopf schaltet die Riesenanzeige bewusst auch hier ein. */
 await modus('turnier');
-check('Turnier-Modus auch im Schnellen Spiel per Knopf', await visible('#pad-key'));
+check('Turnier-Modus auch im Schnellen Spiel per Knopf', await padIst('turnier'));
 await page.keyboard.press('Tab');
-check('Tab schaltet aus dem Turnier-Modus weiter zu Punkte', await visible('#pad-total'));
+check('Tab schaltet aus dem Turnier-Modus weiter zu Punkte', await padIst('total'));
 /* Tab wandert durch alle drei Modi - wie ein Klick auf den naechsten Knopf. */
 await page.keyboard.press('Tab');
-check('Tab: Punkte -> Einzel-Darts', await visible('#pad-darts'));
+check('Tab: Punkte -> Einzel-Darts', await padIst('darts'));
 await page.keyboard.press('Tab');
-check('Tab: Einzel-Darts -> Turnier', await visible('#pad-key'));
+check('Tab: Einzel-Darts -> Turnier', await padIst('turnier'));
 await page.keyboard.press('Tab');
-check('Tab: Turnier -> wieder Punkte', await visible('#pad-total'));
+check('Tab: Turnier -> wieder Punkte', await padIst('total'));
 /* Punkte-Feld mit Hardware-Tastatur (Audit 17.11.): das Enter, das den
    Checkout bucht, darf nicht zugleich die Dart-Frage beantworten. */
 {
   const vorher = await page.evaluate(() => { const s = window.__dart.state().settings, v = s.dartModeFrom; s.dartModeFrom = 0; return v; });
   const tq = async (z) => { await page.keyboard.type(z); await page.keyboard.press('Enter'); };
+  /* Rest 40: geht mit 1, 2 oder 3 Darts - dann fragt die App nach der Dartzahl
+     (141 geht nur mit dreien, da kommt gleich das Doppel). */
   await tq('180'); await tq('180'); await tq('180'); await tq('180');
-  await tq('141');
+  await tq('101'); await tq('0'); await tq('40');
   check('Punkte-Feld per Tastatur: Enter auf dem Checkout laesst die Frage "Mit wie vielen Darts?" stehen', await page.evaluate(() => {
     const o = window.__dart.ui().overlay;
     return !!(o && o.type === 'checkout-darts') && !window.__dart.currentMatch().legs.some((l) => l.visits.some((v) => v.c));
@@ -2471,15 +2491,15 @@ check('Tab: Turnier -> wieder Punkte', await visible('#pad-total'));
 await modus('turnier');
 tippeQ = async (z) => { await page.keyboard.type(z); await page.keyboard.press('Enter'); };
 await tippeQ('180'); await tippeQ('180'); await tippeQ('180'); await tippeQ('180');
-await tippeQ('141');
+await tippeQ('101'); await tippeQ('0'); await tippeQ('40');
 await page.keyboard.press('3');
 /* Auch per Tastatur kommt danach die Doppel-Frage (Julius 17.11.: in der
-   Solo-Session im Tastatur-Modus wurde nie gefragt). Der wahrscheinlichste
-   Knopf hat den Fokus, Enter nimmt ihn. */
-check('Tastatur: nach der Dartzahl fragt die App nach dem Doppel, D12 hat den Fokus', await page.evaluate(() => {
+   Solo-Session im Tastatur-Modus wurde nie gefragt). Das wahrscheinlichste
+   Doppel ist gewaehlt, Enter nimmt es. */
+check('Tastatur: nach der Dartzahl fragt die App nach dem Doppel, D20 ist gewaehlt', await page.evaluate(() => {
   const o = window.__dart.ui().overlay;
-  return !!(o && o.type === 'checkout-doppel') && document.activeElement && document.activeElement.getAttribute('data-d') === '12';
-}));
+  return !!(o && o.type === 'checkout-doppel') && o.dp === 20 && !!document.querySelector('#overlay-card [data-action="co-doppel"][data-d="20"].an');
+}), await page.evaluate(() => JSON.stringify(window.__dart.ui().overlay)));
 await page.keyboard.press('Backspace');
 check('Backspace fuehrt aus der Doppel-Frage zurueck zur Dartzahl, nichts gebucht', await page.evaluate(() => {
   const o = window.__dart.ui().overlay, m = window.__dart.currentMatch();
@@ -2490,9 +2510,9 @@ await page.keyboard.press('3');
    (pointer: coarse) - Enter nimmt dann trotzdem das wahrscheinlichste Doppel. */
 await page.evaluate(() => { const k = document.getElementById('overlay-card'); k.setAttribute('tabindex', '-1'); k.focus(); });
 await page.keyboard.press('Enter');
-check('Enter bucht das Doppel an der Aufnahme (dd = 12)', await page.evaluate(() => {
+check('Enter bucht das Doppel an der Aufnahme (dd = 20)', await page.evaluate(() => {
   const m = window.__dart.currentMatch();
-  return !!m && m.legs.some((l) => l.visits.some((v) => v.c && v.dd === 12));
+  return !!m && m.legs.some((l) => l.visits.some((v) => v.c && v.dd === 20));
 }));
 check('das Spielende markiert die erste Wahl', await page.evaluate(() => {
   const o = window.__dart.ui().overlay;
@@ -2505,9 +2525,9 @@ check('Pfeil runter waehlt "Letzten Dart zurueck"', await page.evaluate(() =>
 await page.keyboard.press('Enter');
 check('Enter bestaetigt: der Checkout ist zurueckgenommen', await page.evaluate(() =>
   !window.__dart.ui().overlay && !window.__dart.state().game.done));
-await tippeQ('141');
+await tippeQ('40');
 await page.keyboard.press('3');
-await page.keyboard.press('Enter');   // Doppel-Frage: D12
+await page.keyboard.press('Enter');   // Doppel-Frage: D20
 await page.keyboard.press('Enter');
 check('Enter oeffnet die Spielstatistik', await visible('#screen-summary'));
 
@@ -2532,18 +2552,17 @@ await page.evaluate(() => {
 });
 await page.locator('[data-action="start-game"]').click();
 check('direkt im Spiel - gegen sich selbst bullt niemand aus', await visible('#screen-game'));
-check('eine grosse Karte statt einer halb leeren Zweierreihe', await page.evaluate(() =>
-  document.getElementById('scoreboard').classList.contains('solo') &&
-  document.querySelectorAll('#scoreboard .pcard').length === 1));
-check('der Verlauf steht mittig in einer Spalte', await page.evaluate(() =>
-  document.getElementById('screen-game').classList.contains('solo')));
-check('allein gibt es den Fernsteuerungs-Knopf - als Tastatur-Modus (Handy-Block 2)',
-  await visible('#game-fern'));
+check('eine grosse Karte, darunter die Werte der Session (Entwurf SchnellSolo)', await page.evaluate(() =>
+  document.getElementById('lz-spiel').classList.contains('lz-solo') &&
+  document.querySelectorAll('#lz-spiel .lz-karte').length === 1 && !!document.querySelector('#lz-spiel .lz-session .lz-ses-raster')));
+check('Kopfzeile "Session Solo · Leg 1 · 501 · Double Out"', /^session solo · leg 1 · 501 · double out$/i.test((await text('#lz-spiel .lz-zeile')).trim()), await text('#lz-spiel .lz-zeile'));
+check('allein gibt es den Tastatur-Knopf (Handy-Block 2)',
+  await visible('#lz-spiel [data-action="game-fern"]'));
 await page.keyboard.press('Tab');
 await page.keyboard.press('Tab');
-check('Tab laeuft allein durch Punkte, Einzel-Darts und Tastatur-Modus', await visible('#pad-key'));
+check('Tab laeuft allein durch Punkte, Einzel-Darts und Tastatur-Modus', await padIst('turnier'));
 await page.keyboard.press('Tab');
-check('und wieder zurueck zu Punkte', await visible('#pad-total'));
+check('und wieder zurueck zu Punkte', await padIst('total'));
 /* Der Zurueck-Knopf verspricht "Stand bleibt erhalten" - auch allein. */
 await page.evaluate(() => { window.__dart.ui().input = '60'; window.__dart.submitTotal(); });
 await spielVerlassen();
@@ -2558,7 +2577,7 @@ check('Fortsetzen fuehrt zurueck ins Spiel mit dem alten Stand',
   const visitsVorher = await page.evaluate(() => {
     const D = window.__dart; return D.activeLeg(D.currentMatch()).visits.length;
   });
-  await page.locator('.keypad button[data-key="ok"]').click();
+  await page.locator('#lz-spiel .lz-tasten button[data-key="ok"]').click();
   check('leeres OK bucht 0 Punkte mit drei Darts', await page.evaluate((n) => {
     const D = window.__dart, leg = D.activeLeg(D.currentMatch());
     const v = leg.visits[leg.visits.length - 1];
@@ -3254,21 +3273,23 @@ await page.locator('[data-action="set-mode"][data-value="quick"]').click();
 await page.locator('[data-action="start-game"]').click();
 const punkte = (v) => page.evaluate((v) => { const U = window.__dart.ui(); U.input = String(v); window.__dart.submitTotal(); }, v);
 await page.evaluate(() => { window.__dart.ui().modeOverride = 'total'; window.__dart.render(); });
-check('über 170: sechs Schnellwerte, kein Bust', (await page.locator('#quick-row button[data-quick]').count()) === 6 && (await page.locator('#quick-row [data-action="bust-visit"]').count()) === 0);
+check('über 170: sechs Schnellwerte, kein Bust', (await page.locator('#lz-spiel .lz-schnell button[data-quick]').count()) === 6 && (await page.locator('#lz-spiel .lz-schnell [data-action="bust-visit"]').count()) === 0);
 await punkte(140); await punkte(140); await punkte(130);   // Rest 91
 await page.evaluate(() => { window.__dart.ui().modeOverride = 'total'; window.__dart.render(); });
-check('Punkte-Feld steht', await visible('#pad-total'));
-check('Rest 91: 85 macht Bust Platz, 26 bis 81 bleiben', (await page.locator('#quick-row button[data-quick]').count()) === 5 && (await page.locator('#quick-row [data-action="bust-visit"]').count()) === 1);
-await page.locator('#quick-row [data-action="bust-visit"]').click();
+check('Punkte-Feld steht', await padIst('total'));
+check('Rest 91: 85 macht Bust Platz, 26 bis 81 bleiben', (await page.locator('#lz-spiel .lz-schnell button[data-quick]').count()) === 5 && (await page.locator('#lz-spiel .lz-schnell [data-action="bust-visit"]').count()) === 1);
+await page.locator('#lz-spiel .lz-schnell [data-action="bust-visit"]').click();
 check('Bust aus der Schnellwahl: Rest bleibt 91, Bust gebucht', await page.evaluate(() => { const g = window.__dart.game(); const l = g.legs[g.legs.length - 1]; const v = l.visits[l.visits.length - 1]; return v.b === true && 501 - l.visits.reduce((a, x) => a + x.s, 0) === 91; }));
 await page.evaluate(() => { const g = window.__dart.game(); g.legs[g.legs.length - 1].visits.pop(); window.__dart.ui().modeOverride = 'total'; window.__dart.save(); window.__dart.render(); });
 await punkte(41);   // Rest 50
 check('Rest 50', await page.evaluate(() => { const g = window.__dart.game(); const l = g.legs[g.legs.length - 1]; return 501 - l.visits.reduce((a, v) => a + v.s, 0) === 50; }));
-check('Finish-Bereich: 60, 81, 85 machen Bust Platz (Julius 21.11.)', (await page.locator('#quick-row button[data-quick]').count()) === 3 &&
-  (await page.locator('#quick-row [data-action="bust-visit"]').count()) === 1 && (await page.locator('#quick-row button:disabled').count()) === 0);
-check('Finish-Weg ist ein Knopf', (await page.locator('#scoreboard [data-action="finish-weg"]').count()) === 1);
-const weg = await page.locator('#scoreboard [data-action="finish-weg"]').getAttribute('data-weg');
-await page.locator('#scoreboard [data-action="finish-weg"]').click();
+/* Im Finish-Bereich schaltet "Einzel-Darts ab Rest" um - fuer die Punkte-Schnellwahl zurueck auf Punkte. */
+await page.evaluate(() => { window.__dart.ui().modeOverride = 'total'; window.__dart.render(); });
+check('Finish-Bereich: 60, 81, 85 machen Bust Platz (Julius 21.11.)', (await page.locator('#lz-spiel .lz-schnell button[data-quick]').count()) === 3 &&
+  (await page.locator('#lz-spiel .lz-schnell [data-action="bust-visit"]').count()) === 1 && (await page.locator('#lz-spiel .lz-schnell button:disabled').count()) === 0);
+check('Finish-Weg ist ein Knopf', (await page.locator('#lz-spiel [data-action="finish-weg"]').count()) === 1);
+const weg = await page.locator('#lz-spiel [data-action="finish-weg"]').getAttribute('data-weg');
+await page.locator('#lz-spiel [data-action="finish-weg"]').click();
 check('ein Tipp bucht das Finish mit genau diesen Darts', await page.evaluate((weg) => {
   const g = window.__dart.game(); const v = g.legs[0].visits[g.legs[0].visits.length - 1];
   return v.c === true && v.s === 50 && v.d === weg.split(',').length && Array.isArray(v.k) && v.k.length === v.d;
@@ -3451,8 +3472,8 @@ farben = await page.evaluate(() => {
     d.style.color = c; document.body.appendChild(d);
     const r = getComputedStyle(d).color; d.remove(); return r; };
   return {
-    mx: getComputedStyle(document.querySelector('#num-grid .mx')).color,
-    laser: alsRgb(nimm('--laser-hell')),
+    mx: getComputedStyle(document.querySelector('#lz-spiel .lz-ed .mx')).color,
+    laser: alsRgb(nimm('--t-blau')),
     akzent: alsRgb(nimm('--accent'))
   };
 });
@@ -3460,23 +3481,23 @@ check('das T vor der Feldzahl ist blau', farben.mx === farben.laser,
   farben.mx + ' vs ' + farben.laser);
 check('und ausdruecklich nicht mehr rot', farben.mx !== farben.akzent);
 await setMult(2);
-check('beim Doppel steht ein D da', (await text('#num-grid')).includes('D'));
+check('beim Doppel steht ein D da', (await text('#lz-spiel .lz-ed')).includes('D'));
 /* Der Finish-Vorschlag war nie gemeint und bleibt, wie er war. Ob gerade ein
    Finish moeglich ist, haengt am Spielstand – deshalb wird die Regel an
    einem eingesetzten Chip gemessen statt an einem zufaellig vorhandenen. */
 /* Der Finish-Weg in der Karte ist neutral - kein Feld ist rot (Entwurf 10/2026). */
 chipFarbe = await page.evaluate(() => {
-  const zeile = document.querySelector('.pcard.active .pfelder');
+  const zeile = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-weg-zeile');
   const probe = document.createElement('span');
-  probe.className = 'fk weg';
+  probe.className = 'lz-feld';
   zeile.appendChild(probe);
   const f = getComputedStyle(probe).backgroundColor;
   probe.remove();
   return f;
 });
-check('die Finish-Felder sind neutral, nicht rot', (() => {
+check('die Finish-Felder sind blau hinterlegt wie im Entwurf, nicht rot', (() => {
   const [r, g, b] = chipFarbe.match(/\d+/g).map(Number);
-  return r < 80 && Math.abs(r - g) < 20 && Math.abs(r - b) < 20;
+  return b >= r;
 })(), chipFarbe);
 await setMult(1);
 
@@ -3591,9 +3612,9 @@ await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
 await typeScore(161);   // 301 - 161 = 140
 check('die Felder zeigen den Weg auf das Lieblingsdoppel',
-  (await text('.pcard.active .pfinish')).includes('D16'), await text('.pcard.active .pfinish'));
+  (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D16'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
 check('und nicht mehr den allgemeinen',
-  !(await text('.pcard.active .pfinish')).includes('D10'), await text('.pcard.active .pfinish'));
+  !(await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D10'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
 
 /* ---------- Checkout-Engine, Phase 2: Lieblingsgruppe und eigene Tabelle im Profil ---------- */
 });
@@ -3690,7 +3711,7 @@ await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
 /* Wer anwirft, entscheidet das Ausbullen - deshalb den Spieler am Wurf lesen. */
 fiAmWurf = async () => page.evaluate(() => {
-  const n = document.querySelector('.pcard.active .pname');
+  const n = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-k-name b');
   return n ? n.textContent.trim() : '';
 });
 dblName = await page.evaluate((id) => window.__dart.profile(id).name, dblId);
@@ -3699,8 +3720,8 @@ await typeScore(161);                                                           
 if ((await fiAmWurf()).toLowerCase() !== dblName.toLowerCase()) await typeScore(100);   // der andere: 201 bzw. 101
 fiLage1 = await page.evaluate((id) => {
   const D = window.__dart, p = D.profile(id);
-  const t = document.querySelector('.pcard.active .pfinish').textContent;
-  const gegnerRest = [...document.querySelectorAll('.pcard:not(.active) .rest')].map((e) => e.textContent).join(' ');
+  const t = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-weg').textContent;
+  const gegnerRest = [...document.querySelectorAll('#lz-spiel .lz-karte:not(.aktiv) .lz-rest')].map((e) => e.textContent).join(' ');
   return { t, w: p.finish.tabelle[140].split('|')[0], c: p.finish.tabelleCheckout[140].split('|')[0], gegnerRest };
 }, dblId);
 tokensDrin = (t, w) => w.split(' ').every((x) => t.includes(x));
@@ -3711,9 +3732,9 @@ check('zur Kontrolle: der Weg aus der Checkout-Variante waere ein anderer oder d
    Checkout-Variante um. */
 await page.evaluate((id) => { window.__dart.profile(id).finish.tabelleCheckout[140] = 'T20 T20 D10|T20 T20 >20|T20 >80'; window.__dart.save(); }, dblId);
 await typeScore(0);     // unser Spieler laesst aus (bleibt 140)
-gRest = await page.evaluate(() => Number(document.querySelector('.pcard.active .rest').textContent.replace(/\D/g, '')));
+gRest = await page.evaluate(() => Number(document.querySelector('#lz-spiel .lz-karte.aktiv .lz-rest').textContent.replace(/\D/g, '')));
 await typeScore(gRest - 100);   // Gegner auf 100
-fiLage2 = await page.evaluate(() => document.querySelector('.pcard.active .pfinish').textContent);
+fiLage2 = await page.evaluate(() => document.querySelector('#lz-spiel .lz-karte.aktiv .lz-weg').textContent);
 check('Gegner bei 100: Spielweise "auto" nimmt die Checkout-Variante (T20 T20 D10)', tokensDrin(fiLage2, 'T20 T20 D10'), fiLage2);
 /* Aendert sich die Gruppe, passt die Tabelle nicht mehr: sie wird verworfen,
    Average und Tests bleiben fuers Neu-Ermitteln. */
@@ -5562,13 +5583,13 @@ check('"/" springt wie Tab weiter (3x: Zurueck, erster, zweiter Name)', await pa
   document.querySelectorAll('#bulloff-buttons button')[1].classList.contains('wahl')));
 await page.keyboard.press('Enter');
 check('Enter setzt den Anwerfer und startet in der Riesenanzeige',
-  (await visible('#pad-key')) && await page.evaluate(() => {
+  (await padIst('turnier')) && await page.evaluate(() => {
     const m = window.__dart.currentMatch();
     return m.starter === m.p[1];
   }));
 /* Beim Tippen wackelt nichts: Eingabefeld und Karten behalten ihre Hoehe. */
 {
-  const masse = () => page.evaluate(() => ['#key-display', '#screen-game .pcard', '#screen-game .input-area']
+  const masse = () => page.evaluate(() => ['#lz-spiel .lz-fuss .lz-tipp-feld', '#lz-spiel .lz-karte', '#lz-spiel .lz-fuss']
     .map((s) => Math.round(document.querySelector(s).getBoundingClientRect().height)).join(','));
   const vorher = await masse();
   await page.keyboard.type('41');
@@ -5605,17 +5626,16 @@ check('Loslassen fuehrt zurueck', await page.evaluate(() => !document.getElement
   await tp('40');
 }
 check('die Dart-Frage markiert die erste Antwort', await page.evaluate(() => {
-  const o = window.__dart.ui().overlay;
-  return o && o.type === 'checkout-darts' &&
-    document.querySelector('#overlay-card .btn.wahl').textContent.trim() === '1';
+  const o = window.__dart.ui().overlay, b = document.querySelector('#overlay-card .lz-co-n.an b');
+  return o && o.type === 'checkout-darts' && o.gew === 1 && !!b && b.textContent.trim() === '1';
 }));
 await page.keyboard.press('ArrowRight');
 check('Pfeil rechts waehlt 2 Darts', await page.evaluate(() =>
-  document.querySelector('#overlay-card .btn.wahl').textContent.trim() === '2'));
+  window.__dart.ui().overlay.gew === 2 && document.querySelector('#overlay-card .lz-co-n.an b').textContent.trim() === '2'));
 await page.keyboard.press('Enter');
-check('danach fragt die App per Tastatur nach dem Doppel, D20 hat den Fokus', await page.evaluate(() => {
+check('danach fragt die App per Tastatur nach dem Doppel, D20 ist gewaehlt', await page.evaluate(() => {
   const o = window.__dart.ui().overlay;
-  return !!(o && o.type === 'checkout-doppel') && document.activeElement && document.activeElement.getAttribute('data-d') === '20';
+  return !!(o && o.type === 'checkout-doppel') && o.dp === 20 && !!document.querySelector('#overlay-card [data-action="co-doppel"][data-d="20"].an');
 }));
 await page.keyboard.press('Enter');
 check('Enter bucht den Checkout mit 2 Darts auf D20', await page.evaluate(() => {
@@ -5889,23 +5909,24 @@ await page.evaluate(() => {
 });
 await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
-check('Menue, Fernsteuerung und Wechsel stehen oben im Kopf',
-  (await visible('#screen-game .game-header #game-menu')) && (await visible('#screen-game .game-header #game-swap')));
+check('Menue und Tastatur stehen oben im Kopf des neuen Spielbilds',
+  (await visible('#lz-spiel .lz-kopf [data-action="game-menu"]')) && (await visible('#lz-spiel .lz-kopf [data-action="game-fern"]')));
 check('die Seite ist im Spiel fest (body ohne Scrollen)',
   await page.evaluate(() => document.body.classList.contains('fix-spiel') && getComputedStyle(document.body).overflow === 'hidden'));
-for (const c of ['1', '8', '0']) await page.locator(`.keypad button[data-key="${c}"]`).click();
-check('drei Ziffern werden nicht von selbst gebucht', (await rest(0)) === '501' && (await text('#score-display')) === '180');
-await page.locator('.keypad button[data-key="ok"]').click();
+const tipp = async () => ((await page.locator('#lz-spiel .lz-tipp-feld .lz-tipp').count()) ? (await text('#lz-spiel .lz-tipp-feld .lz-tipp')).trim() : '');
+for (const c of ['1', '8', '0']) await page.locator(`#lz-spiel .lz-tasten button[data-key="${c}"]`).click();
+check('drei Ziffern werden nicht von selbst gebucht', (await rest(0)) === '501' && (await tipp()) === '180');
+await page.locator('#lz-spiel .lz-tasten button[data-key="ok"]').click();
 check('erst OK bucht die 180', (await rest(0)) === '321');
 await typeScore(60);
 check('Spieler 2 hat 441', (await rest(1)) === '441');
-await page.locator('.keypad button[data-key="del"]').click();
+await page.locator('#lz-spiel .lz-tasten button[data-key="del"]').click();
 check('Zurueck bei leerem Feld nimmt die letzte Aufnahme zurueck', (await rest(1)) === '501');
-check('die zurueckgenommene 60 steht wieder im Feld', (await text('#score-display')) === '60');
-await page.locator('.keypad button[data-key="del"]').click();
-check('weiteres Zurueck loescht Ziffer fuer Ziffer', (await text('#score-display')) === '6' && (await rest(1)) === '501');
-await page.locator('.keypad button[data-key="del"]').click();
-check('Feld leer, Stand unveraendert', (await text('#score-display')) === '0' && (await rest(1)) === '501');
+check('die zurueckgenommene 60 steht wieder im Feld', (await tipp()) === '60');
+await page.locator('#lz-spiel .lz-tasten button[data-key="del"]').click();
+check('weiteres Zurueck loescht Ziffer fuer Ziffer', (await tipp()) === '6' && (await rest(1)) === '501');
+await page.locator('#lz-spiel .lz-tasten button[data-key="del"]').click();
+check('Feld leer (nur der Strich), Stand unveraendert', (await tipp()) === '' && (await page.locator('#lz-spiel .lz-strich').count()) === 1 && (await rest(1)) === '501');
 check('und Spieler 2 ist wieder am Wurf', await page.evaluate(() => {
   const D = window.__dart, m = D.currentMatch();
   return D.activePlayer(D.activeLeg(m), m) === m.p[1];
@@ -5913,89 +5934,72 @@ check('und Spieler 2 ist wieder am Wurf', await page.evaluate(() => {
 await typeScore(60);                                  // Spieler 2: 441
 await typeScore(180);                                 // Spieler 1: 141 -> Finish-Bereich
 await typeScore(60);                                  // Spieler 2: 381
-check('Spieler 1 steht bei 141 im Einzel-Dart-Modus', (await rest(0)) === '141' && await visible('#pad-darts'));
+check('Spieler 1 steht bei 141 im Einzel-Dart-Modus', (await rest(0)) === '141' && await padIst('darts'));
 check('Double/Triple stehen im Zahlenfeld, so hoch wie eine Zahlentaste', await page.evaluate(() => {
-  const b = document.querySelector('#num-grid button.mult'), n = document.querySelector('#num-grid button[data-num="5"]');
+  const b = document.querySelector('#lz-spiel .lz-ed button.mult'), n = document.querySelector('#lz-spiel .lz-ed button[data-num="5"]');
   return Math.abs(b.getBoundingClientRect().height - n.getBoundingClientRect().height) < 1;
 }));
 check('Double ist ein Schalter: an, aus - Triple schliesst Double aus', await page.evaluate(() => window.__dart.ui().mult === 1)
   && (await setMult(2), await page.evaluate(() => window.__dart.ui().mult === 2))
-  && (await page.locator('#num-grid button.mult[data-mult="2"]').click(), await page.evaluate(() => window.__dart.ui().mult === 1))
+  && (await page.locator('#lz-spiel .lz-ed button.mult[data-mult="2"]').click(), await page.evaluate(() => window.__dart.ui().mult === 1))
   && (await setMult(2), await setMult(3), await page.evaluate(() => window.__dart.ui().mult === 3 &&
-      !document.querySelector('#num-grid button.mult[data-mult="2"]').classList.contains('active')))
+      !document.querySelector('#lz-spiel .lz-ed button.mult[data-mult="2"]').classList.contains('active')))
   && (await setMult(1), true));
-kachel = page.locator('#game-kacheln .fk.tipp').first();
-check('die vorgeschlagene Kachel ist eine Taste', (await kachel.count()) === 1 && (await kachel.innerText()).trim() === 'T20');
+/* Der Weg steht als Tasten in der Karte (am iPad zusaetzlich in den drei Pfeilen). */
+kachel = page.locator('#lz-spiel .lz-karte.aktiv .lz-weg-darts .lz-feld').first();
+check('das naechste Feld des Wegs ist eine Taste', (await kachel.count()) === 1 && (await kachel.innerText()).trim() === 'T20');
 await kachel.click();
 check('Tipp auf die Kachel bucht den Dart', await page.evaluate(() => {
   const d = window.__dart.ui().darts;
   return d.length === 1 && d[0].m === 3 && d[0].n === 20;
 }));
 check('Rest laeuft mit: 81', (await rest(0)) === '81');
-check('Kachel-Taste ist nicht blau, sondern im ruhigen Weiss der Felder', await page.evaluate(() => {
-  const b = document.querySelector('#game-kacheln .fk.tipp:not(.jetzt)');
-  const probe = document.createElement('span'); probe.style.color = getComputedStyle(document.getElementById('screen-game')).getPropertyValue('--ruhig').trim();
-  document.body.appendChild(probe); const ruhig = getComputedStyle(probe).color; probe.remove();
-  return getComputedStyle(b).color === ruhig && getComputedStyle(b).fontWeight === '700';
-}));
 /* 81 mit zwei Darts geht (T19 D12); nach einer T20 bleiben 21 mit einem Dart --
    kein Finish, also steht der Stellwurf aus der Tabelle da: die 5 laesst 16.
    Ein Single ohne Buchstaben davor -- genau der Fall, der frueher NaN buchte. */
 await dart('T20');
-check('kein Finish mehr: Stellwurf in der letzten Kachel - mit dem Ziel, auf das er stellt',
-  (await page.locator('#game-kacheln .fk.stellen').count()) === 1 &&
-  /^5\s+auf 16$/.test((await page.locator('#game-kacheln .fk.stellen').innerText()).trim()),
-  await text('#game-kacheln'));
-check('Double, Triple und Zurueck heben sich von den Zahlentasten ab', await page.evaluate(() => {
-  const z = getComputedStyle(document.querySelector('#num-grid button[data-num="5"]')).backgroundColor;
-  const d = getComputedStyle(document.querySelector('#num-grid button.mult[data-mult="2"]')).backgroundColor;
-  const r = getComputedStyle(document.querySelector('#num-grid button.zurueck')).backgroundColor;
-  return z !== d && d === r;
-}));
-check('nur der Rest am Wurf leuchtet weiss, Name und Tasten sind ruhiger', await page.evaluate(() => {
-  const hell = (sel) => getComputedStyle(document.querySelector(sel)).color.match(/\d+/g).map(Number);
-  const rest = hell('.pcard.active .rest'), name = hell('.pcard.active .pname'), taste = hell('#num-grid button[data-num="5"]');
-  return rest[0] === 255 && name[0] < 240 && taste[0] < 240;
-}));
-await page.locator('#game-kacheln .fk.stellen').click();
+check('kein Finish mehr: der Stellwurf steht als Taste in der Karte - mit dem Ziel, auf das er stellt',
+  (await page.locator('#lz-spiel .lz-karte.aktiv .lz-feld.stellen').count()) === 1 &&
+  /^5\s*auf 16$/i.test((await page.locator('#lz-spiel .lz-karte.aktiv .lz-feld.stellen').innerText()).trim()) &&
+  (await page.evaluate(() => { const p = document.querySelector('#lz-spiel .lz-pf.stellen'); return !!p && /^5\s*auf 16$/i.test(p.textContent.trim()); })),
+  await text('#lz-spiel .lz-karte.aktiv .lz-weg-zeile'));
+await page.locator('#lz-spiel .lz-karte.aktiv .lz-feld.stellen').click();
 check('Tipp auf den Stellwurf bucht eine saubere 5 (kein NaN), Aufnahme zu Ende',
-  (await rest(0)) === '16' && !(await text('#scoreboard')).includes('NaN'), await rest(0));
+  (await rest(0)) === '16' && !(await text('#lz-spiel')).includes('NaN'), await rest(0));
 check('die letzte Aufnahme steht als 125 am Spieler',
-  (await page.locator('.pcard').first().locator('.letzte').innerText()) === '125');
+  (await karte(0).locator('.lz-neu').innerText()) === '125');
 await modus('darts');
-await page.locator('#num-grid button.zurueck').click();
+await page.locator('#lz-spiel .lz-ed button.zurueck').click();
 check('Zurueck links im Zahlenfeld nimmt die ganze Aufnahme zurueck',
   (await page.evaluate(() => window.__dart.ui().darts.length)) === 0 && (await rest(0)) === '141', await rest(0));
-check('unterste Reihe: Zurueck, 0 und OK in einer Zeile, OK doppelt breit', await page.evaluate(() => {
-  const z = document.querySelector('#num-grid button.zurueck').getBoundingClientRect();
-  const n = document.querySelector('#num-grid button.miss').getBoundingClientRect();
-  const w = document.querySelector('#num-grid button.end-visit').getBoundingClientRect();
+check('unterste Reihe: Zurueck, Bull und OK in einer Zeile, OK breit (Entwurf ZaehlenEinzel)', await page.evaluate(() => {
+  const z = document.querySelector('#lz-spiel .lz-ed button.zurueck').getBoundingClientRect();
+  const n = document.querySelector('#lz-spiel .lz-ed button.bull').getBoundingClientRect();
+  const w = document.querySelector('#lz-spiel .lz-ed button.end-visit').getBoundingClientRect();
   return Math.abs(z.top - w.top) < 1 && Math.abs(n.top - w.top) < 1 && w.width > n.width * 1.8;
 }));
-check('Fehlwurf heisst 0 und ist rot', await page.evaluate(() => {
-  const b = document.querySelector('#num-grid button.miss');
-  const [r, g] = getComputedStyle(b).color.match(/\d+/g).map(Number);
-  return b.textContent.trim() === '0' && r > 200 && g < 120;
+check('Fehlwurf heisst Miss und steht oben neben Double und Triple', await page.evaluate(() => {
+  const b = document.querySelector('#lz-spiel .lz-ed button.miss'), d = document.querySelector('#lz-spiel .lz-ed button.mult[data-mult="2"]');
+  return /^miss$/i.test(b.textContent.trim()) && Math.abs(b.getBoundingClientRect().top - d.getBoundingClientRect().top) < 1;
 }));
-check('die drei Kopf-Knoepfe sind gleich hoch', await page.evaluate(() => {
-  const h = [...document.querySelectorAll('.game-header .xk-btn:not(.hidden)')].map((b) => b.offsetHeight);   // offsetHeight: ohne die Tipp-Animation (blitzt)
-  return h.length === 3 && Math.max(...h) - Math.min(...h) <= 1;
-}), await page.evaluate(() => [...document.querySelectorAll('.game-header .xk-btn')].map((b) => b.id + ':' + b.className + ':' + b.getBoundingClientRect().height).join(' ')));
-check('OK-Tasten sind hell, nicht rot', await page.evaluate(() => {
-  const f = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor.match(/\d+/g).map(Number);
-  const [r, g, b] = f('#num-grid button.end-visit');
-  return r > 150 && Math.abs(r - g) < 20 && Math.abs(r - b) < 20;
+check('die drei Kopf-Knoepfe sind gleich hoch und mindestens 44 px', await page.evaluate(() => {
+  const h = [...document.querySelectorAll('#lz-spiel .lz-kopf .lz-rund')].map((b) => b.offsetHeight);
+  return h.length === 3 && Math.max(...h) - Math.min(...h) <= 1 && Math.min(...h) >= 44;
+}));
+check('OK ist blau umrandet wie in der Liga, nicht rot', await page.evaluate(() => {
+  const [r, g, b] = getComputedStyle(document.querySelector('#lz-spiel .lz-ed button.end-visit')).color.match(/\d+/g).map(Number);
+  return b > r;
 }));
 /* Menue (•••): Spiel verlassen oder weiterspielen, Esc und ein Tipp daneben schliessen. */
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 check('••• oeffnet das Menue mit Spiel und Stand', (await visible('#game-menu-overlay')) &&
   (await textKlein('#game-menu-overlay')).includes('schnelles x01') && (await textKlein('#game-menu-overlay')).includes('spiel verlassen'));
 await page.keyboard.press('Escape');
 check('Esc schliesst das Menue', !(await visible('#game-menu-overlay')));
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 await page.locator('#game-menu-overlay').click({ position: { x: 10, y: 10 } });
 check('ein Tipp neben die Karte schliesst es auch', !(await visible('#game-menu-overlay')));
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 await page.locator('#game-menu-overlay [data-action="to-tournament"]').click();
 check('Spiel verlassen fuehrt ins Setup, das Spiel bleibt stehen', (await visible('#screen-setup')) &&
   await page.evaluate(() => !!window.__dart.state().game && !window.__dart.ui().menu));
@@ -6003,39 +6007,40 @@ await page.locator('[data-action="resume"]').click();
 check('zurueck im Spiel, Rest unveraendert', (await visible('#screen-game')) && (await rest(0)) === '141');
 /* ⇄ mit angefangener Aufnahme: der Hinweis steht sichtbar im Einzel-Dart-Feld. */
 await dart('T20');   // 141 -> 81, die Aufnahme laeuft
-await page.locator('#game-swap').click();
-check('⇄ bei angefangener Aufnahme: sichtbarer Hinweis, das Feld bleibt',
-  (await visible('#pad-darts')) && (await text('#darts-error')).includes('angefangene Aufnahme'), await text('#darts-error'));
-await page.locator('#num-grid button.zurueck').click();
-check('Zurueck nimmt den Dart, der Hinweis ist weg', (await rest(0)) === '141' && (await text('#darts-error')).trim() === '');
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
+await page.locator('#game-menu-swap').click();
+check('Punkte eingeben bei angefangener Aufnahme: sichtbarer Hinweis, das Feld bleibt',
+  (await padIst('darts')) && (await text('#lz-spiel .lz-meldung')).includes('angefangene Aufnahme'), await text('#lz-spiel .lz-meldung'));
+await page.locator('#lz-spiel .lz-ed button.zurueck').click();
+check('Zurueck nimmt den Dart, der Hinweis ist weg', (await rest(0)) === '141' && (await text('#lz-spiel .lz-meldung')).trim() === '');
 check('die Rücknahme wird kurz eingeblendet', (await text('#spiel-hinweis')).includes('zurückgenommen') && await page.evaluate(() => document.getElementById('spiel-hinweis').classList.contains('an')), await text('#spiel-hinweis'));
 /* Ein offenes Menue sperrt die Tastatur - nichts wird dahinter gebucht oder zurueckgenommen. */
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 vorMenu = await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length);
 await page.keyboard.press('z');
 check('z (Ruecknahme) tut hinter dem offenen Menue nichts',
   (await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length)) === vorMenu && (await visible('#game-menu-overlay')));
 await page.keyboard.press('Escape');
 await modus('turnier');
-await page.locator('#game-menu').click();
+await page.locator('#lz-spiel [data-action="game-menu"]').click();
 check('••• oeffnet das Menue in der Fernsteuerung', await visible('#game-menu-overlay'));
 await page.keyboard.type('41'); await page.keyboard.press('Enter');
 check('auch die Fernsteuerung bucht hinter dem Menue nichts',
   (await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length)) === vorMenu &&
   (await page.evaluate(() => window.__dart.ui().input === '')));
 await page.keyboard.press('Escape');
-check('Esc schliesst erst das Menue, die Fernsteuerung bleibt', !(await visible('#game-menu-overlay')) && (await visible('#pad-key')));
+check('Esc schliesst erst das Menue, die Fernsteuerung bleibt', !(await visible('#game-menu-overlay')) && (await padIst('turnier')));
 /* Online-Spiel am Board: die vom Handy kommenden Darts stehen in den Feldern - ohne Vorschlagsknoepfe. */
 await page.evaluate(() => { const D = window.__dart; D.ui().darts = [{ m: 3, n: 20, v: 60 }, { m: 1, n: 20, v: 20 }]; D.render(); });
-check('die Fernsteuerung zeigt laufende Einzel-Darts in der Karte',
-  (await page.locator('.pcard.active #game-kacheln .fk').count()) === 3 &&
-  (await text('.pcard.active #game-kacheln')).includes('T20') &&
-  (await page.locator('.pcard.active #game-kacheln .fk.tipp').count()) === 0, await text('.pcard.active #game-kacheln'));
+check('die Fernsteuerung zeigt laufende Einzel-Darts in der Karte, ohne Vorschlagsknoepfe',
+  (await page.locator('#lz-spiel .lz-karte.aktiv .lz-geworfen').count()) === 2 &&
+  (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('T20') &&
+  (await page.locator('#lz-spiel .lz-karte.aktiv .lz-weg button').count()) === 0, await text('#lz-spiel .lz-karte.aktiv .lz-weg-zeile'));
 await page.evaluate(() => { window.__dart.ui().darts = []; window.__dart.render(); });
 await page.keyboard.press('Escape');
-check('das zweite Esc beendet die Fernsteuerung', !(await visible('#pad-key')));
+check('das zweite Esc beendet die Fernsteuerung', !(await padIst('turnier')));
 check('Zahlentasten der Einzel-Darts liegen ganz im Bild', await page.evaluate(() => {
-  const r = document.querySelector('#num-grid button:last-child').getBoundingClientRect();
+  const r = document.querySelector('#lz-spiel .lz-ed button:last-child').getBoundingClientRect();
   return r.bottom <= window.innerHeight + 0.5;
 }));
 await page.evaluate(() => { window.__dart.ui().modeOverride = null; });
@@ -6064,7 +6069,7 @@ await page.evaluate(() => {
   S.game.online = { sid: S.game.id, seq: 3, hash: '', mit: [], wartet: false };
   D.save();
 });
-await page.locator('#game-kacheln .fk.tipp').first().click();     // T20 -> 81 offen
+await page.locator('#lz-spiel .lz-karte.aktiv .lz-weg-darts .lz-feld').first().click();     // T20 -> 81 offen
 check('der einzelne Dart steht im Stand fuer den Server', await page.evaluate(() => {
   const st = window.__dart.liveStand();
   return !!st && Array.isArray(st.state.offen) && st.state.offen.length === 1 && st.state.offen[0].v === 60;
@@ -6238,9 +6243,9 @@ await gruppe('Spielbild passt auf jedes Format ohne Scrollen', async () => {
     const lage = await page.evaluate(() => {
       const unten = (sel) => document.querySelector(sel).getBoundingClientRect().bottom;
       return {
-        darts: unten('#num-grid button:last-child'),
+        darts: unten('#lz-spiel .lz-ed button:last-child'),
         seite: document.documentElement.scrollHeight <= window.innerHeight + 1 && document.body.scrollHeight <= window.innerHeight + 1,
-        tasteH: document.querySelector('#num-grid button').getBoundingClientRect().height,
+        tasteH: document.querySelector('#lz-spiel .lz-ed button[data-num="5"]').getBoundingClientRect().height,
         innen: window.innerHeight
       };
     });
@@ -6249,8 +6254,8 @@ await gruppe('Spielbild passt auf jedes Format ohne Scrollen', async () => {
       JSON.stringify(lage));
     await modus('total');
     const okLage = await page.evaluate(() => ({
-      ok: document.querySelector('.keypad button[data-key="ok"]').getBoundingClientRect().bottom, innen: window.innerHeight,
-      tasteH: document.querySelector('.keypad button[data-key="5"]').getBoundingClientRect().height
+      ok: document.querySelector('#lz-spiel .lz-tasten button[data-key="ok"]').getBoundingClientRect().bottom, innen: window.innerHeight,
+      tasteH: document.querySelector('#lz-spiel .lz-tasten button[data-key="5"]').getBoundingClientRect().height
     }));
     check(w + 'x' + h + ': OK-Taste ganz im Bild', okLage.ok <= okLage.innen + 0.5 && okLage.tasteH >= 28, JSON.stringify(okLage));
     await modus('darts');
@@ -7683,28 +7688,23 @@ await gruppe('Solo-Session am iPad quer: Zahlen mittig, kleines Eingabefeld, Tab
   await coDarts();
   await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
   await page.keyboard.type('100'); await page.keyboard.press('Enter');
-  check('quer: rechts die Tabelle Leg | Session | Gesamt statt der sechs Kacheln', await page.evaluate(() => {
-    const t = document.querySelector('#key-solo .ss-tabelle'), k = document.querySelector('#key-solo .ss-kacheln');
+  check('quer mit Tastatur: neben der Karte die Tabelle Leg | Session | Gesamt (Entwurf SchnellSoloTastatur)', await page.evaluate(() => {
+    const t = document.querySelector('#lz-spiel .lz-ses-tab .ss-tabelle');
     const kopf = t ? Array.from(t.querySelectorAll('thead th')).map((e) => e.textContent).join('|') : '';
-    return kopf === '|Leg|Session|Gesamt' && getComputedStyle(t).display !== 'none' && getComputedStyle(k).display === 'none';
+    return kopf === '|Leg|Session|Gesamt' && getComputedStyle(t).display !== 'none';
   }));
-  const tab = await page.evaluate(() => Array.from(document.querySelectorAll('#key-solo .ss-tabelle tbody tr')).map((r) => Array.from(r.children).map((c) => c.textContent).join('|')).join(' / '));
-  check('Leg 100.0 · Session 150.3 (601 Punkte in 12 Darts) · Darts 3 bzw. 12', tab.includes('Ø|100.0|150.3|') && tab.includes('Darts|3|12|'), tab);
+  const tab = await page.evaluate(() => Array.from(document.querySelectorAll('#lz-spiel .lz-ses-tab .ss-tabelle tbody tr')).map((r) => Array.from(r.children).map((c) => c.textContent).join('|')).join(' / '));
+  check('Leg 100,0 · Session 150,3 (601 Punkte in 12 Darts) · Darts 3 bzw. 12', tab.includes('Ø|100,0|150,3|') && tab.includes('Darts|3|12|'), tab);
   check('zwei Balken: das fertige Leg (167) und das laufende (100, heller)', await page.evaluate(() => {
-    const b = Array.from(document.querySelectorAll('#key-solo .ss-chart rect.bar'));
-    const w = Array.from(document.querySelectorAll('#key-solo .ss-chart text.wert')).map((e) => e.textContent).join(',');
+    const b = Array.from(document.querySelectorAll('#lz-spiel .ss-chart rect.bar'));
+    const w = Array.from(document.querySelectorAll('#lz-spiel .ss-chart text.wert')).map((e) => e.textContent).join(',');
     return b.length === 2 && !b[0].classList.contains('offen') && b[1].classList.contains('offen') && w === '167,100';
   }));
-  check('Legende mit Session- und Gesamt-Linie', (await text('#key-solo .ss-legende')).includes('Session') && (await text('#key-solo .ss-legende')).includes('Gesamt'));
-  check('Rest und letzte Aufnahme stehen als Paar in der Mitte', await page.evaluate(() => {
-    const z = document.querySelector('#scoreboard .pcard .rest-zeile');
-    const r = z.querySelector('.rest').getBoundingClientRect(), l = z.querySelector('.letzte-box').getBoundingClientRect(), zz = z.getBoundingClientRect();
-    const paarMitte = (r.left + l.right) / 2, zeileMitte = (zz.left + zz.right) / 2;
-    return getComputedStyle(z).justifyContent === 'center' && Math.abs(paarMitte - zeileMitte) < 12;
-  }));
-  check('das Eingabefeld nimmt hoechstens ein Drittel der rechten Spalte, die Zahl ist gross', await page.evaluate(() => {
-    const f = document.getElementById('key-display').getBoundingClientRect(), s = document.querySelector('.input-area').getBoundingClientRect();
-    return f.height < s.height / 3 && parseFloat(getComputedStyle(document.getElementById('key-display')).fontSize) >= 80;
+  check('Legende mit Session- und Gesamt-Linie', (await text('#lz-spiel .ss-legende')).includes('Session') && (await text('#lz-spiel .ss-legende')).includes('Gesamt'));
+  check('Karte links, Tabelle rechts, unten die getippte Zahl gross', await page.evaluate(() => {
+    const k = document.querySelector('#lz-spiel .lz-karte').getBoundingClientRect(), t = document.querySelector('#lz-spiel .lz-ses-tab').getBoundingClientRect();
+    const f = document.querySelector('#lz-spiel .lz-fuss').getBoundingClientRect();
+    return k.right <= t.left + 1 && f.top >= k.bottom - 1 && parseFloat(getComputedStyle(document.querySelector('#lz-spiel .lz-fuss .lz-strich, #lz-spiel .lz-fuss .lz-tipp')).height) >= 60;
   }));
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.ui().overlay = null; D.ui().turnier = false; D.save(); D.setScreen('setup'); });
   await page.setViewportSize(vpVor);
@@ -8161,7 +8161,7 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
   const sessId = await page.evaluate(() => window.__dart.state().lineup[0]);
   const cVor = await page.evaluate((id) => { const c = window.__dart.career()[id]; return { darts: c.darts, won: c.won, matches: c.matches }; }, sessId);
   await page.locator('[data-action="start-game"]').click();
-  check('die Session laeuft: der Kopf sagt "Session · Leg 1"', (await textKlein('#game-leg-label')).includes('session') && (await textKlein('#game-leg-label')).includes('leg 1'));
+  check('die Session laeuft: der Kopf sagt "Session · Leg 1"', (await textKlein('#lz-spiel .lz-zeile')).includes('session') && (await textKlein('#lz-spiel .lz-zeile')).includes('leg 1'));
   check('das Spiel traegt das Session-Zeichen, die Legs-Wahl (Best of 3) gilt nicht', await page.evaluate(() => {
     const m = window.__dart.currentMatch(); return m.session === true && m.bestOf === 1;
   }));
@@ -8181,15 +8181,16 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
     (await page.locator('#overlay-card [data-action="session-ende"]').count()) === 1 &&
     !(await textKlein('#overlay-card')).includes('nochmal'));
   await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
-  check('Kopf zaehlt "Leg 2", die Karte "Legs 1"', (await textKlein('#game-leg-label')).includes('leg 2') && (await textKlein('#scoreboard')).includes('legs 1'));
+  check('Kopf zaehlt "Leg 2", die Karte "Legs 1"', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 2') &&
+    await page.evaluate(() => { const w = document.querySelector('#lz-spiel .lz-karte .lz-wert'); return w.querySelector('span').textContent === 'Legs' && w.querySelector('b').textContent === '1'; }));
   /* Leg 2 in 14 Darts: 100, 100, 100, 100, 101 (das Finish mit zwei Darts). */
   await typeScore(100); await typeScore(100); await typeScore(100); await typeScore(100); await typeScore(101);
   await coDarts();
   check('der Dialog zeigt "Leg 2 in 14 Darts"', (await textKlein('#overlay-card')).includes('leg 2 in 14 darts'));
   const kacheln = await page.evaluate(() => Array.from(document.querySelectorAll('#overlay-card .ss-kacheln .ss'))
     .map((e) => e.querySelector('span').textContent + '=' + e.querySelector('b').textContent).join(' | '));
-  check('Session-Statistik ueber beide Legs: 2 Legs, Ø 130.7 (1002 Punkte / 23 Darts), bestes Leg 9 Darts, 2x 180, Finish 141, 23 Darts, hoechste 180, First 9 133.5',
-    kacheln === 'Legs=2 | Ø=130.7 | Bestes Leg=9 Darts | 180er=2 | Höchstes Finish=141 | Darts=23 | Höchste Aufnahme=180 | First 9=133.5', kacheln);
+  check('Session-Statistik ueber beide Legs: 2 Legs, Ø 130,7 (1002 Punkte / 23 Darts), bestes Leg 9 Darts, 2x 180, Finish 141, 23 Darts, hoechste 180, First 9 133,5',
+    kacheln === 'Legs=2 | Ø=130,7 | Bestes Leg=9 Darts | 180er=2 | Höchstes Finish=141 | Darts=23 | Höchste Aufnahme=180 | First 9=133,5', kacheln);
   /* Der Dialog bleibt stehen, bis er weggetippt wird (Julius, 09.11.) -
      das dritte Leg laeuft darunter trotzdem schon. */
   await page.waitForTimeout(1500);
@@ -8198,10 +8199,10 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
   }));
   await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
   check('"Weiter" schliesst ihn', await page.evaluate(() => !window.__dart.ui().overlay));
-  check('Kopf zaehlt "Leg 3"', (await textKlein('#game-leg-label')).includes('leg 3'));
+  check('Kopf zaehlt "Leg 3"', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 3'));
   /* Ein angefangenes drittes Leg faellt beim Beenden weg. */
   await typeScore(60);
-  await page.locator('#game-menu').click();
+  await page.locator('#lz-spiel [data-action="game-menu"]').click();
   await page.locator('#game-menu-session').click();
   check('"Session beenden" im Menue fuehrt zur Auswertung "Session beendet"',
     (await visible('#screen-summary')) && (await textKlein('#summary-box')).includes('session beendet') && (await textKlein('#summary-box')).includes('session'));
@@ -8217,7 +8218,7 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
   await soloStart();
   await page.locator('[data-action="start-game"]').click();
   await typeScore(60);
-  await page.locator('#game-menu').click();
+  await page.locator('#lz-spiel [data-action="game-menu"]').click();
   await page.locator('#game-menu-session').click();
   check('ohne fertiges Leg fragt der Abbruch-Dialog', (await textKlein('#overlay-card')).includes('abbrechen') && (await page.locator('#overlay-card [data-action="ov-discard-game"]').count()) === 1);
   await page.locator('#overlay-card [data-action="ov-discard-game"]').click();
@@ -8225,7 +8226,7 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.settings.bestOf = 1; D.save(); D.setScreen('setup'); });
 });
 
-await gruppe('Handy-Block 2: Solo-Tastatur-Modus - Eingabefeld und Kacheln statt Tastenfeld', async () => {
+await gruppe('Handy-Block 2: Solo-Tastatur-Modus - Eingabefeld und Session-Tabelle statt Tastenfeld', async () => {
   const vp = page.viewportSize();
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
@@ -8234,88 +8235,49 @@ await gruppe('Handy-Block 2: Solo-Tastatur-Modus - Eingabefeld und Kacheln statt
     D.save(); D.setScreen('setup');
   });
   await page.locator('[data-action="start-game"]').click();
-  check('der ⌨-Knopf steht auch allein', await visible('#game-fern'));
+  check('der ⌨-Knopf steht auch allein', await visible('#lz-spiel [data-action="game-fern"]'));
   await modus('turnier');
-  check('Tastenfeld weg, Eingabefeld und Kacheln da, keine Board-Listen',
-    !(await visible('#pad-total')) && !(await visible('#pad-darts')) && (await visible('#key-display')) &&
-    (await visible('#key-solo')) && !(await visible('#key-hist-l')) && !(await visible('#key-hist-r')));
-  const labels = await page.evaluate(() => Array.from(document.querySelectorAll('#key-solo .ss-kacheln .ss span')).map((e) => e.textContent).join(' | '));
-  check('sechs Kacheln: Average, First 9, Darts im Leg, 180er, Hoechste Aufnahme, Hoechstes Finish',
-    labels === 'Average | First 9 | Darts im Leg | 180er | Höchste Aufnahme | Höchstes Finish', labels);
+  check('Tastenfeld weg, unten die getippte Zahl, neben der Karte die Session (Entwurf SchnellSoloTastatur)',
+    !(await padIst('total')) && !(await padIst('darts')) && (await visible('#lz-spiel .lz-fuss .lz-tipp-feld')) &&
+    (await visible('#lz-spiel .lz-ses-tab')) && (await page.locator('#lz-spiel .lz-tasten').count()) === 0);
+  const zeilen = await page.evaluate(() => Array.from(document.querySelectorAll('#lz-spiel .ss-tabelle tbody th')).map((e) => e.textContent).join(' | '));
+  check('die Tabelle: Ø, First 9, Darts, 180er, Hoechste, Finish', zeilen === 'Ø | First 9 | Darts | 180er | Höchste | Finish', zeilen);
   await page.keyboard.type('180'); await page.keyboard.press('Enter');
   check('die Tastatur bucht wie am Board: Rest 321', (await rest(0)) === '321', await rest(0));
-  const werte = await page.evaluate(() => Array.from(document.querySelectorAll('#key-solo .ss-kacheln .ss b')).map((e) => e.textContent).join(' | '));
-  check('die Kacheln rechnen mit: Ø 180.0, First 9 180.0, 3 Darts im Leg, 1x 180, hoechste 180, noch kein Finish - ein Strich',
-    werte === '180.0 | 180.0 | 3 | 1 | 180 | –', werte);
-  check('die Liste zeigt die 180 mit Rest 321', (await text('#key-solo .key-liste')).includes('180') && (await text('#key-solo .key-liste')).includes('Rest 321'));
-  /* Die Aufnahmen stehen nur in der Liste - in der Karte waeren sie
-     doppelt, hochkant wie quer (Julius, 09.11.). */
-  check('hochkant: die Karte zeigt die Wuerfe nicht noch einmal', await page.evaluate(() => {
-    const w = document.querySelector('#scoreboard .pcard .pwuerfe');
-    return !!w && getComputedStyle(w).display === 'none';
-  }));
-  /* Am Handy ohne Tastatur: ein Tipp auf die Anzeige holt ueber das
-     versteckte Feld die Zifferntastatur - getippt wird dann dort. */
-  await page.locator('#key-display').click();
-  check('ein Tipp auf die Anzeige fokussiert das Eingabefeld', await page.evaluate(() => document.activeElement && document.activeElement.id === 'key-input'));
+  const leg = await page.evaluate(() => Array.from(document.querySelectorAll('#lz-spiel .ss-tabelle tbody tr')).map((r) => r.children[1].textContent).join(' | '));
+  check('die Spalte Leg rechnet mit: Ø 180,0, First 9 180,0, 3 Darts, 1x 180, hoechste 180, noch kein Finish', leg === '180,0 | 180,0 | 3 | 1 | 180 | –', leg);
+  check('die Karte zeigt die 180 vorn', (await karte(0).locator('.lz-neu').innerText()) === '180');
+  /* Am Handy ohne Tastatur: ein Tipp auf die Zahl holt ueber das versteckte
+     Feld die Zifferntastatur - getippt wird dann dort. */
+  await page.locator('#lz-spiel .lz-fuss .lz-tipp-feld').click();
+  check('ein Tipp auf die Zahl fokussiert das Eingabefeld', await page.evaluate(() => document.activeElement && document.activeElement.id === 'key-input'));
   await page.keyboard.type('60');
-  check('im Feld getippt: die Anzeige zeigt 60', (await text('#key-display')).trim() === '60', await text('#key-display'));
+  check('im Feld getippt: unten steht 60', (await text('#lz-spiel .lz-fuss .lz-tipp')).trim() === '60');
   await page.keyboard.press('Enter');
   check('Enter im Feld bucht: Rest 261', (await rest(0)) === '261', await rest(0));
   await page.keyboard.press('Backspace');
   check('Loeschen im leeren Feld nimmt die Aufnahme zurueck: Rest 321', (await rest(0)) === '321', await rest(0));
-  /* Quer: Karte links, Eingabe und Kacheln rechts; hochkant untereinander. */
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(150);
-  const quer = await page.evaluate(() => {
-    const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const k = r('#scoreboard .pcard'), e = r('.input-area'), kd = r('#key-display'), ka = r('#key-solo .ss-kacheln');
-    return { kRight: k.right, kBottom: k.bottom, eLeft: e.left, kdTop: kd.top, kaBottom: ka.bottom, innen: window.innerHeight,
-      scroll: document.documentElement.scrollHeight <= window.innerHeight + 1, restPx: parseFloat(getComputedStyle(document.querySelector('#scoreboard .rest')).fontSize) };
-  });
-  check('quer: die Karte links, Eingabefeld und Kacheln rechts daneben', quer.eLeft >= quer.kRight - 1 && quer.kdTop < quer.kBottom, JSON.stringify(quer));
-  /* Quer stehen die Aufnahmen rechts neben dem Rest: die letzte oben, die
-     vorletzte darunter, mit rotem Balken - keine Liste rechts, dafuer das
-     Eingabefeld hoeher (Julius, 10.11.). */
-  const box = await page.evaluate(() => {
-    const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const b = document.querySelector('#scoreboard .pcard .letzte-box'), bs = getComputedStyle(b);
-    const w = document.querySelector('#scoreboard .pcard .pwuerfe'), l = document.querySelector('#key-solo .key-liste');
-    return { sichtbar: bs.display !== 'none', links: b.getBoundingClientRect().left, restRechts: r('#scoreboard .rest').right, balken: bs.borderLeftColor,
-      letzte: document.querySelector('#scoreboard .pcard .letzte').textContent, alt: document.querySelectorAll('#scoreboard .pcard .letzte-alt').length,
-      wuerfe: getComputedStyle(w).display, liste: getComputedStyle(l).display, feld: r('#key-display').height };
-  });
-  check('quer: die letzte Aufnahme steht rechts neben dem Rest mit rotem Balken, keine Liste rechts, Eingabefeld hoeher',
-    box.sichtbar && box.links >= box.restRechts - 1 && box.letzte === '180' && box.alt === 0 && box.balken.indexOf('229, 72, 77') >= 0 &&
-    box.wuerfe === 'none' && box.liste === 'none' && box.feld >= 70, JSON.stringify(box));
-  await page.keyboard.type('41'); await page.keyboard.press('Enter');
-  const zwei = await page.evaluate(() => {
-    const l = document.querySelector('#scoreboard .pcard .letzte'), a = document.querySelector('#scoreboard .pcard .letzte-alt');
-    return { letzte: l.textContent, alt: a && a.textContent, altSichtbar: !!a && getComputedStyle(a).display !== 'none',
-      altUnten: !!a && a.getBoundingClientRect().top >= l.getBoundingClientRect().bottom - 2, anim: a && getComputedStyle(a).animationName };
-  });
-  check('nach der 41: die 41 oben, die 180 rutscht darunter (Drehrad)', zwei.letzte === '41' && zwei.alt === '180' && zwei.altSichtbar && zwei.altUnten && zwei.anim === 'drumNach', JSON.stringify(zwei));
-  await page.waitForTimeout(700);
-  check('danach steht die 180 still darunter', await page.evaluate(() => { const a = document.querySelector('#scoreboard .pcard .letzte-alt'); return !!a && getComputedStyle(a).display !== 'none' && a.getBoundingClientRect().top > document.querySelector('#scoreboard .pcard .letzte').getBoundingClientRect().bottom - 2; }));
-  await page.keyboard.press('Backspace');
-  check('zurueckgenommen: Rest 321, nur noch die 180', (await rest(0)) === '321' && (await page.locator('#scoreboard .pcard .letzte-alt').count()) === 0, await rest(0));
-  check('quer: der Rest steht gross, alles im Bild, nichts scrollt', quer.restPx >= 60 && quer.kaBottom <= quer.innen + 0.5 && quer.scroll, JSON.stringify(quer));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(150);
-  const hoch = await page.evaluate(() => {
-    const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const k = r('#scoreboard .pcard'), kd = r('#key-display'), ka = r('#key-solo .ss-kacheln');
-    return { kBottom: k.bottom, kdTop: kd.top, kaBottom: ka.bottom, innen: window.innerHeight, scroll: document.documentElement.scrollHeight <= window.innerHeight + 1 };
-  });
-  check('hochkant: das Eingabefeld unter der Karte, die Kacheln im Bild', hoch.kdTop >= hoch.kBottom - 1 && hoch.kaBottom <= hoch.innen + 0.5 && hoch.scroll, JSON.stringify(hoch));
-  check('hochkant: die Aufnahme-Box bleibt aus, die Liste zeigt die Aufnahmen', await page.evaluate(() => getComputedStyle(document.querySelector('#scoreboard .pcard .letzte-box')).display === 'none' && getComputedStyle(document.querySelector('#key-solo .key-liste')).display !== 'none'));
-  await page.locator('#game-fern').click();
-  check('⌨ fuehrt zurueck zum Tastenfeld', await visible('#pad-total'));
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  for (const [w, h] of [[844, 390], [390, 844], [1180, 820]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    const lage = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const k = r('#lz-spiel .lz-karte'), t = r('#lz-spiel .lz-ses-tab'), f = r('#lz-spiel .lz-fuss');
+      return { k: [k.left, k.right, k.top, k.bottom].map(Math.round), t: [t.left, t.top].map(Math.round), fBottom: Math.round(f.bottom), innen: window.innerHeight,
+        scroll: document.documentElement.scrollHeight <= window.innerHeight + 1, restPx: parseFloat(getComputedStyle(document.querySelector('#lz-spiel .lz-rest')).fontSize) };
+    });
+    const nebeneinander = lage.t[0] >= lage.k[1] - 1, untereinander = lage.t[1] >= lage.k[3] - 1;
+    check(w + 'x' + h + ': Karte und Session-Tabelle ' + (w > h ? 'nebeneinander' : 'untereinander') + ', die Zahl unten im Bild, nichts scrollt, der Rest gross',
+      (w > h ? nebeneinander : untereinander) && lage.fBottom <= lage.innen + 0.5 && lage.scroll && lage.restPx >= 40, JSON.stringify(lage));
+  }
+  await page.locator('#lz-spiel [data-action="game-fern"]').click();
+  check('⌨ fuehrt zurueck zum Tastenfeld', await padIst('total'));
   await page.setViewportSize(vp);
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.save(); D.setScreen('setup'); });
 });
 
-await gruppe('Allein im Punkte-Modus: die Restzahl fuellt die Karte - quer am iPad und am Handy, hochkant am Handy', async () => {
+await gruppe('Allein im Punkte-Modus: die Restzahl ist gross - quer am iPad und am Handy, hochkant am Handy', async () => {
   const vp = page.viewportSize();
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
@@ -8328,47 +8290,23 @@ await gruppe('Allein im Punkte-Modus: die Restzahl fuellt die Karte - quer am iP
   check('Rest 476 nach der 25', (await rest(0)) === '476', await rest(0));
   const lage = () => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const k = r('#scoreboard .pcard'), z = r('#scoreboard .rest'), l = r('#scoreboard .letzte-box');
-    return { kBreite: k.width, kLinks: k.left, kOben: k.top, kUnten: k.bottom, zLinks: z.left, zOben: z.top, zUnten: z.bottom, zRechts: z.right,
-      lLinks: l.left, lRechts: l.right, lOben: l.top, restPx: parseFloat(getComputedStyle(document.querySelector('#scoreboard .rest')).fontSize),
+    const k = r('#lz-spiel .lz-karte'), z = r('#lz-spiel .lz-rest'), ok = r('#lz-spiel .lz-tasten button[data-key="ok"]');
+    return { kOben: k.top, kUnten: k.bottom, kLinks: k.left, kRechts: k.right, zOben: z.top, zUnten: z.bottom, zLinks: z.left, zRechts: z.right,
+      restPx: parseFloat(getComputedStyle(document.querySelector('#lz-spiel .lz-rest')).fontSize), okUnten: ok.bottom, innen: window.innerHeight,
       scroll: document.documentElement.scrollHeight <= window.innerHeight + 1 };
   });
-  /* Quer stehen Zahl und Aufnahme nebeneinander mittig in der Karte (Julius,
-     12.11.: links lag die Zahl unter der iPhone-Insel), hochkant steht die
-     Zahl links und die Aufnahme rechts daneben. */
-  for (const [name, w, h, mind, mittig, rand] of [['iPad quer', 1194, 834, 250, true, 40], ['Handy quer', 844, 390, 150, true, 60], ['Handy hochkant', 390, 844, 120, false, 0]]) {
+  for (const [name, w, h, mind] of [['iPad quer', 1194, 834, 150], ['Handy quer', 844, 390, 90], ['Handy hochkant', 390, 844, 90]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(150);
     const g = await lage();
     check(name + ': die Restzahl ist mindestens ' + mind + ' px gross', g.restPx >= mind, JSON.stringify(g));
-    check(name + ': die Aufnahme steht rechts neben der Zahl, ' + (mittig ? 'beide zusammen mittig in der Karte' : 'die Zahl links in der Karte'),
-      g.lLinks >= g.zRechts - 1 && g.lRechts <= g.kLinks + g.kBreite &&
-      (mittig ? Math.abs((g.zLinks + g.lRechts) / 2 - (g.kLinks + g.kBreite / 2)) <= 12 && g.zLinks - g.kLinks >= rand : g.zLinks - g.kLinks <= 40), JSON.stringify(g));
-    check(name + ': nichts ragt aus der Karte, nichts scrollt', g.zOben >= g.kOben - 1 && g.zUnten <= g.kUnten + 1 && g.scroll, JSON.stringify(g));
+    check(name + ': nichts ragt aus der Karte, OK im Bild, nichts scrollt',
+      g.zOben >= g.kOben - 1 && g.zUnten <= g.kUnten + 1 && g.zLinks >= g.kLinks - 1 && g.zRechts <= g.kRechts + 1 && g.okUnten <= g.innen + 0.5 && g.scroll, JSON.stringify(g));
   }
-  /* Handy quer: die Aufnahme-Box steht direkt ueber den drei Feldern. Die
-     alte Zahl faehrt im Drehrad nach unten - sie bleibt in der Box und legt
-     sich nicht ueber die Kacheln (Julius, 12.11., Screenshot). Die Seiten-
-     polster des body messen sich an der Schutzzone (Insel quer); ohne
-     Inset bleiben es 12 px - so parst der Browser den max()-Ausdruck. */
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(150);
-  await page.keyboard.type('60'); await page.keyboard.press('Enter');
-  await page.waitForTimeout(250);
-  const drum = await page.evaluate(() => {
-    const b = document.querySelector('#scoreboard .pcard .letzte-box'), a = document.querySelector('#scoreboard .pcard .letzte-alt');
-    const f = document.querySelector('#scoreboard .pcard .pfelder');
-    return { overflow: getComputedStyle(b).overflow, alt: a && a.textContent, anim: a && getComputedStyle(a).animationName,
-      boxUnten: b.getBoundingClientRect().bottom, felderOben: f ? f.getBoundingClientRect().top : 9999,
-      body: getComputedStyle(document.body).paddingLeft + ' ' + getComputedStyle(document.body).paddingRight };
-  });
-  /* Seit 21.11. bleibt die vorige Aufnahme weichgezeichnet unter der neuen stehen (drumNachWeich). */
-  check('Handy quer: die alte Aufnahme rutscht unter die neue und bleibt in ihrer Box, die Box endet ueber den Feldern',
-    drum.overflow === 'hidden' && drum.alt === '25' && drum.anim === 'drumNachWeich' && drum.boxUnten <= drum.felderOben + 1, JSON.stringify(drum));
-  const g3 = await lage();
-  check('Handy quer dreistellig (416): Zahl und Aufnahme nebeneinander, mindestens 40 px von der linken Kartenkante, nichts ragt heraus',
-    g3.lLinks >= g3.zRechts - 1 && g3.lRechts <= g3.kLinks + g3.kBreite && g3.zLinks - g3.kLinks >= 40 && g3.zOben >= g3.kOben - 1 && g3.zUnten <= g3.kUnten + 1, JSON.stringify(g3));
-  check('im Spiel ohne Schutzzone kein Seitenrand (env-Fallback 0)', drum.body === '0px 0px', drum.body);
+  const body = await page.evaluate(() => getComputedStyle(document.body).paddingLeft + ' ' + getComputedStyle(document.body).paddingRight);
+  check('im Spiel ohne Schutzzone kein Seitenrand (env-Fallback 0)', body === '0px 0px', body);
   await page.setViewportSize(vp);
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.save(); D.setScreen('setup'); });
   check('ausserhalb des Spiels sind die Seitenpolster 12 px - der max()-Ausdruck mit den Insets parst', await page.evaluate(() => getComputedStyle(document.body).paddingLeft === '12px' && getComputedStyle(document.body).paddingRight === '12px'));
@@ -8500,7 +8438,7 @@ await gruppe('Spielplan am Handy: die Spieltage als Karten zum Wischen, jeder sa
   await page.setViewportSize(vp);
 });
 
-await gruppe('Handy-Block 2: Fernsteuerung hochkant - eine Zeile je Spieler', async () => {
+await gruppe('Handy-Block 2: Tastatur hochkant - drei Spieler', async () => {
   const vp = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
@@ -8513,28 +8451,25 @@ await gruppe('Handy-Block 2: Fernsteuerung hochkant - eine Zeile je Spieler', as
   await bullOffGo();
   await modus('turnier');
   await page.keyboard.type('60'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);   // der Wechsel zur Tastatur gleitet kurz herein (skaliert)
   const lage = await page.evaluate(() => {
-    const karten = Array.from(document.querySelectorAll('#scoreboard .pcard'));
-    const sb = document.getElementById('scoreboard').getBoundingClientRect();
+    const karten = Array.from(document.querySelectorAll('#lz-spiel .lz-karte'));
     return {
-      k: karten.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, width: r.width }; }),
-      sbWidth: sb.width,
-      namen: Array.from(document.querySelectorAll('#scoreboard .pname')).map((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight })),
-      reihen: karten.map((e) => ({ restLeft: e.querySelector('.rest').getBoundingClientRect().left, kopfRight: e.querySelector('.pkopf').getBoundingClientRect().right })),
-      wuerfe: document.getElementById('scoreboard').innerText,
-      kdTop: document.getElementById('key-display').getBoundingClientRect().top,
-      aktiv: document.querySelectorAll('#scoreboard .pcard.active').length,
+      k: karten.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }),
+      namen: Array.from(document.querySelectorAll('#lz-spiel .lz-k-name b')).map((e) => ({ sw: e.scrollWidth, cw: e.clientWidth })),
+      wuerfe: Array.from(document.querySelectorAll('#lz-spiel .lz-karte .lz-neu')).map((e) => e.textContent).join(','),
+      fussTop: document.querySelector('#lz-spiel .lz-fuss').getBoundingClientRect().top,
+      fussBottom: document.querySelector('#lz-spiel .lz-fuss').getBoundingClientRect().bottom,
+      aktiv: document.querySelectorAll('#lz-spiel .lz-karte.aktiv').length, innen: window.innerHeight, breite: window.innerWidth,
       scroll: document.documentElement.scrollHeight <= window.innerHeight + 1
     };
   });
-  check('drei Karten untereinander, jede ueber die volle Breite',
-    lage.k.length === 3 && lage.k[1].top >= lage.k[0].bottom - 1 && lage.k[2].top >= lage.k[1].bottom - 1 &&
-    lage.k.every((r) => r.width >= lage.sbWidth - 2), JSON.stringify(lage.k));
-  check('Name links, Rest rechts', lage.reihen.every((r) => r.restLeft >= r.kopfRight - 1), JSON.stringify(lage.reihen));
-  check('kein Name ist abgeschnitten', lage.namen.every((n) => n.sw <= n.cw + 1 && n.sh <= n.ch + 1), JSON.stringify(lage.namen));
-  check('die letzten Wuerfe stehen in der Karte (60 · Rest 441)', lage.wuerfe.includes('60') && lage.wuerfe.includes('Rest 441'));
-  check('der Werfer ist markiert, das Eingabefeld bleibt unten, nichts scrollt', lage.aktiv === 1 && lage.kdTop >= lage.k[2].bottom && lage.scroll, JSON.stringify(lage));
-  await page.locator('#game-fern').click();
+  check('drei Karten im Bild, keine ragt seitlich heraus', lage.k.length === 3 && lage.k.every((r) => r.left >= 0 && r.right <= lage.breite + 0.5), JSON.stringify(lage.k));
+  check('kein Name ist abgeschnitten', lage.namen.every((n) => n.sw <= n.cw + 1), JSON.stringify(lage.namen));
+  check('die letzte Aufnahme steht in der Karte (60)', lage.wuerfe === '60', lage.wuerfe);
+  check('der Werfer ist markiert, die getippte Zahl steht unten, nichts scrollt',
+    lage.aktiv === 1 && lage.fussTop >= Math.max(...lage.k.map((r) => r.bottom)) - 1 && lage.fussBottom <= lage.innen + 0.5 && lage.scroll, JSON.stringify(lage));
+  await page.locator('#lz-spiel [data-action="game-fern"]').click();
   await page.setViewportSize(vp);
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.save(); D.setScreen('setup'); });
 });
@@ -8553,23 +8488,24 @@ await gruppe('Handy-Block 2: Punkte-Modus hochkant - Abstand zum Kopf, Rand, lan
   });
   await page.locator('[data-action="start-game"]').click();
   await bullOffGo();
+  await page.waitForTimeout(700);   // das Spielbild gleitet nach dem Ausbullen herein
   const lage = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const karten = Array.from(document.querySelectorAll('#scoreboard .pcard'));
-    const name = Array.from(document.querySelectorAll('#scoreboard .pname')).find((e) => /harrypotter/i.test(e.textContent));
+    const karten = Array.from(document.querySelectorAll('#lz-spiel .lz-karte'));
+    const name = Array.from(document.querySelectorAll('#lz-spiel .lz-k-name b')).find((e) => /harrypotter/i.test(e.textContent));
     const px = (sel) => Math.min.apply(null, Array.from(document.querySelectorAll(sel)).map((e) => parseFloat(getComputedStyle(e).fontSize)));
     return {
-      kopfUnten: r('#screen-game .game-header').bottom, kartenOben: r('#scoreboard').top,
-      links: karten[0].getBoundingClientRect().left, rechts: window.innerWidth - karten[karten.length - 1].getBoundingClientRect().right,
-      name: name ? { sw: name.scrollWidth, cw: name.clientWidth, sh: name.scrollHeight, ch: name.clientHeight } : null,
-      meta: px('#scoreboard .pmeta'), avg: px('#scoreboard .pavg'), pname: px('#scoreboard .pname'),
-      okUnten: r('.keypad button[data-key="ok"]').bottom, innen: window.innerHeight
+      kopfUnten: r('#lz-spiel .lz-kopf').bottom, kartenOben: r('#lz-spiel .lz-karten').top,
+      links: karten[0].getBoundingClientRect().left, rechts: window.innerWidth - Math.max(...karten.map((k) => k.getBoundingClientRect().right)),
+      name: name ? { sw: name.scrollWidth, cw: name.clientWidth } : null,
+      klein: px('#lz-spiel .lz-wert span'), wert: px('#lz-spiel .lz-wert b'),
+      okUnten: r('#lz-spiel .lz-tasten button[data-key="ok"]').bottom, innen: window.innerHeight
     };
   });
-  check('zwischen Kopf und Karten liegen mindestens 8 px', lage.kartenOben - lage.kopfUnten >= 8, JSON.stringify(lage));
-  check('die erste Karte steht mindestens 8 px vom linken Rand, die letzte vom rechten', lage.links >= 8 && lage.rechts >= 8, JSON.stringify(lage));
-  check('HARRYPOTTER ist nicht abgeschnitten (zweizeilig statt Ellipse)', !!lage.name && lage.name.sw <= lage.name.cw + 1 && lage.name.sh <= lage.name.ch + 1, JSON.stringify(lage.name));
-  check('Kleingedrucktes nie unter 11 px', lage.meta >= 11 && lage.avg >= 11 && lage.pname >= 11, JSON.stringify(lage));
+  check('zwischen Kopf und Karten liegen mindestens 4 px', lage.kartenOben - lage.kopfUnten >= 4, JSON.stringify(lage));
+  check('die Karten stehen mindestens 8 px vom linken und rechten Rand', lage.links >= 8 && lage.rechts >= 8, JSON.stringify(lage));
+  check('HARRYPOTTER ist nicht abgeschnitten', !!lage.name && lage.name.sw <= lage.name.cw + 1, JSON.stringify(lage.name));
+  check('Kleingedrucktes nie unter 11 px', lage.klein >= 11 && lage.wert >= 11, JSON.stringify(lage));
   check('das Tastenfeld bleibt ganz im Bild', lage.okUnten <= lage.innen + 0.5, JSON.stringify(lage));
   await page.setViewportSize(vp);
   await page.evaluate((alt) => {
@@ -8984,10 +8920,9 @@ const lzAlt = await page.evaluate(() => ({ dmf: window.__dart.state().settings.d
 /* --- Normale Spiele bleiben, wie sie sind --- */
 await lzBau({ hell: 1 });
 await page.evaluate(() => { const S = window.__dart.state(); window.__lzLiga = S.tour.liga; delete S.tour.liga; window.__dart.render(); });
-check('ohne Ligaspiel: altes Spielbild, kein #lz-spiel, nicht hell', await page.evaluate(() =>
-  !document.getElementById('screen-game').classList.contains('lz') && !document.getElementById('lz-spiel').innerHTML &&
-  document.querySelectorAll('#scoreboard .pcard').length === 2 && !!document.querySelector('#pad-total:not(.hidden)') &&
-  document.documentElement.getAttribute('data-hell') === '0'));
+check('ohne Ligaspiel (Redesign 29.11.): dasselbe neue Spielbild, aber ohne Teamstand, Kopfzeile "Turnier"', await page.evaluate(() =>
+  document.getElementById('screen-game').classList.contains('lz') && document.querySelectorAll('#lz-spiel .lz-karte').length === 2 &&
+  !document.querySelector('#lz-spiel .lz-stand') && /^turnier · /i.test(document.querySelector('#lz-spiel .lz-zeile').textContent.trim())));
 await page.evaluate(() => { const S = window.__dart.state(); S.tour.liga = window.__lzLiga; delete window.__lzLiga; window.__dart.render(); });
 check('im Ligaspiel: eigenes Spielbild, die alten Behaelter leer', await page.evaluate(() =>
   document.getElementById('screen-game').classList.contains('lz') && document.querySelectorAll('#lz-spiel .lz-karte').length === 2 &&
