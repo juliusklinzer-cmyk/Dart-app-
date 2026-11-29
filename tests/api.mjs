@@ -1767,6 +1767,21 @@ async function main() {
     ok(r.daten.gestartet.some((g) => g.id === 'runde1' && g.live === 'runde1live'), 'Tobi erfaehrt, dass es losgeht');
     r = await tobi.ruf('POST', '/api/online/runde/runde1/anfrage', {});
     gleich(r.status, 409, 'eine gestartete Runde nimmt keine Anfragen mehr');
+    /* Ablehnung bleibt, Start nur mit passendem Spiel, Schliessen, Turnier-Runde. */
+    r = await julius.ruf('POST', '/api/online/runde', { id: 'runde2', kind: 'rtw' });
+    r = await tobi.ruf('POST', '/api/online/runde/runde2/anfrage', {});
+    r = await julius.ruf('POST', '/api/online/runde/runde2', { user: tobi_id, ja: false });
+    r = await tobi.ruf('POST', '/api/online/runde/runde2/anfrage', { zurueck: true });
+    r = await tobi.ruf('POST', '/api/online/runde/runde2/anfrage', {});
+    gleich((r.daten.lobbys.find((l) => l.id === 'runde2') || {}).meine, 'nein', 'abgelehnt bleibt abgelehnt, auch nach Zuruecknehmen und neu Anfragen');
+    r = await julius.ruf('POST', '/api/online/runde/runde2', { start: 'runde1live' });
+    gleich(r.status, 400, 'starten nur mit einem Spiel derselben Spielart');
+    r = await julius.ruf('POST', '/api/online/runde/runde2', { zu: true });
+    ok(r.status === 200 && !r.daten.lobbys.some((l) => l.id === 'runde2'), 'geschlossen ist die Runde weg');
+    r = await julius.ruf('POST', '/api/online/runde', { id: 'runde3', kind: '501', einst: '501 · 1 Leg' });
+    gleich(r.status, 201, 'auch das X01 Turnier geht als Runde');
+    r = await julius.ruf('POST', '/api/online/runde/runde3', { start: 'livek' });
+    gleich(r.status, 400, 'das Turnier startet nur mit einem eigenen geteilten Turnier');
 
     console.log('\nStatische Dateien');
     let res = await fetch(BASIS + '/');

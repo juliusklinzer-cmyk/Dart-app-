@@ -10831,7 +10831,8 @@ html[data-hell="1"] #screen-online { --s-sel: inset 0 0 0 1.5px #151011; --s-rah
 #screen-online .on-arten button.active { box-shadow: var(--s-sel); color: var(--t-text); font-weight: 700; }
 .on-mit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--t-text); }
 .on-mit span { margin-right: 6px; }
-.on-anfrage { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--t-linie); }
+.on-anfrage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; border-top: 1px solid var(--t-linie); }
+.on-anfrage .ei-zt { flex: 1 1 120px; }
 #screen-online .btn.primary.start.on-start {
   min-height: 56px; margin: 6px 0 0; border: 0; border-radius: 8px; background: linear-gradient(to top right, #e5484d, #b2508f, #2f8fd0); color: #fff;
   font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 0 22px rgba(178, 80, 143, 0.3);

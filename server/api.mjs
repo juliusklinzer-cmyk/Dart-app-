@@ -427,6 +427,7 @@ export function createApi(db, config) {
       db.prepare('DELETE FROM push_abos WHERE user_id = ? AND endpoint = ?').run(u.id, body.endpoint.slice(0, 1000));
     }
     sess.destroySession(db, leseCookies(req)[sess.COOKIE]);
+    if (u) anwesend.delete(u.id);
     sendJson(res, 200, { ok: true }, { 'Set-Cookie': sess.clearCookieHeader(secure) });
   }
 
@@ -561,6 +562,10 @@ export function createApi(db, config) {
       throw new HttpFehler(403, 'Das Passwort stimmt nicht.');
     }
     const r = kontoLoeschen(db, u.id);
+    /* Runden und Anwesenheit gehen mit. */
+    anwesend.delete(u.id);
+    db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE created_by = ? AND status = 'wartet'").run(new Date().toISOString(), u.id);
+    db.prepare('DELETE FROM online_anfragen WHERE user_id = ?').run(u.id);
     console.log('[konto] Konto ' + u.id + ' auf eigenen Wunsch geloescht (' + (r.ganz ? 'ganz' : 'Huelle') + ', ' + r.grabsteine + ' Spiele weg)');
     sendJson(res, 200, { ok: true, spieleWeg: r.grabsteine, spieleBleiben: r.geteilt }, { 'Set-Cookie': sess.clearCookieHeader(secure) });
   }
@@ -2704,20 +2709,35 @@ export function createApi(db, config) {
     return n || null;
   }
   const WO = new Set(['setup', 'online', 'liga', 'stats', 'players', 'einst', 'spiel', 'turnier', 'ligaspiel']);
+  /* Bremse: der Herzschlag kommt hoechstens alle 6 s, Runden und Anfragen
+     sind selten - wer viel mehr schickt, wartet (429). */
+  function onlineBremse(u, art, max, fenster) {
+    const warte = limit.pruefe('online-' + art + ':' + u.id, max, fenster);
+    if (warte) throw new HttpFehler(429, 'Zu viele Anfragen. Bitte kurz warten.');
+    limit.zaehle('online-' + art + ':' + u.id, max, fenster);
+  }
   function onlineStand(u) {
     const jetzt = Date.now();
     for (const [id, a] of anwesend) if (jetzt - a.zuletzt > ONLINE_MS) anwesend.delete(id);
     namenLaden(u);
     const leute = [...anwesend.entries()]
       .filter(([id]) => namen.has(id))
-      .map(([id, a]) => ({ id, name: namen.get(id), wo: a.wo, art: a.art, vor: Math.round((jetzt - a.zuletzt) / 1000) }))
+      .map(([id, a]) => ({ id, name: namen.get(id), wo: a.wo, art: a.art }))
       .sort((a, b) => (a.id === u.id) - (b.id === u.id) || String(a.name).localeCompare(String(b.name), 'de'));
-    const spiele = db.prepare("SELECT * FROM live_games WHERE status = 'offen' ORDER BY updated_at DESC LIMIT 20").all()
-      .map((g) => liveAntwort(g, g.seq, u))
+    /* Ohne den Spielstand selbst (bis 256 KB je Spiel) - nur Kopf und Kurzzeile. */
+    const mitSpielern = db.prepare('SELECT user_id FROM live_game_players WHERE game_id = ?');
+    const spiele = db.prepare("SELECT id, kind, status, seq, created_by, created_at, kurz FROM live_games WHERE status = 'offen' ORDER BY updated_at DESC LIMIT 20").all()
+      .map((g) => {
+        const spieler = mitSpielern.all(g.id).map((r) => r.user_id);
+        return { id: g.id, kind: g.kind, status: g.status, seq: g.seq, angelegtVon: g.created_by, angelegtVonName: namen.get(g.created_by) || null,
+          spieler, spielerNamen: spieler.map((id) => namen.get(id) || null), kurz: g.kurz || null, at: g.created_at };
+      })
       .filter((g) => g.spieler.every((id) => namen.has(id)) || g.spieler.includes(u.id));
-    const lobbys = db.prepare("SELECT * FROM online_lobbys WHERE status = 'wartet' AND updated_at > ? ORDER BY created_at DESC LIMIT 20")
+    /* Eine Runde wartet nur, solange der Ersteller da ist (App offen) -
+       oder sie ist noch keine 10 Minuten alt. */
+    const lobbys = db.prepare("SELECT l.* FROM online_lobbys l JOIN users us ON us.id = l.created_by WHERE l.status = 'wartet' AND us.status = 'aktiv' AND l.created_at > ? ORDER BY l.created_at DESC LIMIT 20")
       .all(new Date(jetzt - 6 * 3600e3).toISOString())
-      .filter((l) => namen.has(l.created_by))
+      .filter((l) => namen.has(l.created_by) && (anwesend.has(l.created_by) || jetzt - Date.parse(l.created_at) < 600e3))
       .map((l) => {
         const anfragen = db.prepare('SELECT user_id, status FROM online_anfragen WHERE ziel = ? ORDER BY created_at').all(l.id)
           .filter((a) => namen.has(a.user_id));
@@ -2743,6 +2763,7 @@ export function createApi(db, config) {
   async function onlineHerz(req, res) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
+    onlineBremse(u, 'herz', 30, 60e3);
     const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
     anwesend.set(u.id, { zuletzt: Date.now(), wo: WO.has(body.wo) ? body.wo : 'setup', art: LIVE_KINDS.has(body.art) || body.art === 'hunter' || body.art === 'kaiwen' || body.art === '501' ? body.art : null });
     sendJson(res, 200, body.nurHerz ? { ok: true } : onlineStand(u));
@@ -2751,6 +2772,7 @@ export function createApi(db, config) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
     if (u.gast_konto) throw new HttpFehler(403, 'Mit einem Gast-Konto lässt sich keine Runde aufmachen.');
+    onlineBremse(u, 'runde', 20, 3600e3);
     const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
     const id = turnierId(body.id);
     /* Online gehen die freien Spielarten und das X01 Turnier (geteilt). */
@@ -2758,7 +2780,7 @@ export function createApi(db, config) {
     const jetzt = new Date().toISOString();
     transaktion(db, function () {
       /* Eine wartende Runde je Mensch: die alte ist damit zu. */
-      db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE created_by = ? AND status = 'wartet'").run(jetzt, u.id);
+      db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE created_by = ? AND status = 'wartet' AND id != ?").run(jetzt, u.id, id);
       db.prepare('INSERT OR IGNORE INTO online_lobbys (id, kind, einst, created_by, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(id, body.kind, kurzZeile(body.einst), u.id, 'wartet', jetzt, jetzt);
     });
@@ -2776,12 +2798,14 @@ export function createApi(db, config) {
     const l = verlangeLobby(id);
     if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde wartet nicht mehr auf Mitspieler.');
     if (l.created_by === u.id) throw new HttpFehler(400, 'Das ist deine eigene Runde.');
+    onlineBremse(u, 'anfrage', 60, 3600e3);
     const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
     const jetzt = new Date().toISOString();
-    if (body.zurueck === true) db.prepare('DELETE FROM online_anfragen WHERE ziel = ? AND user_id = ?').run(l.id, u.id);
+    /* Zuruecknehmen geht, solange nicht abgelehnt - sonst liesse sich eine
+       Ablehnung mit Zuruecknehmen und neu Anfragen umgehen. */
+    if (body.zurueck === true) db.prepare("DELETE FROM online_anfragen WHERE ziel = ? AND user_id = ? AND status != 'nein'").run(l.id, u.id);
     else db.prepare("INSERT INTO online_anfragen (ziel, user_id, status, created_at, updated_at) VALUES (?, ?, 'offen', ?, ?) ON CONFLICT(ziel, user_id) DO UPDATE SET status = CASE WHEN status = 'nein' THEN 'nein' ELSE status END, updated_at = excluded.updated_at")
       .run(l.id, u.id, jetzt, jetzt);
-    db.prepare('UPDATE online_lobbys SET updated_at = ? WHERE id = ?').run(jetzt, l.id);
     sendJson(res, 200, onlineStand(u));
   }
   /* Der Ersteller laesst zu ({ user, ja: true }), lehnt ab, startet
@@ -2799,8 +2823,8 @@ export function createApi(db, config) {
       if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde laeuft schon oder ist zu.');
       /* Das Spiel dazu: beim Turnier das geteilte Turnier, sonst das Online-Spiel. */
       const live = l.kind === '501'
-        ? db.prepare('SELECT id FROM tournaments WHERE id = ? AND created_by = ?').get(turnierId(body.start), u.id)
-        : db.prepare('SELECT id FROM live_games WHERE id = ? AND created_by = ?').get(turnierId(body.start), u.id);
+        ? db.prepare("SELECT id FROM tournaments WHERE id = ? AND created_by = ? AND status = 'offen'").get(turnierId(body.start), u.id)
+        : db.prepare("SELECT id FROM live_games WHERE id = ? AND created_by = ? AND kind = ? AND status = 'offen'").get(turnierId(body.start), u.id, l.kind);
       if (!live) throw new HttpFehler(400, 'Das Online-Spiel zu dieser Runde fehlt.');
       db.prepare("UPDATE online_lobbys SET status = 'gestartet', live_id = ?, updated_at = ? WHERE id = ?").run(live.id, jetzt, l.id);
     } else {
@@ -2954,6 +2978,10 @@ export function createApi(db, config) {
       db.prepare("DELETE FROM live_games WHERE status = 'zu' AND updated_at < ?").run(weg);
       // Einladungs-Links, die seit einem Monat abgelaufen sind, braucht niemand mehr.
       db.prepare('DELETE FROM einladungen WHERE expires_at < ?').run(new Date(Date.now() - 30 * 86400e3).toISOString());
+      // Runden des Reiters Online und ihre Anfragen nach einem Tag weg.
+      const rundeWeg = new Date(Date.now() - 86400e3).toISOString();
+      db.prepare('DELETE FROM online_anfragen WHERE ziel IN (SELECT id FROM online_lobbys WHERE created_at < ?)').run(rundeWeg);
+      db.prepare('DELETE FROM online_lobbys WHERE created_at < ?').run(rundeWeg);
       // Liga-Tage (Namen der Gegner, Unterschriften) nach drei Tagen weg.
       db.prepare('DELETE FROM liga_tage WHERE updated_at < ?').run(new Date(Date.now() - LIGA_TAG_FRIST).toISOString());
     });

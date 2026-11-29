@@ -1489,7 +1489,12 @@ grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
   World, Finisher; Einstellungen wie in Spiel starten), „Runde aufmachen“. Anfragen
   erscheinen mit „Zulassen“ und „Ablehnen“; „Los geht’s“ startet mit allen
   Zugelassenen – als Online-Spiel bzw. beim Turnier als geteiltes Turnier. Die
-  Zugelassenen bekommen „Mitspielen“ bzw. „Mitmachen“.
+  Zugelassenen bekommen „Mitspielen“ bzw. „Mitmachen“. Beim geteilten Turnier spielt
+  jede Partie auf einem Gerät (wer sie zuerst beansprucht) – es ist für mehrere Boards
+  an einem Ort gedacht, nicht für zwei Spieler an verschiedenen Orten. Deine
+  Einstellungen (Boards, Spielort) bleiben dabei unverändert. Eine Runde steht nur, solange
+  du die App offen hast (oder in den ersten 10 Minuten); Runden und Anfragen löscht der
+  Server nach einem Tag. Eine Ablehnung lässt sich nicht durch neues Anfragen umgehen.
 - **Spiel starten** zeigt davon nur noch eine Zeile („1 Spiel läuft · Ligaspiel läuft ·
   Online ›“); die Game-Day-Zeile bleibt dort.
 - Server: `POST /api/online` (Herzschlag und Stand; wer online ist, steht nur im

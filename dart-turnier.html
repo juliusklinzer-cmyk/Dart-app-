@@ -10846,7 +10846,8 @@ html[data-hell="1"] #screen-online { --s-sel: inset 0 0 0 1.5px #151011; --s-rah
 #screen-online .on-arten button.active { box-shadow: var(--s-sel); color: var(--t-text); font-weight: 700; }
 .on-mit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--t-text); }
 .on-mit span { margin-right: 6px; }
-.on-anfrage { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--t-linie); }
+.on-anfrage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; border-top: 1px solid var(--t-linie); }
+.on-anfrage .ei-zt { flex: 1 1 120px; }
 #screen-online .btn.primary.start.on-start {
   min-height: 56px; margin: 6px 0 0; border: 0; border-radius: 8px; background: linear-gradient(to top right, #e5484d, #b2508f, #2f8fd0); color: #fff;
   font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 0 22px rgba(178, 80, 143, 0.3);
@@ -17942,7 +17943,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     { mode: '501', key: 'highCO', label: 'Höchstes Finish', get: function (s) { return s.highCO; }, fmt: function (v) { return String(v); }, min: function (s) { return s.highCO > 0; }, hint: 'Der höchste je ausgecheckte Rest.' },
     { mode: '501', key: 's180', label: '180er', get: function (s) { return s.s180; }, fmt: function (v) { return String(v); }, min: function (s) { return s.s180 > 0; }, hint: 'Maximum – alle drei Darts in die Triple 20.' },
     { mode: '501', key: 'highScore', label: 'Höchste Aufnahme', get: function (s) { return s.highScore; }, fmt: function (v) { return String(v); }, min: function (s) { return s.highScore > 0; }, hint: 'Die beste einzelne Aufnahme aus 3 Darts.' },
-    { mode: '501', key: 'bestLeg', label: 'Bestes Leg', get: function (s) { return s.bestLeg; }, fmt: function (v) { return v + ' Darts'; }, min: function (s) { return s.bestLeg !== null; }, asc: true, hint: 'Wenigste Darts für ein gewonnenes 501er-Leg – 301 und 701 zählen hier nicht.' },
+    { mode: '501', key: 'bestLeg', label: 'Bestes Leg', get: function (s) { return s.bestLeg; }, fmt: function (v) { return v + ' Darts'; }, min: function (s) { return s.bestLeg !== null; }, asc: true, hint: 'Wenigste Darts für ein gewonnenes 501er-Leg – 201, 301 und 701 zählen hier nicht.' },
     { mode: '501', key: 'tons', label: '100+ Aufnahmen', get: function (s) { return s.tons; }, fmt: function (v) { return String(v); }, min: function (s) { return s.tons > 0; }, hint: 'Alle Aufnahmen ab 100 Punkten (inkl. 140+ und 180).' },
     { mode: '501', key: 'winPct', label: 'Siegquote', get: function (s) { return s.winPct; }, fmt: function (v) { return v.toFixed(0) + ' %'; }, min: function (s) { return s.matches >= 3; }, hint: 'Anteil gewonnener Spiele. Zählt ab 3 Spielen.' },
     { mode: '501', key: 'legsWon', label: 'Legs', get: function (s) { return s.legsWon; }, fmt: function (v) { return String(v); }, min: function (s) { return s.legsWon > 0; }, hint: 'Gewonnene Legs insgesamt.' },
@@ -19431,14 +19432,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        (Julius 29.11.) - die Zeile zum Game Day bleibt, wie sie ist. */
     if (liveNutzer() && $('nav-online')) {
       var d = onlineStand, ich = liveNutzer(), teile = [];
-      var spiele = onlineSpiele(d).length;
+      var eigeneSid = liveSpiel() ? liveSpiel().online.sid : null;
+      var spiele = onlineSpiele(d).filter(function (g) { return g.id !== eigeneSid; }).length;
       var runden = d ? d.lobbys.filter(function (l) { return l.von !== ich; }).length : 0;
       var ligaTurnier = beitretbare.some(function (t) { return t.plan && t.plan.liga; });
       if (fremd || ligaTurnier) teile.push('Ligaspiel läuft');
       if (beitretbare.length > (ligaTurnier ? 1 : 0)) teile.push(plural(beitretbare.length - (ligaTurnier ? 1 : 0), 'Turnier', 'Turniere'));
       if (spiele) teile.push(plural(spiele, 'Spiel läuft', 'Spiele laufen'));
       if (runden) teile.push(plural(runden, 'Runde wartet', 'Runden warten'));
-      if (d && d.gestartet.length) teile.push('deine Runde startet');
+      if (d && d.gestartet.some(function (gs) { return gs.live !== eigeneSid && !(S.tour && S.tour.sid === gs.live); })) teile.push('deine Runde startet');
       box.classList.toggle('hidden', !teile.length && !tagZeile);
       box.classList.add('schmal');
       var titelS = box.querySelector('h2');
@@ -19650,6 +19652,26 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     band.addEventListener('pointerdown', anfassen, { passive: true });
     band.addEventListener('touchstart', anfassen, { passive: true });
     band.addEventListener('wheel', anfassen, { passive: true });
+    /* Finger hoch, ohne dass das Band laeuft (senkrecht gescrollt): vorbei. */
+    var loslassen = function () { setTimeout(function () { if (!radStill) radAnfass = false; }, 250); };
+    band.addEventListener('pointerup', loslassen, { passive: true });
+    band.addEventListener('touchend', loslassen, { passive: true });
+    band.addEventListener('pointercancel', loslassen, { passive: true });
+    /* Drehen oder neues Layout: nichts waehlen, den Wert wieder in die Mitte. */
+    window.addEventListener('resize', function () {
+      radAnfass = false; radBewegt = false;
+      if (radStill) { clearTimeout(radStill); radStill = null; }
+      setTimeout(function () { radZentrieren(band, false); }, 60);
+    });
+    /* Tastatur: links/rechts dreht das Rad, nur der gewaehlte Wert ist per Tab erreichbar. */
+    band.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      var i = START_SCORES.indexOf(S.settings.start) + (ev.key === 'ArrowRight' ? 1 : -1);
+      if (i < 0 || i >= START_SCORES.length) return;
+      ev.preventDefault();
+      S.settings.start = START_SCORES[i]; save(); render();
+      var neu = band.querySelector('button.active'); if (neu) neu.focus({ preventScroll: true });
+    });
     band.addEventListener('click', function () { radAnfass = false; radBewegt = false; if (radStill) { clearTimeout(radStill); radStill = null; } }, true);
     band.addEventListener('scroll', function () {
       var i = radMitte(band);
@@ -19716,7 +19738,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var startRad = $('start-rad');
     if (startRad && !radBewegt) {
       var radAkt = startRad.querySelector('button.active');
-      startRad.querySelectorAll('button').forEach(function (b) { b.classList.toggle('mitte', b === radAkt); });
+      startRad.querySelectorAll('button').forEach(function (b) { b.classList.toggle('mitte', b === radAkt); b.tabIndex = b === radAkt ? 0 : -1; });
       radIndex = Array.prototype.indexOf.call(startRad.querySelectorAll('button'), radAkt);
       var radSanft = !!startRad.getAttribute('data-wert') && startRad.getAttribute('data-wert') !== String(S.settings.start);
       startRad.setAttribute('data-wert', String(S.settings.start));
@@ -22474,9 +22496,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (sc === 'profile') return 'players';
     return ['setup', 'online', 'liga', 'stats', 'players', 'einst'].indexOf(sc) >= 0 ? sc : 'setup';
   }
+  var onlineFuer = null, onlineLaeuftSeit = 0;
   function onlineTick(voll) {
+    if (onlineFuer !== liveNutzer()) { onlineFuer = liveNutzer(); onlineStand = null; UI.onlineStart = null; }
+    /* Ein haengender Ruf blockiert nicht fuer immer. */
+    if (onlineLaeuft && Date.now() - onlineLaeuftSeit > 20000) onlineLaeuft = false;
     if (!liveNutzer() || !window.DartKonto || !window.DartKonto.ruf || document.hidden || onlineLaeuft || gesperrt()) return;
-    onlineLaeuft = true;
+    onlineLaeuft = true; onlineLaeuftSeit = Date.now();
     var g = S.game;
     var anfrage = window.DartKonto.ruf('POST', '/api/online', { wo: onlineWo(), art: g && !g.done ? g.kind : null, nurHerz: !voll });
     if (!anfrage || !anfrage.then) { onlineLaeuft = false; return; }
@@ -22491,7 +22517,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Alle 6 s im Reiter Online, sonst alle 30 s - auch fuer den Punkt am Reiter. */
   setInterval(function () {
     if (S.screen === 'online') { onlineTick(true); beitretbareHolen(); }
-    else if (Date.now() - onlineZuletzt > 30000) onlineTick(true);
+    /* Im Spielbild nur der Herzschlag - der Stand braucht dort niemand. */
+    else if (Date.now() - onlineZuletzt > 30000) onlineTick(!SPIEL_SCREENS[S.screen] && S.screen !== 'bulloff');
   }, 6000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) onlineTick(true); });
   /* Gibt es im Reiter etwas fuer mich? (Punkt am Reiter) */
@@ -22544,7 +22571,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function onlineStartMelden() {
     var o = UI.onlineStart;
     if (!o) return;
-    if (Date.now() > o.bis) { UI.onlineStart = null; return; }
+    if (Date.now() > o.bis) {
+      UI.onlineStart = null;
+      if (!UI.overlay) { UI.overlay = { type: 'hinweis', titel: 'Runde nicht gemeldet', text: 'Das Spiel läuft hier, aber der Server hat es nicht rechtzeitig bekommen. Die Zugelassenen finden es unter Online, sobald die Verbindung steht.' }; render(); }
+      return;
+    }
     /* Turnier: das geteilte Turnier entsteht im Hintergrund - so lange
        versuchen, bis der Server es kennt. */
     if (o.turnier) {
@@ -37522,18 +37553,36 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if ((S.game && !S.game.done) || (S.matches.length && !allMatchesDone())) {
           UI.onlineMeldung = 'Hier läuft noch ein Spiel. Erst beenden, dann geht es mit der Runde los.'; render(); break;
         }
-        var olIds = [olIch].concat(olR.mit.map(function (x) { return x.id; }).filter(function (id) { return !!profile(id); }));
-        if (olIds.length < 2) { UI.onlineMeldung = 'Die Mitspieler sind auf diesem Gerät noch nicht da – einen Moment, bis der Abgleich durch ist.'; render(); break; }
+        /* Alle Zugelassenen muessen hier als Spieler da sein (profile() liefert
+           fuer Unbekannte einen Platzhalter - darum in der Liste nachsehen). */
+        var olFehlt = olR.mit.filter(function (x) { return !S.profiles.some(function (p) { return p.id === x.id && !p.hidden; }); });
+        if (olFehlt.length) {
+          UI.onlineMeldung = olFehlt.map(function (x) { return x.name; }).join(', ') + ' ist auf diesem Gerät noch nicht da – einen Moment, bis der Abgleich durch ist, dann nochmal „Los geht’s“.';
+          if (window.DartSync && window.DartSync.jetzt) window.DartSync.jetzt();
+          render(); break;
+        }
+        var olIds = [olIch].concat(olR.mit.map(function (x) { return x.id; }));
+        /* Ein fertiges Turnier, das noch hier steht, kommt erst ins Archiv. */
+        if (olR.kind === '501' && S.matches.length && allMatchesDone()) {
+          if (ligaNochOffen()) { UI.onlineMeldung = 'Erst den Spielbericht des Ligaspiels abschließen.'; render(); break; }
+          archiveTournament();
+        }
         S.mode = olR.kind; S.lineup = olIds; save();
         if (olR.kind === '501') {
-          /* Turnier: geteilt, damit die Zugelassenen mit eigenem Geraet mitmachen. */
+          /* Turnier: geteilt, damit die Zugelassenen mit eigenem Geraet
+             mitmachen - nur fuer dieses Turnier, die Einstellung bleibt. */
+          var olGeteiltVorher = S.settings.turnierGeteilt, olSidVorher = S.tour && S.tour.sid;
           S.settings.turnierGeteilt = 1;
           startTournament();
-          if (S.tour && S.tour.geteilt && S.tour.sid) { UI.onlineStart = { runde: olR.id, live: S.tour.sid, turnier: true, bis: Date.now() + 60000 }; setTimeout(onlineStartMelden, 800); }
+          S.settings.turnierGeteilt = olGeteiltVorher; save();
+          if (S.tour && S.tour.geteilt && S.tour.sid && S.tour.sid !== olSidVorher) { UI.onlineStart = { runde: olR.id, live: S.tour.sid, turnier: true, bis: Date.now() + 60000 }; setTimeout(onlineStartMelden, 800); }
+          else if (!UI.overlay) { UI.onlineMeldung = 'Das geteilte Turnier ließ sich nicht anlegen.'; render(); }
           break;
         }
-        S.settings.online = 1; save();
+        var olOnlineVorher = S.settings.online;
+        S.settings.online = 1;
         startGame(olR.kind);
+        S.settings.online = olOnlineVorher; save();
         if (S.game && S.game.online) { UI.onlineStart = { runde: olR.id, live: S.game.id, bis: Date.now() + 60000 }; setTimeout(onlineStartMelden, 500); }
         break;
       }
