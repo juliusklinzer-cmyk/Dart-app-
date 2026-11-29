@@ -91,7 +91,8 @@ async function einzelSpielen(g, mid, perTasten) {
     if (await g.page.evaluate(() => { const m = window.__dart.currentMatch(); return !m || m.done; })) break;
     await tippen(180); await tippen(41); await tippen(180); await tippen(41); await tippen(141);
     /* Checkout: Darts (und Doppel, falls gefragt), dann bestaetigen. */
-    await g.page.locator('#overlay-card [data-action="co-darts"]').first().click();
+    /* 141 geht nur mit drei Darts: dann ohne Frage nach der Dartzahl (Julius 29.11.). */
+    if (await g.page.locator('#overlay-card [data-action="co-darts"]').count()) await g.page.locator('#overlay-card [data-action="co-darts"]').first().click();
     if (await g.page.locator('#overlay-card [data-action="co-doppel"]').count()) await g.page.locator('#overlay-card [data-action="co-doppel"]').first().click();
     if (await g.page.locator('#overlay-card [data-action="co-ok"]').count()) await g.page.locator('#overlay-card [data-action="co-ok"]').click();
     if (await g.page.locator('#overlay-card [data-action="ov-next-leg"]').count()) await g.page.locator('#overlay-card [data-action="ov-next-leg"]').click();

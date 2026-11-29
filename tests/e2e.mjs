@@ -79,7 +79,9 @@ const textKlein = async (sel) => (await $(sel).innerText()).toLowerCase();
 /* Checkout in der Punkte-Eingabe: erst die Dartzahl, dann - ausser im
    Ligaspiel und wenn das Doppel feststeht - das Doppel (DRT-035). */
 async function coDarts() {
-  await page.locator('#overlay-card [data-action="co-darts"]').first().click();
+  /* Geht das Finish im Ligaspiel nur mit drei Darts, fehlt die Frage nach der
+     Dartzahl (Julius 29.11.): dann gleich das Doppel - oder es ist schon gebucht. */
+  if (await page.locator('#overlay-card [data-action="co-darts"]').count()) await page.locator('#overlay-card [data-action="co-darts"]').first().click();
   if (await page.locator('#overlay-card [data-action="co-doppel"]').count()) await page.locator('#overlay-card [data-action="co-doppel"]').first().click();
 }
 /* Der Statistik-Reiter der Liga-Seite zeigt die Liga-Statistik (Liga › Statistik). */
