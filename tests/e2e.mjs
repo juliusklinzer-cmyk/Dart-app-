@@ -347,12 +347,22 @@ check('die Nummer im Kreis ist die Reihenfolge der Auswahl',
   (await page.locator('.roster-item.selected .check').allInnerTexts()).map((t) => t.trim()).join('') === '1234');
 check('Zaehler: 4 gewählt', (await textKlein('#roster-anzahl')).trim() === '4 gewählt');
 check('keine Statistikzeile in der Aufstellung, nur Name und Nummer', (await page.locator('#roster .sm').count()) === 0);
-check('Spielart-Knoepfe tragen nur den Namen', (await page.locator('#mode-select .md').count()) === 0 &&
-  (await textKlein('#mode-select button[data-value="cricket"]')).trim() === 'cricket');
+check('Spielart-Knoepfe tragen Symbol und Namen', (await page.locator('#mode-select .md').count()) === 0 &&
+  (await textKlein('#mode-select button[data-value="cricket"] span')).trim() === 'cricket' && (await page.locator('#mode-select button .mode-ic').count()) === 7);
+const vpSetup = page.viewportSize();
+await page.setViewportSize({ width: 1180, height: 820 });
+check('iPad quer: Spielart links, Spieler in der Mitte, Einstellungen rechts', await page.evaluate(() => {
+  const x = (s) => document.querySelector(s).getBoundingClientRect().left;
+  return x('#karte-modus') < x('#karte-spieler') && x('#karte-spieler') < x('#karte-einstellungen');
+}));
 check('ueber den Einstellungen steht die Spielart mit einem Satz',
   (await textKlein('#einst-titel')).trim() === 'x01 turnier' && (await text('#einst-hint')).includes('Jeder gegen jeden'));
-check('Navigation als Text-Reiter: der aktive Reiter hat den roten Strich', await page.locator('#setup-kopf #nav button.active').evaluate((e) =>
-  getComputedStyle(e).borderBottomColor === 'rgb(229, 72, 77)' && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'));
+check('Navigation als Text-Reiter in Anton: der aktive hell, die anderen leise, kein Strich', await page.evaluate(() => {
+  const a = document.querySelector('#setup-kopf #nav button.active'), b = document.querySelector('#setup-kopf #nav button:not(.active)');
+  const ca = getComputedStyle(a), cb = getComputedStyle(b);
+  return /Anton/.test(ca.fontFamily) && ca.color !== cb.color && ca.borderBottomWidth === '0px' && ca.backgroundColor === 'rgba(0, 0, 0, 0)';
+}));
+await page.setViewportSize(vpSetup);
 check('Ton: Klaenge und Feiern sind Schalter, beide an', (await page.locator('#settings-ton [data-action="schalter"].active').count()) === 2);
 await page.locator('#settings-ton [data-key="ton"]').click();
 check('Klaenge aus nach einem Tipp', (await page.evaluate(() => window.__dart.state().settings.ton)) === 0 &&
@@ -375,6 +385,37 @@ check('Hunter: eigene Einstellungen, Start moeglich', !(await page.locator('[dat
 await page.locator('[data-action="set-mode"][data-value="501"]').click();
 check('zurueck im X01: GAME ON!', !(await page.locator('[data-action="start-game"]').isDisabled()));
 
+});
+
+await gruppe('Spiel starten: Bestwerte, Handy hoch und quer', async () => {
+  const vpVorher = page.viewportSize();
+  await page.locator('[data-action="set-mode"][data-value="kaiwen"]').click();
+  check('Kaiwen: jede Spielerkachel nennt PB Solo und PB Team', await page.evaluate(() => [...document.querySelectorAll('#roster .roster-item')]
+    .every((k) => k.querySelectorAll('.rw').length === 2 && /PB Solo/.test(k.textContent) && /PB Team/.test(k.textContent))));
+  await page.locator('[data-action="set-mode"][data-value="cricket"]').click();
+  check('Cricket: MPR an den Kacheln, Eingabe Standard oder Autodarts', (await page.locator('#roster .roster-item .rw').first().textContent()).includes('MPR') &&
+    await page.locator('#eingabe-wahl-cr [data-value="0"].active').isVisible());
+  await page.locator('[data-action="set-mode"][data-value="501"]').click();
+  check('X01: keine Wertzeile', (await page.locator('#roster .rw').count()) === 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  check('Handy hochkant: Reiter unten fest, im Kopf der Titel', await page.evaluate(() => {
+    const n = document.getElementById('nav'), r = n.getBoundingClientRect(), t = document.getElementById('kopf-titel');
+    return getComputedStyle(n).position === 'fixed' && Math.abs(r.bottom - innerHeight) < 2 && t.textContent === 'Spiel' && getComputedStyle(t).display !== 'none' &&
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+  }));
+  check('…und GAME ON laesst sich ueber die Leiste hinaus scrollen', await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return document.querySelector('[data-action="start-game"]').getBoundingClientRect().bottom <= document.getElementById('nav').getBoundingClientRect().top + 1;
+  }));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.setViewportSize({ width: 844, height: 390 });
+  check('Handy quer: Kurzzeile statt Eingabe und Ton', await visible('#einst-kurz') && !(await visible('#eingabe-wahl')) && !(await visible('#settings-ton')) &&
+    (await page.locator('#einst-kurz').textContent()).includes('Klänge'));
+  await page.locator('#einst-kurz').click();
+  check('ein Tipp klappt sie auf', (await visible('#eingabe-wahl')) && (await visible('#settings-ton')));
+  await page.locator('#einst-kurz').click();
+  check('…und wieder zu', !(await visible('#eingabe-wahl')));
+  await page.setViewportSize(vpVorher);
 });
 
 await gruppe('Tastatur ueberall: Pfeile, Enter, Zurueck', async () => {
@@ -405,16 +446,19 @@ await gruppe('Tastatur ueberall: Pfeile, Enter, Zurueck', async () => {
   check('und die Markierung bleibt auf demselben Spieler', (await fokus()) === 'toggle-lineup:' + pid[2], await fokus());
   await page.keyboard.press('Enter');
   check('noch ein Enter waehlt ihn wieder an', await page.locator('#roster .roster-item[data-id="' + pid[2] + '"]').evaluate((e) => e.classList.contains('selected')));
-  /* Rechts bis zu den Spielarten, Enter wechselt die Spielart. */
+  /* Links stehen die Spielarten (Entwurf "Spiel"), Enter wechselt die Spielart. */
   await page.focus('#roster .roster-item[data-id="' + pid[1] + '"]');
   await page.keyboard.press('ArrowRight');
-  check('von der Aufstellung rechts in die Spielart', (await fokus()).startsWith('set-mode:'), await fokus());
+  check('von der Aufstellung rechts in die Einstellungen', await page.evaluate(() => !!document.activeElement.closest('#karte-einstellungen')), await fokus());
+  await page.focus('#roster .roster-item[data-id="' + pid[0] + '"]');
+  await page.keyboard.press('ArrowLeft');
+  check('von der Aufstellung links in die Spielart', (await fokus()).startsWith('set-mode:'), await fokus());
   await page.focus('#mode-select button[data-value="cricket"]');
   await page.keyboard.press('Enter');
   check('Enter stellt Cricket ein', (await page.evaluate(() => window.__dart.state().mode)) === 'cricket');
   check('Markierung bleibt auf Cricket', (await fokus()) === 'set-mode:cricket', await fokus());
   await page.keyboard.press('ArrowRight');
-  check('rechts weiter in die Einstellungen', await page.evaluate(() => !!document.activeElement.closest('#karte-einstellungen')), await fokus());
+  check('rechts weiter in die Aufstellung', await page.evaluate(() => !!document.activeElement.closest('#karte-spieler')), await fokus());
   await page.focus('#mode-select button[data-value="501"]');
   await page.keyboard.press('Enter');
   /* Ziffernblock ohne Pfeile: 2 ist runter. */
@@ -7272,11 +7316,15 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
   }
   check('Uebersicht, Spielende, Bericht und Dialog: hell und dunkel ohne Ueberlauf auf 390, 820x1180 und 1180x820', ueberlauf.length === 0, ueberlauf.join(' | '));
   await page.setViewportSize(vpVorher);
-  check('ein freies Turnier bleibt dunkel und unberuehrt', await page.evaluate(() => {
+  check('Spiel starten folgt hell (Entwurf "Spiel"), die Statistik bleibt noch dunkel', await page.evaluate(() => {
     const D = window.__dart, S = D.state();
     if ('__dsOrig' in window) { if (window.__dsOrig) window.DartSync = window.__dsOrig; delete window.__dsOrig; }
     S.matches = []; S.tour = null; S.current = null; S.settings.hell = 1; D.ui().overlay = null; D.setScreen('setup');
-    return document.documentElement.getAttribute('data-hell') === '0' && !document.documentElement.classList.contains('t-bereich');
+    const start = document.documentElement.getAttribute('data-hell') === '1' && document.documentElement.classList.contains('t-bereich');
+    D.setScreen('stats');
+    const stats = document.documentElement.getAttribute('data-hell') === '0' && !document.documentElement.classList.contains('t-bereich');
+    D.setScreen('setup');
+    return start && stats;
   }));
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
