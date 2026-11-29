@@ -7538,7 +7538,6 @@
     ['push', 'Mitteilungen', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".5" fill="currentColor" stroke="none"/>'],
     ['darst', 'Darstellung', '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/>']
   ];
-  var EI_RAD = '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/>';
   function eiSvg(pfad, g) {
     return '<svg aria-hidden="true" width="' + g + '" height="' + g + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + pfad + '</svg>';
   }
@@ -7900,7 +7899,7 @@
     var karte = wahl === 'profil' ? einstProfilHtml() : wahl === 'konto' ? einstKontoHtml() : wahl === 'autodarts' ? einstAutodartsHtml()
       : wahl === 'team' ? einstTeamHtml() : wahl === 'spiel' ? einstSpielHtml() : wahl === 'push' ? einstPushHtml() : einstDarstHtml();
     var html = '<nav class="ei-nav" aria-label="Einstellungen">' +
-        '<span class="ei-nav-titel">' + eiSvg(EI_RAD, 20) + '<b>Einstellungen</b></span>' +
+        '<span class="ei-nav-titel"><b>Einstellungen</b></span>' +
         '<div class="ei-nav-liste">' + bereiche.map(function (b) {
           var an = b[0] === wahl;
           return '<button type="button" class="ei-bereich' + (an ? ' active' : '') + '" data-action="einst-bereich" data-value="' + b[0] + '"' + (an ? ' aria-current="page"' : '') + '>' + eiSvg(b[2], 18) + '<span>' + b[1] + '</span></button>';
