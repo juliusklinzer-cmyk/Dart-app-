@@ -251,8 +251,28 @@
   /* Die eigenen Toene laufen durch nachAufwachen: wird per pointerdown
      gebucht, schlaeft der Kontext oft noch - der Ton kommt dann, sobald
      resume() durch ist (einige Millisekunden spaeter), statt auszufallen. */
+  /* Das Rad der Startpunkte: ein sehr kurzes, leises Klicken wie die
+     Zunge am Gluecksrad - gefiltertes Rauschen, ein paar Millisekunden. */
+  var zuletztRad = 0;
+  function spieleRad() {
+    if (!ctx || ctx.state !== 'running') return;
+    var t = ctx.currentTime;
+    if (t - zuletztRad < 0.035) return;
+    zuletztRad = t;
+    var puffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * 0.012)), ctx.sampleRate);
+    var d = puffer.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    var q = ctx.createBufferSource();
+    q.buffer = puffer;
+    var f = ctx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.4;
+    var g = ctx.createGain();
+    g.gain.value = 0.35;
+    q.connect(f); f.connect(g); g.connect(ctx.destination);
+    q.start(t);
+  }
   function pompBald() { nachAufwachen(spielePomp); }
   function klickBald() { nachAufwachen(spieleKlick); }
   function tippBald() { nachAufwachen(spieleTipp); }
-  window.DartSound = { pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
+  window.DartSound = { rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
 })();

@@ -150,6 +150,11 @@ async function spieleCricket(page) {
    das ueber "Profil" in der Navigation. Der Reiter fuehrt angemeldet direkt
    auf den eigenen Spielerausweis (#screen-profile), dort steht "Profil
    bearbeiten" -- dieselbe Maske wie unter Spieler. */
+/* Laufende Spiele, Turniere und Ligaspiele stehen seit 29.11. im Reiter Online. */
+async function zuOnline(g) {
+  await g.page.evaluate(() => window.__dart.setScreen('online'));
+  await g.page.waitForSelector('#screen-online.active', { timeout: 10000 });
+}
 /* Am Handy haben die Einstellungen keinen Hauptkopf: erst "Zurück". */
 async function navSetup(g) {
   if (await g.page.evaluate(() => window.__dart.state().screen === 'einst')) await g.page.locator('#screen-einst .ei-zurueck').click();
@@ -398,8 +403,8 @@ async function main() {
     await gruppe('X01 mit 301, 501 und 701', async () => {
       check('Modus heisst X01',
         (await julius.page.locator('#mode-select button[data-value="501"]').textContent()).trim() === 'X01 Turnier');
-      check('drei Startpunkte zur Wahl',
-        (await julius.page.locator('[data-setting="start"] button').count()) === 3);
+      check('vier Startpunkte zur Wahl (201 bis 701)',
+        (await julius.page.locator('[data-setting="start"] button').count()) === 4);
       await julius.page.locator('[data-setting="start"] button[data-value="701"]').click();
       check('701 laesst sich waehlen',
         (await julius.page.evaluate(() => window.__dart.state().settings.start)) === 701);
@@ -689,10 +694,11 @@ async function main() {
       await tobi.page.waitForFunction(() => !document.body.classList.contains('gesperrt'), null, { timeout: 10000 });
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(800);
-      check('Tobi sieht das Turnier ohne Einladung',
-        await tobi.page.locator('#beitreten-box').isVisible());
-      check('mit dem Namen dessen, der es angelegt hat',
-        (await tobi.page.locator('#beitreten-liste').innerText()).includes('Julius'));
+      check('im Startbild steht eine Zeile zum Reiter Online', (await tobi.page.locator('#beitreten-box').isVisible()) &&
+        /Turnier/.test(await tobi.page.locator('#beitreten-liste .beitreten-online').innerText()));
+      await zuOnline(tobi);
+      check('Tobi sieht das Turnier ohne Einladung, mit dem Namen dessen, der es angelegt hat',
+        (await tobi.page.locator('#screen-online .on-laeuft').innerText()).includes('Julius'));
       await tobi.page.locator('[data-action="turnier-beitreten"]').click();
       await tobi.page.waitForTimeout(500);
       check('nach dem Beitreten steht er im Turnier',
@@ -1087,9 +1093,10 @@ async function main() {
       await tobi.page.waitForTimeout(800);
       check('Tobi sieht das Online-Spiel ohne Einladung',
         await tobi.page.locator('#beitreten-box').isVisible());
-      const beitrittText = await tobi.page.locator('#beitreten-liste').innerText();
+      await zuOnline(tobi);
+      const beitrittText = await tobi.page.locator('#screen-online .on-laeuft').innerText();
       check('als Schnelles Spiel von Julius',
-        /Schnelles (Spiel|X01)/.test(beitrittText) && beitrittText.includes('Julius'), beitrittText);
+        /schnelles (spiel|x01)/i.test(beitrittText) && beitrittText.includes('Julius'), beitrittText);
       await tobi.page.locator('[data-action="live-beitreten"]').click();
       await tobi.page.waitForTimeout(400);
       check('nach dem Mitspielen haengt Tobi am selben Spiel',
@@ -1254,7 +1261,8 @@ async function main() {
       check('das Cricket liegt beim Server', !!cricketSid);
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(800);
-      check('Tobi sieht es als Cricket', (await tobi.page.locator('#beitreten-liste').innerText()).includes('Cricket'));
+      await zuOnline(tobi);
+      check('Tobi sieht es als Cricket', /cricket/i.test(await tobi.page.locator('#screen-online .on-laeuft').innerText()));
       await tobi.page.locator('[data-action="live-beitreten"]').click();
       await tobi.page.waitForTimeout(600);
       check('Tobi steht im Cricket', await tobi.page.locator('#screen-cricket').isVisible());
@@ -1565,7 +1573,8 @@ async function main() {
       await tobi.page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; S.matches = []; S.tour = null; S.current = null; D.save(); D.setScreen('setup'); });
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(900);
-      await tobi.page.locator('[data-action="turnier-beitreten"]').first().click();
+      await zuOnline(tobi);
+      await tobi.page.locator('#screen-online [data-action="turnier-beitreten"]').first().click();
       await tobi.page.waitForTimeout(800);
       check('Tobi ist im selben Ligaspiel', await tobi.page.evaluate((id) => window.__dart.state().tour.sid === id, lsid));
 
@@ -1788,7 +1797,8 @@ async function main() {
       const fsid = await julius.page.evaluate(() => window.__dart.state().tour.sid);
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(900);
-      await tobi.page.locator('[data-action="turnier-beitreten"]').first().click();
+      await zuOnline(tobi);
+      await tobi.page.locator('#screen-online [data-action="turnier-beitreten"]').first().click();
       await tobi.page.waitForTimeout(800);
       check('beide iPads sind im selben Ligaspiel', await tobi.page.evaluate((id) => window.__dart.state().tour.sid === id, fsid));
       {
@@ -1796,8 +1806,10 @@ async function main() {
         const merkTobi = await tobi.page.evaluate(() => { const S = window.__dart.state(); const m = JSON.stringify({ t: S.tour, m: S.matches, c: S.current }); return m; });
         await tobi.page.evaluate(() => { const D = window.__dart, S = D.state(); S.tour = null; S.matches = []; S.current = null; D.save(); D.setScreen('setup'); });
         await tobi.page.evaluate(() => window.__dart.ligaLiveHolen());
-        check('am Geraet ohne das Spiel steht "Live zuschauen" auf der Startseite', await warteBis(tobi.page, () => !!document.querySelector('#beitreten-box:not(.hidden) [data-action="live-ansehen"]'), null, 5000));
-        check('"Mitschreiben" statt "Mitmachen" beim Ligaspiel', /mitschreiben/i.test(await tobi.page.locator('#beitreten-liste').innerText()));
+        check('am Geraet ohne das Spiel: das Startbild zeigt "Ligaspiel laeuft" und fuehrt zu Online', await warteBis(tobi.page, () => /Ligaspiel/.test((document.querySelector('#beitreten-box:not(.hidden) .beitreten-online') || {}).textContent || ''), null, 5000));
+        await tobi.page.evaluate(() => window.__dart.setScreen('online'));
+        check('im Reiter Online: "Zuschauen" beim Ligaspiel', await warteBis(tobi.page, () => !!document.querySelector('#screen-online .on-liga [data-action="live-ansehen"]'), null, 5000));
+        check('"Als Board beitreten" statt "Mitmachen" beim Ligaspiel', /als board beitreten/i.test(await tobi.page.locator('#screen-online .on-liga').innerText()));
         await tobi.page.evaluate(() => window.__dart.setScreen('liga'));
         check('im Liga-Reiter traegt der Spieltag LIVE und den Knopf', await warteBis(tobi.page, () => !!document.querySelector('#liga-karte [data-action="live-ansehen"]'), null, 5000));
         await tobi.page.locator('#liga-karte [data-action="live-ansehen"]').click();
@@ -1953,7 +1965,8 @@ async function main() {
       const gsid = await julius.page.evaluate(() => window.__dart.state().tour.sid);
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(900);
-      await tobi.page.locator('[data-action="turnier-beitreten"][data-id="' + gsid + '"]').click();
+      await zuOnline(tobi);
+      await tobi.page.locator('#screen-online [data-action="turnier-beitreten"][data-id="' + gsid + '"]').click();
       await tobi.page.waitForTimeout(800);
       const wechsel = async (g, pos, name, nach, typ) => {
         await g.page.evaluate((w) => {
@@ -2032,7 +2045,8 @@ async function main() {
       const psid = await julius.page.evaluate(() => window.__dart.state().tour.sid);
       await tobi.page.evaluate(() => window.__dart.turnierListeAktualisieren());
       await tobi.page.waitForTimeout(900);
-      await tobi.page.locator('[data-action="turnier-beitreten"]').first().click();
+      await zuOnline(tobi);
+      await tobi.page.locator('#screen-online [data-action="turnier-beitreten"]').first().click();
       await tobi.page.waitForTimeout(800);
       const ids = await julius.page.evaluate(() => window.__dart.state().matches.map((m) => m.id));
       const sieger = (g, id) => g.page.evaluate((id) => { const m = window.__dart.state().matches.find((x) => x.id === id); return m && m.done ? m.p.indexOf(m.winner) : -1; }, id);

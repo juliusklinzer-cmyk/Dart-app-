@@ -116,18 +116,20 @@ try {
   check('Autodarts steht bei der Eingabe neben Standard und Gemischt, nicht gewaehlt', await page.locator('#eingabe-wahl .ad-wahl').isVisible() &&
     !(await page.locator('#eingabe-wahl .ad-wahl').evaluate((b) => b.classList.contains('active'))) && !(await page.locator('#eingabe-wahl ~ .ad-link').isVisible()));
   await tippe('#eingabe-wahl .ad-wahl');
-  check('noch nie eingerichtet: der Tipp oeffnet die Karte mit den Schritten', await page.locator('.ad-panel').isVisible() && (await page.locator('.ad-schritte li').count()) === 4);
-  await page.waitForFunction(() => document.querySelectorAll('.ad-schritte li.ok').length === 3, null, { timeout: 5000 }).catch(() => {});
+  check('noch nie eingerichtet: der Tipp oeffnet Einstellungen › Autodarts mit den vier Schritten, kein altes Fenster', await page.evaluate(() =>
+    window.__dart.state().screen === 'einst' && window.__dart.ui().einstBereich === 'autodarts') &&
+    (await page.locator('#screen-einst .ei-ad-schritte li').count()) === 4 && !(await page.locator('.ad-panel').isVisible()));
+  await page.waitForFunction(() => document.querySelectorAll('#screen-einst .ei-ad-schritte li.ok').length === 3, null, { timeout: 5000 }).catch(() => {});
   check('Brücke, Autodarts und Erkennung grün, Einschalten noch gesperrt (Testwurf fehlt)',
-    (await page.locator('.ad-schritte li.ok').count()) === 3 && await page.locator('.ad-panel [data-ad="an"]').isDisabled());
+    (await page.locator('#screen-einst .ei-ad-schritte li.ok').count()) === 3 && await page.locator('#screen-einst [data-action="ei-ad-an"]').isDisabled());
   await wirf('S1');
-  await page.waitForFunction(() => document.querySelectorAll('.ad-schritte li.ok').length === 4, null, { timeout: 5000 }).catch(() => {});
-  check('Testwurf erkannt, nichts gebucht', (await page.locator('.ad-schritte li.ok').count()) === 4 && (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 0);
+  await page.waitForFunction(() => document.querySelectorAll('#screen-einst .ei-ad-schritte li.ok').length === 4, null, { timeout: 5000 }).catch(() => {});
+  check('Testwurf erkannt, nichts gebucht', (await page.locator('#screen-einst .ei-ad-schritte li.ok').count()) === 4 && (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 0);
   await ziehe();
-  await tippe('.ad-panel [data-ad="an"]');
+  await tippe('#screen-einst [data-action="ei-ad-an"]');
   await page.waitForFunction(() => window.DartAutodarts.zustand().verbunden && window.DartAutodarts.zustand().board.verbunden, null, { timeout: 5000 }).catch(() => {});
   check('eingeschaltet: oben steht der Zustand', (await page.locator('.ad-chip').textContent()).includes('bereit'), await page.locator('.ad-chip').textContent());
-  await tippe('.ad-panel [data-ad="zu"]');
+  await tippe('#nav [data-screen="setup"]');
   check('bei der Eingabe ist Autodarts gewaehlt, darunter der Weg zur Einrichtung mit dem Zustand', await page.evaluate(() => {
     const w = document.querySelector('#eingabe-wahl');
     return w.querySelector('.ad-wahl').classList.contains('active') && w.querySelectorAll('button.active').length === 1;

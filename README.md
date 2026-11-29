@@ -62,12 +62,16 @@ der Beste der Liste in Gold. Angemeldet kommt im Turnier die Zeile **Boards** (1
 oder 2 Boards = geteiltes Turnier) dazu, bei den freien Spielen **Spielort**
 (Lokal / Online); ohne Konto fehlen beide.
 
+**Startpunkte** sind ein Rad (29.11.): 201 · 301 · 501 · 701 seitlich wischen, was in
+der Mitte steht, gilt; beim Drehen klickt es leise wie beim Glücksrad (nur mit Klängen).
+Antippen dreht einen Wert in die Mitte.
+
 **„Eingabe“** steht bei jeder Spielart: *Tastatur* (Sinnbild, im X01, Kaiwen und
 Finisher) startet gleich in der Fernsteuerung (Board-iPad), *Standard* nimmt immer
 die Aufnahme als Zahl, *Gemischt* (nur X01) schaltet ab der gewählten
 Restpunktzahl auf Einzel-Darts um, *Autodarts* zählt über die Kameras (seit 29.11.
 für alle sichtbar, gilt für das ganze Gerät und jede Spielart). Wer Autodarts zum
-ersten Mal wählt, bekommt die Einrichtung mit den vier Schritten; ist das Gerät
+ersten Mal wählt, landet in Einstellungen › Autodarts mit den vier Schritten; ist das Gerät
 schon eingerichtet, schaltet der Tipp es gleich ein. Darunter steht dann
 „Autodarts einrichten“ mit dem Zustand; ein Tipp auf eine andere Eingabe schaltet
 Autodarts wieder aus. Im Spiel lässt sich jederzeit wechseln.
@@ -1466,6 +1470,36 @@ Konto.
 Von dort geht es direkt weiter zum nächsten Spiel bzw. zur Turnierauswertung, oder das
 Trainingsspiel wird gespeichert. Dieselbe Auswertung lässt sich später jederzeit über
 den Spielverlauf in der Rangliste wieder öffnen.
+
+## Online
+
+**Der Reiter ONLINE** (zwischen SPIEL und LIGA, nur angemeldet, 29.11.2026, hell und
+dunkel) zeigt links **wer gerade online ist** (App offen in den letzten 2 Minuten, mit
+Ort: im Startbild, in der Liga, „spielt Cricket“ …; die App meldet sich alle 30 s, im
+Reiter alle 6 s), in der Mitte **was läuft** und rechts die **eigene Runde**. Ein
+grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
+
+- **Läuft gerade:** das Ligaspiel (heute: die Game-Day-Zeile; läuft es auf anderen
+  Geräten: „Als Board beitreten“ und „Zuschauen“), geteilte Turniere („Mitmachen“),
+  alle Online-Spiele mit einer Zeile zum Stand („Julius 301 · Tobi 140 · Legs 1:0“ –
+  die schreibende App schickt sie mit, `live_games.kurz`), bei eigenen „Mitspielen“
+  bzw. „Fortsetzen“, und Runden anderer, die auf Mitspieler warten („Mitspielen
+  anfragen“, „Zurücknehmen“).
+- **Eigene Runde:** Spielart wählen (Schnelles X01, X01 Turnier, Cricket, Round the
+  World, Finisher; Einstellungen wie in Spiel starten), „Runde aufmachen“. Anfragen
+  erscheinen mit „Zulassen“ und „Ablehnen“; „Los geht’s“ startet mit allen
+  Zugelassenen – als Online-Spiel bzw. beim Turnier als geteiltes Turnier. Die
+  Zugelassenen bekommen „Mitspielen“ bzw. „Mitmachen“.
+- **Spiel starten** zeigt davon nur noch eine Zeile („1 Spiel läuft · Ligaspiel läuft ·
+  Online ›“); die Game-Day-Zeile bleibt dort.
+- Server: `POST /api/online` (Herzschlag und Stand; wer online ist, steht nur im
+  Speicher), `POST /api/online/runde` (aufmachen), `…/runde/:id/anfrage`,
+  `…/runde/:id` (zulassen, ablehnen, starten, schließen); Tabellen `online_lobbys`,
+  `online_anfragen` (Migration 024). Gast-Konten können anfragen, aber keine Runde
+  aufmachen.
+- **Noch nicht (Schritt 2):** in ein laufendes X01 ab dem nächsten Leg einsteigen,
+  „Nächste Runde mitspielen“ bei den anderen Spielarten, fremden Online-Spielen
+  zuschauen, Kaiwen online.
 
 ## Einstellungen
 

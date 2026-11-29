@@ -634,7 +634,7 @@
   }
 
   function liveAnlegen(id, kind, state, spieler) {
-    return liveRuf('POST', '', { id: id, kind: kind, state: state, players: spieler })
+    return liveRuf('POST', '', { id: id, kind: kind, state: state, players: spieler, kurz: D.liveKurz ? D.liveKurz() : null })
       .then(function (d) { return d.spiel; });
   }
 
@@ -656,7 +656,7 @@
     /* keepalive erlauben Browser nur bis 64 KB Body - ein langes Spiel
        geht dann als normale Anfrage raus (und notfalls beim Aufwecken). */
     var mitKeepalive = eilig && stand.text.length < 60000;
-    liveSchreibt = liveRuf('PUT', '/' + g.online.sid, { state: stand.state, seq: stand.seq }, mitKeepalive ? { keepalive: true } : undefined)
+    liveSchreibt = liveRuf('PUT', '/' + g.online.sid, { state: stand.state, seq: stand.seq, kurz: D.liveKurz ? D.liveKurz() : null }, mitKeepalive ? { keepalive: true } : undefined)
       .then(function (d) {
         stoerung(false);
         D.liveGeschrieben(d.spiel, stand.text);

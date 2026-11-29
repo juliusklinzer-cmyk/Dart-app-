@@ -2624,6 +2624,7 @@ export function createApi(db, config) {
       geaendertVonName: g.updated_by ? (namen.get(g.updated_by) || null) : null,
       spieler,
       spielerNamen: spieler.map((id) => namen.get(id) || null),
+      kurz: g.kurz || null,
       at: g.created_at
     };
     if (neu) antwort.state = JSON.parse(g.state);
@@ -2679,15 +2680,137 @@ export function createApi(db, config) {
       }
       const s = zaehler(db, 'live_seq');
       db.prepare(
-        'INSERT INTO live_games (id, kind, state, seq, created_by, updated_by, created_at, updated_at)' +
-          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-      ).run(id, body.kind, state, s, u.id, u.id, jetzt, jetzt);
+        'INSERT INTO live_games (id, kind, state, seq, created_by, updated_by, created_at, updated_at, kurz)' +
+          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(id, body.kind, state, s, u.id, u.id, jetzt, jetzt, kurzZeile(body.kurz));
       const ins = db.prepare('INSERT INTO live_game_players (game_id, user_id) VALUES (?, ?)');
       for (const k of konten) ins.run(id, k);
     });
     kontingentZaehlen(u, 'live');
     for (const [gid, s] of geschlossen) livestrom.melden(gid, s, 'zu');
     sendJson(res, 201, { spiel: liveAntwort(verlangeLive(id), 0, u) });
+  }
+
+  /* ---------- Reiter "Online" ----------
+     Wer gerade die App offen hat (Herzschlag alle 30 s, gilt 2 Minuten, nur
+     im Speicher - nach einem Neustart fuellt sich die Liste wieder), alle
+     laufenden Online-Spiele mit ihrer Kurzzeile, eigene Runden, die auf
+     Mitspieler warten, und die Anfragen dazu. */
+  const ONLINE_MS = 120e3;
+  const anwesend = new Map();   // user_id -> { zuletzt, wo, art }
+  function kurzZeile(x) {
+    if (typeof x !== 'string') return null;
+    const n = Array.from(x.normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 120).join('');
+    return n || null;
+  }
+  const WO = new Set(['setup', 'online', 'liga', 'stats', 'players', 'einst', 'spiel', 'turnier', 'ligaspiel']);
+  function onlineStand(u) {
+    const jetzt = Date.now();
+    for (const [id, a] of anwesend) if (jetzt - a.zuletzt > ONLINE_MS) anwesend.delete(id);
+    namenLaden(u);
+    const leute = [...anwesend.entries()]
+      .filter(([id]) => namen.has(id))
+      .map(([id, a]) => ({ id, name: namen.get(id), wo: a.wo, art: a.art, vor: Math.round((jetzt - a.zuletzt) / 1000) }))
+      .sort((a, b) => (a.id === u.id) - (b.id === u.id) || String(a.name).localeCompare(String(b.name), 'de'));
+    const spiele = db.prepare("SELECT * FROM live_games WHERE status = 'offen' ORDER BY updated_at DESC LIMIT 20").all()
+      .map((g) => liveAntwort(g, g.seq, u))
+      .filter((g) => g.spieler.every((id) => namen.has(id)) || g.spieler.includes(u.id));
+    const lobbys = db.prepare("SELECT * FROM online_lobbys WHERE status = 'wartet' AND updated_at > ? ORDER BY created_at DESC LIMIT 20")
+      .all(new Date(jetzt - 6 * 3600e3).toISOString())
+      .filter((l) => namen.has(l.created_by))
+      .map((l) => {
+        const anfragen = db.prepare('SELECT user_id, status FROM online_anfragen WHERE ziel = ? ORDER BY created_at').all(l.id)
+          .filter((a) => namen.has(a.user_id));
+        const eigen = l.created_by === u.id;
+        return {
+          id: l.id, kind: l.kind, einst: l.einst, von: l.created_by, vonName: namen.get(l.created_by), at: l.created_at,
+          mit: anfragen.filter((a) => a.status === 'ja').map((a) => ({ id: a.user_id, name: namen.get(a.user_id) })),
+          /* Wer anfragt, sieht nur seine eigene Anfrage; der Ersteller alle. */
+          anfragen: eigen ? anfragen.filter((a) => a.status === 'offen').map((a) => ({ id: a.user_id, name: namen.get(a.user_id) })) : [],
+          meine: (anfragen.find((a) => a.user_id === u.id) || {}).status || null
+        };
+      });
+    /* Eigene Runden, die gerade gestartet wurden: wer zugelassen war, soll
+       gleich zum Spiel kommen. */
+    const gestartet = db.prepare(
+      "SELECT l.id, l.kind, l.live_id, l.created_by FROM online_lobbys l JOIN online_anfragen a ON a.ziel = l.id" +
+        " WHERE l.status = 'gestartet' AND a.user_id = ? AND a.status = 'ja' AND l.updated_at > ?"
+    ).all(u.id, new Date(jetzt - 600e3).toISOString()).map((l) => ({ id: l.id, kind: l.kind, live: l.live_id, vonName: namen.get(l.created_by) || null }));
+    return { leute, spiele, lobbys, gestartet };
+  }
+  /* Herzschlag und Stand in einem: die App ruft das alle paar Sekunden im
+     Reiter Online, sonst alle 30 s. */
+  async function onlineHerz(req, res) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
+    anwesend.set(u.id, { zuletzt: Date.now(), wo: WO.has(body.wo) ? body.wo : 'setup', art: LIVE_KINDS.has(body.art) || body.art === 'hunter' || body.art === 'kaiwen' || body.art === '501' ? body.art : null });
+    sendJson(res, 200, body.nurHerz ? { ok: true } : onlineStand(u));
+  }
+  async function onlineLobbyAnlegen(req, res) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    if (u.gast_konto) throw new HttpFehler(403, 'Mit einem Gast-Konto lässt sich keine Runde aufmachen.');
+    const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
+    const id = turnierId(body.id);
+    /* Online gehen die freien Spielarten und das X01 Turnier (geteilt). */
+    if (!LIVE_KINDS.has(body.kind) && body.kind !== '501') throw new HttpFehler(400, 'Diese Spielart geht nicht online.');
+    const jetzt = new Date().toISOString();
+    transaktion(db, function () {
+      /* Eine wartende Runde je Mensch: die alte ist damit zu. */
+      db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE created_by = ? AND status = 'wartet'").run(jetzt, u.id);
+      db.prepare('INSERT OR IGNORE INTO online_lobbys (id, kind, einst, created_by, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(id, body.kind, kurzZeile(body.einst), u.id, 'wartet', jetzt, jetzt);
+    });
+    sendJson(res, 201, onlineStand(u));
+  }
+  function verlangeLobby(id) {
+    const l = db.prepare('SELECT * FROM online_lobbys WHERE id = ?').get(turnierId(id));
+    if (!l) throw new HttpFehler(404, 'Diese Runde gibt es nicht mehr.');
+    return l;
+  }
+  /* Mitspielen anfragen (oder die eigene Anfrage zuruecknehmen). */
+  async function onlineAnfrage(req, res, id) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    const l = verlangeLobby(id);
+    if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde wartet nicht mehr auf Mitspieler.');
+    if (l.created_by === u.id) throw new HttpFehler(400, 'Das ist deine eigene Runde.');
+    const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
+    const jetzt = new Date().toISOString();
+    if (body.zurueck === true) db.prepare('DELETE FROM online_anfragen WHERE ziel = ? AND user_id = ?').run(l.id, u.id);
+    else db.prepare("INSERT INTO online_anfragen (ziel, user_id, status, created_at, updated_at) VALUES (?, ?, 'offen', ?, ?) ON CONFLICT(ziel, user_id) DO UPDATE SET status = CASE WHEN status = 'nein' THEN 'nein' ELSE status END, updated_at = excluded.updated_at")
+      .run(l.id, u.id, jetzt, jetzt);
+    db.prepare('UPDATE online_lobbys SET updated_at = ? WHERE id = ?').run(jetzt, l.id);
+    sendJson(res, 200, onlineStand(u));
+  }
+  /* Der Ersteller laesst zu ({ user, ja: true }), lehnt ab, startet
+     ({ start: liveId }) oder schliesst ({ zu: true }). */
+  async function onlineLobbyAendern(req, res, id) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    const l = verlangeLobby(id);
+    if (l.created_by !== u.id) throw new HttpFehler(403, 'Nur wer die Runde aufgemacht hat, entscheidet.');
+    const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
+    const jetzt = new Date().toISOString();
+    if (body.zu === true) {
+      db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE id = ?").run(jetzt, l.id);
+    } else if (typeof body.start === 'string') {
+      if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde laeuft schon oder ist zu.');
+      /* Das Spiel dazu: beim Turnier das geteilte Turnier, sonst das Online-Spiel. */
+      const live = l.kind === '501'
+        ? db.prepare('SELECT id FROM tournaments WHERE id = ? AND created_by = ?').get(turnierId(body.start), u.id)
+        : db.prepare('SELECT id FROM live_games WHERE id = ? AND created_by = ?').get(turnierId(body.start), u.id);
+      if (!live) throw new HttpFehler(400, 'Das Online-Spiel zu dieser Runde fehlt.');
+      db.prepare("UPDATE online_lobbys SET status = 'gestartet', live_id = ?, updated_at = ? WHERE id = ?").run(live.id, jetzt, l.id);
+    } else {
+      if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde wartet nicht mehr auf Mitspieler.');
+      const wer = String(body.user || '');
+      const r = db.prepare("UPDATE online_anfragen SET status = ?, updated_at = ? WHERE ziel = ? AND user_id = ?").run(body.ja === true ? 'ja' : 'nein', jetzt, l.id, wer);
+      if (!r.changes) throw new HttpFehler(404, 'Diese Anfrage gibt es nicht.');
+      db.prepare('UPDATE online_lobbys SET updated_at = ? WHERE id = ?').run(jetzt, l.id);
+    }
+    sendJson(res, 200, onlineStand(u));
   }
 
   /* Alle offenen Online-Spiele, an denen ich beteiligt bin. */
@@ -2754,8 +2877,8 @@ export function createApi(db, config) {
       neu = transaktion(db, function () {
         const s = zaehler(db, 'live_seq');
         const r = db.prepare(
-          "UPDATE live_games SET state = ?, seq = ?, updated_by = ?, updated_at = ? WHERE id = ? AND seq = ? AND status = 'offen'"
-        ).run(state, s, u.id, new Date().toISOString(), g.id, basis);
+          "UPDATE live_games SET state = ?, seq = ?, updated_by = ?, updated_at = ?, kurz = COALESCE(?, kurz) WHERE id = ? AND seq = ? AND status = 'offen'"
+        ).run(state, s, u.id, new Date().toISOString(), kurzZeile(body.kurz), g.id, basis);
         if (!r.changes) throw NICHTS;   // Zaehler zurueckrollen
         return s;
       });
@@ -2908,6 +3031,10 @@ export function createApi(db, config) {
     ['POST', new RegExp('^\\/api\\/tournaments\\/' + TID + '\\/matches\\/' + TID + '\\/frei$'), partieFreigeben],
     ['PUT', new RegExp('^\\/api\\/tournaments\\/' + TID + '\\/matches\\/' + TID + '$'), partieErgebnis],
 
+    ['POST', /^\/api\/online$/, onlineHerz],
+    ['POST', /^\/api\/online\/runde$/, onlineLobbyAnlegen],
+    ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '\\/anfrage$'), onlineAnfrage],
+    ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '$'), onlineLobbyAendern],
     ['POST', /^\/api\/live$/, liveAnlegen],
     ['GET', /^\/api\/live$/, liveListe],
     ['GET', new RegExp('^\\/api\\/live\\/' + TID + '$'), liveHolen],

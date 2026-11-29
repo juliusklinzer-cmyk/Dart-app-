@@ -387,6 +387,33 @@ check('zurueck im X01: GAME ON!', !(await page.locator('[data-action="start-game
 
 });
 
+await gruppe('Startpunkte als Rad (201 bis 701)', async () => {
+  const vpRad = page.viewportSize();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.evaluate(() => { window.__dart.state().mode = '501'; window.__dart.setScreen('setup'); });
+  await page.waitForTimeout(400);
+  const radMitteWert = () => page.evaluate(() => {
+    const b = document.getElementById('start-rad'), r = b.getBoundingClientRect(), mitte = r.left + r.width / 2;
+    let best = null, abst = 1e9;
+    b.querySelectorAll('button').forEach((k) => { const q = k.getBoundingClientRect(), a = Math.abs(q.left + q.width / 2 - mitte); if (a < abst) { abst = a; best = k.dataset.value; } });
+    return best;
+  });
+  check('201 · 301 · 501 · 701, die 501 steht in der Mitte', (await page.evaluate(() => [...document.querySelectorAll('#start-rad button')].map((x) => x.dataset.value).join(','))) === '201,301,501,701' &&
+    (await radMitteWert()) === '501');
+  check('Zentrieren beim Aufbau waehlt nichts aus', (await page.evaluate(() => window.__dart.state().settings.start)) === 501);
+  await page.evaluate(() => { const b = document.getElementById('start-rad'), k = b.querySelector('[data-value="701"]');
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.scrollLeft = k.offsetLeft + k.offsetWidth / 2 - b.clientWidth / 2; });
+  await page.waitForTimeout(700);
+  check('bis 701 gewischt: gilt, sobald das Rad steht', (await page.evaluate(() => window.__dart.state().settings.start)) === 701);
+  await page.locator('#start-rad [data-value="201"]').click();
+  await page.waitForTimeout(900);
+  check('Antippen dreht 201 in die Mitte und waehlt sie', (await page.evaluate(() => window.__dart.state().settings.start)) === 201 && (await radMitteWert()) === '201');
+  await page.locator('#start-rad [data-value="501"]').click();
+  await page.waitForTimeout(900);
+  check('zurueck auf 501', (await page.evaluate(() => window.__dart.state().settings.start)) === 501);
+  await page.setViewportSize(vpRad);
+});
+
 await gruppe('Spiel starten: Bestwerte, Handy hoch und quer', async () => {
   const vpVorher = page.viewportSize();
   await page.locator('[data-action="set-mode"][data-value="kaiwen"]').click();

@@ -18,7 +18,7 @@
   var DEFAULT_PLAYERS = ['Lenas', 'Tobi', 'Domi', 'Julius'];
   /* Startpunkte des X01-Turniers. Der Modus heißt intern weiter '501' –
      das steht so in jedem archivierten Spiel und darf sich nicht ändern. */
-  var START_SCORES = [301, 501, 701];
+  var START_SCORES = [201, 301, 501, 701];
   var FIN_TARGETS = [3, 5, 10];   // Punkte zum Sieg im Finisher
   var QUICK_SCORES = [26, 41, 45, 60, 81, 85];
 
@@ -139,6 +139,8 @@
   }
   function pomp() { if (window.DartSound && tonAn()) window.DartSound.pomp(); }
   function klick() { if (window.DartSound && tonAn()) window.DartSound.klick(); }
+  /* Das Rad der Startpunkte klickt beim Drehen (nur mit Klaengen). */
+  function radKlick() { if (window.DartSound && window.DartSound.rad && tonAn()) window.DartSound.rad(); }
   /* Leiser Tastenton fuer Ziffern und Umschalter - Buchungen haben den Pomp. */
   function tipp() { if (window.DartSound && window.DartSound.tipp && tonAn()) window.DartSound.tipp(); }
   /* Zwei Schlaege: im Online-Spiel hat der andere gerade eingetragen. */
@@ -1563,6 +1565,39 @@
   }
   function liveMoeglich(kind, ids) {
     return !!(liveNutzer() && window.DartSync && window.DartSync.live && LIVE_KINDS[kind] && liveMitspieler(ids).length);
+  }
+
+  /* Eine Zeile zum Stand fuer den Reiter Online ("Julius 301 · Tobi 140 ·
+     Legs 1:0"): die schreibende App schickt sie mit, der Server rechnet keine
+     Spielregeln. Nur Anzeigenamen. */
+  function liveKurz() {
+    var g = S.game;
+    if (!g) return null;
+    try {
+      if (g.kind === 'quick') {
+        var leg = activeLeg(g);
+        var ids = g.p || [];
+        var legs = ids.map(function (id) { return legsWon(g, id); });
+        return ids.map(function (id) { return pname(id) + ' ' + (leg ? remainingIn(leg, id) : (g.start || 501)); }).join(' · ') +
+          (legs.some(function (x) { return x > 0; }) ? ' · Legs ' + legs.join(':') : '');
+      }
+      if (g.kind === 'cricket') {
+        var c = cricketState(g);
+        return g.players.map(function (id) {
+          var zu = CRICKET_NUMBERS.filter(function (n) { return c.marks[id][n] >= 3; }).length;
+          return pname(id) + ' ' + (g.scoring === false ? '' : (c.score[id] || 0) + ' ') + '(' + zu + '/7 zu)';
+        }).join(' · ');
+      }
+      if (g.kind === 'rtw') {
+        var r = rtwState(g);
+        return g.players.map(function (id) { return pname(id) + ' ' + (r.finished[id] ? 'fertig' : 'auf ' + (r.target[id] === 25 ? 'Bull' : r.target[id])); }).join(' · ');
+      }
+      if (g.kind === 'finisher') {
+        var f = finisherState(g);
+        return g.players.map(function (id) { return pname(id) + ' ' + (f.punkte[id] || 0); }).join(' · ') + (f.zahl ? ' · Zahl ' + f.zahl : '');
+      }
+    } catch (e) { return null; }
+    return null;
   }
 
   /* Der Stand, wie er zum Server geht: das Spiel ohne das online-Feld. */
@@ -4253,10 +4288,10 @@
   }
 
   /* ================= Rendering ================= */
-  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst'];
-  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst' };
+  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst', 'online'];
+  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst', online: 'online' };
   /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
-  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen' };
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen', online: 'Online' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -4280,6 +4315,11 @@
        könnte – dann wäre der Knopf eine leere Versprechung. */
     var kontoBtn = $('nav-konto');
     if (kontoBtn) kontoBtn.classList.remove('hidden');
+    var navOnline = $('nav-online');
+    if (navOnline) {
+      navOnline.classList.toggle('hidden', !liveNutzer());
+      navOnline.classList.toggle('punkt', screen !== 'online' && onlineHinweis());
+    }
     var navFor = gesperrt() || screen === 'liga' ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
@@ -4289,7 +4329,7 @@
     var kopf = screen === 'setup' ? $('setup-kopf') : screen === 'tournament' ? $('turnier-kopf')
       : screen === 'stats' ? $('stats-kopf') : screen === 'players' ? $('players-kopf')
       : screen === 'winner' ? $('winner-kopf') : screen === 'profile' ? $('profile-kopf')
-      : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : null;
+      : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : screen === 'online' ? $('online-kopf') : null;
     if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
@@ -4468,6 +4508,7 @@
     if (S.screen === 'konto' && window.DartKonto) window.DartKonto.render();
     if (S.screen === 'konto') renderKontoFehlschlaege();
     if (S.screen === 'einst') renderEinst();
+    if (S.screen === 'online') renderOnline();
     renderSyncStatus();
     renderOverlay();
     planeBotZug();
@@ -4535,6 +4576,7 @@
       if (vorher !== neu.map(function (t) { return t.id; }).join(',') && !ligaTagVon(UI.overlay)) render();
     });
     liveBeitretbareHolen();
+    if (S.screen === 'online' || S.screen === 'setup') onlineTick(true);
   }
   /* Laeuft gerade ein Ligaspiel auf ANDEREN Geraeten? Jeder mit der App soll
      zuschauen koennen, auch wer nicht mitspielt (Julius, 24.11.): die App
@@ -4543,7 +4585,7 @@
   var LIGA_LIVE_TAKT = 60000;
   var ligaLive = null;
   function ligaLiveHolen() {
-    if (document.hidden || (S.screen !== 'setup' && S.screen !== 'liga')) return;
+    if (document.hidden || (S.screen !== 'setup' && S.screen !== 'liga' && S.screen !== 'online')) return;
     if (!window.DartKonto || !window.DartKonto.ruf || !window.DartKonto.nutzer || !window.DartKonto.nutzer()) return;
     var abfrage = window.DartKonto.ruf('GET', '/api/oeffentlich/liga');
     if (!abfrage || !abfrage.then) return;
@@ -4552,7 +4594,7 @@
       var neu = l && l.status === 'offen' && /^[A-Za-z0-9_-]{8,40}$/.test(String(l.zuschauer || '')) ? l : null;
       var gleich = JSON.stringify(neu) === JSON.stringify(ligaLive);
       ligaLive = neu;
-      if (!gleich && !UI.overlay && (S.screen === 'setup' || S.screen === 'liga')) render();
+      if (!gleich && !UI.overlay && (S.screen === 'setup' || S.screen === 'liga' || S.screen === 'online')) render();
     }).catch(function () { /* ohne Netz bleibt der letzte Stand */ });
   }
   setInterval(ligaLiveHolen, LIGA_LIVE_TAKT);
@@ -4575,7 +4617,7 @@
       var neu = liste.filter(function (g) { return !eigen || g.id !== eigen.online.sid; });
       var vorher = liveBeitretbare.map(function (g) { return g.id + ':' + g.seq; }).join(',');
       liveBeitretbare = neu;
-      if (S.screen === 'setup' && !UI.overlay && vorher !== neu.map(function (g) { return g.id + ':' + g.seq; }).join(',')) render();
+      if ((S.screen === 'setup' || S.screen === 'online') && !UI.overlay && vorher !== neu.map(function (g) { return g.id + ':' + g.seq; }).join(',')) render();
     });
   }
 
@@ -4597,6 +4639,26 @@
     if (!box) return;
     var fremd = ligaLiveFremd();
     var tagZeile = ligaTagZeileHtml();
+    /* Angemeldet steht alles im Reiter Online; hier nur eine Zeile dorthin
+       (Julius 29.11.) - die Zeile zum Game Day bleibt, wie sie ist. */
+    if (liveNutzer() && $('nav-online')) {
+      var d = onlineStand, ich = liveNutzer(), teile = [];
+      var spiele = onlineSpiele(d).length;
+      var runden = d ? d.lobbys.filter(function (l) { return l.von !== ich; }).length : 0;
+      var ligaTurnier = beitretbare.some(function (t) { return t.plan && t.plan.liga; });
+      if (fremd || ligaTurnier) teile.push('Ligaspiel läuft');
+      if (beitretbare.length > (ligaTurnier ? 1 : 0)) teile.push(plural(beitretbare.length - (ligaTurnier ? 1 : 0), 'Turnier', 'Turniere'));
+      if (spiele) teile.push(plural(spiele, 'Spiel läuft', 'Spiele laufen'));
+      if (runden) teile.push(plural(runden, 'Runde wartet', 'Runden warten'));
+      if (d && d.gestartet.length) teile.push('deine Runde startet');
+      box.classList.toggle('hidden', !teile.length && !tagZeile);
+      box.classList.add('schmal');
+      var titelS = box.querySelector('h2');
+      if (titelS) titelS.textContent = tagZeile ? 'Ligaspiel heute' : 'Online';
+      $('beitreten-liste').innerHTML = tagZeile + (teile.length ? '<button type="button" class="beitreten-online" data-action="zu-online"><span>' + esc(teile.join(' · ')) + '</span><b>Online ›</b></button>' : '');
+      return;
+    }
+    box.classList.remove('schmal');
     box.classList.toggle('hidden', !beitretbare.length && !liveBeitretbare.length && !fremd && !tagZeile);
     var titel = box.querySelector('h2');
     if (titel) titel.textContent = tagZeile && !fremd && !beitretbare.length ? 'Ligaspiel heute' : fremd ? 'Ligaspiel läuft' : beitretbare.length ? 'Turnier läuft' : 'Online-Spiel läuft';
@@ -4766,6 +4828,62 @@
     };
   }
 
+  /* ---------- Rad der Startpunkte ----------
+     Ein waagrechtes Band mit Einrasten: was in der Mitte steht, gilt. Beim
+     Drehen klickt es je Wert, der die Mitte passiert; steht das Band still,
+     wird der Wert in der Mitte uebernommen. Antippen dreht dorthin. */
+  var radBewegt = false, radStill = null, radIndex = -1, radAnfass = false;
+  function radMitte(band) {
+    var knoepfe = band.querySelectorAll('button');
+    if (!knoepfe.length) return -1;
+    var mitte = band.scrollLeft + band.clientWidth / 2, best = 0, abstand = Infinity;
+    for (var i = 0; i < knoepfe.length; i++) {
+      var k = knoepfe[i], m = k.offsetLeft + k.offsetWidth / 2, a = Math.abs(m - mitte);
+      if (a < abstand) { abstand = a; best = i; }
+    }
+    return best;
+  }
+  function radZentrieren(band, sanft) {
+    var akt = band.querySelector('button.active');
+    if (!akt || !band.clientWidth) return;
+    var ziel = akt.offsetLeft + akt.offsetWidth / 2 - band.clientWidth / 2;
+    if (Math.abs(band.scrollLeft - ziel) < 2) return;
+    if (sanft && band.scrollTo) band.scrollTo({ left: ziel, behavior: 'smooth' });
+    else band.scrollLeft = ziel;
+  }
+  function radEinrichten() {
+    var band = $('start-rad');
+    if (!band || band.getAttribute('data-rad')) return;
+    band.setAttribute('data-rad', '1');
+    /* Nur ein echter Wisch (Finger, Maus, Trackpad) waehlt; Scrollen durch
+       das Zentrieren oder ein neues Layout nicht. Ein Tipp auf einen Wert
+       gilt - ein gerade auslaufender Wisch nicht. */
+    var anfassen = function () { radAnfass = true; };
+    band.addEventListener('pointerdown', anfassen, { passive: true });
+    band.addEventListener('touchstart', anfassen, { passive: true });
+    band.addEventListener('wheel', anfassen, { passive: true });
+    band.addEventListener('click', function () { radAnfass = false; radBewegt = false; if (radStill) { clearTimeout(radStill); radStill = null; } }, true);
+    band.addEventListener('scroll', function () {
+      var i = radMitte(band);
+      var knoepfe = band.querySelectorAll('button');
+      if (i !== radIndex) {
+        if (radIndex >= 0 && radAnfass) radKlick();
+        radIndex = i;
+        for (var j = 0; j < knoepfe.length; j++) knoepfe[j].classList.toggle('mitte', j === i);
+      }
+      if (!radAnfass) return;
+      radBewegt = true;
+      if (radStill) clearTimeout(radStill);
+      radStill = setTimeout(function () {
+        radStill = null; radBewegt = false; radAnfass = false;
+        var k = band.querySelectorAll('button')[radMitte(band)];
+        var wert = k ? Number(k.getAttribute('data-value')) : 0;
+        if (wert && wert !== S.settings.start) { S.settings.start = wert; save(); render(); }
+        else radZentrieren(band, true);
+      }, 160);
+    }, { passive: true });
+  }
+
   function renderSetup() {
     renderBeitreten();
     renderWillkommen();
@@ -4804,6 +4922,18 @@
         b.classList.toggle('active', Number(b.getAttribute('data-value')) === S.settings[key]);
       });
     });
+    /* Das Rad steht mit dem gewaehlten Wert in der Mitte (nicht waehrend
+       jemand wischt); erst nach dem Zeichnen messen. */
+    radEinrichten();
+    var startRad = $('start-rad');
+    if (startRad && !radBewegt) {
+      var radAkt = startRad.querySelector('button.active');
+      startRad.querySelectorAll('button').forEach(function (b) { b.classList.toggle('mitte', b === radAkt); });
+      radIndex = Array.prototype.indexOf.call(startRad.querySelectorAll('button'), radAkt);
+      var radSanft = !!startRad.getAttribute('data-wert') && startRad.getAttribute('data-wert') !== String(S.settings.start);
+      startRad.setAttribute('data-wert', String(S.settings.start));
+      requestAnimationFrame(function () { radZentrieren(startRad, radSanft); });
+    }
 
     $('mode-select').querySelectorAll('button').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-value') === S.mode);
@@ -7499,7 +7629,7 @@
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
-    var start = !liga && (S.screen === 'setup' || S.screen === 'einst') && !gesperrt();
+    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online') && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
     if (de.getAttribute('data-hell') !== w) { de.setAttribute('data-hell', w); statusleisteNeu(); }
@@ -7538,6 +7668,203 @@
       var an = o[0] === ist;
       return '<button type="button" data-value="' + o[0] + '" aria-pressed="' + an + '"' + (an ? ' class="active"' : '') + '>' + o[1] + '</button>';
     }).join('');
+  }
+
+  /* ================= Reiter "Online" (Julius 29.11.2026) =================
+     Links wer gerade die App offen hat, in der Mitte was laeuft (Ligaspiel
+     als Board oder zum Zuschauen, geteilte Turniere, Online-Spiele mit
+     Stand, Runden, die auf Mitspieler warten), rechts die eigene Runde:
+     aufmachen, Anfragen zulassen oder ablehnen, losspielen. Herzschlag und
+     Stand ueber POST /api/online. */
+  var onlineStand = null, onlineLaeuft = false, onlineZuletzt = 0, onlineTimer = null;
+  var ONLINE_ARTEN = [['quick', 'Schnelles X01'], ['501', 'X01 Turnier'], ['cricket', 'Cricket'], ['rtw', 'Round the World'], ['finisher', 'Finisher']];
+  function onlineArtName(kind) { return kind === '501' ? 'X01 Turnier' : kindName(kind); }
+  function onlineWo() {
+    var sc = S.screen;
+    if (SPIEL_SCREENS[sc] || sc === 'bulloff') return 'spiel';
+    if (sc === 'tournament' || sc === 'winner') return S.tour && S.tour.liga ? 'ligaspiel' : 'turnier';
+    if (sc === 'profile') return 'players';
+    return ['setup', 'online', 'liga', 'stats', 'players', 'einst'].indexOf(sc) >= 0 ? sc : 'setup';
+  }
+  function onlineTick(voll) {
+    if (!liveNutzer() || !window.DartKonto || !window.DartKonto.ruf || document.hidden || onlineLaeuft || gesperrt()) return;
+    onlineLaeuft = true;
+    var g = S.game;
+    var anfrage = window.DartKonto.ruf('POST', '/api/online', { wo: onlineWo(), art: g && !g.done ? g.kind : null, nurHerz: !voll });
+    if (!anfrage || !anfrage.then) { onlineLaeuft = false; return; }
+    anfrage.then(function (d) {
+      onlineLaeuft = false; onlineZuletzt = Date.now();
+      if (!voll || !d || !d.leute) return;
+      var alt = JSON.stringify(onlineStand);
+      onlineStand = d;
+      if (alt !== JSON.stringify(d) && !UI.overlay && (S.screen === 'online' || S.screen === 'setup' || $('nav') && !$('nav').classList.contains('hidden'))) render();
+    }).catch(function () { onlineLaeuft = false; });
+  }
+  /* Alle 6 s im Reiter Online, sonst alle 30 s - auch fuer den Punkt am Reiter. */
+  setInterval(function () {
+    if (S.screen === 'online') { onlineTick(true); beitretbareHolen(); }
+    else if (Date.now() - onlineZuletzt > 30000) onlineTick(true);
+  }, 6000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) onlineTick(true); });
+  /* Gibt es im Reiter etwas fuer mich? (Punkt am Reiter) */
+  function onlineHinweis() {
+    var d = onlineStand, ich = liveNutzer();
+    if (!ich) return false;
+    if (ligaTagZeileHtml() || ligaLiveFremd() || beitretbare.length || liveBeitretbare.length) return true;
+    if (!d) return false;
+    return d.gestartet.length > 0 || d.lobbys.some(function (l) { return l.von === ich ? l.anfragen.length > 0 : true; }) ||
+      d.spiele.some(function (g) { return g.spieler.indexOf(ich) < 0; });
+  }
+  var ON_WO = { setup: 'im Startbild', online: 'bei Online', liga: 'in der Liga', stats: 'in der Statistik', players: 'bei den Spielern', einst: 'in den Einstellungen', turnier: 'im Turnier', ligaspiel: 'im Ligaspiel' };
+  function onlineWoText(x) { return x.wo === 'spiel' ? 'spielt ' + (x.art ? kindName(x.art) : '') : ON_WO[x.wo] || 'online'; }
+  function onlineEinst(kind) {
+    if (kind === 'quick' || kind === '501') return S.settings.start + ' · ' + (S.settings.bestOf > 1 ? 'Best of ' + S.settings.bestOf : '1 Leg') + (kind === '501' ? ' · jeder gegen jeden' : '');
+    if (kind === 'cricket') return S.settings.cricketScoring === 0 ? 'ohne Punkte' : 'mit Punkten';
+    if (kind === 'rtw') return S.settings.rtwBoost === 1 ? 'Boost' : 'Einfach';
+    if (kind === 'finisher') return 'bis ' + S.settings.finisherTo + ' Punkte';
+    return '';
+  }
+  function onlineAvatar(id, name) {
+    var p = profile(id);
+    return avatarHTML(p || { id: id, name: name || '?' }, 'sm');
+  }
+  function onlineRuf(pfad, koerper) {
+    if (!window.DartKonto || !window.DartKonto.ruf) return;
+    UI.onlineMeldung = '';
+    var anfrage = window.DartKonto.ruf('POST', pfad, koerper || {});
+    if (!anfrage || !anfrage.then) return;
+    anfrage.then(function (d) {
+      if (d && d.leute) onlineStand = d;
+      render();
+    }).catch(function (e) { UI.onlineMeldung = e && e.message ? e.message : 'Keine Verbindung zum Server.'; render(); });
+  }
+  /* Laufende Online-Spiele: was der Server im Reiter meldet, dazu die
+     eigenen aus der Mitspielen-Liste (falls der Reiter-Stand noch alt ist). */
+  function onlineSpiele(d) {
+    var liste = (d && d.spiele ? d.spiele : []).slice();
+    liveBeitretbare.forEach(function (g) {
+      if (!liste.some(function (x) { return x.id === g.id; })) liste.push(g);
+    });
+    return liste;
+  }
+  function onlineEigeneRunde() {
+    var ich = liveNutzer();
+    return onlineStand ? onlineStand.lobbys.filter(function (l) { return l.von === ich; })[0] || null : null;
+  }
+  /* Nach "Los geht's": warten, bis das Online-Spiel beim Server angelegt ist,
+     dann die Runde als gestartet melden - die Zugelassenen bekommen den Knopf. */
+  function onlineStartMelden() {
+    var o = UI.onlineStart;
+    if (!o) return;
+    if (Date.now() > o.bis) { UI.onlineStart = null; return; }
+    /* Turnier: das geteilte Turnier entsteht im Hintergrund - so lange
+       versuchen, bis der Server es kennt. */
+    if (o.turnier) {
+      if (!S.tour || S.tour.sid !== o.live || !S.tour.geteilt) { UI.onlineStart = null; return; }
+      var anfrage = window.DartKonto.ruf('POST', '/api/online/runde/' + o.runde, { start: o.live });
+      if (!anfrage || !anfrage.then) { UI.onlineStart = null; return; }
+      anfrage.then(function (d) {
+        UI.onlineStart = null; if (d && d.leute) onlineStand = d; render();
+      }).catch(function () { setTimeout(onlineStartMelden, 1000); });
+      return;
+    }
+    var g = S.game;
+    if (!g || g.id !== o.live) { UI.onlineStart = null; return; }
+    if (!g.online || g.online.wartet) { setTimeout(onlineStartMelden, 800); return; }
+    UI.onlineStart = null;
+    onlineRuf('/api/online/runde/' + o.runde, { start: o.live });
+  }
+
+  function renderOnline() {
+    var z = $('online-rahmen');
+    if (!z) return;
+    var d = onlineStand || { leute: [], spiele: [], lobbys: [], gestartet: [] };
+    var ich = liveNutzer();
+    var leute = '<section class="on-karte on-leute"><div class="on-kopf"><span class="kt">Jetzt online</span><span class="kt on-zahl">' + d.leute.length + '</span></div>' +
+      (d.leute.length ? d.leute.map(function (x) {
+        return '<div class="on-mensch">' + onlineAvatar(x.id, x.name) + '<i class="on-punkt" aria-hidden="true"></i>' +
+          '<span class="ei-zt"><b>' + esc(x.name) + (x.id === ich ? ' <em>du</em>' : '') + '</b><small>' + esc(onlineWoText(x)) + '</small></span></div>';
+      }).join('') : '<p class="on-leer">' + (onlineStand ? 'Gerade ist niemand sonst da.' : 'Lade …') + '</p>') +
+      '</section>';
+
+    /* Was gerade laeuft */
+    var items = [];
+    var tag = ligaTagZeileHtml(), fremd = ligaLiveFremd();
+    var ligaTurniere = beitretbare.filter(function (t) { return t.plan && t.plan.liga; });
+    if (tag || fremd || ligaTurniere.length) {
+      var knoepfe = ligaTurniere.map(function (t) { return '<button type="button" class="ei-knopf ei-voll" data-action="turnier-beitreten" data-id="' + esc(t.id) + '">Als Board beitreten</button>'; }).join('') +
+        (fremd ? '<button type="button" class="ei-knopf" data-action="live-ansehen" data-k="' + esc(fremd.zuschauer) + '">Zuschauen</button>' : '');
+      items.push('<div class="on-item on-liga"><span class="on-art">Ligaspiel</span>' +
+        (fremd ? '<b>' + esc(fremd.heim ? LIGA.team + ' – ' + fremd.gegner : fremd.gegner + ' – ' + LIGA.team) + '</b><small>' + esc((fremd.nr ? fremd.nr + '. Spieltag' : 'Liga') + (fremd.ort ? ' · ' + fremd.ort : '')) + '</small>' : '') +
+        (tag ? '<div class="on-tag">' + tag + '</div>' : '') +
+        (knoepfe ? '<div class="ei-knoepfe">' + knoepfe + '</div>' : '') + '</div>');
+    }
+    beitretbare.filter(function (t) { return !(t.plan && t.plan.liga); }).forEach(function (t) {
+      var offen = (t.plan.matches || []).length - (t.partien || []).filter(function (p) { return p.result; }).length;
+      items.push('<div class="on-item"><span class="on-art">X01 Turnier</span><b>von ' + esc(t.angelegtVonName || 'jemandem') + '</b>' +
+        '<small>' + plural((t.plan.players || []).length, 'Spieler', 'Spieler') + ' · ' + plural(offen, 'Partie offen', 'Partien offen') + '</small>' +
+        '<div class="ei-knoepfe"><button type="button" class="ei-knopf ei-voll" data-action="turnier-beitreten" data-id="' + esc(t.id) + '">Mitmachen</button></div></div>');
+    });
+    d.gestartet.forEach(function (gs) {
+      if (liveSpiel() && liveSpiel().online.sid === gs.live) return;
+      if (S.tour && S.tour.sid === gs.live) return;
+      var turnier = gs.kind === '501';
+      var da = turnier ? beitretbare.some(function (t) { return t.id === gs.live; }) : liveBeitretbare.some(function (g) { return g.id === gs.live; });
+      items.push('<div class="on-item on-los"><span class="on-art">' + esc(onlineArtName(gs.kind)) + '</span><b>' + esc(gs.vonName || 'Deine Runde') + ' hat gestartet</b>' +
+        '<small>Du bist dabei.</small><div class="ei-knoepfe">' + (da ? '<button type="button" class="ei-knopf ei-voll" data-action="' + (turnier ? 'turnier-beitreten' : 'live-beitreten') + '" data-id="' + esc(gs.live) + '">' + (turnier ? 'Mitmachen' : 'Mitspielen') + '</button>' : '<span class="on-leer">Spiel wird geholt …</span>') + '</div></div>');
+    });
+    var eigenSid = liveSpiel() ? liveSpiel().online.sid : null;
+    onlineSpiele(d).forEach(function (g) {
+      if (d.gestartet.some(function (gs) { return gs.live === g.id; })) return;
+      var dabei = g.spieler.indexOf(ich) >= 0;
+      var namen = (g.spielerNamen || []).filter(Boolean).join(', ');
+      var knopf = g.id === eigenSid ? '<button type="button" class="ei-knopf" data-action="resume">Fortsetzen</button>'
+        : dabei && liveBeitretbare.some(function (x) { return x.id === g.id; }) ? '<button type="button" class="ei-knopf ei-voll" data-action="live-beitreten" data-id="' + esc(g.id) + '">Mitspielen</button>' : '';
+      items.push('<div class="on-item"><span class="on-art">' + esc(kindName(g.kind)) + (dabei ? ' · mit dir' : '') + '</span><b>' + esc(namen) + '</b>' +
+        (g.kurz ? '<span class="on-stand">' + esc(g.kurz) + '</span>' : '<small>läuft</small>') +
+        (knopf ? '<div class="ei-knoepfe">' + knopf + '</div>' : '') + '</div>');
+    });
+    d.lobbys.filter(function (l) { return l.von !== ich; }).forEach(function (l) {
+      var m = l.meine;
+      var knopf = m === 'ja' ? '<span class="on-gut">Du bist zugelassen – gleich geht es los.</span>'
+        : m === 'nein' ? '<span class="on-leer">' + esc(l.vonName) + ' hat abgelehnt.</span>'
+        : m === 'offen' ? '<span class="on-leer">Angefragt – wartet auf ' + esc(l.vonName) + '.</span><button type="button" class="ei-link" data-action="on-anfrage-weg" data-id="' + esc(l.id) + '">Zurücknehmen</button>'
+        : '<button type="button" class="ei-knopf ei-voll" data-action="on-anfragen" data-id="' + esc(l.id) + '">Mitspielen anfragen</button>';
+      items.push('<div class="on-item on-wartet"><span class="on-art">' + esc(onlineArtName(l.kind)) + (l.einst ? ' · ' + esc(l.einst) : '') + '</span>' +
+        '<b>' + esc(l.vonName) + ' wartet auf Mitspieler</b>' +
+        (l.mit.length ? '<small>dabei: ' + esc(l.mit.map(function (x) { return x.name; }).join(', ')) + '</small>' : '') +
+        '<div class="ei-knoepfe">' + knopf + '</div></div>');
+    });
+    var laeuft = '<section class="on-karte on-laeuft"><div class="on-kopf"><span class="kt">Läuft gerade</span></div>' +
+      (UI.onlineMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.onlineMeldung) + '</p>' : '') +
+      (items.length ? items.join('') : '<p class="on-leer">Gerade läuft nichts. Mach eine Runde auf – wer online ist, sieht sie sofort.</p>') + '</section>';
+
+    /* Eigene Runde */
+    var r = onlineEigeneRunde();
+    var eigen;
+    if (r) {
+      eigen = '<b class="on-titel">' + esc(onlineArtName(r.kind)) + '</b><small class="on-unter">' + esc(r.einst || '') + ' · wartet auf Mitspieler</small>' +
+        '<div class="on-mit">' + onlineAvatar(ich, '') + '<span>du</span>' + r.mit.map(function (x) { return onlineAvatar(x.id, x.name) + '<span>' + esc(x.name) + '</span>'; }).join('') + '</div>' +
+        (r.anfragen.length ? '<span class="kt">Anfragen</span>' + r.anfragen.map(function (a) {
+          return '<div class="on-anfrage">' + onlineAvatar(a.id, a.name) + '<span class="ei-zt"><b>' + esc(a.name) + '</b><small>möchte mitspielen</small></span>' +
+            '<button type="button" class="ei-knopf" data-action="on-ablehnen" data-id="' + esc(a.id) + '">Ablehnen</button>' +
+            '<button type="button" class="ei-knopf ei-voll" data-action="on-zulassen" data-id="' + esc(a.id) + '">Zulassen</button></div>';
+        }).join('') : '<p class="on-leer">Noch keine Anfrage. Wer online ist, sieht deine Runde unter „Läuft gerade“.</p>') +
+        '<button type="button" class="btn primary start full on-start" data-action="on-los"' + (r.mit.length ? '' : ' disabled') + '>Los geht’s</button>' +
+        '<button type="button" class="ei-link on-schliessen" data-action="on-zu">Runde schließen</button>';
+    } else {
+      var art = UI.onlineArt || 'quick';
+      eigen = '<b class="on-titel">Eigene Runde</b><small class="on-unter">Aufmachen und warten, bis jemand mitspielen möchte. Du entscheidest, wer dabei ist.</small>' +
+        '<div class="on-arten">' + ONLINE_ARTEN.map(function (a) {
+          var an = a[0] === art;
+          return '<button type="button" class="' + (an ? 'active' : '') + '" aria-pressed="' + an + '" data-action="on-art" data-value="' + a[0] + '">' + a[1] + '</button>';
+        }).join('') + '</div>' +
+        '<small class="on-unter">' + esc(onlineEinst(art)) + ' – wie in Spiel starten eingestellt</small>' +
+        (ichBinGastKonto() ? '<p class="on-leer">Mit einem Gast-Konto kannst du anfragen, aber keine eigene Runde aufmachen.</p>'
+          : '<button type="button" class="btn primary start full on-start" data-action="on-runde">Runde aufmachen</button>');
+    }
+    var html = '<div class="on-spalten">' + leute + laeuft + '<section class="on-karte on-eigen">' + eigen + '</section></div>';
+    if (renderOnline.zuletzt !== html || !z.firstChild) { z.innerHTML = html; renderOnline.zuletzt = html; }
   }
 
   /* ================= Einstellungen (Entwurf "Spiel", Nov. 2026) =================
@@ -7699,8 +8026,10 @@
     /* Nach einem Fehler nicht gleich wieder fragen (sonst eine Schleife aus
        Anfrage und Neuzeichnen) - erst beim naechsten Besuch des Bereichs. */
     if (UI.einstGeraeteFehler && !neu) return;
+    var anfrage = window.DartKonto.ruf('GET', '/api/sitzungen');
+    if (!anfrage || !anfrage.then) return;
     UI.einstGeraete = { laedt: true, liste: g ? g.liste : null, auf: g ? g.auf : false, fehler: '' };
-    window.DartKonto.ruf('GET', '/api/sitzungen').then(function (d) {
+    anfrage.then(function (d) {
       var liste = d.sitzungen || [];
       var ich = liste.filter(function (x) { return x.dieses; })[0];
       var name = window.DartKonto.geraetName ? window.DartKonto.geraetName() : '';
@@ -21433,6 +21762,7 @@
         UI.boardLog = false;
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
            Konto); nur ohne Anmeldung bleibt es der Anmeldebildschirm. */
+        if (target === 'online') { S.screen = 'online'; save(); render(); onlineTick(true); beitretbareHolen(); ligaLiveHolen(); break; }
         /* Das Zahnrad (frueher der Reiter "Profil") oeffnet die Einstellungen. */
         if (target === 'konto' || target === 'einst') { einstOeffnen(null, S.screen); break; }
         // Ein laufendes Spiel führt zurück aufs Board; ein beendetes, noch
@@ -21946,7 +22276,11 @@
         UI.setupMehr = !UI.setupMehr; render();
         break;
       case 'autodarts-einrichten':
-        if (window.DartAutodarts && window.DartAutodarts.oeffnen) window.DartAutodarts.oeffnen();
+        /* Die Einrichtung wohnt in den Einstellungen; im Spiel (Kopfleiste)
+           bleibt das kleine Fenster, damit man nicht aus dem Spiel faellt. */
+        if (!window.DartAutodarts) break;
+        if (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online') einstOeffnen('autodarts', S.screen);
+        else if (window.DartAutodarts.oeffnen) window.DartAutodarts.oeffnen();
         break;
       case 'eingabe': {
         var ew = Number(el.getAttribute('data-value'));
@@ -21955,7 +22289,9 @@
            (Testwurf erkannt) - gleich an; sonst die Einrichtung mit Anleitung. */
         if (ew === 3) {
           if (!adg) break;
-          if (!adg.an() && !(adg.einschalten && adg.einschalten())) { adg.oeffnen(); break; }
+          /* Noch nie eingerichtet: in Einstellungen › Autodarts (Julius 29.11.:
+             nicht mehr das alte Fenster). */
+          if (!adg.an() && !(adg.einschalten && adg.einschalten())) { einstOeffnen('autodarts', S.screen); break; }
           render(); break;
         }
         if (adg && adg.an() && adg.ausschalten) adg.ausschalten();
@@ -22375,6 +22711,46 @@
            unter "Team" (Julius); Darstellung hat dort einen eigenen Bereich. */
         UI.ligaEinst = null; UI.ligaTeamSeite = null;
         einstOeffnen('team', 'liga');
+        break;
+      /* ---------- Reiter Online ---------- */
+      case 'on-art': UI.onlineArt = el.getAttribute('data-value') || 'quick'; render(); break;
+      case 'on-runde': {
+        var orArt = UI.onlineArt || 'quick';
+        onlineRuf('/api/online/runde', { id: 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), kind: orArt, einst: onlineEinst(orArt) });
+        break;
+      }
+      case 'on-anfragen': onlineRuf('/api/online/runde/' + el.getAttribute('data-id') + '/anfrage', {}); break;
+      case 'on-anfrage-weg': onlineRuf('/api/online/runde/' + el.getAttribute('data-id') + '/anfrage', { zurueck: true }); break;
+      case 'on-zulassen':
+      case 'on-ablehnen': {
+        var oaR = onlineEigeneRunde();
+        if (oaR) onlineRuf('/api/online/runde/' + oaR.id, { user: el.getAttribute('data-id'), ja: action === 'on-zulassen' });
+        break;
+      }
+      case 'on-zu': { var ozR = onlineEigeneRunde(); if (ozR) onlineRuf('/api/online/runde/' + ozR.id, { zu: true }); break; }
+      case 'on-los': {
+        var olR = onlineEigeneRunde(), olIch = liveNutzer();
+        if (!olR || !olR.mit.length || !olIch) break;
+        if ((S.game && !S.game.done) || (S.matches.length && !allMatchesDone())) {
+          UI.onlineMeldung = 'Hier läuft noch ein Spiel. Erst beenden, dann geht es mit der Runde los.'; render(); break;
+        }
+        var olIds = [olIch].concat(olR.mit.map(function (x) { return x.id; }).filter(function (id) { return !!profile(id); }));
+        if (olIds.length < 2) { UI.onlineMeldung = 'Die Mitspieler sind auf diesem Gerät noch nicht da – einen Moment, bis der Abgleich durch ist.'; render(); break; }
+        S.mode = olR.kind; S.lineup = olIds; save();
+        if (olR.kind === '501') {
+          /* Turnier: geteilt, damit die Zugelassenen mit eigenem Geraet mitmachen. */
+          S.settings.turnierGeteilt = 1;
+          startTournament();
+          if (S.tour && S.tour.geteilt && S.tour.sid) { UI.onlineStart = { runde: olR.id, live: S.tour.sid, turnier: true, bis: Date.now() + 60000 }; setTimeout(onlineStartMelden, 800); }
+          break;
+        }
+        S.settings.online = 1; save();
+        startGame(olR.kind);
+        if (S.game && S.game.online) { UI.onlineStart = { runde: olR.id, live: S.game.id, bis: Date.now() + 60000 }; setTimeout(onlineStartMelden, 500); }
+        break;
+      }
+      case 'zu-online':
+        S.screen = 'online'; save(); render(); onlineTick(true); beitretbareHolen();
         break;
       /* ---------- Einstellungen ---------- */
       case 'einst-bereich':
@@ -25103,7 +25479,7 @@
    * Reiter zurueck, Bildschirm zurueck, zuletzt ins Setup.
    */
   var SPIEL_SCREENS = { game: 1, cricket: 1, rtw: 1, finisher: 1, kaiwen: 1, hunter: 1 };
-  var PFEIL_SCREENS = { setup: 1, tournament: 1, stats: 1, players: 1, profile: 1, liga: 1, konto: 1, summary: 1, winner: 1, bericht: 1, einst: 1 };
+  var PFEIL_SCREENS = { setup: 1, tournament: 1, stats: 1, players: 1, profile: 1, liga: 1, konto: 1, summary: 1, winner: 1, bericht: 1, einst: 1, online: 1 };
 
   /* In welchem Bereich wandern die Pfeile gerade? Ein offener Dialog oder
      ein offenes Menue schliesst den Rest aus. */
@@ -25429,6 +25805,7 @@
       turnierListeAktualisieren: beitretbareHolen,
       turnierBeitreten: turnierBeitreten,
       liveStand: liveStand,
+      liveKurz: liveKurz,
       liveGeschrieben: liveGeschrieben,
       liveUebernehmen: liveUebernehmen,
       liveGetrennt: liveGetrennt,
