@@ -3027,6 +3027,8 @@
           map[id].cricketGames++;
           map[id].cricketDarts += cs.darts[id];
           map[id].cricketMarks += cs.allMarks[id];
+          /* Beste MPR eines Spiels (PB, Rekord im Cricket-Kopf), ab 9 Darts. */
+          if (cs.darts[id] >= 9) map[id].cricketBestMpr = Math.max(map[id].cricketBestMpr || 0, cs.allMarks[id] / cs.darts[id] * 3);
         });
         if (h.winner && map[h.winner] && h.players.length > 1) map[h.winner].cricketWins++;   // allein gibt es keinen Sieg
       } else if (kind === 'rtw') {
@@ -7724,7 +7726,9 @@
     if (S.screen === 'bericht') return true;
     return !!(S.tour && S.tour.liga && (S.screen === 'tournament' || S.screen === 'winner'));
   }
-  function hellZaehlen() { return lzAktiv(); }
+  /* Hell/dunkel auch in den Spielbildern nach Entwurf (Cricket, RTW,
+     Finisher, Kaiwen, Hunter; die Board-Anzeigen bleiben dunkel). */
+  function hellZaehlen() { return lzAktiv() || ((S.screen === 'cricket' || S.screen === 'rtw' || (S.screen === 'finisher' && !UI.finFern) || (S.screen === 'kaiwen' && !UI.kwFern) || S.screen === 'hunter') && !!S.game && S.game.kind === S.screen); }
   var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
@@ -15786,6 +15790,46 @@
     return (t > 0 && rest <= t) ? 'darts' : 'total';
   }
 
+  /* Scheibe mit Autodarts fuer Cricket und Round the World: nur die Felder,
+     die gerade zaehlen, in Farbe, alle anderen abgedunkelt (Entwurf
+     CricketAutodarts, RtwAutodarts). */
+  function crScheibe(darts, offen) {
+    var svg = grossScheibe(darts, null), dunkel = '';
+    GROSS_ZAHLEN.forEach(function (z, i) { if (offen.indexOf(z) < 0) dunkel += grossSektor(15.9, 170, i * 18 - 9, i * 18 + 9, 'ck-dunkel'); });
+    if (offen.indexOf(25) < 0) dunkel += '<circle class="ck-dunkel" r="15.9"/>';
+    return svg.replace(grossScheibeGrund, grossScheibeGrund + dunkel);
+  }
+  /* Spielmenue nach Entwurf (CricketMenue, gilt fuer alle schnellen Spiele):
+     links die Spieler mit ihrer Stelle in der Reihe, rechts Klaenge und
+     Feiern, unten wie bisher die Knoepfe. Austragen und Nachmelden mitten
+     im Spiel kommen spaeter (Backlog). */
+  function spielMenueMitte(ov, ids, aktiv, fertig) {
+    var karte = ov && ov.querySelector('.game-menu-karte');
+    if (!karte) return;
+    var alt = karte.querySelector('.gm2-mitte');
+    if (alt) alt.parentNode.removeChild(alt);
+    ov.classList.add('gm2');
+    var n = ids.length, ai = ids.indexOf(aktiv);
+    var zeilen = ids.map(function (id, i) {
+      var platz = ai < 0 ? -1 : (i - ai + n) % n;
+      var status = fertig ? '' : platz === 0 ? 'Am Wurf' : platz === 1 ? 'Als Nächstes' : platz > 1 ? (platz + 1) + '. in der Reihe' : '';
+      return '<div class="gm2-sp' + (platz === 0 && !fertig ? ' an' : '') + '">' + avatarHTML(profile(id), 'sm') +
+        '<span><b>' + esc(pname(id)) + '</b>' + (status ? '<small>' + status + '</small>' : '') + '</span></div>';
+    }).join('');
+    var schalter = function (key, titel, text) {
+      var an = S.settings[key] !== 0;
+      return '<div class="gm2-zeile"><span><b>' + titel + '</b><small>' + text + '</small></span><div class="gm2-seg">' + [[1, 'An'], [0, 'Aus']].map(function (w) {
+        var akt = (w[0] === 1) === an;
+        return '<button type="button" data-action="tour-schalter" data-key="' + key + '" data-value="' + w[0] + '" class="' + (akt ? 'active' : '') + '" aria-pressed="' + akt + '">' + w[1] + '</button>';
+      }).join('') + '</div></div>';
+    };
+    var mitte = document.createElement('div');
+    mitte.className = 'gm2-mitte';
+    mitte.innerHTML = '<div class="gm2-spalte"><span class="gm2-t">Spieler</span>' + zeilen + '</div>' +
+      '<div class="gm2-spalte"><span class="gm2-t">Spiel</span>' + schalter('ton', 'Klänge', 'Töne bei Treffern und Eingabe') + schalter('feiern', 'Feiern', '180, Highfinish und Sieg groß zeigen') + '</div>';
+    var kopf = karte.querySelector('.game-menu-kopf');
+    if (kopf && kopf.nextSibling) karte.insertBefore(mitte, kopf.nextSibling); else karte.appendChild(mitte);
+  }
   function renderCricket() {
     var g = S.game;
     if (!g || g.kind !== 'cricket') { S.screen = 'setup'; render(); return; }
@@ -15833,86 +15877,132 @@
     });
     var reinKl = function (i) { return neuRechts && i === spalten.length - 1 ? ' rein' : ''; };
 
-    /* Kopfzeile: Menue, je Spieler eine Karte, Luecke, Titel mit Zurueck und Bust. */
-    var html = '<button class="xk-btn cr-menu" data-action="game-menu" aria-label="Menü">' + '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g opacity="0.8"><circle cx="3.5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="20.5" cy="12" r="1.8"></circle></g></svg>' + '</button>';
+    /* Entwurf "Cricket" (Spiel Teil 2, Nov. 2026): links die Tafel (Zahlen,
+       je Spieler Karte und Marken, unten PKT), rechts oben die Aufnahme mit
+       drei Feldern und dem Rekord, darunter neben jeder Zeile Single/Double/
+       Triple, Bull-Zeile Bull/Bull x2/Miss, unten Zurueck und OK. Mit
+       Autodarts rechts die Scheibe mit den Darts der Aufnahme, die Punkte
+       stehen gross in der Karte. Hochkant: die Tasten als Block darunter. */
+    var karriere = karriereKopf();
+    var rekord = null;
+    Object.keys(karriere).forEach(function (id) {
+      var v = karriere[id].cricketBestMpr;
+      if (v > 0 && (!rekord || v > rekord.v) && profile(id) && !istTest(id)) rekord = { v: v, id: id };
+    });
+    var fmt1 = function (v) { return v.toFixed(1).replace('.', ','); };
+    var rekordHtml = rekord ? '<span class="ck-rekord" title="Crew-Rekord: beste MPR in einem Spiel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 14H8a5 5 0 0 1-5-5V6h3V3zm0 5H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 9V8zm12 0v1c0 .9-.2 1.7-.4 2.5A3 3 0 0 0 19 9V8h-1z"/></svg>MPR ' + fmt1(rekord.v) + ' · ' + esc(pname(rekord.id)) + '</span>' : '';
+    var crKorr = 'cr:' + (g.id || g.at0 || '') + ':' + Math.floor(g.throws.length / 3);
+    if (UI.adKorr && String(UI.adKorr).indexOf('cr:') === 0 && UI.adKorr !== crKorr) UI.adKorr = null;   // alte Korrektur verfaellt
+    var mitAd = autodartsAn() && !g.done && UI.adKorr !== crKorr;
+    var grenzeAuf = g.throws.length > 0 && g.throws.length % 3 === 0 && !g.done;
+    var aufDarts = grenzeAuf ? g.throws.slice(-3) : visit;   // an der Grenze: die eben geworfene Aufnahme, gedimmt
+    var slot = function (k, mitPfeil) {
+      var d = aufDarts[k], leer = !d, alt = grenzeAuf && !!d;
+      var dran = !g.done && !leer ? false : !g.done && (grenzeAuf ? k === 0 : k === visit.length);
+      var txt = d ? (d.n === 0 ? '–' : d.n === 25 ? (d.m === 2 ? 'Bull×2' : 'Bull') : '<span class="mx">' + (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + '</span>' + d.n) : mitPfeil ? '·' : '';
+      return '<span class="ck-slot' + (leer ? ' leer' : '') + (alt ? ' alt' : '') + (dran && (leer || grenzeAuf) ? ' dran' : '') + '"><b>' + txt + '</b>' + (mitPfeil ? '<small>Pfeil ' + (k + 1) + '</small>' : '') + '</span>';
+    };
+    var slots = [0, 1, 2].map(function (k) { return slot(k, false); }).join('');
+
+    var html = '<div class="ck-tafel">';
+    html += '<button class="xk-btn cr-menu ck-menu" data-action="game-menu" aria-label="Menü"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g opacity="0.8"><circle cx="3.5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="20.5" cy="12" r="1.8"></circle></g></svg></button>';
     html += spalten.map(function (id, i) {
       var istAkt = id === active;
-      var istVorher = id === vorherId;
       var mpr = st.darts[id] ? (st.allMarks[id] / st.darts[id]) * 3 : 0;
-      /* Ohne Punkte zaehlt nur der Fortschritt: die Marken in Prozent (21 = alles zu), klein. */
+      var pb = karriere[id] && karriere[id].cricketBestMpr > 0 ? karriere[id].cricketBestMpr : null;
       var marken = CRICKET_NUMBERS.reduce(function (sum, x) { return sum + Math.min(3, st.marks[id][x]); }, 0);
       var wert = g.scoring ? st.score[id] : Math.round(marken / 21 * 100) + ' %';
-      /* An der Aufnahmegrenze (3, 6, 9 ... Darts) liefert gameVisitDarts die
-         letzten drei - die gehoeren dem Vorgaenger, nicht dem Aktiven. Nach
-         dem Sieg bleibt die Aufnahme des Siegers stehen. */
-      var grenze = g.throws.length > 0 && g.throws.length % 3 === 0 && !g.done;
-      var darts = istAkt ? (grenze ? [] : visit) : istVorher ? g.throws.slice(-3) : [];
-      var kacheln = [0, 1, 2].map(function (k) {
-        var d = darts[k];
-        return '<span class="ct' + (d ? (istVorher ? ' alt' : '') : ' leer') + '">' + (d ? (d.n === 0 ? '–' : throwLabel(d)) : '') + '</span>';
-      }).join('');
-      return '<div class="cr-card' + (istAkt ? ' act' : '') + (istVorher ? ' vorher' : '') + reinKl(i) + '">' +
+      return '<div class="cr-card ck-karte' + (istAkt ? ' act' : '') + (id === vorherId ? ' vorher' : '') + reinKl(i) + '">' +
         '<div class="pkopf">' + avatarHTML(profile(id), 'sm') +
           '<div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
-          '<span class="pmeta">MPR <b class="cr-mpr">' + (st.darts[id] ? mpr.toFixed(2) : '–') + '</b></span></div></div>' +
-        '<div class="cr-pts' + (g.scoring ? '' : ' klein') + (id === fuehrt ? ' fuehrt' : '') + '">' + wert + '</div>' +
-        '<div class="cr-tiles">' + kacheln + '</div></div>';
+          '<span class="pmeta">MPR <b class="cr-mpr">' + (st.darts[id] ? mpr.toFixed(2).replace('.', ',') : '–') + '</b>' + (pb ? '<i class="ck-pb">PB ' + fmt1(pb) + '</i>' : '') + '</span></div></div>' +
+        '<div class="cr-pts ck-pts-gross' + (g.scoring ? '' : ' klein') + (id === fuehrt ? ' fuehrt' : '') + '">' + wert + '</div></div>';
     }).join('');
-    html += '<div class="cr-gap"></div>' +
-      '<div class="cr-titel">' +
-        '<div class="cr-kopf"><span class="cr-h">Cricket</span>' +
-        '<span class="cr-sub" id="cricket-sub">' + sub + '</span>' +
-        '<span class="cr-runde">Runde ' + runde + '</span></div>' +
-        '<div class="cr-top">' +
-          '<button class="cr-key zurueck" data-action="undo-game" aria-label="Letzten Dart zurücknehmen">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12H7M11.5 6.5L6 12l5.5 5.5"></path></svg>' + '</button>' +
-          /* Nichts getroffen? Ein Tipp beendet die Aufnahme und fuellt die
-             fehlenden Darts als Fehlwuerfe auf. */
-          '<button class="cr-key bust" data-action="end-cricket-visit">Bust</button>' +
-        '</div></div>';
-
-    /* Die Zeilen: Zahl, je Spieler die Marken, Luecke, drei Tasten. */
-    /* Hochkant stellt das CSS die Tasten als Block unter die Tafel - dafuer
-       tragen sie Spalte (--c) und Reihe (--m) als Variablen mit. */
-    html += CRICKET_NUMBERS.map(function (x, xi) {
+    /* Hochkant: die Aufnahme als eigene Spalte neben den Karten. */
+    html += '<div class="ck-auf-hoch" aria-hidden="true"><span class="ck-kt">Aufnahme</span>' + slots + '</div>';
+    html += CRICKET_NUMBERS.map(function (x) {
       var tot = dead[x];
-      var pos = function (m) { return ' style="--c:' + (xi + 1) + ';--m:' + m + '"'; };
       var zeile = '<div class="cr-num' + (tot ? ' dead' : '') + '">' + (x === 25 ? 'Bull' : x) + '</div>';
       zeile += spalten.map(function (id, i) {
         var m = st.marks[id][x];
         return '<div class="cr-mark' + (tot ? ' dead' : '') + (id === active ? ' act' : '') + ' m' + m + reinKl(i) + '">' +
-          (m === 0 ? '' : m === 1 ? '/' : m === 2 ? '✕' : '⊗') + '</div>';
+          (m === 0 ? '' : m === 1 ? '<svg viewBox="0 0 24 24" aria-label="eine Marke"><path d="M6 18L18 6"/></svg>' : m === 2 ? '<svg viewBox="0 0 24 24" aria-label="zwei Marken"><path d="M6 18L18 6M6 6l12 12"/></svg>' : '<svg viewBox="0 0 24 24" aria-label="zu"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 16.5l9-9M7.5 7.5l9 9"/></svg>') + '</div>';
       }).join('');
-      zeile += '<div class="cr-gap"></div>';
-      var dim = tot ? ' dim' : '';
-      if (x === 25) {
-        zeile += '<button class="cr-key bull' + dim + '" data-num="25" data-mult="1"' + pos(1) + '>Bull</button>' +
-          '<button class="cr-key bull' + dim + '" data-num="25" data-mult="2"' + pos(2) + '>Bull ×2</button>' +
-          '<button class="cr-key miss" data-num="0" data-mult="1"' + pos(3) + '>Miss</button>';
-      } else {
-        zeile += [1, 2, 3].map(function (mult) {
+      return zeile + '<span class="ck-hoch-leer" aria-hidden="true"></span>';
+    }).join('');
+    html += '<div class="ck-pkt-t">' + (g.scoring ? 'Pkt' : 'Zu') + '</div>' + spalten.map(function (id, i) {
+      var marken = CRICKET_NUMBERS.reduce(function (sum, x) { return sum + Math.min(3, st.marks[id][x]); }, 0);
+      return '<div class="ck-pkt' + (id === active ? ' act' : '') + (id === fuehrt ? ' fuehrt' : '') + reinKl(i) + '">' + (g.scoring ? st.score[id] : Math.round(marken / 21 * 100) + ' %') + '</div>';
+    }).join('') + '<div class="ck-pkt-rekord">' + rekordHtml + '</div>';
+    html += '</div>';
+
+    /* Rechte Seite */
+    var titel = 'Cricket · Runde ' + runde + (wartend.length ? ' · danach ' + esc(pname(wartend[0])) : '') + esc(liveLabel(g));
+    html += '<div class="ck-rechts' + (mitAd ? ' ad' : '') + '">';
+    if (mitAd) {
+      var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+      var offenFelder = CRICKET_NUMBERS.filter(function (x) { return !dead[x]; });
+      html += '<div class="ck-ad-kopf"><span class="ck-kt">Cricket</span><b>Runde ' + runde + '</b><small id="cricket-sub">' + sub + '</small>' + rekordHtml + '</div>' +
+        '<span class="lz-ad-lage ck-ad-lage ' + esc(lage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text || 'Autodarts') + '</span>' +
+        '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(function (d) { return d.n; }), offenFelder) + '</div>' +
+        '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) { return slot(k, true); }).join('') + '</div>' +
+        '<button type="button" class="lz-text ck-ad-korr" data-action="cr-ad-korrigieren">Aufnahme korrigieren</button>';
+    } else {
+      html += '<div class="ck-auf"><div class="ck-auf-kopf"><span class="ck-kt">Aufnahme</span><span class="ck-titel" id="cricket-sub" title="' + sub + '">' + titel + '</span>' + rekordHtml + '</div>' +
+        '<div class="ck-slots">' + slots + '</div></div>';
+      html += CRICKET_NUMBERS.map(function (x, xi) {
+        var dim = dead[x] ? ' dim' : '';
+        var pos = function (m) { return ' style="--c:' + (xi + 1) + ';--m:' + m + '"'; };
+        if (x === 25) {
+          return '<button class="cr-key bull' + dim + '" data-num="25" data-mult="1"' + pos(1) + '>Bull</button>' +
+            '<button class="cr-key bull' + dim + '" data-num="25" data-mult="2"' + pos(2) + '>Bull ×2</button>' +
+            '<button class="cr-key miss" data-num="0" data-mult="1"' + pos(3) + ' aria-label="Fehlwurf">Miss</button>';
+        }
+        return [1, 2, 3].map(function (mult) {
           return '<button class="cr-key' + dim + '" data-num="' + x + '" data-mult="' + mult + '"' + pos(mult) + '>' +
             (mult > 1 ? '<span class="mx">' + (mult === 3 ? 'T' : 'D') + '</span>' : '') + x + '</button>';
         }).join('');
-      }
-      return zeile;
-    }).join('');
+      }).join('');
+      /* Zurueck und OK: OK beendet die Aufnahme (fehlende Darts = daneben). */
+      html += '<button class="cr-key zurueck ck-zurueck" data-action="undo-game" aria-label="Letzten Dart zurücknehmen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>' +
+        (visit.length && !grenzeAuf
+          ? '<button class="cr-key bust ck-ok an" data-action="end-cricket-visit" aria-label="Aufnahme beenden, fehlende Darts daneben">OK</button>'
+          /* Vor dem ersten Dart: Bust = alle drei daneben (wie im Round the
+             World) - ein graues OK an der Aufnahmegrenze buchte sonst
+             unbemerkt die ganze Aufnahme des Naechsten (Kritik 29.11.). */
+          : '<button class="cr-key bust ck-ok ck-bust" data-action="end-cricket-visit" aria-label="Alle drei Darts daneben">Bust</button>');
+    }
+    html += '</div>';
 
     var grid = $('cricket-grid');
+    grid.classList.add('ck');
+    grid.classList.toggle('mit-ad', !!mitAd);
+    grid.classList.toggle('ohne-pkt', !g.scoring);
     grid.style.setProperty('--spalten', spalten.length);
-    /* Hochkant: jede Spielerspalte darf mehrere Rasterspalten breit sein. */
-    grid.style.setProperty('--span', Math.min(4, Math.max(1, Math.floor(5 / spalten.length))));
     grid.classList.toggle('eng', spalten.length >= 4);
     grid.classList.toggle('viele', spalten.length > 2);
     grid.innerHTML = html;
-
     $('cricket-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (n < 2 ? 'hat alles zu' : 'gewinnt')
       : '<span class="muted">Am Wurf</span> <b>' + esc(pname(active)) + '</b>';
     $('cricket-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('cricket-menu-overlay'));
-    if (UI.menu) document.querySelector('#cricket-menu-overlay .game-menu-sub').textContent = $('cricket-sub').textContent;
+    if (UI.menu) {
+      document.querySelector('#cricket-menu-overlay .game-menu-sub').innerHTML = sub;   // sub ist schon escaped
+      $('cricket-menu-titel').textContent = 'Cricket · Runde ' + runde;
+    }
+    if (UI.menu) spielMenueMitte($('cricket-menu-overlay'), g.players, active, g.done);
   }
 
+  var rtwRekordCache = null;
+  /* PB und Rekorde in den Spielbildern: die Karriere je Archivstand nur
+     einmal rechnen, nicht bei jedem Dart (Kritik 29.11.). */
+  var karriereKopfCache = null;
+  function karriereKopf() {
+    var k = S.history.length + '|' + (S.history[0] && S.history[0].id) + '|' + S.profiles.length;
+    if (!karriereKopfCache || karriereKopfCache.k !== k) karriereKopfCache = { k: k, v: career() };
+    return karriereKopfCache.v;
+  }
   function renderRtw() {
     var g = S.game;
     if (!g || g.kind !== 'rtw') { S.screen = 'setup'; render(); return; }
@@ -15933,42 +16023,46 @@
     $('rtw-board').classList.toggle('werte-unten', n >= 3);
     $('rtw-board').classList.toggle('allein', n === 1);
 
-    /* Wie im Cricket: die fertige Aufnahme des Vorgaengers bleibt gedimmt in
-       seiner Zeile stehen, bis er wieder dran ist. */
-    var vorherIdx = !g.done && st.inVisit === 0 && g.throws.length > 0 && n > 1 ? -1 : null;
-    $('rtw-board').innerHTML = g.players.map(function (id, i) {
+    /* Entwurf "Round the World" (Spiel Teil 2, Nov. 2026): oben die Zeile
+       mit Spielart und Rekord, je Spieler Name mit PB, die Zahl, die dran
+       ist, gross und daneben Station/Darts/Treffer (der Spieler am Wurf in
+       der Karte), unten sein Weg um die Scheibe und die Kennzahlen. */
+    $('screen-rtw').classList.add('rw2');
+    var boostAn = g.boost !== false;
+    /* Rekord der Crew: einmal je Archivstand gerechnet, nicht bei jedem Dart. */
+    var rwRekKey = boostAn + '|' + S.history.length + '|' + (S.history[0] && S.history[0].id);
+    if (!rtwRekordCache || rtwRekordCache.k !== rwRekKey) {
+      var rekordNeu = null;
+      wertbareHistorie().forEach(function (h) {
+        if (h.kind !== 'rtw' || (h.boost !== false) !== boostAn || !h.throws) return;
+        var rs = rtwState({ players: h.players, throws: h.throws, boost: h.boost !== false, reihe: h.reihe });
+        (h.players || []).forEach(function (id) {
+          var f = rs.finished[id];
+          if (f && profile(id) && !istTest(id) && (!rekordNeu || f.darts < rekordNeu.d)) rekordNeu = { d: f.darts, id: id };
+        });
+      });
+      rtwRekordCache = { k: rwRekKey, v: rekordNeu };
+    }
+    var rekordRw = rtwRekordCache.v;
+    var titelRw = 'Round the World · ' + (boostAn ? 'Boost' : 'Einfach') + ' · ' + (g.reihe === 'scheibe' ? 'Uhrzeigersinn' : '1 bis 20') + ' · ' + $('rtw-runde').textContent;
+    var kopfRw = '<div class="rw2-kopf"><span class="rw2-titel">' + esc(titelRw) + '</span><span class="rw2-titel kurz">RTW · ' + esc($('rtw-runde').textContent) + '</span>' +
+      (rekordRw ? '<span class="ck-rekord rw2-rekord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 14H8a5 5 0 0 1-5-5V6h3V3zm0 5H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 9V8zm12 0v1c0 .9-.2 1.7-.4 2.5A3 3 0 0 0 19 9V8h-1z"/></svg>Rekord ' + rekordRw.d + ' Darts · ' + esc(pname(rekordRw.id)) + '</span>' : '') + '</div>';
+    $('rtw-board').innerHTML = kopfRw + '<div class="rw2-spieler-liste" style="--n:' + n + '">' + g.players.map(function (id) {
       var t = st.target[id];
       var fin = st.finished[id];
       var istAkt = id === active;
-      /* 21 Stationen: die 20 Zahlen und der Bull. */
       var doneSteps = fin ? 21 : st.pos[id];
-      var darts = istAkt && !(st.inVisit === 0 && !g.done) ? visit : [];
-      var istVorher = false;
-      if (st.inVisit === 0 && !g.done && g.throws.length > 0 && g.players[(g.players.indexOf(active) - 1 + n) % n] === id && n > 1) {
-        darts = g.throws.slice(-3); istVorher = true;
-      }
-      if (istAkt && g.done) darts = visit;
-      var kacheln = istAkt || istVorher ? [0, 1, 2].map(function (k) {
-        var d = darts[k];
-        return '<span class="ct' + (d ? (istVorher ? ' alt' : '') + (d.n === 0 ? ' miss' : '') : ' leer') + '">' +
-          (d ? (d.n === 0 ? '–' : throwLabel(d)) : '') + '</span>';
-      }).join('') : '';
-      var meta = plural(st.darts[id], 'Dart', 'Darts') + ' · ' + plural(st.hits[id], 'Treffer', 'Treffer');
-      if (istAkt) meta = '<span id="rtw-fortschritt-txt">Station ' + Math.min(doneSteps + 1, 21) + ' von 21 · ' + plural(st.darts[id], 'Dart', 'Darts') + '</span>';
-      return '<div class="rtw-row' + (istAkt ? ' act' : '') + (fin ? ' fin' : '') + (istVorher ? ' vorher' : '') + '">' +
-        avatarHTML(profile(id), 'md') +
-        '<div class="rw-main">' +
-          '<div class="rw-name">' + esc(pname(id)) + '</div>' +
-          /* Die Klinge glueht an ihrer Spitze - bei null Stationen gibt es
-             keine Spitze, sonst saesse der Lichtpunkt am linken Rand. */
-          '<div class="rw-bar"><span class="klinge' + (doneSteps ? '' : ' aus') +
-            '" style="width:' + (doneSteps / 21 * 100) + '%"></span></div>' +
-          '<div class="rw-sub">' + meta + '</div>' +
-        '</div>' +
-        '<div class="rw-tiles">' + kacheln + '</div>' +
-        '<div class="rw-target' + (t === 25 && !fin ? ' bull' : '') + '">' + (fin ? '✓' : t === 25 ? 'Bull' : t) + '</div>' +
+      var pr = rtwProfil(id, boostAn, g.id);
+      var station = Math.min(doneSteps + 1, 21) + ' von 21';
+      return '<div class="rw2-karte' + (istAkt ? ' act' : '') + (fin ? ' fin' : '') + '">' +
+        '<div class="rw2-name"><b>' + esc(pname(id)) + '</b>' + (pr.best !== null ? '<i class="ck-pb">PB ' + pr.best + ' Darts</i>' : '') + '</div>' +
+        '<div class="rw2-ziel' + (t === 25 && !fin ? ' bull' : '') + '">' + (fin ? '✓' : t === 25 ? 'Bull' : t) + '</div>' +
+        '<dl class="rw2-werte">' +
+          '<dt>Station</dt><dd>' + (istAkt ? '<span id="rtw-fortschritt-txt" data-ganz="Station ' + station + ' · ' + plural(st.darts[id], 'Dart', 'Darts') + '">' + station + '</span>' : station) + '</dd>' +
+          '<dt>Darts</dt><dd>' + st.darts[id] + '</dd>' +
+          '<dt>Treffer</dt><dd>' + st.hits[id] + '</dd></dl>' +
         '</div>';
-    }).join('') + rtwWerteHtml(g, st, active);
+    }).join('') + '</div>' + (active ? '<div class="rw2-unten"><span class="rw2-weg-t">' + esc(pname(active)) + ' · Stationen</span>' + rtwWerteHtml(g, st, active) + '</div>' : '');
 
     $('rtw-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (n < 2 ? 'ist durch' : 'gewinnt')
@@ -15980,6 +16074,7 @@
     $('rtw-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('rtw-menu-overlay'));
     if (UI.menu) document.querySelector('#rtw-menu-overlay .game-menu-sub').textContent = $('rtw-sub').textContent;
+    if (UI.menu) spielMenueMitte($('rtw-menu-overlay'), g.players, active, g.done);
 
     /*
      * Gleich viele Darts – jetzt wirft jeder der Gleichauf einen Dart auf
@@ -15988,6 +16083,7 @@
      * das Board nicht.
      */
     if (st.stechen) {
+      $('screen-rtw').classList.remove('rw2-ad');
       $('rtw-pad').innerHTML = '<div class="card rtw-stechen"><h2>Nearest to the Bull</h2>' +
         '<p class="hint">' + st.stechen.map(function (id) { return esc(pname(id)); }).join(' und ') +
         ' sind mit <b>' + plural(st.finished[st.stechen[0]].darts, 'Dart', 'Darts') +
@@ -16062,7 +16158,27 @@
         '</div>';
     }
     $('rtw-pad').classList.toggle('mit-schnell', !!schnell);
-    $('rtw-pad').innerHTML = treffer + schnell + unten;
+    var zielKopf = '<div class="rw2-ziel-kopf"><span>Ziel · Pfeil ' + Math.min(st.inVisit + 1, 3) + ' von 3</span><span>' + (boostAn ? 'Boost an' : 'Einfach') + '</span></div>';
+    $('rtw-pad').innerHTML = zielKopf + treffer + schnell + unten;
+    /* Autodarts (Entwurf RtwAutodarts): statt der Tasten die Scheibe mit der
+       Zahl, die dran ist, und die drei Pfeile; "Aufnahme korrigieren" holt
+       fuer diese Aufnahme die Tasten. */
+    var rwKorr = 'rw:' + (g.id || g.at0 || '') + ':' + (g.throws.length - st.inVisit);
+    if (UI.adKorr && String(UI.adKorr).indexOf('rw:') === 0 && UI.adKorr !== rwKorr) UI.adKorr = null;   // alte Korrektur verfaellt
+    var rwAd = autodartsAn() && !g.done && UI.adKorr !== rwKorr;
+    $('screen-rtw').classList.toggle('rw2-ad', !!rwAd);
+    if (rwAd) {
+      var rwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+      var rwVis = st.inVisit ? g.throws.slice(-st.inVisit) : [];
+      var rwSlots = [0, 1, 2].map(function (k) {
+        var d = rwVis[k];
+        return '<span class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+      }).join('');
+      $('rtw-pad').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(rwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(rwLage.farbe === 'gruen' ? 'Autodarts bereit' : rwLage.text || 'Autodarts') + '</span>' +
+        '<div class="rw2-ad-scheibe">' + crScheibe(rwVis.filter(function (d) { return d.n; }), [target]) + '</div>' +
+        '<div class="rw2-pfeile">' + rwSlots + '</div>' +
+        '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="rw-ad-korrigieren" data-k="' + esc(rwKorr) + '">Aufnahme korrigieren</button></div>';
+    }
   }
 
   /*
@@ -16379,7 +16495,10 @@
     at(t + 60, function () { zahlEl.textContent = zahl; label.textContent = 'Neue Zahl'; box.className = 'fin-roller an land'; });
     at(t + 760, function () {
       /* Flugziel: das Zahl-Feld, relativ zur Bildmitte. */
+      /* Ziel des Flugs: der Kasten, sonst (Entwurf, Kasten ausgeblendet) die
+         Zeile "Zahl … · noch …" ueber dem Zahlenfeld. */
       var ziel = $('fin-zahl'), wrap = box.querySelector('.fin-roller-wrap');
+      if (ziel && !ziel.getBoundingClientRect().width) ziel = document.querySelector('#fin-pad .fn2-pad-kopf span') || ziel;
       if (ziel && wrap) {
         var z = ziel.getBoundingClientRect(), w = wrap.getBoundingClientRect();
         wrap.style.setProperty('--fx', Math.round(z.left + z.width / 2 - (w.left + w.width / 2)) + 'px');
@@ -16419,6 +16538,7 @@
     $('fin-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('fin-menu-overlay'));
     if (UI.menu) document.querySelector('#fin-menu-overlay .game-menu-sub').textContent = $('fin-sub').textContent;
+    if (UI.menu) spielMenueMitte($('fin-menu-overlay'), g.players, aktiv, g.done);
     /* Stechen: gleichgezogen, jetzt entscheidet der Bull. Wie beim Anwurf
        wird von Hand getippt, wer naeher dran war – messen kann die App das
        nicht, und am Board sieht man es sofort. */
@@ -16488,7 +16608,17 @@
        Rest, darunter die drei Felder. Wer durch ist, traegt den Haken. */
     $('fin-board').classList.toggle('viele', n > 2);
     $('fin-board').style.setProperty('--n', n);
-    $('fin-board').innerHTML = g.players.map(function (id) {
+    /* Entwurf "Finisher" (Spiel Teil 2, Nov. 2026): oben die Zeile mit
+       Spielart und Rekord (hoechste Zahl der Crew), je Spieler Name mit PB
+       (eigene hoechste Zahl), die Punkte als Kreise, gross der Rest, daneben
+       Darts/Aufnahmen und beim Spieler am Wurf die Felder (Weg zum Tippen). */
+    $('screen-finisher').classList.add('fn2');
+    var fnKarr = karriereKopf(), fnRek = null;
+    Object.keys(fnKarr).forEach(function (id) { var v = fnKarr[id].finHigh; if (v > 0 && profile(id) && !istTest(id) && (!fnRek || v > fnRek.v)) fnRek = { v: v, id: id }; });
+    var fnKopf = '<div class="rw2-kopf fn2-kopf"><span class="rw2-titel">' + esc('Finisher · Double Out · auf ' + g.ziel + ' Punkte · Runde ' + (st.runde + 1)) + '</span>' +
+      '<span class="rw2-titel kurz">' + esc('Finisher · Runde ' + (st.runde + 1)) + '</span>' +
+      (fnRek ? '<span class="ck-rekord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 14H8a5 5 0 0 1-5-5V6h3V3zm0 5H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 9V8zm12 0v1c0 .9-.2 1.7-.4 2.5A3 3 0 0 0 19 9V8h-1z"/></svg>Rekord ' + fnRek.v + ' · ' + esc(pname(fnRek.id)) + '</span>' : '') + '</div>';
+    $('fin-board').innerHTML = fnKopf + '<div class="fn2-liste">' + g.players.map(function (id) {
       var fertig = st.fertig[id];
       var istAkt = id === aktiv && !rd.stechen && !g.done;
       var klassen = ['pcard'];
@@ -16501,15 +16631,14 @@
       var felder = istAkt && !fertig
         ? '<div class="pfelder" id="fin-hint">' + kacheln.join('') + '</div>'
         : '<div class="pfelder"><span class="fk still"></span><span class="fk still"></span><span class="fk still"></span></div>';
-      return '<div class="' + klassen.join(' ') + '">' +
-        '<div class="pkopf">' + avatarHTML(profile(id), 'sm') +
-          '<div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
-          '<span class="pmeta">Darts ' + st.darts[id] + ' · Aufnahmen ' + st.aufnahmen[id] + '</span></div>' +
-          '<div class="fin-pillen" role="img" aria-label="' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Finishes">' + pillen + '</div></div>' +
-        '<div class="rest-zeile"><span class="rest">' + (fertig ? HAKEN : st.rest[id]) + '</span></div>' +
-        felder +
+      var pbF = fnKarr[id] && fnKarr[id].finHigh > 0 ? fnKarr[id].finHigh : null;
+      return '<div class="' + klassen.join(' ') + ' fn2-karte">' +
+        '<div class="fn2-name"><b>' + esc(pname(id)) + '</b>' + (pbF ? '<i class="ck-pb">PB ' + pbF + '</i>' : '') + '</div>' +
+        '<div class="fn2-punkte"><div class="fin-pillen" role="img" aria-label="' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Finishes">' + pillen + '</div><span><b>' + (st.punkte[id] || 0) + '</b> von ' + g.ziel + ' Punkten</span></div>' +
+        '<div class="rest-zeile fn2-zahl"><span class="rest">' + (fertig ? HAKEN : st.rest[id]) + '</span></div>' +
+        '<div class="fn2-rechts"><dl class="rw2-werte"><dt>Darts</dt><dd>' + st.darts[id] + '</dd><dt>Aufnahmen</dt><dd>' + st.aufnahmen[id] + '</dd></dl>' + felder + '</div>' +
         '</div>';
-    }).join('');
+    }).join('') + '</div>';
 
     /* Fernsteuerung: dieselben Karten in Plakatgroesse (fest an ihrem
        Platz), je Spieler der Finish-Weg als Felder, unten die letzten
@@ -16579,8 +16708,18 @@
       nums += '<button class="zurueck" data-action="undo-game" aria-label="Letzten Dart zurücknehmen">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12H7M11.5 6.5L6 12l5.5 5.5"></path></svg></button>';
       nums += '<button class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">0</button>';
-      nums += '<button class="end-visit" data-action="fin-end-visit">OK</button>';
-      $('fin-pad').innerHTML = '<div class="num-grid">' + nums + '</div>';
+      nums += '<button class="end-visit' + (st.inVisit ? ' an' : '') + '" data-action="fin-end-visit">OK</button>';
+      /* Ueber dem Feld: die Zahl und was noch fehlt, die Summe der Aufnahme
+         und die drei Pfeile (Entwurf). */
+      var fnAuf = 0, fnPfeile = '';
+      for (var fpk = 0; fpk < 3; fpk++) {
+        var fd = st.visit && st.visit[fpk] && fpk < st.inVisit ? st.visit[fpk] : null;
+        if (fd) fnAuf += fd.n * fd.m;
+        fnPfeile += '<span class="fn2-pfeil' + (fd ? '' : fpk === st.inVisit ? ' dran' : ' leer') + '"><b>' + (fd ? (fd.n === 0 ? '–' : esc(dartLabel(fd))) : '·') + '</b><small>Pfeil ' + (fpk + 1) + '</small></span>';
+      }
+      var fnKopfPad = '<div class="fn2-pad-kopf"><span aria-live="polite">Zahl ' + st.zahl + (st.fertig[aktiv] ? '' : ' · noch ' + st.rest[aktiv]) + '</span><b>Aufnahme <i>' + fnAuf + '</i></b></div>' +
+        '<div class="fn2-pfeile">' + fnPfeile + '</div>';
+      $('fin-pad').innerHTML = fnKopfPad + '<div class="num-grid">' + nums + '</div>';
     }
   }
 
@@ -16932,16 +17071,20 @@
     /* Ein Neuzeichnen im Fenster (Ziffer getippt, Blitz-Timer) baut die Zahl
        neu; die negative Verzoegerung setzt die Animation an der alten Stelle fort. */
     var pulsStil = puls ? ' style="animation-delay:-' + (jetzt - delta.at) + 'ms"' : '';
+    /* Entwurf "Kaiwen" (Spiel Teil 2, Nov. 2026): in der Karte oben Versuch
+       und Werfer, gross die Zahl (Score), daneben Rest, Darts, die neun
+       Punkte und der Weg (#kw-hint, unten eingesetzt). */
+    $('screen-kaiwen').classList.add('kw2');
     $('kw-ziel').innerHTML =
       (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
-      '<div class="kw-score"><span class="kt">Score</span><span class="kw-score-zahl' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + '>' + st.zahl + '</span>' +
-        (delta ? '<span class="kw-delta ' + (delta.wert > 0 ? 'plus' : 'minus') + '">' + (delta.wert > 0 ? '+10' : '−1') + '</span>' : '') + '</div>' +
-      '<span class="kw-rest' + puls + '"' + pulsStil + '>' + st.rest + '</span>' +
-      '<div class="kw-darts">' + punkte + '</div>' +
       '<span class="kw-info">' + (g.done ? 'Spiel beendet'
-        : st.dartsVersuch === 0 ? 'Neuer Versuch · 9 Darts · ' + esc(pname(st.werfer)) + ' beginnt'
-        : 'Dart ' + dartNr + ' von 9 · ' + esc(pname(st.werfer)) + ' ist dran') +
-        (!solo && !g.done ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>';
+        : 'Versuch ' + (g.versuche ? g.versuche.length : 1) + ' · ' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft')) +
+        (!solo && !g.done ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
+      '<div class="kw2-haupt"><div class="kw-score"><span class="kt">Score</span><span class="kw-score-zahl' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + '>' + st.zahl + '</span>' +
+        (delta ? '<span class="kw-delta ' + (delta.wert > 0 ? 'plus' : 'minus') + '">' + (delta.wert > 0 ? '+10' : '−1') + '</span>' : '') + '</div>' +
+      '<div class="kw2-rechts"><dl class="kw2-werte"><dt>Rest</dt><dd><span class="kw-rest' + puls + '"' + pulsStil + '>' + st.rest + '</span></dd>' +
+        '<dt>Darts</dt><dd>' + Math.min(st.dartsVersuch, 9) + ' von 9</dd></dl>' +
+      '<div class="kw-darts">' + punkte + '</div></div></div>';
 
     /* Finish-Weg fuer die laufende Aufnahme des Werfers (wie im Finisher):
        Plan-Folgen ueber die offenen Darts, Stellwurf nur, wenn im Versuch
@@ -17057,6 +17200,7 @@
     $('kw-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('kw-menu-overlay'));
     if (UI.menu) document.querySelector('#kw-menu-overlay .game-menu-sub').textContent = $('kw-sub').textContent;
+    if (UI.menu) spielMenueMitte($('kw-menu-overlay'), g.players, st.werfer, g.done);
   }
 
   /* ================= Hunter (Maeusejagd auf der Scheibe) =================
@@ -17263,6 +17407,8 @@
     var fang = UI.huFang && jetzt - UI.huFang.at < 2600 ? UI.huFang : null;
     var screen = $('screen-hunter');
     screen.classList.toggle('solo', solo);
+    /* Entwurf "Hunter" (Spiel Teil 2, Nov. 2026): Stil wie das X01-Spielbild. */
+    screen.classList.add('hu2');
     var vName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
     var vorname = function (id) { return String(pname(id)).trim().split(/\s+/)[0]; };
     var farbe = function (id) { return 'hsl(' + hue(id) + ',55%,52%)'; };
@@ -17393,6 +17539,7 @@
     $('hu-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('hu-menu-overlay'));
     if (UI.menu) document.querySelector('#hu-menu-overlay .game-menu-sub').textContent = $('hu-sub').textContent;
+    if (UI.menu) spielMenueMitte($('hu-menu-overlay'), g.players, aktiv, g.done);
     if (fang) setTimeout(function () { if (S.game === g) render(); }, 2700);
   }
 
@@ -24564,6 +24711,15 @@
         UI.menu = false;
         fernsteuerung(!UI.turnier);
         break;
+      case 'cr-ad-korrigieren': {
+        var crk = S.game;
+        if (crk && crk.kind === 'cricket') { tipp(); UI.adKorr = 'cr:' + (crk.id || crk.at0 || '') + ':' + Math.floor(crk.throws.length / 3); render(); }
+        break;
+      }
+      case 'rw-ad-korrigieren': {
+        if (S.game && S.game.kind === 'rtw') { tipp(); UI.adKorr = el.getAttribute('data-k'); render(); }
+        break;
+      }
       case 'ad-korrigieren': {
         /* Autodarts: fuer diese Aufnahme das Tastenfeld statt der Scheibe. */
         var akM = currentMatch(), akL = akM ? activeLeg(akM) : null;

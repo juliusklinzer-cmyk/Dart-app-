@@ -993,8 +993,8 @@ check('Bull-Off auch im Cricket', await visible('#screen-bulloff'));
 await page.locator('#bulloff-buttons button').first().click();
 check('Cricket-Screen', await visible('#screen-cricket'));
 check('Board hat 7 Zahlen (20–15 und Bull)', (await page.locator('.cr-num').count()) === 7, String(await page.locator('.cr-num').count()));
-check('Menue, Zurueck und Bust stehen in der Kopfzeile der Tafel',
-  (await visible('#cricket-grid .cr-menu')) && (await visible('#cricket-grid [data-action="undo-game"]')) && (await textKlein('#cricket-grid .bust')) === 'bust');
+check('Menue an der Tafel, Zurueck und vor dem ersten Dart Bust (alle drei daneben) bei den Tasten',
+  (await visible('#cricket-grid .cr-menu')) && (await visible('#cricket-grid [data-action="undo-game"]')) && (await textKlein('#cricket-grid .ck-ok')) === 'bust');
 
 await cDart('T20');
 cs = await page.evaluate(() => window.__dart.cricketState());
@@ -1010,7 +1010,7 @@ check('19 ebenfalls zu', cs.marks[pA][19] === 3);
 /* Wer vorn liegt, wird an der Punktzahl markiert – aber nur einer, und nur
    wenn ueberhaupt schon Punkte da sind. */
 fuehrend = () => page.evaluate(() => {
-  const zellen = [...document.querySelectorAll('#cricket-board .cr-pts')];
+  const zellen = [...document.querySelectorAll('#cricket-board .ck-pkt')];
   return zellen.map((z) => z.classList.contains('fuehrt'));
 });
 check('genau einer ist vorn', (await fuehrend()).filter(Boolean).length === 1,
@@ -1018,13 +1018,14 @@ check('genau einer ist vorn', (await fuehrend()).filter(Boolean).length === 1,
 check('und zwar der mit den Punkten', (await fuehrend())[0] === true);
 check('nach 3 Darts ist der Gegner am Wurf - seine Karte leuchtet',
   (await textKlein('#cricket-grid .cr-card.act .pname')).includes((await page.evaluate((id) => window.__dart.state().profiles.find((p) => p.id === id).name, pB)).toLowerCase()));
-check('die Aufnahme des Vorgaengers bleibt gedimmt in seiner Karte stehen',
-  (await text('#cricket-grid .cr-card.vorher .cr-tiles')).replace(/\s+/g, ' ').trim() === 'T20 20 T19');
-check('Punkte stehen gross in der Karte', (await text('#cricket-grid .cr-card.vorher .cr-pts')).trim() === '20');
-check('der Spieler am Wurf hat noch leere Kacheln - nicht die Darts des Vorgaengers',
-  (await text('#cricket-grid .cr-card.act .cr-tiles')).trim() === '' && (await page.locator('#cricket-grid .cr-card.act .ct.leer').count()) === 3);
+check('die Aufnahme des Vorgaengers bleibt gedimmt unter „Aufnahme“ stehen, bis der Naechste wirft',
+  (await page.evaluate(() => [...document.querySelectorAll('#cricket-grid .ck-auf-hoch .ck-slot.alt')].map((s) => s.textContent.trim()).join(' '))) === 'T20 20 T19',
+  await page.evaluate(() => [...document.querySelectorAll('#cricket-grid .ck-auf-hoch .ck-slot')].map((s) => s.className + ':' + s.textContent.trim()).join(' ')));
+check('Punkte stehen unten in der Zeile PKT', (await page.locator('#cricket-grid .ck-pkt').first().textContent()).trim() === '20');
+check('die Karte des Vorgaengers ist nicht mehr hervorgehoben, die des Spielers am Wurf schon',
+  (await page.locator('#cricket-grid .cr-card.act').count()) === 1 && (await page.locator('#cricket-grid .cr-card.vorher.act').count()) === 0);
 check('Zurueck-Taste auch hochkant mindestens 44 px breit',
-  (await page.locator('#cricket-grid .cr-top .zurueck').boundingBox()).width >= 44);
+  (await page.locator('#cricket-grid .ck-zurueck').boundingBox()).width >= 44);
 
 for (const _ of [1, 2, 3]) await cDart('MISS');
 await cDart('T18'); await cDart('T17'); await cDart('T16');
@@ -1090,7 +1091,7 @@ rTarget = async () => (await page.evaluate(() => window.__dart.rtwState())).targ
 rGross = () => text('#rtw-pad .rtw-key.gross .z');
 check('die eigene Zahl steht groß da', (await rGross()) === '1', await rGross());
 check('Fortschritt zeigt die erste von 21 Stationen',
-  (await text('#rtw-fortschritt-txt')).includes('Station 1 von 21'), await text('#rtw-fortschritt-txt'));
+  (await text('#rtw-fortschritt-txt')).includes('1 von 21'), await text('#rtw-fortschritt-txt'));
 await rDart('S1');
 check('Single rückt ein Feld weiter (1 -> 2)', (await rTarget()) === 2);
 check('die große Zahl folgt sofort', (await rGross()) === '2', await rGross());
@@ -1120,7 +1121,7 @@ check('auf Bull steht nur noch Bull oder Miss zur Wahl',
   (await page.locator('#rtw-pad [data-num]').count()) === 2);
 check('Bull steht groß da', (await rGross()) === 'Bull', await rGross());
 check('Fortschritt zeigt die letzte Station',
-  (await text('#rtw-fortschritt-txt')).includes('Station 21 von 21'), await text('#rtw-fortschritt-txt'));
+  (await text('#rtw-fortschritt-txt')).includes('21 von 21'), await text('#rtw-fortschritt-txt'));
 await rDart('MISS');
 check('Miss auf Bull ändert nichts', (await rTarget()) === 25);
 await misses();
@@ -6733,7 +6734,7 @@ await gruppe('Kaiwen: Team-Checkout, Regeln, Rekord und PB', async () => {
     (await page.evaluate(() => { const k = document.querySelectorAll('#kw-rekord .kw-rek-text'); return k.length === 2 && k[0].textContent.startsWith('PB Team') && k[0].textContent.includes('130') && !!k[1].querySelector('.kw-rek-zeile .kw-pokal + .kw-rek-zahl'); })));
   check('zuletzt zeigt nur die Zahl, keinen Haken', (await text('#kw-team')).includes('40') && !(await text('#kw-team')).includes('✓'));
   check('der Verlauf-Chip ist nur gruen, ohne Haken, keine Summe daneben; der Untertitel nennt Runde 2', (await page.locator('#kw-verlauf .kw-chip.ok').count()) === 1 && !(await text('#kw-verlauf')).includes('✓') &&
-    (await page.locator('#kw-verlauf .kw-chip.summe').count()) === 0 && (await text('#kw-sub')).includes('Runde 2'));
+    (await page.locator('#kw-verlauf .kw-chip.summe').count()) === 0 && (await textKlein('#kw-sub')).includes('runde 2'));
   await kwKey('0'); await kwKey('0'); await kwKey('0'); ks = await kst();
   check('Fehlversuch: 129, A beginnt (die Reihenfolge laeuft durch)', ks.zahl === 129 && ks.werfer === kA && !ks.verlauf[1].check);
   check('nach dem Fehlversuch pulsiert der Rest rot, der Chip ist rot ohne Kreuz', (await page.locator('#kw-ziel .kw-rest.fehl').count()) === 1 && (await page.locator('#kw-verlauf .kw-chip.nein').count()) === 1 && !(await text('#kw-verlauf')).includes('✗'));
@@ -6938,7 +6939,7 @@ await gruppe('Hunter: Maeusejagd, Startfelder, Fangen, Varianten, Solo', async (
   const [hA, hB] = huIds;
   let s = await hst();
   check('A beginnt auf der 20, Ziel steht gross in der Mitte: 20, darunter wen er jagt', s.werfer === hA && (await text('#hu-ziel .hu-ziel-zahl')).trim() === '20' && (await text('#hu-ziel .hu-ziel-sub')).includes('Jagt'));
-  check('Kopf: Runde 1, Untertitel nennt Variante, Spieler und wer im Spiel ist', (await text('#hu-box')).includes('Runde') && (await text('#hu-box')).includes('1') && (await text('#hu-sub')).includes('2 im Spiel'));
+  check('Kopf: Runde 1, Untertitel nennt Variante, Spieler und wer im Spiel ist', (await text('#hu-box')).includes('Runde') && (await text('#hu-box')).includes('1') && (await textKlein('#hu-sub')).includes('2 im spiel'));   // Kopfzeile in Versalien (Entwurf)
   check('Normal: nur eine grosse Taste (jeder Ring zaehlt) und Miss, kein Doppel/Triple, kein Weiter', (await page.locator('#hu-pad .hu-key.gross').count()) === 1 && (await page.locator('#hu-pad [data-mult="2"], #hu-pad [data-mult="3"]').count()) === 0 &&
     (await text('#hu-pad .hu-key.gross')).includes('dann 1') && (await page.locator('#screen-hunter [data-action="hu-end-visit"]').count()) === 0 && (await page.locator('#hu-pad [data-action="hu-bust"]').count()) === 1);
   check('die Scheibe traegt klassische Farben: Rot und Gruen in den Ringen, die Marker zeigen Kuerzel', await page.evaluate(() => {
@@ -6990,7 +6991,7 @@ await gruppe('Hunter: Maeusejagd, Startfelder, Fangen, Varianten, Solo', async (
   /* Leben: mit 3 Leben steigt der Gefangene gegenueber wieder ein. */
   await page.evaluate(() => { window.__dart.state().settings.hunterLeben = 3; });
   await huStart(2, [0, 1]);
-  check('Leben 3 steht am Spiel, der Untertitel nennt es', (await page.evaluate(() => window.__dart.game().leben)) === 3 && (await text('#hu-sub')).includes('3 Leben'));
+  check('Leben 3 steht am Spiel, der Untertitel nennt es', (await page.evaluate(() => window.__dart.game().leben)) === 3 && (await textKlein('#hu-sub')).includes('3 leben'));
   await huDart(20, 1); s = await hst();
   check('erster Fang: B bleibt im Spiel und steht gegenueber (Feld 19), A hat 1 Fang, kein Sieger', !s.raus[hB] && s.gefangen[hB] === 1 && (await huFelder())[1] === 19 && s.faenge[hA] === 1 && !s.winner && !(await page.evaluate(() => window.__dart.game().done)));
   check('der Chip zeigt die restlichen Leben als Herzen und das Banner den Fang', (await text('#hu-liste')).includes('♥♥') && (await text('#hu-fang')).toLowerCase().includes('fängt'));

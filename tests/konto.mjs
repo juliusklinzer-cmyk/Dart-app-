@@ -1267,7 +1267,7 @@ async function main() {
       await tobi.page.locator('[data-action="live-beitreten"]').click();
       await tobi.page.waitForTimeout(600);
       check('Tobi steht im Cricket', await tobi.page.locator('#screen-cricket').isVisible());
-      check('die Kopfzeile sagt online', (await tobi.page.locator('#cricket-sub').innerText()).includes('online'));
+      check('die Kopfzeile sagt online', (await tobi.page.locator('#cricket-sub').innerText()).toLowerCase().includes('online'));   // Kopfzeile in Versalien
       await cDart(julius.page, 'T20');
       await julius.page.waitForTimeout(700);
       await tobi.page.evaluate(() => window.DartSync.live.abgleich().then((neu) => { if (neu) window.__dart.render(); }));

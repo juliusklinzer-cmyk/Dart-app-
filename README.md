@@ -149,22 +149,30 @@ den Anfänger; ab drei Spielern legt der Bull-Wurf die **ganze Reihenfolge** fes
 dafür steht jeder Teilnehmer in einer Zeile und lässt sich mit ▲/▼ verschieben, dann
 startet das Spiel mit einem Tipp.
 
-Das Spielbild ist **eine Tafel** (Entwurf „Cricket Redesign“, Oktober 2026, dieselbe
-Sprache wie das X01): links die Zahlen 20 bis 15 und Bull, je Spieler eine Spalte –
-oben seine Karte mit **Punkten** (ohne Punkte-Modus stattdessen klein der Fortschritt in
-Prozent der 21 Marken), **MPR** und den
-drei Darts der laufenden Aufnahme (die Aufnahme des Vorgängers bleibt gedimmt in seiner
-Karte stehen), darunter die Marken (/, ✕, ⊗; zu = blau leuchtend) –, und **rechts neben
-jeder Zeile die Tasten** Single, Double und Triple für genau diese Zahl, in der Bull-Zeile
-Bull, Bull ×2 und Miss. Ein Tipp je Dart, kein Umschalten. Oben links öffnet **•••** das
-Menü (Spiel verlassen / Weiterspielen), oben rechts nehmen **←** den letzten Dart zurück
-und **Bust** beendet die Aufnahme sofort und verbucht die fehlenden Darts als Fehlwürfe –
-praktisch, wenn jemand gar nichts getroffen hat. Dazwischen stehen Spielart, Spielerzahl
-und die Runde. Eine Zahl, die bei **allen** Spielern zu ist, bringt nichts mehr und wird
-auf der Tafel grau, ihre Tasten grau und gestrichelt. Wer vorn liegt, trägt ein kleines
-Dreieck an den Punkten. Ab **fünf Spielern** stehen vier Spalten auf der Tafel – wer
-gerade geworfen hat, wer am Wurf ist und die zwei nächsten –, die neue Spalte schiebt
-von rechts herein, und die Kopfzeile nennt, wer danach kommt.
+Das Spielbild nach dem Entwurf **„Cricket“** (Spiel Teil 2, seit 29.11.2026, hell und
+dunkel): links **die Tafel** – die Zahlen 20 bis 15 und Bull groß ohne Kasten, je Spieler
+eine Spalte mit seiner Karte oben (Bild, Name, **MPR** dieses Spiels und **PB** = beste MPR
+in einem Spiel ab 9 Darts), darunter die Marken (/, ✕, ⊗; zu = blau leuchtend) und ganz
+unten die Zeile **PKT** (ohne Punkte-Modus „Zu“ mit dem Fortschritt in Prozent der 21
+Marken). Die Spalte des Spielers am Wurf hat Flächen, die übrigen stehen frei und
+gedimmt. Rechts oben **Aufnahme** mit den drei Darts (nach drei Darts bleibt die Aufnahme
+des Vorgängers gedimmt stehen, bis der Nächste wirft), daneben „Cricket · Runde n“ und
+der **Crew-Rekord** (beste MPR in einem Spiel). Darunter **neben jeder Zeile die Tasten**
+Single, Double und Triple für genau diese Zahl, in der Bull-Zeile Bull, Bull ×2 und
+**Miss**, ganz unten **←** (letzter Dart zurück) und **OK** (beendet die Aufnahme, fehlende
+Darts zählen als daneben – blau, sobald ein Dart in der Aufnahme steht). Oben links öffnet
+**•••** das Menü. Eine Zahl, die bei **allen** Spielern zu ist, bringt nichts mehr: sie ist
+durchgestrichen und grau, ihre Tasten gedimmt. Ab **fünf Spielern** stehen vier Spalten auf
+der Tafel – wer gerade geworfen hat, wer am Wurf ist und die zwei nächsten –, die neue
+Spalte schiebt von rechts herein, und die Zeile über der Aufnahme nennt, wer danach kommt.
+**Hochkant** (Handy) steht die Aufnahme als Spalte rechts neben den Karten und die Tasten
+als Block unter der Tafel (Spalten 20 … 15 und Bull, Reihen Single/Double/Triple,
+darunter ← und OK). **Mit Autodarts** stehen die Punkte groß in den Karten, rechts die
+Scheibe (nur die noch offenen Cricket-Felder in Farbe) mit den Darts der Aufnahme, drei
+Felder „Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten).
+Abweichungen vom Entwurf: Die rote Taste heißt **Miss** statt „Bust“ (im Cricket gibt es
+kein Bust, sie bucht einen Fehlwurf); das Menü bleibt vorerst „Spiel verlassen /
+Weiterspielen“ (Austragen und Nachmelden mitten im Spiel stehen im Backlog).
 
 ### Round the World (Training)
 
@@ -183,17 +191,19 @@ Aufnahme beendet, die angefangene Runde wird aber zu Ende gespielt – so ist de
 spätere Startplatz nicht benachteiligt. Es gewinnt, wer den Bull mit den wenigsten
 Darts getroffen hat. Brauchen mehrere gleich wenige Darts, entscheidet ein Stechen:
 jeder wirft einen Dart auf den Bull, wer am nächsten dran ist, gewinnt.
-Das Spielbild (Entwurf „Round the World“, Oktober 2026, dieselbe Sprache wie Cricket):
-links je Spieler eine Zeile mit Avatar, Name, **Laser-Fortschritt** über die 21
-Stationen, Darts und Treffern, beim Spieler am Wurf die drei Darts der Aufnahme, und
-rechts groß die **Zielzahl**. Darunter (allein in den freien zwei Dritteln, ab vier
-Spielern als eigene Zeile) die **Werte** des Spielers am Wurf: der Weg um die Scheibe
-mit allen 21 Stationen, **Treffer je Runde** (3 Darts, wie die MPR im Cricket) und
-**Trefferquote**, beide gegen den eigenen Schnitt, die **Hochrechnung** bis Bull im
-jetzigen Tempo und der **Bestwert** mit dem Abstand dazu („3 Darts voraus“) – Station
-für Station gegen den besten eigenen Durchgang. Verglichen wird nur mit Spielen
-derselben Spielart (Einfach oder Boost). Rechts oben ••• (Menü: Spiel verlassen /
-Weiterspielen), Spielart, Reihenfolge, Spielerzahl und Runde.
+Das Spielbild nach dem Entwurf **„Round the World“** (Spiel Teil 2, seit 29.11.2026, hell
+und dunkel): oben die Zeile „Round the World · Boost · Uhrzeigersinn · Runde n“ mit dem
+**Rekord** der Crew (wenigste Darts bis Bull, je Einfach/Boost), rechts •••. Links je
+Spieler Name mit **PB** (eigener Bestwert in Darts), groß die **Zahl, die dran ist**, und
+daneben Station, Darts und Treffer; der Spieler am Wurf steht in der Karte, die übrigen
+gedimmt (ab drei Spielern als flache Zeilen). Darunter für den Spieler am Wurf die
+**Stationen** (21 Felder, geschaffte gefüllt, die aktuelle umrandet), **Treffer je Runde**
+und **Trefferquote** gegen den eigenen Schnitt, die **Hochrechnung** bis Bull und der
+**Bestwert** mit dem Abstand dazu („3 Darts voraus“) – verglichen nur mit Spielen derselben
+Spielart. Rechts „Ziel · Pfeil n von 3“ und „Boost an“. Hochkant steht die Aufnahme unter
+den Spielern, die Stationen als schmale Leiste darüber. **Mit Autodarts** rechts statt der
+Tasten die Scheibe (nur die Zahl, die dran ist, in Farbe) mit den Darts der Aufnahme,
+„Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten).
 
 Auch hier wird vorher der Anwerfer ausgeworfen. Die Eingabe zeigt immer nur die Zahl,
 die gerade dran ist: groß und hell umrandet die Zahl selbst, im Boost darunter Double
@@ -224,15 +234,15 @@ im X01. Kein Scoring-Teil, nur Finishen.
   Board sieht man es sofort).
 - Gespielt wird auf 3, 5 oder 10 Punkte.
 
-Der Bildschirm ist der des X01 in Einzel-Darts (Entwurf „Finisher“, Oktober 2026),
-ohne Kopfleiste: links die Spielerkarten mit großem Rest, Darts und Aufnahmen, oben
-rechts in der Karte die **Laserpillen** (je Zielpunkt eine, jedes Finish zündet eine im
-blauen Licht – leuchten alle, ist gewonnen) und darunter die drei Felder der laufenden
-Aufnahme (Treffer grün, der nächste Wurf hell umrandet, ohne Finish der Stellwurf mit
-„auf …“). Wer durch ist, trägt einen Haken statt einer Zahl. Rechts oben ••• (Menü:
-Spiel verlassen / Weiterspielen), Spielerzahl, Zielpunkte und Runde, daneben im
-Kasten die **gezogene Zahl** – nach jedem Finish **rollt die neue Zahl** in der Mitte
-des Bildes aus und fliegt in ihr Feld; darunter das Einzel-Darts-Feld des X01 mit Double/Triple
+Seit 29.11.2026 nach dem Entwurf **„Finisher“** (Spiel Teil 2, hell und dunkel): oben die
+Zeile „Finisher · Double Out · auf 5 Punkte · Runde n“ mit dem **Rekord** der Crew (höchste
+gecheckte Zahl), links je Spieler Name mit **PB** (eigene höchste Zahl), die Punkte als
+**Kreise** („2 von 5 Punkten“), groß der Rest, daneben Darts und Aufnahmen und beim
+Spieler am Wurf die Felder der Aufnahme (Treffer grün, der Weg blau zum Antippen, ohne
+Finish der Stellwurf mit „auf …“). Wer am Wurf ist, steht in der Karte. Wer durch ist,
+trägt einen Haken statt einer Zahl. Rechts ••• (Menü), darunter „Zahl 70 · noch 52“, die
+Summe der Aufnahme und die drei **Pfeile**; nach jedem Finish **rollt die neue Zahl** in
+der Mitte des Bildes aus. Darunter das Einzel-Darts-Feld mit Double/Triple
 als Schalter, Bull (mit Double **D Bull**), **Bust** (die offenen Darts daneben, der
 Rest springt auf den Stand vor der Aufnahme), 1 bis 20, **←** (Dart für Dart zurück – über eine
 Rundengrenze hinweg auch eine schon entschiedene Runde samt gezogener Zahl), **0**
@@ -362,7 +372,8 @@ Erreichbar über den Gegner in der Spieltag-Karte und über die Tabellen anderer
 
 **Liga-Einstellungen** (Entwurf „Liga Einstellungen“): seit 29.11. in den
 Einstellungen der App unter **Team** untereinander – Vereinsheim, Training, Team und
-Rollen, Ligaspiel, Spielbericht, Kasse; die Darstellung hat dort einen eigenen Bereich. Einstellbar sind die Darstellung (automatisch, hell, dunkel; gilt für
+Rollen, Ligaspiel, Spielbericht, Kasse; die Darstellung hat dort einen eigenen Bereich. Einstellbar sind die Darstellung (automatisch, hell, dunkel; seit 29.11. auch in allen Spielbildern
+außer den Board-Anzeigen, Spieler, Profil und Statistik bleiben vorerst dunkel; gilt für
 dich auf diesem Gerät), die Ligaspiel-Voreinstellungen für neue Game Days an diesem
 Gerät (`S.settings.ligaVor`: Legs, Finish-Anzeigen, Live mit/ohne Namen,
 Mitschreiben) und – für wen die Kasse führt – Kassenjahr und Anfangsbestand (im
@@ -958,6 +969,12 @@ genau wie im X01.
 
 ### Kaiwen (Team-Checkout)
 
+Seit 29.11.2026 im Stil des Entwurfs **„Kaiwen“** (Spiel Teil 2, hell und dunkel): oben die
+Zeile mit Spielart sowie PB und Rekord, links die Karte mit „Versuch n · Lenas wirft ·
+danach Tobi“, groß der **Score** (die Zahl), daneben Rest, Darts („3 von 9“) und die neun
+Punkte; darunter die Spieler (zuletzt, PB, beim Werfer der Weg zum Antippen) und der
+Verlauf (✓/✗). Rechts die Eingabe wie bisher.
+
 Allein oder zu zweit (Entwurf „Kaiwen“, Oktober 2026): die **Zahl** (zum Start 120)
 in einem **Versuch von 9 Darts** finishen, Aufnahmen zu je 3 Darts abwechselnd, solo
 wirft einer alle drei. Double Out und Bust wie im X01: Rest unter 0, Rest 1 oder Rest 0
@@ -1023,6 +1040,9 @@ Fang wirft ihn raus. **Solo** ist ein Training: einmal rund
 um die Scheibe von der 20 zurück auf die 20, gezählt werden die Darts, der Bestwert je
 Spieler und Variante leuchtet bei Verbesserung auf.
 
+Seit 29.11.2026 im Stil des Entwurfs **„Hunter“** (Spiel Teil 2, hell und dunkel): Kopfzeile
+in Versalien, Spieler unten als Karten (Name, Fänge, groß die eigene Zahl), rechts die große
+Ziel-Taste, Miss und Bust, darunter ← und die drei Darts der Aufnahme.
 Der Bildschirm folgt dem Entwurf „Hunter Spiel“: links der Kopf (Menü, Variante,
 Spieler, wie viele im Spiel sind, rechts die Runde bzw. solo der Bestwert, der bei
 Verbesserung leuchtet), darunter die Scheibe als Spielfeld in klassischen Farben (SVG,

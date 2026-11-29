@@ -11505,3 +11505,599 @@ html[data-hell="1"] .ad-teil { background: rgba(0, 0, 0, 0.02); }
 html[data-hell="1"] .ad-bahn { background: rgba(0, 0, 0, 0.06); }
 html[data-hell="1"] .ad-tag i { background: rgba(0, 0, 0, 0.08); }
 html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { background: #2f8fc4; }
+
+/* ================= Cricket nach Entwurf (Spiel Teil 2, Nov. 2026) =================
+   #cricket-grid.ck: links .ck-tafel (Zahl, je Spieler Karte/Marken, unten
+   PKT), rechts .ck-rechts (Aufnahme, Tasten neben jeder Zeile, Zurueck/OK).
+   Beide Raster haben dieselben Zeilen, so stehen die Tasten neben ihrer
+   Zahl. Hell und dunkel ueber --t-*. Hochkant: Tasten als Block darunter. */
+#screen-cricket.active .cr-grid.ck {
+  display: flex; flex-direction: row; gap: clamp(14px, 2vw, 26px); padding: clamp(4px, 1vh, 12px) clamp(6px, 1.2vw, 18px) 0;
+  --ck-kopf: clamp(78px, 14vh, 116px); --ck-gap: clamp(5px, 1vh, 9px); --ck-r: clamp(10px, 1.4vh, 14px);
+  color: var(--t-text);
+}
+#screen-cricket.active .cr-grid.ck .ck-tafel {
+  flex: 1 1 auto; min-width: 0; display: grid; gap: var(--ck-gap);
+  grid-template-columns: clamp(52px, 6.4vw, 82px) repeat(var(--spalten, 2), minmax(0, 1fr));
+  grid-template-rows: var(--ck-kopf) repeat(8, minmax(0, 1fr));
+}
+#screen-cricket.active .cr-grid.ck .ck-rechts {
+  flex: none; width: clamp(280px, 29.5vw, 360px); display: grid; gap: var(--ck-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: var(--ck-kopf) repeat(8, minmax(0, 1fr));
+}
+#screen-cricket.active .cr-grid.ck .ck-auf-hoch, #screen-cricket.active .cr-grid.ck .ck-hoch-leer, #screen-cricket.active .cr-grid.ck .ck-pkt-rekord { display: none; }
+
+/* Menue */
+#screen-cricket.active .cr-grid.ck .ck-menu { width: clamp(40px, 6vh, 46px); height: clamp(40px, 6vh, 46px); min-width: 44px; min-height: 44px; align-self: start; justify-self: center; border-radius: 50%; background: var(--t-fl); border: 0; color: var(--t-leise); margin-top: 4px; }
+#screen-cricket.active .cr-grid.ck .ck-menu svg { width: 20px; height: 20px; }
+
+/* Spielerkarte: Bild, Name, MPR und PB; die Punkte stehen unten (PKT),
+   mit Autodarts gross in der Karte. */
+#screen-cricket.active .cr-grid.ck .cr-card {
+  min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; padding: 0 clamp(8px, 1.2vw, 14px);
+  border-radius: clamp(12px, 1.8vh, 18px); background: transparent; border: 0; box-shadow: none; opacity: 1;
+}
+#screen-cricket.active .cr-grid.ck .cr-card.act { background: var(--t-fl); box-shadow: var(--t-karte); }
+#screen-cricket.active .cr-grid.ck .cr-card .pkopf { display: flex; align-items: center; gap: clamp(8px, 1vw, 14px); min-width: 0; }
+#screen-cricket.active .cr-grid.ck .cr-card .pkopf .av.sm { width: clamp(36px, 6.6vh, 54px); height: clamp(36px, 6.6vh, 54px); font-size: clamp(13px, 2vh, 18px); flex: none; }
+#screen-cricket.active .cr-grid.ck .cr-card .pblock { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#screen-cricket.active .cr-grid.ck .cr-card .pname { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(17px, 3.3vh, 27px); line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-cricket.active .cr-grid.ck .cr-card.act .pname { color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck .cr-card .pmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; font-family: var(--font-cond); font-weight: 600; font-size: clamp(11px, 1.6vh, 14px); color: var(--t-leise); letter-spacing: 0.02em; text-transform: uppercase; }
+#screen-cricket.active .cr-grid.ck .cr-card .pmeta .cr-mpr { color: var(--t-text); font-weight: 700; }
+#screen-cricket.active .cr-grid.ck .ck-pb { font-style: normal; font-weight: 700; font-size: 0.9em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--t-linie); color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck .cr-card.act .ck-pb { color: var(--t-text); border-color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck .cr-card .ck-pts-gross { display: none; }
+
+/* Zahlen links: gross, ohne Kasten; tot = durchgestrichen und grau. */
+#screen-cricket.active .cr-grid.ck .cr-num { background: none; box-shadow: none; border: 0; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4.6vh, 40px); color: var(--t-text); justify-content: flex-start; padding-left: 4px; }
+#screen-cricket.active .cr-grid.ck .cr-num.dead { color: var(--t-leise); opacity: 0.6; text-decoration: line-through; text-decoration-thickness: 2px; background: none; }
+
+/* Marken: Bahn des Spielers am Wurf mit Flaechen, sonst frei und gedimmt. */
+#screen-cricket.active .cr-grid.ck .cr-mark { background: none; box-shadow: none; border: 0; outline: 0; border-radius: var(--ck-r); color: var(--t-leise); text-shadow: none; opacity: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+#screen-cricket.active .cr-grid.ck .cr-mark.act { background: var(--t-fl); }
+#screen-cricket.active .cr-grid.ck .cr-mark svg { width: clamp(20px, 4.4vh, 36px); height: clamp(20px, 4.4vh, 36px); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#screen-cricket.active .cr-grid.ck .cr-mark.act.m1, #screen-cricket.active .cr-grid.ck .cr-mark.act.m2 { color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck .cr-mark.m3 { color: var(--t-blau); background: none; }
+#screen-cricket.active .cr-grid.ck .cr-mark.m3.act { background: var(--t-fl); }
+#screen-cricket.active .cr-grid.ck .cr-mark.m3 svg { filter: drop-shadow(0 0 6px rgba(70, 170, 215, 0.55)); }
+#screen-cricket.active .cr-grid.ck .cr-mark.dead { color: var(--t-leise); background: none; }
+#screen-cricket.active .cr-grid.ck .cr-mark.dead.act { color: var(--t-leise); background: var(--t-fl); opacity: 0.6; }
+#screen-cricket.active .cr-grid.ck .cr-mark.dead svg { filter: none; opacity: 0.6; }
+
+/* PKT */
+#screen-cricket.active .cr-grid.ck .ck-pkt-t { display: flex; align-items: center; padding-left: 4px; font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.6vh, 14px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck .ck-pkt { display: flex; align-items: center; justify-content: center; border-radius: var(--ck-r); font-family: 'Anton', var(--font-cond); font-size: clamp(22px, 4.4vh, 38px); color: var(--t-leise); font-variant-numeric: tabular-nums; }
+#screen-cricket.active .cr-grid.ck .ck-pkt.act { background: var(--t-fl); color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ohne-pkt .ck-pkt { font-size: clamp(16px, 3vh, 26px); }
+#screen-cricket.active .cr-grid.ck.mit-ad .ck-pkt-t, #screen-cricket.active .cr-grid.ck.mit-ad .ck-pkt { display: none; }
+#screen-cricket.active .cr-grid.ck.mit-ad .ck-tafel { grid-template-rows: clamp(140px, 23vh, 190px) repeat(7, minmax(0, 1fr)); }
+#screen-cricket.active .cr-grid.ck.mit-ad .cr-card { justify-content: flex-start; padding-top: 12px; }
+#screen-cricket.active .cr-grid.ck.mit-ad .cr-card .ck-pts-gross { display: block; margin: auto 0; text-align: center; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(40px, 9vh, 70px); line-height: 1; color: var(--t-leise); opacity: 1; text-shadow: none; }
+#screen-cricket.active .cr-grid.ck.mit-ad .cr-card.act .ck-pts-gross { color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck .cr-card .ck-pts-gross.fuehrt::after { content: none; }
+
+/* Rechte Seite: Aufnahme */
+#screen-cricket.active .cr-grid.ck .ck-auf { grid-column: 1 / -1; grid-row: 1; display: flex; flex-direction: column; min-width: 0; }
+#screen-cricket.active .cr-grid.ck .ck-auf-kopf { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 2px; }
+#screen-cricket.active .cr-grid.ck .ck-kt { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.4vh, 12px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-text); flex: none; }
+#screen-cricket.active .cr-grid.ck .ck-titel { flex: 1 1 auto; min-width: 0; text-align: right; font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.4vh, 12px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-cricket.active .cr-grid.ck .ck-rekord { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--t-linie); font-family: var(--font-cond); font-weight: 700; font-size: clamp(9px, 1.3vh, 11px); letter-spacing: 0.06em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; }
+#screen-cricket.active .cr-grid.ck .ck-rekord svg { width: 11px; height: 11px; color: var(--t-gelb); }
+#screen-cricket.active .cr-grid.ck .ck-slots { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ck-gap); min-height: 0; }
+#screen-cricket.active .cr-grid.ck .ck-slot { display: flex; align-items: center; justify-content: center; border-bottom: 2px solid var(--t-linie); font-family: 'Anton', var(--font-cond); font-size: clamp(28px, 6vh, 50px); line-height: 1; color: var(--t-text); min-width: 0; white-space: nowrap; }
+#screen-cricket.active .cr-grid.ck .ck-slot .mx { font-family: var(--font-cond); font-weight: 700; font-size: 0.42em; color: var(--t-blau); align-self: flex-start; margin-top: 0.3em; }
+#screen-cricket.active .cr-grid.ck .ck-slot.dran { border-bottom-color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck .ck-slot.alt { color: var(--t-leise); }
+
+/* Tasten neben den Zeilen (Spalte = Faktor, Zeile = Zahl) */
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key { grid-row: calc(var(--c) + 1); grid-column: var(--m); min-width: 0; min-height: 44px; border-radius: var(--ck-r); background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, 4vh, 32px); display: flex; align-items: center; justify-content: center; padding: 0; touch-action: manipulation; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key:active { filter: brightness(1.25); }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key .mx { font-family: var(--font-cond); font-weight: 700; font-size: 0.5em; color: var(--t-blau); align-self: flex-start; margin-top: 0.55em; margin-right: 1px; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.bull { color: var(--t-gelb); font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 2.3vh, 19px); white-space: nowrap; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .ck-ok.ck-bust { color: var(--t-rot); background: var(--t-fl); }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.miss { color: var(--t-rot); font-family: var(--font-cond); font-weight: 700; font-size: clamp(14px, 2.6vh, 21px); letter-spacing: 0.04em; text-transform: uppercase; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.dim { border: 0; color: var(--t-leise); opacity: 0.42; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.dim .mx { color: inherit; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .ck-zurueck { grid-row: 9; grid-column: 1; color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck .ck-rechts .ck-zurueck svg { width: clamp(18px, 3vh, 24px); height: clamp(18px, 3vh, 24px); }
+#screen-cricket.active .cr-grid.ck .ck-rechts .ck-ok { grid-row: 9; grid-column: 2 / span 2; background: var(--t-linie); color: var(--t-text); font-size: clamp(20px, 4vh, 32px); letter-spacing: 0.04em; }
+#screen-cricket.active .cr-grid.ck .ck-rechts .ck-ok.an { background: #2e7fb0; color: #fff; }
+
+/* Autodarts: rechts Lage, Scheibe, drei Pfeile */
+#screen-cricket.active .cr-grid.ck .ck-rechts.ad { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); width: clamp(300px, 36vw, 440px); }
+#screen-cricket.active .cr-grid.ck .ck-ad-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+#screen-cricket.active .cr-grid.ck .ck-ad-kopf b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(24px, 4.4vh, 36px); line-height: 1.05; text-transform: uppercase; }
+#screen-cricket.active .cr-grid.ck .ck-ad-kopf small { font-size: clamp(11px, 1.6vh, 13px); color: var(--t-leise); margin-bottom: 6px; }
+#screen-cricket.active .cr-grid.ck .ck-ad-lage { align-self: flex-start; }
+#screen-cricket.active .cr-grid.ck .ck-ad-scheibe { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#screen-cricket.active .cr-grid.ck .ck-ad-scheibe .g-scheibe { width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 1; }
+#screen-cricket.active .cr-grid.ck .ck-ad-pfeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#screen-cricket.active .cr-grid.ck .ck-ad-pfeile .ck-slot { flex-direction: column; border: 0; border-radius: var(--ck-r); background: var(--t-fl); padding: 10px 4px 8px; font-size: clamp(22px, 4.2vh, 34px); }
+#screen-cricket.active .cr-grid.ck .ck-ad-pfeile .ck-slot small { font-family: var(--font-cond); font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-top: 4px; }
+#screen-cricket.active .cr-grid.ck .ck-ad-pfeile .ck-slot.dran { box-shadow: var(--t-karte); }
+#screen-cricket.active .cr-grid.ck .ck-ad-korr { align-self: flex-end; min-height: 44px; }
+
+#screen-cricket.active .cr-grid.ck .ck-slot b { display: flex; align-items: flex-start; justify-content: center; font-weight: 400; }
+#screen-cricket.active .cr-grid.ck .ck-ad-scheibe .ck-dunkel { fill: rgba(11, 9, 10, 0.78); }
+#screen-cricket.active .cr-grid.ck .ck-ad-korr { background: none; border: 0; box-shadow: none; padding: 0 2px; color: var(--t-text); font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Handy quer (flach): Kopf niedriger */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-cricket.active .cr-grid.ck { --ck-kopf: clamp(54px, 15vh, 70px); --ck-gap: 4px; padding-top: 2px; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pkopf .av.sm { display: none; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts .cr-key { min-height: 0; }
+  #screen-cricket.active .cr-grid.ck .ck-auf-kopf .ck-titel, #screen-cricket.active .cr-grid.ck .ck-auf-kopf .ck-rekord { display: none; }
+  #screen-cricket.active .cr-grid.ck .ck-menu { min-width: 44px; min-height: 44px; width: 44px; height: 44px; margin-top: 0; }
+}
+
+/* Hochkant: Tafel oben (Aufnahme als Spalte rechts neben den Karten),
+   darunter die Tasten als Block - Spalten 20 … 15 und Bull, Reihen
+   Single/Double/Triple, darunter Zurueck und OK. */
+@media (orientation: portrait) {
+  #screen-cricket.active .cr-grid.ck { flex-direction: column; gap: clamp(10px, 2vh, 22px); padding: 0 2px; }
+  #screen-cricket.active .cr-grid.ck .ck-tafel {
+    flex: 1 1 auto; min-height: 0; gap: 6px;
+    grid-template-columns: clamp(34px, 9vw, 60px) repeat(var(--spalten, 2), minmax(0, 1fr)) minmax(64px, 0.9fr);
+    grid-template-rows: clamp(90px, 15vh, 150px) repeat(8, minmax(0, 1fr));
+  }
+  #screen-cricket.active .cr-grid.ck .ck-auf-hoch { display: flex; flex-direction: column; min-width: 0; grid-column: -2; grid-row: 1; }
+  #screen-cricket.active .cr-grid.ck .ck-auf-hoch .ck-slot { flex: 1 1 0; font-size: clamp(18px, 3vh, 30px); }
+  #screen-cricket.active .cr-grid.ck .ck-hoch-leer { display: block; }
+  #screen-cricket.active .cr-grid.ck .ck-pkt-rekord { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  #screen-cricket.active .cr-grid.ck .ck-pkt-rekord .ck-rekord { font-size: 9px; padding: 1px 5px; }
+  #screen-cricket.active .cr-grid.ck .cr-card { align-items: center; text-align: center; padding: 8px 4px; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pkopf { flex-direction: column; gap: 6px; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pblock { align-items: center; width: 100%; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pkopf { width: 100%; min-width: 0; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pname { align-self: stretch; max-width: 100%; text-align: center; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pname { font-size: clamp(14px, 2.2vh, 22px); }
+  #screen-cricket.active .cr-grid.ck.eng .cr-card .pkopf .av.sm { display: none; }
+  #screen-cricket.active .cr-grid.ck .cr-card .pmeta { justify-content: center; font-size: clamp(9px, 1.3vh, 12px); }
+  #screen-cricket.active .cr-grid.ck.eng .cr-card .pmeta { align-items: center; }
+  #screen-cricket.active .cr-grid.ck .cr-num { font-size: clamp(16px, 2.6vh, 30px); }
+  #screen-cricket.active .cr-grid.ck .cr-mark svg { width: clamp(18px, 3vh, 30px); height: clamp(18px, 3vh, 30px); }
+  #screen-cricket.active .cr-grid.ck .ck-pkt { font-size: clamp(18px, 3vh, 30px); }
+  #screen-cricket.active .cr-grid.ck .ck-rechts { width: auto; flex: none; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(44px, 7vh)); gap: 6px; }
+  #screen-cricket.active .cr-grid.ck .ck-auf { display: none; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts .cr-key { grid-row: var(--m); grid-column: var(--c); font-size: clamp(16px, 2.8vh, 28px); }
+  #screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.bull, #screen-cricket.active .cr-grid.ck .ck-rechts .cr-key.miss { font-size: clamp(11px, 1.8vh, 18px); line-height: 1.1; flex-wrap: wrap; text-align: center; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts .ck-zurueck { grid-row: 4; grid-column: 1 / span 3; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts .ck-ok { grid-row: 4; grid-column: 4 / span 4; }
+  #screen-cricket.active .cr-grid.ck.mit-ad .ck-tafel { grid-template-columns: clamp(34px, 9vw, 60px) repeat(var(--spalten, 2), minmax(0, 1fr)); grid-template-rows: clamp(120px, 18vh, 170px) repeat(7, minmax(0, 1fr)); }
+  #screen-cricket.active .cr-grid.ck.mit-ad .ck-auf-hoch, #screen-cricket.active .cr-grid.ck.mit-ad .ck-hoch-leer, #screen-cricket.active .cr-grid.ck.mit-ad .ck-pkt-rekord { display: none; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts.ad { width: auto; flex: 0 0 auto; max-height: 46vh; }
+  #screen-cricket.active .cr-grid.ck .ck-rechts.ad .ck-ad-kopf { display: none; }
+}
+
+/* ================= Round the World nach Entwurf (Spiel Teil 2, Nov. 2026) =================
+   Links Kopfzeile, Spielerkarten (Zahl gross, Station/Darts/Treffer),
+   unten Weg und Kennzahlen; rechts Ziel-Kopf und die Tasten. --t-*. */
+#screen-rtw.rw2.active { color: var(--t-text); }
+#screen-rtw.rw2.active .game-body {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 390px); grid-template-rows: minmax(0, 1fr);
+  gap: clamp(14px, 1.8vw, 24px); padding: clamp(10px, 2.4vh, 26px) clamp(12px, 2.4vw, 32px) clamp(10px, 2vh, 22px); height: 100%; min-height: 0;
+}
+#screen-rtw.rw2.active #rtw-board { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); min-width: 0; min-height: 0; overflow: hidden; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active .rw2-kopf { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; flex: none; }
+#screen-rtw.rw2.active .rw2-titel { font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#screen-rtw.rw2.active .rw2-rekord { font-size: clamp(9px, 1.3vh, 11px); }
+#screen-rtw.rw2.active .rw2-titel.kurz { display: none; }
+#screen-rtw.rw2.active .ck-rekord { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--t-linie); font-family: var(--font-cond); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; }
+#screen-rtw.rw2.active .ck-rekord svg { width: 11px; height: 11px; color: var(--t-gelb); }
+#screen-rtw.rw2.active .rw2-spieler-liste { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: repeat(var(--n, 2), minmax(0, 1fr)); gap: clamp(6px, 1.2vh, 14px); }
+#screen-rtw.rw2.active .rw2-karte {
+  display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center;
+  column-gap: clamp(16px, 3vw, 44px); padding: clamp(8px, 2vh, 24px) clamp(14px, 3vw, 40px); border-radius: clamp(16px, 2.6vh, 26px);
+  background: none; border: 0; box-shadow: none; min-height: 0; opacity: 1; color: var(--t-leise);
+}
+#screen-rtw.rw2.active .rw2-karte.act { background: var(--t-fl); box-shadow: var(--t-karte); color: var(--t-text); }
+#screen-rtw.rw2.active .rw2-name { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+#screen-rtw.rw2.active .rw2-name b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(24px, calc(9vh / var(--n, 2) + 1.4vh), 46px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-rtw.rw2.active .ck-pb { flex: none; font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.6vh, 14px); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--t-linie); color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2-karte.act .ck-pb { color: var(--t-text); border-color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2-ziel { justify-self: center; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(54px, calc(38vh / var(--n, 2)), 190px); line-height: 0.95; color: inherit; background: none; border: 0; box-shadow: none; text-shadow: none; min-width: 0; padding: 0; }
+#screen-rtw.rw2.active .rw2-ziel.bull { color: var(--t-gelb); font-size: clamp(40px, calc(26vh / var(--n, 2)), 130px); }
+#screen-rtw.rw2.active .rw2-karte.fin .rw2-ziel { color: var(--t-gruen); }
+#screen-rtw.rw2.active .rw2-werte { display: grid; grid-template-columns: auto 1fr; gap: clamp(2px, 0.6vh, 8px) clamp(14px, 1.6vw, 22px); margin: 0; align-self: center; }
+#screen-rtw.rw2.active .rw2-werte dt { font-family: var(--font-cond); font-weight: 600; font-size: clamp(15px, calc(6vh / var(--n, 2) + 1vh), 28px); color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2-werte dd { white-space: nowrap; margin: 0; font-family: var(--font-cond); font-weight: 700; font-size: clamp(15px, calc(6vh / var(--n, 2) + 1vh), 28px); color: inherit; font-variant-numeric: tabular-nums; }
+#screen-rtw.rw2.active .rw2-karte:not(.act) .rw2-werte dd { color: var(--t-leise); }
+/* Ab drei Spielern: Zeilen statt Karten (Name, Zahl, Werte nebeneinander). */
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:3"] .rw2-karte, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:4"] .rw2-karte,
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:5"] .rw2-karte, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:6"] .rw2-karte {
+  grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1.4fr); grid-template-rows: minmax(0, 1fr); padding-top: 4px; padding-bottom: 4px;
+}
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:3"] .rw2-name, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:4"] .rw2-name,
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:5"] .rw2-name, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:6"] .rw2-name { grid-column: auto; flex-wrap: wrap; gap: 4px 10px; }
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:3"] .rw2-werte, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:4"] .rw2-werte,
+#screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:5"] .rw2-werte, #screen-rtw.rw2.active .rw2-spieler-liste[style*="--n:6"] .rw2-werte { grid-template-columns: repeat(3, auto auto); column-gap: clamp(8px, 1vw, 14px); }
+
+/* Unten: Weg und Kennzahlen des Spielers am Wurf */
+#screen-rtw.rw2.active .rw2-unten { flex: none; display: flex; flex-direction: column; gap: 6px; }
+#screen-rtw.rw2.active .rw2-weg-t { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.4vh, 12px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); }
+#screen-rtw.rw2.active #rtw-board .rtw-werte { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); background: none; border: 0; padding: 0; box-shadow: none; }
+#screen-rtw.rw2.active #rtw-board .rtw-weg { display: flex; flex-wrap: wrap; gap: 4px; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active #rtw-board .rtw-weg span { border: 0; min-width: clamp(22px, 3.4vh, 30px); height: clamp(24px, 3.6vh, 32px); padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.7vh, 15px); color: var(--t-leise); background: none; box-shadow: none; text-shadow: none; }
+#screen-rtw.rw2.active #rtw-board .rtw-weg span.ok { background: var(--t-fl); color: var(--t-text); }
+#screen-rtw.rw2.active #rtw-board .rtw-weg span.jetzt { color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-text); background: none; }
+#screen-rtw.rw2.active #rtw-board .rtw-kz { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .kz { display: flex; flex-direction: column; gap: 1px; background: none; border: 0; padding: 0; min-width: 0; }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .w { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4.4vh, 38px); line-height: 1; color: var(--t-text); }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .l { font-family: var(--font-cond); font-weight: 700; font-size: clamp(9px, 1.3vh, 11px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .v { overflow: visible; font-family: var(--font-body); font-weight: 500; font-size: clamp(10px, 1.4vh, 12px); color: var(--t-leise); }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-rtw.rw2.active #rtw-board .rtw-kz .v.hoch { color: var(--t-blau); }
+
+/* Rechts */
+#screen-rtw.rw2.active .rtw-rechts { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px); min-height: 0; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active .rtw-kopf { display: flex; justify-content: flex-end; min-height: 44px; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active .rtw-kopf .rtw-info { display: none; }
+#screen-rtw.rw2.active .rtw-kopf .rtw-menu { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; background: var(--t-fl); border: 0; color: var(--t-leise); display: flex; align-items: center; justify-content: center; padding: 0; }
+#screen-rtw.rw2.active .rtw-kopf .rtw-menu svg { width: 20px; height: 20px; }
+#screen-rtw.rw2.active #rtw-pad { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(6px, 1.1vh, 10px); background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active .rw2-ziel-kopf { display: flex; justify-content: space-between; font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.5vh, 13px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2-ziel-kopf span:last-child { color: var(--t-text); }
+#screen-rtw.rw2.active .rtw-treffer { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 1.1vh, 10px); }
+#screen-rtw.rw2.active .rtw-key { min-height: 44px; min-width: 0; border-radius: clamp(10px, 1.4vh, 14px); background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px; touch-action: manipulation; }
+#screen-rtw.rw2.active .rtw-key:active { filter: brightness(1.25); }
+#screen-rtw.rw2.active .rtw-treffer .rtw-key.gross, #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross.bull { grid-column: 1 / -1; min-height: clamp(110px, 23vh, 190px); background: var(--t-fl); border: 0; box-shadow: none; padding: 6px; }
+#screen-rtw.rw2.active .rtw-treffer .rtw-key.gross .z, #screen-rtw.rw2.active .rtw-treffer.nur-zahl .rtw-key.gross .z { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(56px, 13vh, 116px); color: var(--t-text); text-shadow: none; }
+#screen-rtw.rw2.active .rtw-treffer.nur-bull .rtw-key.gross .z { font-family: 'Anton', var(--font-cond); font-weight: 400; color: var(--t-gelb); font-size: clamp(44px, 10vh, 90px); }
+#screen-rtw.rw2.active .rtw-key .z { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(56px, 13vh, 116px); line-height: 0.95; color: var(--t-text); text-shadow: none; }
+#screen-rtw.rw2.active .rtw-key.bull .z { color: var(--t-gelb); font-size: clamp(44px, 10vh, 90px); }
+#screen-rtw.rw2.active .rtw-key .k { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(28px, 6.4vh, 56px); line-height: 1; color: var(--t-text); }
+#screen-rtw.rw2.active .rtw-key .k .mx { font: inherit; color: inherit; margin: 0; vertical-align: baseline; }
+#screen-rtw.rw2.active .rtw-key .sub { font-family: var(--font-body); font-weight: 500; font-size: clamp(11px, 1.6vh, 13px); color: var(--t-leise); text-transform: none; letter-spacing: 0; }
+#screen-rtw.rw2.active .rtw-key.mult { min-height: clamp(80px, 14.6vh, 120px); }
+#screen-rtw.rw2.active .rtw-reihe.drei { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 1.1vh, 10px); }
+#screen-rtw.rw2.active .rtw-reihe.drei .rtw-key { min-height: clamp(64px, 12vh, 100px); }
+#screen-rtw.rw2.active .rtw-key.miss .k { color: var(--t-rot); font-size: clamp(22px, 4.6vh, 38px); }
+#screen-rtw.rw2.active .rtw-key.bust .k { color: var(--t-gelb); font-size: clamp(22px, 4.6vh, 38px); }
+#screen-rtw.rw2.active .rtw-reihe.drei .rtw-key.zurueck { order: 3; grid-column: 1 / -1; min-height: 44px; background: none; color: var(--t-leise); }
+#screen-rtw.rw2.active .rtw-key.zurueck svg { width: 24px; height: 24px; }
+#screen-rtw.rw2.active .rtw-schnell { display: flex; flex-direction: column; gap: 6px; background: none; border: 0; padding: 0; }
+#screen-rtw.rw2.active .rtw-schnell .l { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.4vh, 12px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-rtw.rw2.active .rtw-schnell .kn { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
+#screen-rtw.rw2.active .rtw-key.schnell .k { font-size: clamp(22px, 4.4vh, 36px); }
+#screen-rtw.rw2.active .rtw-stechen { background: var(--t-fl); border: 0; color: var(--t-text); }
+
+/* Handy quer (flach) */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-rtw.rw2.active .game-body { padding-top: 6px; padding-bottom: 6px; grid-template-columns: minmax(0, 1fr) clamp(240px, 38vw, 320px); }
+  #screen-rtw.rw2.active #rtw-board .rw2-unten .rtw-kz { display: none; }
+  #screen-rtw.rw2.active #rtw-board .rtw-weg { flex-wrap: nowrap; gap: 2px; }
+  #screen-rtw.rw2.active #rtw-board .rtw-weg span { min-width: 0; flex: 1 1 0; height: 22px; font-size: 10px; padding: 0; }
+  #screen-rtw.rw2.active .rw2-werte dt:nth-of-type(n+2), #screen-rtw.rw2.active .rw2-werte dd:nth-of-type(n+2) { display: none; }
+  #screen-rtw.rw2.active .rw2-karte { padding: 4px 16px; grid-template-rows: auto minmax(0, 1fr); }
+  #screen-rtw.rw2.active .rw2-ziel { font-size: clamp(30px, calc(30vh / var(--n, 2)), 80px); }
+  #screen-rtw.rw2.active .rw2-name b { font-size: clamp(14px, 4.4vh, 22px); }
+  #screen-rtw.rw2.active .rw2-weg-t { display: none; }
+  #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross, #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross.bull { min-height: 64px; }
+  #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross .z, #screen-rtw.rw2.active .rtw-treffer.nur-zahl .rtw-key.gross .z { font-size: clamp(30px, 12vh, 60px); }
+  #screen-rtw.rw2.active .rtw-key.mult, #screen-rtw.rw2.active .rtw-reihe.drei .rtw-key { min-height: 44px; }
+  #screen-rtw.rw2.active .rtw-key .sub { display: none; }
+  #screen-rtw.rw2.active .rtw-key .k { font-size: clamp(18px, 6vh, 30px); }
+}
+/* Hochkant: Spieler oben, Weg, darunter die Tasten (Entwurf RtwHoch). */
+@media (orientation: portrait) {
+  #screen-rtw.rw2.active .game-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px 12px 10px; gap: 10px; }
+  #screen-rtw.rw2.active .rtw-rechts { grid-row: 2; }
+  #screen-rtw.rw2.active .rtw-rechts { position: static; }
+  #screen-rtw.rw2.active .game-body { position: relative; }
+  #screen-rtw.rw2.active .rtw-kopf { position: absolute; top: 8px; right: 12px; z-index: 2; }
+  #screen-rtw.rw2.active .rw2-kopf { padding-right: 56px; }
+  #screen-rtw.rw2.active .rw2-titel { display: none; }
+  #screen-rtw.rw2.active .rw2-titel.kurz { display: block; }
+  #screen-rtw.rw2.active .rw2-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; padding: 12px 16px; }
+  #screen-rtw.rw2.active .rw2-name { grid-column: 1; grid-row: 1; }
+  #screen-rtw.rw2.active .rw2-werte { grid-column: 1; grid-row: 2; align-self: start; }
+  #screen-rtw.rw2.active .rw2-ziel { grid-column: 2; grid-row: 1 / span 2; font-size: clamp(44px, calc(20vh / var(--n, 2)), 110px); }
+  #screen-rtw.rw2.active .rw2-name b { font-size: clamp(16px, 2.6vh, 24px); }
+  #screen-rtw.rw2.active .rw2-werte dt, #screen-rtw.rw2.active .rw2-werte dd { font-size: clamp(12px, 1.8vh, 16px); }
+  #screen-rtw.rw2.active .rw2-werte dt:nth-of-type(3), #screen-rtw.rw2.active .rw2-werte dd:nth-of-type(3) { display: none; }
+  #screen-rtw.rw2.active #rtw-board .rw2-unten .rtw-kz, #screen-rtw.rw2.active .rw2-weg-t { display: none; }
+  #screen-rtw.rw2.active .rw2-spieler-liste { grid-template-rows: repeat(var(--n, 2), minmax(0, auto)); align-content: space-evenly; }
+  #screen-rtw.rw2.active .rw2-karte { overflow: hidden; }
+  #screen-rtw.rw2.active #rtw-board .rtw-weg { flex-wrap: nowrap; justify-content: space-between; gap: 2px; }
+  #screen-rtw.rw2.active #rtw-board .rtw-weg span { border: 0; min-width: 0; flex: 1 1 0; font-size: 10px; height: 24px; padding: 0; }
+  #screen-rtw.rw2.active .rw2-ziel-kopf { display: none; }
+  #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross, #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross.bull { min-height: clamp(80px, 11vh, 120px); }
+  #screen-rtw.rw2.active .rtw-treffer .rtw-key.gross .z, #screen-rtw.rw2.active .rtw-treffer.nur-zahl .rtw-key.gross .z { font-size: clamp(44px, 6.6vh, 76px); }
+  #screen-rtw.rw2.active .rtw-key.mult { min-height: clamp(56px, 7.4vh, 84px); }
+  #screen-rtw.rw2.active .rtw-key .k { font-size: clamp(24px, 4vh, 40px); }
+  #screen-rtw.rw2.active .rtw-reihe.drei .rtw-key { min-height: clamp(50px, 6.6vh, 74px); }
+  #screen-rtw.rw2.active .rtw-reihe.drei .rtw-key.zurueck { min-height: 44px; }
+  #screen-rtw.rw2.active .rtw-key.miss .k, #screen-rtw.rw2.active .rtw-key.bust .k { font-size: clamp(20px, 3.2vh, 30px); }
+}
+
+/* RTW mit Autodarts */
+#screen-rtw.rw2.rw2-ad.active #rtw-pad { justify-content: flex-start; gap: clamp(8px, 1.6vh, 14px); }
+#screen-rtw.rw2.active .rw2-ad-lage { align-self: flex-start; }
+#screen-rtw.rw2.active .rw2-ad-scheibe { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#screen-rtw.rw2.active .rw2-ad-scheibe .g-scheibe { width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 1; }
+#screen-rtw.rw2.active .rw2-ad-scheibe .ck-dunkel { fill: rgba(11, 9, 10, 0.78); }
+#screen-rtw.rw2.active .rw2-pfeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#screen-rtw.rw2.active .rw2-pfeil { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 8px; border-radius: 14px; background: var(--t-fl); min-height: 64px; }
+#screen-rtw.rw2.active .rw2-pfeil b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4.2vh, 34px); line-height: 1; color: var(--t-text); }
+#screen-rtw.rw2.active .rw2-pfeil small { font-family: var(--font-cond); font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-top: 4px; }
+#screen-rtw.rw2.active .rw2-pfeil.dran { box-shadow: var(--t-karte); }
+#screen-rtw.rw2.active .rw2-ad-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2-ad-korr { background: none; border: 0; padding: 0 2px; min-height: 44px; color: var(--t-text); font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (orientation: portrait) {
+  #screen-rtw.rw2.rw2-ad.active #rtw-pad { max-height: 52vh; }
+}
+
+/* ================= Finisher nach Entwurf (Spiel Teil 2, Nov. 2026) ================= */
+#screen-finisher.fn2.active:not(.fern) { color: var(--t-text); }
+#screen-finisher.fn2.active:not(.fern) .game-body {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 390px); grid-template-rows: minmax(0, 1fr);
+  gap: clamp(14px, 1.8vw, 24px); padding: clamp(10px, 2.4vh, 26px) clamp(12px, 2.4vw, 32px) clamp(10px, 2vh, 22px); height: 100%; min-height: 0;
+}
+#screen-finisher.fn2.active #fin-board { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); min-width: 0; min-height: 0; overflow: hidden; background: none; border: 0; padding: 0; grid-template-columns: none; }
+#screen-finisher.fn2.active #fin-board .rw2-kopf { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; flex: none; }
+#screen-finisher.fn2.active #fin-board .rw2-titel { font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#screen-finisher.fn2.active #fin-board .rw2-titel.kurz { display: none; }
+#screen-finisher.fn2.active #fin-board .ck-rekord { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--t-linie); font-family: var(--font-cond); font-weight: 700; font-size: clamp(9px, 1.3vh, 11px); letter-spacing: 0.06em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; }
+#screen-finisher.fn2.active #fin-board .ck-rekord svg { width: 11px; height: 11px; color: var(--t-gelb); }
+#screen-finisher.fn2.active #fin-board .fn2-liste { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: repeat(var(--n, 2), minmax(0, 1fr)); gap: clamp(6px, 1.2vh, 14px); }
+#screen-finisher.fn2.active #fin-board .pcard.fn2-karte {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center;
+  column-gap: clamp(16px, 3vw, 44px); padding: clamp(8px, 2vh, 24px) clamp(14px, 3vw, 40px); border-radius: clamp(16px, 2.6vh, 26px);
+  background: none; border: 0; box-shadow: none; min-height: 0; opacity: 1; color: var(--t-leise); overflow: hidden;
+}
+#screen-finisher.fn2.active #fin-board .pcard.fn2-karte.active { background: var(--t-fl); box-shadow: var(--t-karte); color: var(--t-text); }
+#screen-finisher.fn2.active #fin-board .fn2-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#screen-finisher.fn2.active #fin-board .fn2-name b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, calc(9vh / var(--n, 2) + 1.4vh), 46px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-finisher.fn2.active #fin-board .ck-pb { flex: none; font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.6vh, 14px); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--t-linie); color: var(--t-leise); }
+#screen-finisher.fn2.active #fin-board .fn2-karte.active .ck-pb { color: var(--t-text); border-color: var(--t-leise); }
+#screen-finisher.fn2.active #fin-board .fn2-punkte { justify-self: end; display: flex; align-items: center; gap: 10px; font-family: var(--font-cond); font-weight: 600; font-size: clamp(12px, 1.9vh, 17px); color: var(--t-leise); white-space: nowrap; }
+#screen-finisher.fn2.active #fin-board .fn2-punkte b { color: var(--t-text); }
+#screen-finisher.fn2.active #fin-board .fin-pillen { display: flex; gap: 5px; }
+#screen-finisher.fn2.active #fin-board .fin-pille { width: clamp(12px, 1.9vh, 17px); height: clamp(12px, 1.9vh, 17px); border-radius: 50%; border: 1.5px solid var(--t-leise); background: none; box-shadow: none; }
+#screen-finisher.fn2.active #fin-board .fin-pille.an { background: var(--t-text); border-color: var(--t-text); }
+#screen-finisher.fn2.active #fin-board .fn2-zahl { justify-self: center; display: block; padding: 0; margin: 0; }
+#screen-finisher.fn2.active #fin-board .fn2-zahl .rest { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(54px, calc(40vh / var(--n, 2)), 200px); line-height: 0.95; color: inherit; text-shadow: none; opacity: 1; }
+#screen-finisher.fn2.active #fin-board .fn2-zahl .rest svg { width: 0.8em; height: 0.8em; color: var(--t-gruen); }
+#screen-finisher.fn2.active #fin-board .fn2-rechts { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 14px); min-width: 0; }
+#screen-finisher.fn2.active #fin-board .rw2-werte { display: grid; grid-template-columns: auto 1fr; gap: clamp(2px, 0.6vh, 8px) clamp(14px, 1.6vw, 22px); margin: 0; }
+#screen-finisher.fn2.active #fin-board .rw2-werte dt { font-family: var(--font-cond); font-weight: 600; font-size: clamp(15px, calc(6vh / var(--n, 2) + 1vh), 28px); color: var(--t-leise); }
+#screen-finisher.fn2.active #fin-board .rw2-werte dd { margin: 0; font-family: var(--font-cond); font-weight: 700; font-size: clamp(15px, calc(6vh / var(--n, 2) + 1vh), 28px); color: inherit; white-space: nowrap; }
+#screen-finisher.fn2.active #fin-board .pfelder { display: flex; flex-wrap: wrap; gap: 8px; height: auto; min-height: 0; padding: 0; background: none; border: 0; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.still { display: none; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk { flex: none; min-width: clamp(54px, 7vh, 72px); min-height: 44px; height: auto; padding: 4px 12px; border-radius: 10px; border: 1.5px solid var(--t-linie); background: none; box-shadow: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, 3.4vh, 28px); color: var(--t-text); text-shadow: none; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.leer { display: none; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.tipp { border-color: var(--t-blau); color: var(--t-blau); background: var(--t-hl); cursor: pointer; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.gut { border-color: var(--t-gruen); color: var(--t-gruen); }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.anders { color: var(--t-leise); }
+#screen-finisher.fn2.active #fin-board .pfelder .fk.stellen { border-style: dashed; }
+#screen-finisher.fn2.active #fin-board .pfelder .fk-auf { font-family: var(--font-body); font-size: 10px; color: var(--t-leise); }
+/* Ab drei Spielern: zwei Spalten wie vorher, je Karte Name und Punkte
+   oben, darunter Rest und Weg (Kritik 29.11.: sonst abgeschnitten). */
+#screen-finisher.fn2.active #fin-board.viele .fn2-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+#screen-finisher.fn2.active #fin-board.viele .pcard.fn2-karte { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 8px 14px; }
+#screen-finisher.fn2.active #fin-board.viele .fn2-name { grid-column: 1; grid-row: 1; }
+#screen-finisher.fn2.active #fin-board.viele .fn2-name b { font-size: clamp(15px, 2.6vh, 24px); }
+#screen-finisher.fn2.active #fin-board.viele .fn2-punkte { grid-column: 2; grid-row: 1; justify-self: end; font-size: 11px; gap: 6px; }
+#screen-finisher.fn2.active #fin-board.viele .fn2-punkte span { display: none; }
+#screen-finisher.fn2.active #fin-board.viele .fin-pille { width: 10px; height: 10px; }
+#screen-finisher.fn2.active #fin-board.viele .fn2-zahl { grid-column: 1; grid-row: 2; justify-self: start; }
+#screen-finisher.fn2.active #fin-board.viele .fn2-zahl .rest { font-size: clamp(28px, 9vh, 84px); }
+#screen-finisher.fn2.active #fin-board.viele .fn2-rechts { grid-column: 2; grid-row: 2; justify-content: center; }
+#screen-finisher.fn2.active #fin-board.viele .rw2-werte { display: none; }
+#screen-finisher.fn2.active #fin-board.viele .pfelder { gap: 5px; flex-wrap: nowrap; }
+#screen-finisher.fn2.active #fin-board.viele .pfelder .fk { min-width: 44px; padding: 4px 6px; font-size: clamp(14px, 2.4vh, 20px); }
+
+/* Rechts */
+#screen-finisher.fn2.active:not(.fern) .fin-rechts { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); min-height: 0; background: none; border: 0; padding: 0; }
+#screen-finisher.fn2.active:not(.fern) .fin-kopf { display: flex; justify-content: flex-end; min-height: 44px; background: none; border: 0; padding: 0; }
+#screen-finisher.fn2.active:not(.fern) .fin-kopf .fin-info, #screen-finisher.fn2.active:not(.fern) .fin-kopf .fin-zahl { display: none; }
+#screen-finisher.fn2.active:not(.fern) .fin-kopf .fin-menu { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; background: var(--t-fl); border: 0; color: var(--t-leise); display: flex; align-items: center; justify-content: center; padding: 0; }
+#screen-finisher.fn2.active:not(.fern) #fin-pad { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(6px, 1.1vh, 10px); background: none; border: 0; padding: 0; }
+#screen-finisher.fn2.active .fn2-pad-kopf { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.5vh, 13px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-finisher.fn2.active .fn2-pad-kopf b { font-weight: 700; letter-spacing: 0; text-transform: none; font-size: clamp(13px, 2vh, 17px); color: var(--t-leise); }
+#screen-finisher.fn2.active .fn2-pad-kopf b i { font-style: normal; color: var(--t-text); }
+#screen-finisher.fn2.active .fn2-pfeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#screen-finisher.fn2.active .fn2-pfeil { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: clamp(52px, 9vh, 84px); border-radius: 12px; background: var(--t-fl); }
+#screen-finisher.fn2.active .fn2-pfeil b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(20px, 4vh, 34px); line-height: 1; color: var(--t-text); }
+#screen-finisher.fn2.active .fn2-pfeil small { font-family: var(--font-cond); font-weight: 700; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-top: 3px; }
+#screen-finisher.fn2.active .fn2-pfeil.dran { box-shadow: var(--t-karte); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 1fr); gap: clamp(5px, 0.9vh, 8px); flex: 1 1 auto; max-height: 64vh; }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button { grid-column: span 4; min-width: 0; min-height: 44px; border-radius: clamp(10px, 1.4vh, 14px); background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, 3.8vh, 32px); display: flex; align-items: center; justify-content: center; padding: 0; text-shadow: none; touch-action: manipulation; }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button .mx { font-family: var(--font-cond); font-weight: 700; font-size: 0.5em; color: var(--t-blau); align-self: flex-start; margin-top: 0.5em; }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.mult, #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.bull, #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.bust { grid-column: span 5; font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 2vh, 17px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-leise); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.mult.active { color: var(--t-text); box-shadow: var(--t-karte); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.bull { color: var(--t-gelb); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.hl { box-shadow: inset 0 0 0 2px var(--t-blau); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.miss { order: 1; grid-column: span 5; color: var(--t-rot); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.zurueck { order: 2; grid-column: span 5; background: none; color: var(--t-leise); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.zurueck svg { width: 24px; height: 24px; }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.end-visit { order: 3; grid-column: span 10; background: var(--t-linie); }
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.end-visit.an { background: #2e7fb0; color: #fff; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-finisher.fn2.active:not(.fern) .game-body { padding-top: 6px; padding-bottom: 6px; grid-template-columns: minmax(0, 1fr) clamp(260px, 44vw, 380px); }
+  #screen-finisher.fn2.active .fn2-pfeile, #screen-finisher.fn2.active .fn2-pad-kopf { display: none; }
+  #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid { max-height: none; grid-auto-rows: minmax(44px, 1fr); gap: 4px; }
+  #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button { min-height: 44px; font-size: clamp(14px, 4.4vh, 22px); }
+  #screen-finisher.fn2.active #fin-board .fn2-punkte .fin-pillen { display: none; }
+  /* Menue oben links in die Kopfzeile, damit das Zahlenfeld mit 44-px-Tasten passt. */
+  #screen-finisher.fn2.active:not(.fern) .game-body { position: relative; }
+  #screen-finisher.fn2.active:not(.fern) .fin-rechts { position: static; }
+  #screen-finisher.fn2.active:not(.fern) .fin-kopf { position: absolute; top: 6px; left: 12px; z-index: 2; min-height: 0; }
+  #screen-finisher.fn2.active #fin-board .rw2-kopf { padding-left: 54px; }
+  #screen-finisher.fn2.active #fin-board .pfelder { flex-wrap: nowrap; gap: 4px; }
+  #screen-finisher.fn2.active #fin-board .pfelder .fk { min-height: 40px; min-width: 44px; padding: 2px 5px; font-size: 16px; }
+  #screen-finisher.fn2.active #fin-board .rw2-werte { display: none; }
+  #screen-finisher.fn2.active #fin-board .rw2-werte dt:nth-of-type(2), #screen-finisher.fn2.active #fin-board .rw2-werte dd:nth-of-type(2) { display: none; }
+  #screen-finisher.fn2.active #fin-board .pcard.fn2-karte { padding: 4px 14px; }
+  #screen-finisher.fn2.active #fin-board .fn2-zahl .rest { font-size: clamp(30px, calc(30vh / var(--n, 2)), 90px); }
+}
+@media (orientation: portrait) {
+  #screen-finisher.fn2.active:not(.fern) .game-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px 12px 10px; gap: 10px; position: relative; }
+  #screen-finisher.fn2.active:not(.fern) .fin-rechts { position: static; }
+  #screen-finisher.fn2.active:not(.fern) .fin-kopf { position: absolute; top: 8px; right: 12px; z-index: 2; }
+  #screen-finisher.fn2.active #fin-board .rw2-kopf { padding-right: 56px; }
+  #screen-finisher.fn2.active #fin-board .rw2-titel { display: none; }
+  #screen-finisher.fn2.active #fin-board .rw2-titel.kurz { display: block; }
+  #screen-finisher.fn2.active #fin-board .fn2-liste { grid-template-rows: repeat(var(--n, 2), minmax(0, auto)); align-content: space-evenly; }
+  #screen-finisher.fn2.active #fin-board .pcard.fn2-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; padding: 10px 14px; }
+  #screen-finisher.fn2.active #fin-board .fn2-name { grid-column: 1; grid-row: 1; }
+  #screen-finisher.fn2.active #fin-board .fn2-punkte { grid-column: 1; grid-row: 2; justify-self: start; font-size: 11px; }
+  #screen-finisher.fn2.active #fin-board .fn2-zahl { grid-column: 2; grid-row: 1 / span 3; }
+  #screen-finisher.fn2.active #fin-board .fn2-zahl .rest { font-size: clamp(40px, calc(18vh / var(--n, 2)), 96px); }
+  #screen-finisher.fn2.active #fin-board .fn2-rechts { grid-column: 1; grid-row: 3; }
+  #screen-finisher.fn2.active #fin-board .rw2-werte { display: none; }
+  #screen-finisher.fn2.active #fin-board .fn2-name b { font-size: clamp(16px, 2.6vh, 24px); }
+  #screen-finisher.fn2.active #fin-board .pfelder .fk { min-width: 48px; font-size: 18px; }
+  #screen-finisher.fn2.active .fn2-pfeile { display: none; }
+  #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid { grid-auto-rows: minmax(44px, 5.4vh); max-height: none; flex: none; }
+  #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button { font-size: clamp(16px, 2.6vh, 24px); }
+}
+#screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.bull { text-transform: none; letter-spacing: 0.02em; }
+
+/* ================= Kaiwen nach Entwurf (Spiel Teil 2, Nov. 2026) ================= */
+#screen-kaiwen.kw2.active:not(.fern) { color: var(--t-text); padding: clamp(10px, 2.4vh, 26px) clamp(12px, 2.4vw, 32px) clamp(10px, 2vh, 22px); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-body { grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 390px); gap: clamp(14px, 1.8vw, 24px); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-kopf { align-items: center; min-height: 44px; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-kopf .kw-info { flex-direction: row; align-items: baseline; gap: 10px; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-h, #screen-kaiwen.kw2.active:not(.fern) .kw-sub { font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); line-height: 1.2; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rekord { background: none; border: 0; padding: 0; gap: clamp(12px, 1.6vw, 22px); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rek-text { display: flex; flex-direction: column-reverse; align-items: center; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rek-text .kt { font-family: var(--font-cond); font-weight: 700; font-size: clamp(9px, 1.3vh, 11px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rek-zahl { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4vh, 34px); line-height: 1; color: var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rek-text:not(.kw-pb) .kw-rek-zahl { color: var(--t-gelb); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-pb .kw-rek-zahl { color: var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) .kw-pokal { display: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel {
+  display: flex; flex-direction: column; gap: clamp(6px, 1.4vh, 14px); padding: clamp(14px, 2.6vh, 30px) clamp(16px, 3vw, 40px); border-radius: clamp(16px, 2.6vh, 26px);
+  background: var(--t-fl); border: 0; box-shadow: var(--t-karte); min-height: 0; flex: 1 1 auto; align-items: stretch; justify-content: center; text-align: left;
+}
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-info { flex: none; flex-direction: row; justify-content: flex-start; gap: 6px; font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.7vh, 15px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-info small { font: inherit; color: inherit; }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-haupt { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 3vw, 44px); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score { display: flex; flex-direction: column; align-items: center; gap: 0; position: relative; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score .kt { display: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score-zahl { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(64px, 24vh, 220px); line-height: 0.95; color: var(--t-text); text-shadow: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score-zahl.gold { color: var(--t-gelb); }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-rechts { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); min-width: 0; }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-werte { display: grid; grid-template-columns: auto 1fr; gap: clamp(2px, 0.6vh, 8px) clamp(14px, 1.6vw, 22px); margin: 0; }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-werte dt { font-family: var(--font-cond); font-weight: 600; font-size: clamp(16px, 3.2vh, 28px); color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-werte dd { margin: 0; font-family: var(--font-cond); font-weight: 700; font-size: clamp(16px, 3.2vh, 28px); color: var(--t-text); white-space: nowrap; }
+#screen-kaiwen.kw2.active:not(.fern) .kw2-werte .kw-rest { font: inherit; color: inherit; text-shadow: none; line-height: inherit; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-darts { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: flex-start; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-dot { width: clamp(11px, 1.9vh, 16px); height: clamp(11px, 1.9vh, 16px); background: var(--t-linie); box-shadow: none; border: 0; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-dot.weg { background: var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-dot.jetzt { background: none; box-shadow: inset 0 0 0 2px var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-gruppe-name { font-family: var(--font-cond); font-size: 10px; letter-spacing: 0.1em; color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team { gap: clamp(8px, 1.4vw, 18px); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .kw-spieler { background: none; border: 0; box-shadow: none; padding: 6px 4px; opacity: 1; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .kw-sp-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, 3vh, 26px); text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .kw-spieler.aktiv .kw-sp-name { color: var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .kw-sp-kopf .av { display: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .kt { color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team b { color: var(--t-text); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder { display: flex; gap: 8px; background: none; border: 0; padding: 0; height: auto; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk { flex: none; min-width: clamp(54px, 7vh, 72px); min-height: 44px; height: auto; padding: 4px 12px; border-radius: 10px; border: 1.5px solid var(--t-linie); background: none; box-shadow: none; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, 3.2vh, 26px); color: var(--t-text); text-shadow: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk.still, #screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk.leer { display: none; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk.tipp, #screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk.weg { border-color: var(--t-blau); color: var(--t-blau); background: var(--t-hl); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-team .pfelder .fk.gut { border-color: var(--t-gruen); color: var(--t-gruen); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-verlauf .kt { font-family: var(--font-cond); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-verlauf .kw-chip { background: var(--t-fl); border: 0; color: var(--t-text); border-radius: 10px; font-family: var(--font-cond); font-weight: 700; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-verlauf .kw-chip.ok { color: var(--t-gruen); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-verlauf .kw-chip.nein { color: var(--t-leise); }
+/* Rechts: Knoepfe rund, Tasten wie im X01-Spielbild */
+#screen-kaiwen.kw2.active:not(.fern) .kw-pad-kopf .xk-btn, #screen-kaiwen.kw2.active:not(.fern) .kw-pad-kopf button { background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-leise); border-radius: 999px; min-height: 44px; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-rechts button { box-shadow: none; text-shadow: none; }
+#screen-kaiwen.kw2.active:not(.fern) .kw-keys button, #screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button, #screen-kaiwen.kw2.active:not(.fern) #kw-quick button { background: var(--t-fl); border: 0; color: var(--t-text); font-family: 'Anton', var(--font-cond); font-weight: 400; border-radius: clamp(10px, 1.4vh, 14px); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.mult, #screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.bull, #screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.bust { font-family: var(--font-cond); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: clamp(12px, 2vh, 17px); color: var(--t-leise); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.bull { color: var(--t-gelb); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.mult.active { color: var(--t-text); box-shadow: var(--t-karte); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.miss { color: var(--t-rot); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button .mx { color: var(--t-blau); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.hl { box-shadow: inset 0 0 0 2px var(--t-blau); }
+#screen-kaiwen.kw2.active:not(.fern) #kw-display { color: var(--t-text); font-family: 'Anton', var(--font-cond); background: none; border: 0; box-shadow: none; }
+@media (orientation: portrait) {
+  #screen-kaiwen.kw2.active:not(.fern) { padding: 8px 12px 10px; }
+  #screen-kaiwen.kw2.active:not(.fern) .kw-body { grid-template-columns: minmax(0, 1fr); }
+  #screen-kaiwen.kw2.active:not(.fern) .kw2-haupt { grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
+  #screen-kaiwen.kw2.active:not(.fern) #kw-ziel { padding: 12px 16px; }
+  #screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score-zahl { font-size: clamp(56px, 11vh, 110px); }
+  #screen-kaiwen.kw2.active:not(.fern) .kw2-werte dt, #screen-kaiwen.kw2.active:not(.fern) .kw2-werte dd { font-size: clamp(14px, 2.2vh, 20px); }
+  #screen-kaiwen.kw2.active:not(.fern) .kw-kopf .kw-sub { display: none; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-kaiwen.kw2.active:not(.fern) { padding: 6px 12px; }
+  #screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw-score-zahl { font-size: clamp(40px, 22vh, 90px); }
+  #screen-kaiwen.kw2.active:not(.fern) #kw-ziel { padding: 8px 16px; }
+}
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts button.bull { text-transform: none; letter-spacing: 0.02em; }
+
+/* ================= Hunter nach Entwurf (Spiel Teil 2, Nov. 2026) ================= */
+#screen-hunter.hu2.active { color: var(--t-text); }
+#screen-hunter.hu2.active .hu-kopf { align-items: center; min-height: 44px; }
+#screen-hunter.hu2.active .hu-kopf .hu-info { flex-direction: row; align-items: baseline; gap: 10px; }
+#screen-hunter.hu2.active .hu-h, #screen-hunter.hu2.active .hu-sub { font-family: var(--font-cond); font-weight: 700; font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); line-height: 1.2; }
+#screen-hunter.hu2.active .hu-kopf .hu-menu { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; background: var(--t-fl); border: 0; color: var(--t-leise); aspect-ratio: 1; }
+#screen-hunter.hu2.active #hu-box { background: none; border: 0; box-shadow: none; color: var(--t-leise); }
+#screen-hunter.hu2.active #hu-liste .hu-chip { background: none; border: 0; box-shadow: none; border-radius: clamp(14px, 2vh, 20px); padding: clamp(8px, 1.4vh, 14px) clamp(12px, 1.4vw, 18px); opacity: 1; }
+#screen-hunter.hu2.active #hu-liste .hu-chip.aktiv { background: var(--t-fl); box-shadow: var(--t-karte); }
+#screen-hunter.hu2.active #hu-liste .hu-chip.raus { opacity: 0.45; }
+#screen-hunter.hu2.active #hu-liste .hu-chip-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(16px, 2.8vh, 24px); text-transform: uppercase; color: var(--t-leise); }
+#screen-hunter.hu2.active #hu-liste .hu-chip.aktiv .hu-chip-name { color: var(--t-text); }
+#screen-hunter.hu2.active #hu-liste .hu-chip-ziel { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(26px, 5.4vh, 46px); line-height: 1; color: var(--t-leise); }
+#screen-hunter.hu2.active #hu-liste .hu-chip.aktiv .hu-chip-ziel { color: var(--t-text); }
+#screen-hunter.hu2.active #hu-liste .hu-chip-meta { font-family: var(--font-cond); font-weight: 600; font-size: clamp(11px, 1.7vh, 14px); color: var(--t-leise); }
+#screen-hunter.hu2.active .hu-rechts { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); }
+#screen-hunter.hu2.active .hu-rechts .hu-top { order: 2; }
+#screen-hunter.hu2.active .hu-key { background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); border-radius: clamp(10px, 1.4vh, 14px); text-shadow: none; }
+#screen-hunter.hu2.active .hu-key .z { text-shadow: none; }
+#screen-hunter.hu2.active .hu-key.miss .z { color: var(--t-rot); font-family: 'Anton', var(--font-cond); font-weight: 400; }
+#screen-hunter.hu2.active .hu-key.bust .z { color: var(--t-gelb); font-family: 'Anton', var(--font-cond); font-weight: 400; }
+#screen-hunter.hu2.active .hu-ziel-zahl { font-family: 'Anton', var(--font-cond); font-weight: 400; color: var(--t-text); text-shadow: none; }
+#screen-hunter.hu2.active .hu-ziel-sub { color: var(--t-leise); }
+#screen-hunter.hu2.active #hu-ziel { background: var(--t-fl); border: 0; box-shadow: none; }
+#screen-hunter.hu2.active .hu-key.zurueck { background: none; color: var(--t-leise); }
+#screen-hunter.hu2.active #hu-visit span, #screen-hunter.hu2.active #hu-visit .ct { background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); font-family: 'Anton', var(--font-cond); font-weight: 400; }
+#screen-hunter.hu2.active #hu-box * { color: var(--t-leise); text-shadow: none; }
+#screen-hunter.hu2.active #hu-box b, #screen-hunter.hu2.active #hu-box strong, #screen-hunter.hu2.active #hu-box .z { color: var(--t-text); }
+#screen-hunter.hu2.active .hu-visit, #screen-hunter.hu2.active #hu-visit { background: none; border: 0; box-shadow: none; }
+#screen-hunter.hu2.active .hu-top { background: none; border: 0; box-shadow: none; }
+
+/* ================= Spielmenue nach Entwurf (CricketMenue, 29.11.) =================
+   Fuer Cricket, RTW, Finisher, Kaiwen und Hunter: breiter Dialog, links die
+   Spieler mit ihrer Stelle in der Reihe, rechts Klaenge und Feiern. */
+.game-menu.gm2 { background: rgba(7, 5, 6, 0.6); }
+html[data-hell="1"] .game-menu.gm2 { background: rgba(246, 243, 241, 0.7); }
+.game-menu.gm2 .game-menu-karte {
+  width: min(100%, 900px); overflow: auto; background: var(--t-fl); border: 0; border-radius: clamp(18px, 2.6vh, 26px);
+  box-shadow: var(--t-karte), 0 30px 80px rgba(0, 0, 0, 0.45); color: var(--t-text); padding: clamp(18px, 3.4vh, 30px) clamp(18px, 2.6vw, 30px);
+}
+.game-menu.gm2 .game-menu-titel { font-family: 'Anton', var(--font-cond); font-weight: 400; letter-spacing: 0.01em; font-size: clamp(24px, 4.4vh, 38px); color: var(--t-text); }
+.game-menu.gm2 .game-menu-sub { color: var(--t-leise); }
+.game-menu.gm2 .gm2-mitte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 36px); }
+.game-menu.gm2 .gm2-spalte { display: flex; flex-direction: column; min-width: 0; }
+.game-menu.gm2 .gm2-t { font-family: var(--font-cond); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-bottom: 6px; }
+.game-menu.gm2 .gm2-sp { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--t-linie); }
+.game-menu.gm2 .gm2-sp span { display: flex; flex-direction: column; min-width: 0; }
+.game-menu.gm2 .gm2-sp b { font-weight: 700; font-size: 1rem; color: var(--t-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-menu.gm2 .gm2-sp small { font-family: var(--font-cond); font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-leise); }
+.game-menu.gm2 .gm2-sp.an small { color: var(--t-blau); }
+.game-menu.gm2 .gm2-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--t-linie); }
+.game-menu.gm2 .gm2-zeile > span { display: flex; flex-direction: column; min-width: 0; }
+.game-menu.gm2 .gm2-zeile b { font-weight: 700; color: var(--t-text); }
+.game-menu.gm2 .gm2-zeile small { font-size: 0.8rem; color: var(--t-leise); }
+.game-menu.gm2 .gm2-seg { flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--t-bg); }
+.game-menu.gm2 .gm2-seg button { min-width: 52px; min-height: 44px; padding: 0 12px; border-radius: 9px; border: 0; background: none; color: var(--t-leise); font-weight: 600; box-shadow: none; }
+.game-menu.gm2 .gm2-seg button.active { color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-text); }
+.game-menu.gm2 .btn.ghost { background: var(--t-bg); border: 0; color: var(--t-text); box-shadow: none; }
+.game-menu.gm2 .game-menu-zeile { border-top: 0; padding-top: 4px; justify-content: space-between; }
+.game-menu.gm2 .game-menu-zeile .btn { flex: 0 1 auto; min-width: 140px; }
+.game-menu.gm2 .game-menu-zeile .btn.game-menu-raus { background: var(--t-bg); border: 0; color: var(--t-text); }
+.game-menu.gm2 .game-menu-zeile .btn.primary { background: rgba(46, 127, 176, 0.18); border: 1.5px solid #7cc8ea; color: #7cc8ea; font-family: 'Anton', var(--font-cond); font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase; min-width: 170px; }
+html[data-hell="1"] .game-menu.gm2 .game-menu-zeile .btn.primary { color: #1f6f95; border-color: #1f6f95; background: rgba(31, 111, 149, 0.08); }
+@media (max-width: 640px) {
+  .game-menu.gm2 .gm2-mitte { grid-template-columns: minmax(0, 1fr); }
+  .game-menu.gm2 .game-menu-zeile .btn { flex: 1 1 0; min-width: 0; }
+}
