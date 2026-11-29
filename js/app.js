@@ -4253,10 +4253,10 @@
   }
 
   /* ================= Rendering ================= */
-  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto'];
-  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup' };
+  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst'];
+  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst' };
   /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
-  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto' };
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -4279,7 +4279,7 @@
        Per Doppelklick geöffnet gibt es niemanden, bei dem man sich anmelden
        könnte – dann wäre der Knopf eine leere Versprechung. */
     var kontoBtn = $('nav-konto');
-    if (kontoBtn) kontoBtn.classList.toggle('hidden', !window.DartKonto);
+    if (kontoBtn) kontoBtn.classList.remove('hidden');
     var navFor = gesperrt() || screen === 'liga' ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
@@ -4289,7 +4289,7 @@
     var kopf = screen === 'setup' ? $('setup-kopf') : screen === 'tournament' ? $('turnier-kopf')
       : screen === 'stats' ? $('stats-kopf') : screen === 'players' ? $('players-kopf')
       : screen === 'winner' ? $('winner-kopf') : screen === 'profile' ? $('profile-kopf')
-      : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : null;
+      : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : null;
     if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
@@ -4304,7 +4304,7 @@
       if (kopf && kontoBtn.parentElement !== kopf) kopf.appendChild(kontoBtn);
       else if (kopf && kopf.lastElementChild !== kontoBtn) kopf.appendChild(kontoBtn);
       if (!kopf || !navFor) kontoBtn.classList.add('hidden');
-      kontoBtn.classList.toggle('active', navFor === 'konto');
+      kontoBtn.classList.toggle('active', navFor === 'einst');
     }
     /* Platz unten fuer die Leiste (Handy hochkant) nur, wo sie zu sehen ist -
        die Liga-Uebersicht und ihr Spielende blenden den Kopf samt Leiste aus. */
@@ -4363,13 +4363,18 @@
        Spieler, Ranglisten oder ein laufendes Turnier. */
     if (gesperrt()) {
       document.body.classList.remove('s-setup');
+      document.body.classList.remove('s-einst');
+      kontoInhaltHeim();
       show('konto');
       if (window.DartKonto) window.DartKonto.render();
       renderOverlay();
       planeBotZug();
       return;
     }
+    /* Angemeldet ist der Konto-Bildschirm Teil der Einstellungen. */
+    if (S.screen === 'konto') { S.screen = 'einst'; UI.einstBereich = 'konto'; }
     show(S.screen);
+    if (S.screen !== 'einst' && UI.einstAusAutodarts) { UI.einstAusAutodarts = false; if (window.DartAutodarts && window.DartAutodarts.einrichtung) window.DartAutodarts.einrichtung(false); }
     /* Am Board nimmt die App die volle Bildschirmbreite ein - die uebliche
        Maximalbreite liesse am grossen iPad schwarze Raender, die den
        Schein des aktiven Spielers hart abschneiden. */
@@ -4389,6 +4394,7 @@
     document.body.classList.toggle('fix-setup', S.screen === 'setup' || S.screen === 'tournament' || S.screen === 'bulloff' ||
       (S.screen === 'liga' && !LIGA_NEU[UI.ligaTab || 'plan']) || S.screen === 'players' || S.screen === 'winner' || S.screen === 'profile' || S.screen === 'summary');
     document.body.classList.toggle('s-setup', S.screen === 'setup');
+    document.body.classList.toggle('s-einst', S.screen === 'einst');
     if (S.screen === 'setup') { gaesteAufraeumen(); renderSetup(); }
     /* Der Hintergrundtakt laeuft nur da, wo man ihn auch sieht: im
        Turnierbildschirm. Sonst fragt die App den ganzen Abend nach Daten,
@@ -4457,6 +4463,7 @@
     if (S.screen === 'bericht') renderBericht();
     if (S.screen === 'konto' && window.DartKonto) window.DartKonto.render();
     if (S.screen === 'konto') renderKontoFehlschlaege();
+    if (S.screen === 'einst') renderEinst();
     renderSyncStatus();
     renderOverlay();
     planeBotZug();
@@ -4494,10 +4501,7 @@
     if (!UI.hashKonto) return;
     if (!(window.DartKonto && window.DartKonto.aktion && eigeneKontoId() && profile(eigeneKontoId()))) return;
     UI.hashKonto = false;
-    setTimeout(function () {
-      eigenesProfilOeffnen();
-      window.DartKonto.aktion('konto-mitteilungen', null);
-    }, 0);
+    setTimeout(function () { einstOeffnen('push', 'setup'); }, 0);
   }
 
   /* Schmale Zeile über der Navigation: was noch nicht beim Server ist.
@@ -7406,6 +7410,12 @@
     var n = window.DartKonto && window.DartKonto.nutzer ? window.DartKonto.nutzer() : null;
     return n ? n.id : null;
   }
+  /* Finish-Tabelle und Dartvergleich aus Einstellungen › Spiel: im eigenen
+     Profil, "Fertig" fuehrt in die Einstellungen zurueck. */
+  function profilAusEinst() {
+    UI.profile = eigeneKontoId(); UI.profilEdit = null; UI.profilAusEinst = true;
+    S.screen = 'profile';
+  }
   function eigenesProfilOeffnen() {
     var id = eigeneKontoId();
     if (!id || !profile(id)) return false;
@@ -7467,7 +7477,7 @@
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
-    var start = !liga && S.screen === 'setup' && !gesperrt();
+    var start = !liga && (S.screen === 'setup' || S.screen === 'einst') && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
     if (de.getAttribute('data-hell') !== w) de.setAttribute('data-hell', w);
@@ -7506,6 +7516,387 @@
       var an = o[0] === ist;
       return '<button type="button" data-value="' + o[0] + '" aria-pressed="' + an + '"' + (an ? ' class="active"' : '') + '>' + o[1] + '</button>';
     }).join('');
+  }
+
+  /* ================= Einstellungen (Entwurf "Spiel", Nov. 2026) =================
+     Zahnrad oben rechts. Links die Bereiche, rechts eine Karte mit Zeilen
+     (Titel und Satz links, Wert und "Ändern" rechts). Profil, Konto und
+     Mitteilungen nur angemeldet; Team sind die Liga-Einstellungen (vorher
+     im Liga-Zahnrad, Julius 29.11.); Spiel sind Finish und die Vorgaben
+     dieses Geraets; Darstellung hell, dunkel oder automatisch. */
+  var EI_BEREICHE = [
+    ['profil', 'Profil', '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2Z"/>'],
+    ['konto', 'Konto und Zugang', '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/>'],
+    ['autodarts', 'Autodarts', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 7l1.5-3h7L17 7"/><circle cx="12" cy="13" r="3"/>'],
+    ['team', 'Team', '<circle cx="12" cy="7" r="3"/><path d="M6.5 19v-1.8c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5V19Z"/><circle cx="4.8" cy="9.5" r="2.2"/><circle cx="19.2" cy="9.5" r="2.2"/><path d="M1.5 18.5V17c0-1.9 1.3-3.1 3.2-3.3M22.5 18.5V17c0-1.9-1.3-3.1-3.2-3.3"/>'],
+    ['spiel', 'Spiel', '<circle cx="10.5" cy="13.5" r="8.5"/><circle cx="10.5" cy="13.5" r="4.5"/><circle cx="10.5" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><path d="M15 13.5h4M13.68 16.68l2.83 2.83M10.5 18v4M7.32 16.68l-2.83 2.83M6 13.5H2M7.32 10.32 4.49 7.49M10.5 9V5"/><path d="M10.5 13.5 17.6 6.4"/><path d="m17.6 6.4-.4-3.4 3.6-.6.6 3.6-3.4.4z"/>'],
+    ['push', 'Mitteilungen', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".5" fill="currentColor" stroke="none"/>'],
+    ['darst', 'Darstellung', '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/>']
+  ];
+  var EI_RAD = '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/>';
+  function eiSvg(pfad, g) {
+    return '<svg aria-hidden="true" width="' + g + '" height="' + g + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + pfad + '</svg>';
+  }
+  /* Welche Bereiche es gerade gibt: Profil, Konto und Mitteilungen nur mit
+     eigenem Konto, Autodarts nur mit dem Anschluss (nicht im Buendel). */
+  function einstBereiche() {
+    var konto = !!eigeneKontoId() && !!profile(eigeneKontoId());
+    return EI_BEREICHE.filter(function (b) {
+      if (b[0] === 'profil' || b[0] === 'konto' || b[0] === 'push') return konto;
+      if (b[0] === 'autodarts') return !!window.DartAutodarts;
+      return true;
+    });
+  }
+  function einstOeffnen(bereich, zurueck) {
+    if (S.screen !== 'einst') UI.einstZurueck = zurueck || S.screen;
+    if (bereich) UI.einstBereich = bereich;
+    UI.einstMeldung = ''; UI.einstMail = null; UI.profilGruppenWahl = false;
+    S.screen = 'einst';
+    window.scrollTo(0, 0);
+    save(); render();
+  }
+  /* Wohin "Zurück" (Handy) fuehrt: dahin, woher man kam. */
+  function einstZurueck() {
+    var z = UI.einstZurueck;
+    if (!z || z === 'einst' || z === 'konto' || SCREENS.indexOf(z) < 0) z = 'setup';
+    if (z === 'setup' && S.game && !S.game.done) z = spielScreen(S.game.kind);
+    else if (z === 'setup' && S.matches.length && !allMatchesDone()) z = 'tournament';
+    if (UI.einstAusAutodarts && window.DartAutodarts && window.DartAutodarts.einrichtung) window.DartAutodarts.einrichtung(false);
+    S.screen = z; save(); render();
+  }
+  /* Eine Zeile: Titel und Satz links, rechts Wert und Knopf (oder frei). */
+  function eiZeile(titel, text, rechts, extra) {
+    return '<div class="ei-zeile' + (extra ? ' ' + extra : '') + '"><span class="ei-zt"><b>' + esc(titel) + '</b>' + (text ? '<small>' + esc(text) + '</small>' : '') + '</span>' +
+      (rechts ? '<span class="ei-rechts">' + rechts + '</span>' : '') + '</div>';
+  }
+  function eiLink(action, text, attrs) { return '<button type="button" class="ei-link" data-action="' + action + '"' + (attrs || '') + '>' + esc(text) + '</button>'; }
+  function eiSeg(werte, akt, action, attrs) {
+    return '<div class="ei-seg">' + werte.map(function (w) {
+      var an = String(w[0]) === String(akt);
+      return '<button type="button" data-action="' + action + '" data-value="' + esc(String(w[0])) + '"' + (attrs || '') + ' class="' + (an ? 'active' : '') + '" aria-pressed="' + an + '">' + w[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function einstKopf(titel, unter) {
+    return '<b class="ei-titel">' + esc(titel) + '</b>' + (unter ? '<span class="ei-unter">' + esc(unter) + '</span>' : '');
+  }
+
+  /* ---------- Profil: Bild, Namen, Wurfhand, Finish-Weg ---------- */
+  function finishKurz(p) {
+    var gr = finishGruppen(p);
+    if (!gr.length) return 'egal';
+    return (FINISH_KETTE[gr[0]] || []).slice(0, 3).map(function (n) { return n === 25 ? 'Bull' : 'D' + n; }).join(' · ');
+  }
+  function einstProfilGeaendert() {
+    var d = UI.profilEdit, p = d && profile(d.pid);
+    if (!d || !p) return false;
+    var t = vollSplit(p.voll);
+    return (d.name || '') !== (p.name || '') || (d.kuerzel || '') !== (typeof p.kuerzel === 'string' ? p.kuerzel : '') ||
+      (d.vor || '') !== (t.vor || '') || (d.nach || '') !== (t.nach || '') || d.hue !== (typeof p.hue === 'number' ? p.hue : hue(p.id)) ||
+      (d.wurfhand || null) !== (p.wurfhand === 'L' || p.wurfhand === 'R' ? p.wurfhand : null) || (d.avatar || null) !== (p.avatar || null);
+  }
+  function einstProfilHtml() {
+    var id = eigeneKontoId(), p = profile(id);
+    UI.profile = id;
+    if (UI.profilPanel === 'foto' && UI.foto) return fotoPanelHtml(p);
+    if (!UI.profilEdit || UI.profilEdit.pid !== id) UI.profilEdit = profilEntwurf(p);
+    var d = UI.profilEdit;
+    var vorschau = { id: p.id, name: d.name || p.name, kuerzel: d.kuerzel, avatar: d.avatar, hue: d.hue };
+    var feld = function (role, label, wert, extra) {
+      return '<label class="ei-feld"><span>' + label + '</span><input class="ei-input" type="text" data-role="' + role + '" value="' + esc(wert || '') + '" ' + (extra || '') + '></label>';
+    };
+    var geaendert = einstProfilGeaendert();
+    return einstKopf('Profil', 'So siehst du in der App aus, am Board und in der Statistik.') +
+      '<div class="ei-profil">' +
+        '<div class="ei-pr-links">' +
+          '<span class="ei-av">' + avatarHTML(vorschau, 'xl') + '</span>' +
+          '<div class="ei-knoepfe"><button type="button" class="ei-knopf" data-action="pe-foto">' + eiSvg(EI_BEREICHE[2][2], 16) + 'Foto ändern</button>' +
+            '<button type="button" class="ei-knopf" data-action="pe-foto-weg"' + (d.avatar ? '' : ' disabled') + '>Entfernen</button></div>' +
+          '<div class="ei-farben">' + HUES.map(function (h) {
+            return '<button type="button" class="ei-farbe' + (h === d.hue ? ' active' : '') + '" data-action="pe-farbe" data-hue="' + h + '" style="background:hsl(' + h + ',40%,28%)" aria-label="Farbton ' + h + '" aria-pressed="' + (h === d.hue) + '"></button>';
+          }).join('') + '</div>' +
+          '<span class="ei-klein">Avatar-Farbe</span>' +
+        '</div>' +
+        '<div class="ei-pr-rechts">' +
+          '<div class="ei-raster ei-raster-name">' +
+            feld('profile-name', 'Spielername', d.name, 'placeholder="Spielername" maxlength="16" autocomplete="off"') +
+            feld('pe-kuerzel', 'Kürzel', d.kuerzel, 'placeholder="' + esc(initials(d.name || p.name)) + '" maxlength="3" autocomplete="off" autocapitalize="characters"') +
+          '</div>' +
+          '<div class="ei-raster">' +
+            feld('profile-vor', 'Vorname', d.vor, 'placeholder="Vorname" maxlength="30" autocomplete="off"') +
+            feld('profile-nach', 'Nachname', d.nach, 'placeholder="Nachname" maxlength="30" autocomplete="off"') +
+          '</div>' +
+          '<span class="ei-hinweis">Der echte Name steht nur auf Spielberichten und in der Liga.</span>' +
+          eiZeile('Wurfhand', 'Für die Heatmap und die Tendenz beim Zielen', eiSeg([['R', 'Rechts'], ['L', 'Links']], d.wurfhand || '', 'pe-hand')) +
+          eiZeile('Finish-Weg', 'Lieblingsgruppe: welche Doppel die Vorschläge bevorzugen', '<span class="ei-wert">' + esc(finishKurz(p)) + '</span>' + eiLink('ei-finish', 'Ändern')) +
+        '</div>' +
+      '</div>' +
+      '<div class="ei-speichern' + (geaendert || d.fehler ? ' sichtbar' : '') + '" id="ei-speichern">' +
+        (d.fehler ? '<p class="ei-fehler" role="alert">' + esc(d.fehler) + '</p>' : '<span class="ei-klein">Noch nicht gespeichert</span>') +
+        '<button type="button" class="ei-knopf" data-action="ei-verwerfen">Verwerfen</button>' +
+        '<button type="button" class="ei-knopf ei-voll" data-action="pe-speichern"' + (d.laeuft ? ' disabled' : '') + '>Speichern</button></div>';
+  }
+
+  /* ---------- Konto und Zugang ---------- */
+  function einstDatum(iso) {
+    var t = Date.parse(iso || '');
+    if (!t) return '';
+    var d = new Date(t), h = new Date();
+    var tage = Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    return tage <= 0 ? 'heute' : tage === 1 ? 'gestern' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + (d.getFullYear() !== h.getFullYear() ? d.getFullYear() : '');
+  }
+  /* Die Liste der angemeldeten Geraete: einmal je Besuch holen, dabei dem
+     eigenen Geraet seinen Namen nachtragen, falls es noch keinen hat. */
+  function einstGeraeteHolen(neu) {
+    if (!(window.DartKonto && window.DartKonto.ruf)) return;
+    var g = UI.einstGeraete;
+    if (g && (g.laedt || (g.liste && !neu))) return;
+    UI.einstGeraete = { laedt: true, liste: g ? g.liste : null, auf: g ? g.auf : false, fehler: '' };
+    window.DartKonto.ruf('GET', '/api/sitzungen').then(function (d) {
+      var liste = d.sitzungen || [];
+      var ich = liste.filter(function (x) { return x.dieses; })[0];
+      var name = window.DartKonto.geraetName ? window.DartKonto.geraetName() : '';
+      if (ich && !ich.geraet && name) { ich.geraet = name; window.DartKonto.ruf('POST', '/api/sitzungen/dieses', { geraet: name }).catch(function () {}); }
+      UI.einstGeraete = { laedt: false, liste: liste, auf: UI.einstGeraete ? UI.einstGeraete.auf : false, fehler: '' };
+      render();
+    }).catch(function (e) {
+      UI.einstGeraete = { laedt: false, liste: null, auf: false, fehler: e && e.message ? e.message : 'Keine Verbindung zum Server.' };
+      render();
+    });
+  }
+  function einstKontoHtml() {
+    var DK = window.DartKonto, nutzer = DK.nutzer();
+    var ansicht = DK.ansicht ? DK.ansicht() : 'konto';
+    var titel = { passwort: 'Passwort ändern', loeschen: 'Konto löschen', zuordnung: 'Wer ist wer?' }[ansicht];
+    /* Die Masken (Passwort, Loeschen, Zuordnen) und Meldungen kommen aus
+       js/auth.js in #konto-inhalt, das renderEinst hier einhaengt. */
+    if (titel) return einstKopf(titel === 'Wer ist wer?' ? 'Profile zuordnen' : titel, '') + '<div id="ei-konto-platz" class="ei-konto-platz"></div>';
+    einstGeraeteHolen(false);
+    var g = UI.einstGeraete || {};
+    var anzahl = g.liste ? plural(g.liste.length, 'Gerät', 'Geräte') : g.laedt ? '…' : '–';
+    var m = UI.einstMail;
+    var mailZeile = m
+      ? '<div class="ei-zeile ei-offen"><span class="ei-zt"><b>E-Mail ändern</b><small>Der Server nimmt die neue Adresse nur mit deinem Passwort an.</small></span>' +
+          '<div class="ei-formular"><label class="ei-feld"><span>Neue E-Mail</span><input class="ei-input" type="email" data-role="ei-mail-neu" value="' + esc(m.email || '') + '" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="email"></label>' +
+          '<label class="ei-feld"><span>Aktuelles Passwort</span><input class="ei-input" type="password" data-role="ei-mail-pass" value="" autocomplete="current-password"></label>' +
+          (m.fehler ? '<p class="ei-fehler" role="alert">' + esc(m.fehler) + '</p>' : '') +
+          '<div class="ei-knoepfe"><button type="button" class="ei-knopf" data-action="ei-mail-zu">Abbrechen</button><button type="button" class="ei-knopf ei-voll" data-action="ei-mail-speichern"' + (m.laeuft ? ' disabled' : '') + '>Speichern</button></div></div></div>'
+      : eiZeile('E-Mail', 'Zum Anmelden und für den Link, wenn das Passwort weg ist', '<span class="ei-wert ei-mail">' + esc(nutzer.email || '') + '</span>' + eiLink('ei-mail', 'Ändern'));
+    var geraeteListe = g.auf && g.liste ? '<div class="ei-liste">' + g.liste.map(function (x) {
+      return '<div class="ei-geraet"><span class="ei-zt"><b>' + esc(x.geraet || 'Unbekanntes Gerät') + (x.dieses ? ' <em>dieses Gerät</em>' : '') + '</b>' +
+        '<small>zuletzt ' + esc(einstDatum(x.zuletzt)) + ' · angemeldet seit ' + esc(fmtDate(Date.parse(x.seit))) + '</small></span>' +
+        (x.dieses ? '' : eiLink('ei-geraet-ab', 'Abmelden', ' data-id="' + esc(x.id) + '"')) + '</div>';
+    }).join('') + (g.liste.length > 1 ? '<button type="button" class="ei-knopf" data-action="ei-geraete-andere">Alle anderen abmelden</button>' : '') + '</div>' : '';
+    var offen = DK.offeneZuordnung ? DK.offeneZuordnung() : 0;
+    var sync = window.DartSync && window.DartSync.langText ? window.DartSync.langText() : '';
+    return einstKopf('Konto und Zugang', 'Anmeldung, Geräte und deine Daten.') +
+      '<div id="ei-konto-platz" class="ei-konto-platz"></div>' +
+      (UI.einstMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.einstMeldung) + '</p>' : '') +
+      mailZeile +
+      eiZeile('Passwort', 'Beim Ändern werden andere Geräte abgemeldet', '<span class="ei-wert">••••••••</span>' + eiLink('konto-passwort', 'Ändern')) +
+      eiZeile('Angemeldete Geräte', g.liste ? g.liste.map(function (x) { return x.geraet || 'Unbekanntes Gerät'; }).join(', ') : g.fehler || 'Wo du angemeldet bist',
+        '<span class="ei-wert">' + esc(anzahl) + '</span>' + (g.liste ? eiLink('ei-geraete', g.auf ? 'Zuklappen' : 'Ansehen') : '')) +
+      geraeteListe +
+      (offen ? eiZeile('Profile zuordnen', 'Bisherige Spiele zählen dann auf dem Account weiter', '<span class="ei-wert">' + offen + ' offen</span>' + eiLink('konto-zuordnen', 'Zuordnen')) : '') +
+      eiZeile('Sicherung', 'Alle Spiele dieses Geräts als Datei', '<button type="button" class="ei-knopf" data-action="ei-sichern">' + eiSvg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="M4 17l5-5 4 4 3-3 5 5"/>', 16) + 'Sichern</button>') +
+      (sync ? eiZeile('Abgleich', sync, '') : '') +
+      '<div id="ei-fehl-platz"></div>' +
+      eiZeile('Abmelden', 'Deine Spiele bleiben auf diesem Gerät gespeichert', '<button type="button" class="ei-link ei-hell" data-action="konto-logout">Abmelden</button>') +
+      eiZeile('Konto löschen', 'Spiele mit anderen bleiben für sie erhalten, dort steht dann „Ehemaliges Mitglied“', '<button type="button" class="ei-link ei-rot" data-action="konto-loeschen">Löschen</button>', 'ei-gefahr');
+  }
+  /* Sicherung: der ganze Stand dieses Geraets als JSON-Datei. */
+  function einstSichern() {
+    var roh;
+    try { roh = localStorage.getItem(STORAGE_KEY) || JSON.stringify(S); } catch (e) { roh = JSON.stringify(S); }
+    var h = new Date();
+    var name = 'blink180-sicherung-' + h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0') + '.json';
+    try {
+      var url = URL.createObjectURL(new Blob([roh], { type: 'application/json' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      UI.einstMeldung = 'Sicherung „' + name + '“ ist erstellt.';
+    } catch (e) { UI.einstMeldung = 'Die Sicherung ließ sich nicht erstellen.'; }
+    render();
+  }
+
+  /* ---------- Autodarts: die vier Schritte, Einschalten, Adresse ---------- */
+  function einstAutodartsHtml() {
+    var A = window.DartAutodarts;
+    if (A.einrichtung && !UI.einstAusAutodarts) { UI.einstAusAutodarts = true; A.einrichtung(true); }
+    var st = A.status ? A.status() : null;
+    if (!st) return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras.');
+    var schritte = st.schritte || [];
+    var offen = -1;
+    schritte.forEach(function (x, i) { if (offen < 0 && !x.ok) offen = i; });
+    var fertig = offen < 0;
+    /* Oben der Zustand wie im Entwurf ("Erkennung gestoppt"); fehlt nur noch
+       der Testwurf, steht der als naechster Schritt da. */
+    var lage = st.an ? st.lage : fertig ? { farbe: 'gruen', text: 'Bereit zum Einschalten', mehr: 'Alle vier Schritte sind grün.' }
+      : st.lage.farbe === 'gruen' && schritte[offen] ? { farbe: 'gelb', text: schritte[offen].text + ' fehlt noch', mehr: schritte[offen].mehr } : st.lage;
+    var farbe = lage.farbe === 'gruen' ? 'gruen' : lage.farbe === 'rot' ? 'rot' : 'gelb';
+    var a = UI.einstAdresse;
+    var status = '<div class="ei-ad-lage ' + farbe + '"><i aria-hidden="true"></i><span class="ei-zt"><b>' + esc(lage.text) + '</b>' +
+      '<small>' + esc(lage.mehr || (schritte[offen] ? schritte[offen].mehr : 'Jedes Spiel an diesem Gerät zählt über die Kameras.')) + '</small></span>' +
+      '<span class="ei-ad-schritt">' + (st.an ? 'an' : fertig ? 'bereit' : 'Schritt ' + (offen + 1) + ' von ' + schritte.length) + '</span></div>';
+    var liste = '<ol class="ei-ad-schritte">' + schritte.map(function (x, i) {
+      var kl = x.ok ? 'ok' : i === offen ? 'jetzt' : '';
+      return '<li class="' + kl + '"><i aria-hidden="true">' + (x.ok ? '✓' : i + 1) + '</i><span class="ei-zt"><b>' + esc(x.text) + '</b><small>' + esc(x.mehr) + '</small></span></li>';
+    }).join('') + '</ol>';
+    var info = '<details class="ei-ad-info" open><summary>Was du brauchst und wie es läuft</summary><ul>' +
+      '<li>Ein Autodarts-Board mit Kameras und Autodarts Desktop auf dem Rechner daneben.</li>' +
+      '<li>Die Autodarts-Brücke auf demselben Rechner. Sie reicht jeden erkannten Dart an die App weiter.</li>' +
+      '<li>Ist Autodarts an, zählt jedes Spiel an diesem Gerät über die Kameras. Von Hand wird nur noch korrigiert.</li>' +
+      '<li>Werden die Darts gezogen, bevor drei erkannt waren, füllt die App die Aufnahme mit Fehlwürfen auf.</li></ul></details>';
+    var anZeile = eiZeile('Autodarts an diesem Gerät', st.an ? 'Eingeschaltet: jedes Spiel zählt über die Kameras.' : 'Erst wenn alle vier Schritte grün sind, lässt es sich einschalten.',
+      '<button type="button" class="ei-knopf' + (st.an ? '' : ' ei-voll') + '" data-action="ei-ad-an"' + (st.an || fertig ? '' : ' disabled') + '>' + (st.an ? 'Ausschalten' : 'Einschalten') + '</button>');
+    var adresse = a
+      ? '<div class="ei-zeile ei-offen"><span class="ei-zt"><b>Adresse der Brücke</b><small>Nur ändern, wenn die Brücke auf einem anderen Rechner läuft</small></span>' +
+          '<div class="ei-formular"><label class="ei-feld"><span>Adresse</span><input class="ei-input" type="url" data-role="ei-ad-adresse" value="' + esc(a.wert) + '" spellcheck="false" autocomplete="off" autocapitalize="off"></label>' +
+          '<div class="ei-knoepfe"><button type="button" class="ei-knopf" data-action="ei-ad-adresse-zu">Abbrechen</button><button type="button" class="ei-knopf ei-voll" data-action="ei-ad-adresse-ok">Verbinden</button></div></div></div>'
+      : eiZeile('Adresse der Brücke', 'Nur ändern, wenn die Brücke auf einem anderen Rechner läuft', '<span class="ei-wert">' + esc(String(st.adresse || '').replace(/^https?:\/\//, '')) + '</span>' + eiLink('ei-ad-adresse', 'Ändern'));
+    return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
+      '<div class="ei-ad">' +
+        '<div class="ei-ad-links">' + status + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
+        '<div class="ei-ad-rechts">' + info + anZeile + adresse + '</div>' +
+      '</div>';
+  }
+
+  /* ---------- Team: die Liga-Einstellungen untereinander ---------- */
+  function einstTeamHtml() {
+    var t = ligaEinstTeile();
+    return einstKopf('Team', 'Vereinsheim, Training, Rollen und was für Ligaspiele gilt.') +
+      '<div class="ei-rolle">' + leIcon('team', 16) + '<span class="ei-zt"><b>' + esc(t.rolle) + '</b><small>Admin und TCs stellen hier alles für die Liga ein. Alle anderen sehen die Einstellungen und wählen ihre Vorgaben.</small></span></div>' +
+      ['heim', 'training', 'team', 'spiel', 'bericht', 'kasse'].map(function (k) {
+        var b = t.B[k];
+        return '<div class="ei-abschnitt"><b class="ei-ab-titel">' + leIcon(k, 18) + esc(b[0]) + '</b><span class="ei-unter">' + esc(b[1]) + '</span>' +
+          t.heimHtml(k) + '<div class="le-zeilen">' + b[2].map(t.zeileHtml).join('') + '</div></div>';
+      }).join('');
+  }
+
+  /* ---------- Spiel: Finish und die Vorgaben dieses Geraets ---------- */
+  function einstSpielHtml() {
+    var id = eigeneKontoId(), p = id ? profile(id) : null;
+    var finish = '';
+    if (p) {
+      UI.profile = id;
+      var st = career()[id] || finalize(emptyStat(id));
+      finish = '<div class="ei-abschnitt ei-finish"><b class="ei-ab-titel">Finish</b>' + finishKachelHtml(p, st, true) + '</div>';
+    }
+    var adAn = autodartsAn();
+    var eingabe = adAn ? 3 : S.settings.tastatur === 1 ? 2 : S.settings.dartModeFrom > 0 ? 1 : 0;
+    var eingWerte = [[2, 'Tastatur'], [0, 'Standard'], [1, 'Gemischt']];
+    if (window.DartAutodarts) eingWerte.push([3, 'Autodarts']);
+    var schalter = function (key, name) {
+      var an = S.settings[key] !== 0;
+      return '<button type="button" class="ei-haken' + (an ? ' active' : '') + '" data-action="schalter" data-key="' + key + '" aria-pressed="' + an + '"><i aria-hidden="true"></i>' + name + '</button>';
+    };
+    return einstKopf('Spiel', 'Finish-Weg und was an diesem Gerät für neue Spiele voreingestellt ist.') +
+      finish +
+      '<div class="ei-abschnitt"><b class="ei-ab-titel">Vorgaben für dieses Gerät</b><span class="ei-unter">Dieselben Werte wie in Spiel starten - hier gesammelt.</span>' +
+        eiZeile('Ton', 'Klänge bei jedem Treffer, Feiern bei 60 und 180', '<span class="ei-haken-zeile">' + schalter('ton', 'Klänge') + schalter('feiern', 'Feiern') + '</span>', 'ei-zeile-breit') +
+        eiZeile('Eingabe', 'Gilt im X01; Autodarts für jede Spielart', eiSeg(eingWerte, eingabe, 'eingabe'), 'ei-zeile-breit') +
+        (eingabe === 1 ? eiZeile('Einzel-Darts ab Rest', 'Ab hier Dart für Dart statt der ganzen Aufnahme', '<div class="ei-seg" data-setting="dartModeFrom">' + [100, 140, 170, 180].map(function (v) {
+          var an = S.settings.dartModeFrom === v;
+          return '<button type="button" data-value="' + v + '" class="' + (an ? 'active' : '') + '" aria-pressed="' + an + '">' + v + '</button>';
+        }).join('') + '</div>', 'ei-zeile-breit') : '') +
+      '</div>';
+  }
+
+  /* ---------- Mitteilungen: je Thema Push und Mail ---------- */
+  function einstPushHtml() {
+    var DK = window.DartKonto;
+    var ms = DK.mitteilungenStand ? DK.mitteilungenStand() : null;
+    if (!ms && !UI.einstPushLaedt && DK.mitteilungenLaden) {
+      UI.einstPushLaedt = true;
+      DK.mitteilungenLaden().then(function () { UI.einstPushLaedt = false; render(); }, function (e) {
+        UI.einstPushLaedt = false; UI.einstMeldung = e && e.message ? e.message : 'Keine Verbindung zum Server.'; render();
+      });
+    }
+    var kopf = einstKopf('Mitteilungen', 'Was dir die App schickt, als Push auf dieses Gerät oder per Mail.');
+    if (!ms) return kopf + (UI.einstMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.einstMeldung) + '</p>' : '<p class="ei-klein">Lade …</p>');
+    var kanalName = { beide: 'Push + Mail', push: 'nur Push', aus: 'aus' };
+    var pushText = !ms.push ? 'Push ist auf dem Server nicht eingerichtet.'
+      : !ms.pushMoeglich ? 'Dieses Gerät kann keine Push-Mitteilungen – am iPhone die App vom Home-Bildschirm öffnen.'
+      : ms.pushHier ? 'Push ist auf diesem Gerät an.' : 'Push ist auf diesem Gerät noch aus.';
+    var mail = DK.nutzer() ? DK.nutzer().email : '';
+    return kopf +
+      (UI.einstMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.einstMeldung) + '</p>' : '') +
+      eiZeile('Push auf diesem Gerät', pushText + ' ' + (ms.mail ? 'Mails gehen an ' + mail + '.' : 'Mails sind auf dem Server nicht eingerichtet.'),
+        ms.push && ms.pushMoeglich ? '<button type="button" class="ei-knopf' + (ms.pushHier ? '' : ' ei-voll') + '" data-action="' + (ms.pushHier ? 'konto-push-aus' : 'konto-push-an') + '">' + (ms.pushHier ? 'Ausschalten' : 'Einschalten') + '</button>' : '') +
+      (ms.themen || []).map(function (t) {
+        var k = (ms.einstellungen && ms.einstellungen[t.id]) || t.standard;
+        return eiZeile(t.titel, t.text, t.fest ? '<span class="ei-wert">immer per Mail</span>'
+          : '<div class="ei-seg">' + ['beide', 'push', 'aus'].map(function (kk) {
+              return '<button type="button" class="' + (k === kk ? 'active' : '') + '" aria-pressed="' + (k === kk) + '" data-action="konto-mitteilung-kanal" data-thema="' + esc(t.id) + '" data-kanal="' + kk + '">' + kanalName[kk] + '</button>';
+            }).join('') + '</div>', 'ei-zeile-breit');
+      }).join('');
+  }
+
+  /* ---------- Darstellung ---------- */
+  function einstDarstHtml() {
+    var ist = [0, 1, 2].indexOf(S.settings.hell) < 0 ? 0 : S.settings.hell;
+    return einstKopf('Darstellung', 'Gilt nur für dich auf diesem Gerät.') +
+      eiZeile('Hell oder dunkel', 'Automatisch folgt dem Gerät. Gilt für Spiel starten, Liga, Ligaspiel und die Einstellungen; Statistik und Spieler folgen.',
+        eiSeg([[2, 'automatisch'], [1, 'hell'], [0, 'dunkel']], ist, 'le-wert', ' data-k="modus"'), 'ei-zeile-breit');
+  }
+
+  var einstHtmlZuletzt = '';
+  function renderEinst() {
+    var rahmen = $('einst-rahmen');
+    if (!rahmen) return;
+    var bereiche = einstBereiche();
+    var DK = window.DartKonto;
+    var ansicht = DK && DK.ansicht ? DK.ansicht() : 'konto';
+    var wahl = UI.einstBereich || (bereiche[0] && bereiche[0][0]);
+    if (DK && DK.nutzer() && ['passwort', 'loeschen', 'zuordnung'].indexOf(ansicht) >= 0) wahl = 'konto';
+    if (!bereiche.some(function (b) { return b[0] === wahl; })) wahl = bereiche[0][0];
+    UI.einstBereich = wahl;
+    if (wahl !== 'autodarts' && UI.einstAusAutodarts && window.DartAutodarts && window.DartAutodarts.einrichtung) { UI.einstAusAutodarts = false; window.DartAutodarts.einrichtung(false); }
+    var ich = eigeneKontoId() ? profile(eigeneKontoId()) : null;
+    var nutzer = DK && DK.nutzer ? DK.nutzer() : null;
+    var rolle = nutzer ? (nutzer.gastKonto ? 'Gast-Konto' : nutzer.admin ? 'Admin' : nutzer.ligaPflege ? 'Teamcaptain' : 'Mitglied') : '';
+    var karte = wahl === 'profil' ? einstProfilHtml() : wahl === 'konto' ? einstKontoHtml() : wahl === 'autodarts' ? einstAutodartsHtml()
+      : wahl === 'team' ? einstTeamHtml() : wahl === 'spiel' ? einstSpielHtml() : wahl === 'push' ? einstPushHtml() : einstDarstHtml();
+    var html = '<nav class="ei-nav" aria-label="Einstellungen">' +
+        '<span class="ei-nav-titel">' + eiSvg(EI_RAD, 20) + '<b>Einstellungen</b></span>' +
+        '<div class="ei-nav-liste">' + bereiche.map(function (b) {
+          var an = b[0] === wahl;
+          return '<button type="button" class="ei-bereich' + (an ? ' active' : '') + '" data-action="einst-bereich" data-value="' + b[0] + '"' + (an ? ' aria-current="page"' : '') + '>' + eiSvg(b[2], 18) + '<span>' + b[1] + '</span></button>';
+        }).join('') + '</div>' +
+        (ich && nutzer ? '<div class="ei-ich">' + avatarHTML(ich, 'sm') + '<span class="ei-zt"><b>' + esc(ich.voll || ich.name) + '</b><small>angemeldet · ' + esc(rolle) + '</small></span>' +
+          '<button type="button" class="ei-link" data-action="konto-logout">Abmelden</button></div>' : '') +
+      '</nav>' +
+      '<section class="ei-karte" id="ei-karte" aria-label="' + esc((EI_BEREICHE.filter(function (b) { return b[0] === wahl; })[0] || ['', ''])[1]) + '">' + karte + '</section>';
+    /* #konto-inhalt (js/auth.js) und die Fehlschlaege leben weiter, auch
+       wenn die Karte neu gebaut wird: vorher festhalten, danach wieder
+       einhaengen - oder zurueck in den Konto-Bildschirm. */
+    var ki = $('konto-inhalt'), fk = $('konto-fehlschlaege');
+    if (html !== einstHtmlZuletzt || !rahmen.firstChild) {
+      kontoInhaltHeim(ki, fk);
+      rahmen.innerHTML = html; einstHtmlZuletzt = html;
+    }
+    /* Am Handy steht die Leiste der Bereiche quer: den gewaehlten zeigen. */
+    if (UI.einstGezeigt !== wahl) {
+      UI.einstGezeigt = wahl;
+      var aktiv = rahmen.querySelector('.ei-bereich.active'), liste = rahmen.querySelector('.ei-nav-liste');
+      if (aktiv && liste && liste.scrollWidth > liste.clientWidth) liste.scrollLeft = Math.max(0, aktiv.offsetLeft - (liste.clientWidth - aktiv.offsetWidth) / 2);
+    }
+    /* Konto-Masken und abgelehnte Uploads aus dem Konto-Bildschirm hier einhaengen. */
+    var platz = $('ei-konto-platz');
+    if (platz && ki && ki.parentElement !== platz) platz.appendChild(ki);
+    var fplatz = $('ei-fehl-platz');
+    if (fplatz && fk && fk.parentElement !== fplatz) fplatz.appendChild(fk);
+    if (platz && DK) DK.render();
+    if (fplatz) renderKontoFehlschlaege();
+  }
+  /* Vor der Anmeldung gehoeren Konto-Masken und Fehlschlaege wieder in den
+     Konto-Bildschirm (Anmeldebild). */
+  function kontoInhaltHeim(kiRef, fkRef) {
+    var sk = $('screen-konto'), ki = kiRef || $('konto-inhalt'), fk = fkRef || $('konto-fehlschlaege');
+    if (!sk) return;
+    var recht = sk.querySelector('.konto-recht');
+    if (ki && ki.parentElement !== sk) sk.insertBefore(ki, recht);
+    if (fk && fk.parentElement !== sk) sk.insertBefore(fk, recht);
   }
 
   function renderProfile() {
@@ -7575,21 +7966,12 @@
           linkKachel('profil-stats', 'Statistik', eigen ? 'Meine Stats' : 'Alle Stats', 'Alle Spielarten · ' + plural(st.matches, 'Spiel', 'Spiele')) +
           linkKachel('profil-liga', 'Liga', 'Liga-Statistik', esc(LIGA.saison || 'Saison')) +
         '</div>' +
-        (eigen ? '<div class="pa-kachel pa-konto"><span class="kt">Konto</span>' +
-          '<div class="pa-konto-feld"><span>E-Mail</span><b>' + esc(nutzer.email || '') + '</b></div>' +
-          /* Darstellung hell/dunkel (Julius 26.11.): gehoert ins Profil, nicht
-             zum Spiel. Gilt vorerst nur fuer die Autodarts-Grossanzeige, spaeter
-             fuer die ganze App. Gespeichert am Geraet (S.settings.hell). */
-          '<div class="pa-konto-feld pa-darstellung"><span>Darstellung</span>' +
-            '<div class="options" data-setting="hell" id="setting-darstellung">' +
-              darstellungKnoepfe() +
-            '</div><small>Gilt für dich auf diesem Gerät</small></div>' +
-          /* Benachrichtigungen (Push und Mail je Thema): Dialog aus js/auth.js. */
-          '<button class="btn pa-btn" data-action="konto-mitteilungen">Benachrichtigungen</button>' +
-          '<div class="pa-konto-luft"></div>' +
-          '<button class="btn pa-btn" data-action="konto-passwort">Passwort ändern</button>' +
-          '<button class="btn pa-btn leise" data-action="konto-logout">Abmelden</button>' +
-          '<button class="btn pa-btn leise" data-action="konto-loeschen">Konto löschen</button></div>' : '') +
+        /* Konto, Mitteilungen und Darstellung stehen seit 29.11. in den
+           Einstellungen (Zahnrad oben rechts). */
+        (eigen ? '<div class="pa-links">' +
+          linkKachel('einst-konto', 'Einstellungen', 'Konto und Zugang', 'E-Mail, Passwort, Geräte') +
+          linkKachel('einst-push', 'Einstellungen', 'Mitteilungen', 'Push und Mail je Thema') +
+        '</div>' : '') +
       '</div>';
     }
     $('profile-detail').innerHTML = ausweis + koerper;
@@ -7648,14 +8030,19 @@
      Eigene Flaeche im Profil statt des Dialogs: links Foto mit "Foto ändern"
      und "Entfernen" sowie die Avatar-Farbe, rechts Spielername, Kürzel,
      Vor- und Nachname, E-Mail (nur beim eigenen Konto) und Wurfhand. */
-  function profilBearbeitenStarten(p) {
+  /* Entwurf zum Bearbeiten eines Profils - auch fuer Einstellungen › Profil
+     (dort ohne E-Mail, die steht unter Konto und Zugang). */
+  function profilEntwurf(p, mitMail) {
     var t = vollSplit(p.voll);
     var eigen = !!eigeneKontoId() && p.id === eigeneKontoId();
-    var nutzer = eigen ? window.DartKonto.nutzer() : null;
-    UI.profilEdit = { name: p.name || '', kuerzel: typeof p.kuerzel === 'string' ? p.kuerzel : '', vor: t.vor, nach: t.nach,
+    var nutzer = eigen && mitMail ? window.DartKonto.nutzer() : null;
+    return { pid: p.id, name: p.name || '', kuerzel: typeof p.kuerzel === 'string' ? p.kuerzel : '', vor: t.vor, nach: t.nach,
       email: nutzer ? nutzer.email || '' : null, emailAlt: nutzer ? nutzer.email || '' : null, emailPass: '',
       hue: typeof p.hue === 'number' ? p.hue : hue(p.id), wurfhand: p.wurfhand === 'L' || p.wurfhand === 'R' ? p.wurfhand : null,
       avatar: p.avatar || null, fehler: '', doppeltOk: null, laeuft: false };
+  }
+  function profilBearbeitenStarten(p) {
+    UI.profilEdit = profilEntwurf(p, true);
     UI.profilPanel = 'edit'; UI.profilGruppenWahl = false;
     render();
   }
@@ -11829,8 +12216,9 @@
     var v = S.settings.ligaVor;
     return { bestOf: v && v.bestOf === 5 ? 5 : 3, finish: !!(v && v.finish), ohneNamen: !!(v && v.ohneNamen), nurErgebnis: !!(v && v.nurErgebnis) };
   }
-  function renderLigaEinstellungen() {
-    var wahl = UI.ligaEinst || 'darst';
+  /* Die Bausteine der Liga-Einstellungen: Bereiche mit Zeilen, Zeilen-HTML,
+     Vereinsheim, Rolle - gebraucht in Einstellungen › Team. */
+  function ligaEinstTeile() {
     var online = !!(window.DartKonto && window.DartKonto.nutzer());
     var wart = !!(kasseDaten && kasseDaten.kassenwart);
     var gast = ichBinGastKonto();
@@ -11883,17 +12271,23 @@
       }
       return '<div class="le-zeile"><span class="le-zeile-text"><b>' + esc(z.titel) + '</b><small>' + esc(z.text) + '</small></span>' + rechts + '</div>';
     };
-    var b = B[wahl];
-    var heimHtml = wahl === 'heim'
+    var heimHtml = function (wahl) { return wahl === 'heim'
       ? '<div class="le-heim"><div class="le-bilder"><span class="lg-klein-titel">Logo</span><div class="sehnsucht-logo le-logo" role="img" aria-label="Logo ' + esc(ti.lokal || 'Vereinsheim') + '"></div>' +
           '<span class="lg-klein-titel">Bild vom Lokal</span><div class="le-bild-leer">' + leIcon('heim', 22) + '<span>noch kein Bild</span></div></div>' +
           '<div class="le-felder"><div class="le-feld"><span class="lg-klein-titel">Name</span><b>' + esc(ti.lokal || 'Bar Sehnsucht') + '</b></div>' +
           '<div class="le-feld"><span class="lg-klein-titel">Adresse</span><b>' + esc(ti.adresse || '') + '</b></div>' +
           '<span class="lg-text lg-mit-icon">' + LG_PIN_ROT + 'Die Route in Maps kommt aus der Adresse.</span>' +
           '<span class="lg-text">Logo, Bild und Adresse ändern kommt später.</span></div></div>'
-      : '';
+      : ''; };
     var ichK = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
     var rolle = gast ? 'Gast-Konto, nur ansehen' : ichK && ichK.admin ? 'Admin' : ichK && ichK.ligaPflege ? 'Teamcaptain' : wart ? 'Du führst die Kasse' : online ? 'Mitglied' : 'Nicht angemeldet';
+    return { B: B, zeileHtml: zeileHtml, heimHtml: heimHtml, rolle: rolle, darfVor: darfVor, wart: wart };
+  }
+  function renderLigaEinstellungen() {
+    var wahl = UI.ligaEinst || 'darst';
+    var t = ligaEinstTeile(), B = t.B, zeileHtml = t.zeileHtml, rolle = t.rolle, darfVor = t.darfVor, wart = t.wart;
+    var b = B[wahl];
+    var heimHtml = t.heimHtml(wahl);
     $('liga-einstellungen').innerHTML =
       '<nav class="le-nav" aria-label="Bereiche der Einstellungen">' +
         '<span class="le-nav-titel"><button type="button" class="lg-rund fl" data-action="liga-einst-zu" aria-label="Zurück">' + LG_LINKS + '</button><b>EINSTELLUNGEN</b></span>' +
@@ -20981,10 +21375,8 @@
         UI.boardLog = false;
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
            Konto); nur ohne Anmeldung bleibt es der Anmeldebildschirm. */
-        if (target === 'konto' && eigeneKontoId() && profile(eigeneKontoId())) {
-          UI.profile = eigeneKontoId(); UI.profilPanel = null; UI.profilGruppenWahl = false;
-          target = 'profile';
-        }
+        /* Das Zahnrad (frueher der Reiter "Profil") oeffnet die Einstellungen. */
+        if (target === 'konto' || target === 'einst') { einstOeffnen(null, S.screen); break; }
         // Ein laufendes Spiel führt zurück aufs Board; ein beendetes, noch
         // nicht gespeichertes zeigt sich im Setup als Hinweis-Box.
         // spielScreen: das Schnelle Spiel heisst 'quick', sein Bildschirm
@@ -21212,10 +21604,13 @@
       case 'profil-stats': UI.profilPanel = 'stats'; statsAnimiertFuer = ''; render(); break;
       case 'stats-modus': statsFilter().modus = el.getAttribute('data-wert') || 'alle'; render(); break;
       case 'stats-bereich': statsFilter().bereich = Number(el.getAttribute('data-wert')) || 0; render(); break;
-      case 'profil-tabelle': UI.profilPanel = 'tabelle'; UI.tab = null; tabZustand(); render(); break;
-      case 'profil-panel-zu': UI.profilPanel = null; UI.tab = null; render(); break;
+      case 'profil-tabelle': if (S.screen === 'einst') profilAusEinst(); UI.profilPanel = 'tabelle'; UI.tab = null; tabZustand(); render(); break;
+      case 'profil-panel-zu':
+        UI.profilPanel = null; UI.tab = null;
+        if (UI.profilAusEinst) { UI.profilAusEinst = false; S.screen = 'einst'; }
+        render(); break;
       /* Dartvergleich (DRT-049) */
-      case 'profil-vergleich': UI.profilPanel = 'vergleich'; UI.vglSpiel = false; UI.vglNeuFrage = false; UI.vglAbbruch = false; render(); break;
+      case 'profil-vergleich': if (S.screen === 'einst') profilAusEinst(); UI.profilPanel = 'vergleich'; UI.vglSpiel = false; UI.vglNeuFrage = false; UI.vglAbbruch = false; render(); break;
       case 'vgl-start':
         if (!UI.profile || !bearbeitbar(UI.profile)) break;
         if (S.vgl && S.vgl.pid === UI.profile) UI.vglSpiel = true;
@@ -21918,9 +22313,75 @@
         render();
         break;
       case 'liga-einst':
-        UI.ligaEinst = UI.ligaEinst ? null : 'darst'; UI.ligaTeamSeite = null;
+        /* Die Liga-Einstellungen wohnen seit 29.11. in den Einstellungen
+           unter "Team" (Julius); Darstellung hat dort einen eigenen Bereich. */
+        UI.ligaEinst = null; UI.ligaTeamSeite = null;
+        einstOeffnen('team', 'liga');
+        break;
+      /* ---------- Einstellungen ---------- */
+      case 'einst-bereich':
+        UI.einstBereich = el.getAttribute('data-value') || 'profil';
+        UI.einstMeldung = ''; UI.einstMail = null; UI.einstAdresse = null; UI.profilGruppenWahl = false;
+        if (UI.profilPanel === 'foto') { UI.profilPanel = null; UI.foto = null; }
+        if (window.DartKonto && window.DartKonto.ansicht && ['passwort', 'loeschen', 'zuordnung'].indexOf(window.DartKonto.ansicht()) >= 0) window.DartKonto.aktion('konto-zurueck', null);
         window.scrollTo(0, 0);
         render();
+        break;
+      case 'einst-zurueck': einstZurueck(); break;
+      case 'einst-konto': einstOeffnen('konto', S.screen); break;
+      case 'einst-push': einstOeffnen('push', S.screen); break;
+      case 'ei-verwerfen': UI.profilEdit = null; UI.profilPanel = null; render(); break;
+      case 'ei-finish':
+        UI.einstBereich = 'spiel'; UI.profilGruppenWahl = true; render();
+        break;
+      case 'ei-mail': UI.einstMail = { email: '', pass: '', fehler: '', laeuft: false }; render(); break;
+      case 'ei-mail-zu': UI.einstMail = null; render(); break;
+      case 'ei-mail-speichern': {
+        var emM = UI.einstMail;
+        if (!emM || emM.laeuft || !window.DartKonto || !window.DartKonto.emailAendern) break;
+        var emNeu = (emM.email || '').trim();
+        if (!emNeu) { emM.fehler = 'Bitte die neue E-Mail-Adresse eingeben.'; render(); break; }
+        if (!emM.pass) { emM.fehler = 'Bitte dein aktuelles Passwort eingeben.'; render(); break; }
+        emM.laeuft = true; emM.fehler = ''; render();
+        window.DartKonto.emailAendern(emNeu, emM.pass).then(function () {
+          UI.einstMail = null; UI.einstMeldung = 'Die E-Mail ist geändert.'; render();
+        }, function (err) {
+          if (UI.einstMail !== emM) return;
+          emM.laeuft = false; emM.pass = ''; emM.fehler = err && err.message ? err.message : 'Die E-Mail ließ sich nicht ändern.'; render();
+        });
+        break;
+      }
+      case 'ei-geraete':
+        if (UI.einstGeraete) UI.einstGeraete.auf = !UI.einstGeraete.auf;
+        render();
+        break;
+      case 'ei-geraet-ab':
+      case 'ei-geraete-andere': {
+        if (!(window.DartKonto && window.DartKonto.ruf)) break;
+        var gaKoerper = action === 'ei-geraete-andere' ? { andere: true } : { id: el.getAttribute('data-id') };
+        window.DartKonto.ruf('POST', '/api/sitzungen/abmelden', gaKoerper).then(function (d) {
+          UI.einstGeraete = { laedt: false, liste: d.sitzungen || [], auf: true, fehler: '' };
+          UI.einstMeldung = action === 'ei-geraete-andere' ? 'Alle anderen Geräte sind abgemeldet.' : 'Das Gerät ist abgemeldet.';
+          render();
+        }).catch(function (e) { UI.einstMeldung = e && e.message ? e.message : 'Keine Verbindung zum Server.'; render(); });
+        break;
+      }
+      case 'ei-sichern': einstSichern(); break;
+      case 'ei-ad-an': {
+        var adA = window.DartAutodarts;
+        if (!adA) break;
+        if (adA.an()) adA.ausschalten(); else if (adA.einschaltenFertig) adA.einschaltenFertig();
+        render();
+        break;
+      }
+      case 'ei-ad-adresse':
+        UI.einstAdresse = { wert: window.DartAutodarts && window.DartAutodarts.status ? window.DartAutodarts.status().adresse : '' };
+        render();
+        break;
+      case 'ei-ad-adresse-zu': UI.einstAdresse = null; render(); break;
+      case 'ei-ad-adresse-ok':
+        if (UI.einstAdresse && window.DartAutodarts && window.DartAutodarts.adresseSetzen) window.DartAutodarts.adresseSetzen(UI.einstAdresse.wert);
+        UI.einstAdresse = null; render();
         break;
       case 'liga-einst-zu':
         UI.ligaEinst = null;
@@ -23678,6 +24139,10 @@
     }
     /* Flaeche "Profil bearbeiten": dieselben Rollen wie der Dialog, dazu
        Kuerzel und E-Mail. */
+    var eiRole = ev.target.getAttribute('data-role');
+    if (eiRole === 'ei-mail-neu' && UI.einstMail) UI.einstMail.email = ev.target.value;
+    if (eiRole === 'ei-mail-pass' && UI.einstMail) UI.einstMail.pass = ev.target.value;
+    if (eiRole === 'ei-ad-adresse' && UI.einstAdresse) UI.einstAdresse.wert = ev.target.value;
     if (UI.profilEdit && !UI.overlay) {
       var peRole = ev.target.getAttribute('data-role');
       if (peRole === 'profile-name') UI.profilEdit.name = ev.target.value;
@@ -23686,6 +24151,9 @@
       if (peRole === 'profile-nach') UI.profilEdit.nach = ev.target.value;
       if (peRole === 'pe-email') UI.profilEdit.email = ev.target.value;
       if (peRole === 'pe-email-pass') UI.profilEdit.emailPass = ev.target.value;
+      /* Einstellungen › Profil: die Leiste "Speichern" zeigt sich ohne Neuzeichnen. */
+      var eiLeiste = S.screen === 'einst' ? $('ei-speichern') : null;
+      if (eiLeiste) eiLeiste.classList.toggle('sichtbar', einstProfilGeaendert() || !!UI.profilEdit.fehler);
     }
     if (ev.target.getAttribute('data-role') === 'foto-zoom' && UI.foto) {
       UI.foto.zoom = Number(ev.target.value) || 0;

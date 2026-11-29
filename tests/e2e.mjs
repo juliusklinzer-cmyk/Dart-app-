@@ -5768,7 +5768,42 @@ await gruppe('Ohne Server bleibt es die lokale App', async () => {
 /* Aus dem laufenden Cricket zurück ins Setup – dort ist die Navigation
    sichtbar, im Spiel wird sie bewusst ausgeblendet. */
 await page.evaluate(() => window.__dart.setScreen('setup'));
-check('kein Konto-Knopf ohne Backend', await page.locator('#nav-konto').isHidden());
+check('ohne Backend fuehrt das Zahnrad in die Einstellungen ohne Profil und Konto', await page.evaluate(() => {
+  const D = window.__dart; D.setScreen('setup');
+  const sichtbar = !document.getElementById('nav-konto').classList.contains('hidden');
+  document.getElementById('nav-konto').click();
+  const b = [...document.querySelectorAll('#screen-einst .ei-bereich')].map((x) => x.getAttribute('data-value'));
+  const ok = sichtbar && D.state().screen === 'einst' && !b.includes('profil') && !b.includes('konto') && b.includes('spiel') && b.includes('darst') && b.includes('team');
+  D.setScreen('setup');
+  return ok;
+}));
+/* Einstellungen (Entwurf "Spiel", 29.11.): Spiel, Team, Darstellung gehen
+   auch ohne Konto; am Handy eigener Kopf mit "Zurück". */
+await page.evaluate(() => { const D = window.__dart; D.ui().einstBereich = 'spiel'; D.setScreen('setup'); });
+await page.locator('#nav-konto').click();
+check('Spiel: Klänge und Feiern als Haken, Eingabe als Leiste', (await page.locator('#screen-einst .ei-haken').count()) === 2 &&
+  (await page.locator('#screen-einst .ei-seg [data-action="eingabe"]').count()) >= 3);
+await page.locator('#screen-einst [data-action="schalter"][data-key="ton"]').click();
+check('Klänge aus nach einem Tipp, auch im Startbild', (await page.evaluate(() => window.__dart.state().settings.ton)) === 0);
+await page.locator('#screen-einst [data-action="schalter"][data-key="ton"]').click();
+check('und wieder an', (await page.evaluate(() => window.__dart.state().settings.ton)) === 1);
+await page.locator('#screen-einst .ei-bereich[data-value="darst"]').click();
+await page.locator('#screen-einst [data-action="le-wert"][data-k="modus"][data-value="1"]').click();
+check('Darstellung hell: die Einstellungen selbst werden hell', await page.evaluate(() =>
+  window.__dart.state().settings.hell === 1 && document.documentElement.getAttribute('data-hell') === '1'));
+await page.locator('#screen-einst [data-action="le-wert"][data-k="modus"][data-value="0"]').click();
+await page.locator('#screen-einst .ei-bereich[data-value="team"]').click();
+check('Team: die Liga-Einstellungen untereinander (Vereinsheim bis Kasse)', (await page.locator('#screen-einst .ei-abschnitt').count()) === 6 &&
+  /Ligaspiel/.test(await page.locator('#screen-einst .ei-karte').textContent()));
+check('am Handy: eigener Kopf mit Zurück, keine Leiste unten', (await visible('#screen-einst .ei-zurueck')) && !(await visible('#nav')));
+await page.locator('#screen-einst .ei-zurueck').click();
+check('Zurück fuehrt dahin, woher man kam', (await page.evaluate(() => window.__dart.state().screen)) === 'setup');
+await page.evaluate(() => window.__dart.setScreen('liga'));
+await page.locator('#liga-kopf [data-action="liga-einst"]').click();
+check('das Liga-Zahnrad oeffnet Einstellungen › Team', await page.evaluate(() => window.__dart.state().screen === 'einst' && window.__dart.ui().einstBereich === 'team'));
+await page.locator('#screen-einst .ei-zurueck').click();
+check('…und Zurück fuehrt in die Liga', (await page.evaluate(() => window.__dart.state().screen)) === 'liga');
+await page.evaluate(() => window.__dart.setScreen('setup'));
 check('keine Konto-Schicht angemeldet', await page.evaluate(() => !window.DartKonto));
 check('Statuszeile bleibt unsichtbar', await page.locator('#sync-status').isHidden());
 check('Aufstellung funktioniert weiterhin',

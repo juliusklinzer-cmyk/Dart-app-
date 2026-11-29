@@ -2,7 +2,6 @@
 
 ## In Arbeit
 
-- [ ] DRT-114 Redesign „Spiel“ (Artefakt Spiel): Kopf mit vier Reitern und Zahnrad (kein Reiter Profil mehr), Spiel starten mit Spielart-Symbolen, Spielerkacheln mit Bestwert, Optionen-Leisten, Autodarts als Eingabe für alle, Handy hoch mit Leiste unten, Handy quer mit Kurzzeile, hell und dunkel; danach Einstellungen (Profil, Konto und Zugang, Autodarts, Team, Spiel, Mitteilungen, Darstellung) · von:Julius · am:2026-11-29
 
 ## Wartet auf Julius
 
@@ -14,6 +13,7 @@
 
 ## Offen
 
+- [ ] DRT-116 Redesign „Spiel“ Teil 2 aus dem Artefakt: Turnier-Übersicht mit Zahnrad, Ausbullen (auch 3–4 Spieler), X01 zählen (Punkte, Einzel-Darts, Board-Anzeige, Autodarts-Board, Checkout-Frage), Schnelles X01 (3/4 Spieler, Session Solo, Spielende), Leg gewonnen, Turniersieger, Cricket, Round the World, Finisher, Kaiwen, Hunter (je mit Autodarts), Autodarts-Statistik, 34-Zoll-Ansichten · von:Julius · am:2026-11-29
 - [ ] DRT-115 Rest aus der Kritik zu DRT-114 (29.11.): X01, Kaiwen und Finisher teilen sich die Eingabe „Tastatur“ (Kaiwen „Standard“ schaltet sie auch im X01 ab, war schon vorher so); wer am iPhone ohne Brücke „Autodarts“ tippt, bekommt die Windows-Einrichtung, die alle 3 s die Brücke sucht, solange sie offen ist (Hinweis „nur am PC mit Autodarts Desktop“ wäre besser); iPhone SE quer (unter 700 px breit) nutzt das Hochkant-Bild mit Leiste unten, eng; Spielarten am Handy quer 42 px statt 44 px, damit alle sieben ohne Scrollen passen · von:Claude · am:2026-11-29
 - [ ] DRT-107 Rest aus der Kritik zu DRT-105 (28.11.): ein am Game Day neu angelegter Gegner ohne freie Position (d.gegnerBank) und unser neues Gastprofil liegen nur auf dem Gerät, das ihn anlegt (Server kennt nur w0–w7/g0–g7) – drückt das andere iPad GAME ON, fehlt er als Ersatz; eine ältere App-Fassung am anderen iPad schickt liga.wechsel veraltet zurück und überschreibt neuere Wechselpaare; der Dialog „Ergebnis eintragen“ bleibt bei Heim : Gast, während die Übersicht jetzt teils den Gast vorn zeigt; am Handy/iPad hochkant sind Kopf und Spieltag-Karte im Spielplan nicht fest (nur iPad quer/PC) · von:Claude · am:2026-11-28
 - [ ] DRT-102 Aus der Kritik 28.11.: Teamcaptains erkennt der Server über den Namen (TC-1/TC-2 laut Ligaleitung ↔ voller Name oder Anzeigename des Kontos) – den kann jeder selbst setzen; für mehr Rechte als „Daten aktualisieren“ eine feste Rolle am Konto (wie admin) nehmen. Tastaturen ohne Ziffernblock: * ist Shift + „+“, Shift allein zeigt zugleich die Wurfliste. iPhone quer (844 × 390): Wurfliste überlappt den Ziffernblock schon vorher · von:Claude · am:2026-11-28
@@ -49,6 +49,7 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+- [x] DRT-114 Redesign „Spiel“ Teil 1: Kopf mit vier Reitern und Zahnrad (kein Reiter Profil), auf allen Seiten gleich hoch und bündig; Spiel starten (Spielart-Symbole, Bestwerte an den Spielern, Optionen-Leisten, Autodarts als Eingabe für alle, Handy hoch mit Leiste unten, Handy quer mit Kurzzeile, hell/dunkel); Einstellungen (Profil, Konto und Zugang mit Geräteliste und Sicherung, Autodarts, Team = Liga-Einstellungen, Spiel = Finish und Vorgaben, Mitteilungen, Darstellung) · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v240–v242)
 - [x] DRT-113 Feiern (60, 180) im Ligaspiel im Standard aus, auch in Übungsspiel und Probe; einschaltbar auf der Vorab-Seite des Game Day, in den Game-Day-Einstellungen und im Zahnrad der Übersicht · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v239)
 - [x] DRT-112 Checkout im Ligaspiel: geht das Finish nur mit drei Darts, keine Frage nach der Dartzahl - gleich das Doppel bzw. gleich gebucht; Zahlen im Spielbild wieder in Barlow Condensed fett wie im schnellen X01 · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v239)
 - [x] DRT-111 Übersicht: Stand und Highlights wachsen in den freien Platz (größeres Ergebnis für Zuschauer), Einzel in voller Höhe unten, Wechsel bis vier doppelt hoch in einer Reihe; Zahnrad im Kopf mit Finish-Anzeigen und Live-Namen mitten im Spiel, Vorzeitig beenden, Ligaspiel verlassen; Wechselpaar gilt sofort (Rücktausch löscht es nicht mehr), gepaarte Spieler erscheinen im Dialog anderer Positionen nicht · von:Julius · am:2026-11-29 · fertig:2026-11-29 (v238)

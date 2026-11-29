@@ -588,7 +588,7 @@
     if (schluessel !== letzterSchluessel) {
       letzterSchluessel = schluessel;
       var inhalt = nutzer
-        ? (ansicht === 'zuordnung' ? htmlZuordnung() : ansicht === 'passwort' ? htmlPasswort() : ansicht === 'loeschen' ? htmlLoeschen() : htmlKonto())
+        ? (ansicht === 'zuordnung' ? htmlZuordnung() : ansicht === 'passwort' ? htmlPasswort() : ansicht === 'loeschen' ? htmlLoeschen() : '')
         : htmlLogin();
       /* Live-Region: Vorleser sagen "Passwort falsch" an, statt dass die
          Meldung stumm ueber dem Formular erscheint. Einmal beim Aufbau,
@@ -609,8 +609,24 @@
    */
   function neuZeichnen(nurKonto) {
     letzterSchluessel = null;
-    if (nurKonto) render();
-    else window.__dart.render();
+    /* Angemeldet wohnt alles in den Einstellungen (app.js): dort haengen
+       die Zeilen am Stand dieser Datei, also immer ganz neu zeichnen. */
+    render();
+    if (!nurKonto || nutzer) window.__dart.render();
+  }
+
+  /* Name dieses Geraets fuer "Angemeldete Geraete" (Einstellungen): Art
+     und Browser, als App vom Home-Bildschirm "App". iPads melden sich in
+     Safari als Mac - mit Touch sind sie ein iPad. */
+  function geraetName() {
+    var ua = navigator.userAgent || '';
+    var ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var art = ipad ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android-Handy' : 'Android-Tablet')
+      : /Windows/.test(ua) ? 'Windows-PC' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux-PC' : 'Gerät';
+    var app = false;
+    try { app = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { app = false; }
+    var br = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+    return art + (app ? ' · App' : br ? ' · ' + br : '');
   }
 
   function wert(id) {
@@ -654,7 +670,7 @@
         var pn1 = wert('konto-pass-neu'), pn2 = wert('konto-pass-neu2');
         if (pn1 !== pn2) { setzeMeldung('Die beiden Passwörter sind nicht gleich.', 'fehler'); neuZeichnen(true); break; }
         beschaeftigt = true; setzeMeldung('Setze das Passwort …', 'ok'); render();
-        ruf('POST', '/api/passwort-neu', { token: reset ? reset.token : '', passwort: pn1 })
+        ruf('POST', '/api/passwort-neu', { token: reset ? reset.token : '', passwort: pn1, geraet: geraetName() })
           .then(function (daten) {
             beschaeftigt = false; reset = null; ansicht = 'login'; sitzungHinterLink = null;
             setzeMeldung('');
@@ -664,9 +680,8 @@
         break;
       }
       case 'konto-zurueck':
+        /* Zurueck in Einstellungen › Konto und Zugang. */
         ansicht = 'konto'; setzeMeldung('');
-        /* Zurueck ins eigene Profil - die Konto-Karte ist nur der Umweg. */
-        if (nutzer && D.eigenesProfil && D.eigenesProfil()) break;
         neuZeichnen(true); break;
       case 'konto-profil-seite':
         if (nutzer && D.eigenesProfil) D.eigenesProfil();
@@ -676,7 +691,7 @@
 
       case 'konto-login': {
         // Erst lesen, dann zeichnen – nie umgekehrt.
-        var anmeldung = { email: wert('konto-email'), password: wert('konto-pass') };
+        var anmeldung = { email: wert('konto-email'), password: wert('konto-pass'), geraet: geraetName() };
         beschaeftigt = true; setzeMeldung('Melde an …', 'ok'); render();
         ruf('POST', '/api/login', anmeldung)
           .then(function (daten) {
@@ -694,7 +709,8 @@
           name: wert('konto-name'),
           email: wert('konto-email'),
           password: wert('konto-pass'),
-          hue: D.freeHue()
+          hue: D.freeHue(),
+          geraet: geraetName()
         };
         beschaeftigt = true; setzeMeldung('Lege den Account an …', 'ok'); render();
         ruf('POST', '/api/register', anmeldedaten)
@@ -878,7 +894,14 @@
       /* Kann der Server Mails verschicken (Brevo eingerichtet)? */
       mailBereit: function () { return mailBereit; },
       /* Stand der Benachrichtigungen fuer den Dialog (null = laedt noch). */
-      mitteilungenStand: function () { return mitteilungenStand; }
+      mitteilungenStand: function () { return mitteilungenStand; },
+      /* Fuer Einstellungen (app.js): Mitteilungen laden ohne Dialog, welche
+         Maske gerade offen ist, wie viele alte Profile noch zuzuordnen sind,
+         und der Name dieses Geraets fuer die Liste der Anmeldungen. */
+      mitteilungenLaden: function () { return mitteilungenLaden(); },
+      ansicht: function () { return ansicht; },
+      offeneZuordnung: function () { return nutzer ? offeneZuordnung().length : 0; },
+      geraetName: geraetName
     };
   }
 
@@ -936,6 +959,7 @@
   function mitteilungMeldung(text) {
     var o = D.ui().overlay;
     if (o && o.type === 'mitteilungen') o.meldung = text;
+    else if (D.state().screen === 'einst') D.ui().einstMeldung = text;
     else D.ui().overlay = { type: 'hinweis', titel: 'Benachrichtigungen', text: text };
     D.render();
   }

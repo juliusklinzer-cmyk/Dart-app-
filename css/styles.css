@@ -4726,7 +4726,7 @@ body.fix-spiel #screen-finisher.active { flex: 1 1 auto; height: auto; min-heigh
    Verschiebung rechnet app.js, kopfAnRand), Logo und Reiter an derselben
    Stelle wie im Liga-Kopf (Julius 29.11.). */
 .setup-kopf { display: flex; align-items: center; flex-wrap: nowrap; gap: 28px; min-height: 64px; padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--t-linie); }
-body:not(.gesperrt) :is(#screen-stats, #screen-players, #screen-tournament, #screen-winner, #screen-profile, #screen-summary, #screen-konto).active:not(.ls-modus) { padding-top: 0; }
+body:not(.gesperrt) :is(#screen-stats, #screen-players, #screen-tournament, #screen-winner, #screen-profile, #screen-summary, #screen-konto, #screen-einst).active:not(.ls-modus) { padding-top: 0; }
 /* Logo und Reiter haben mindestens 44 px Trefferflaeche (Kritik 29.11.):
    das Logo sitzt in einem 44er-Feld, die Reiter tragen seitlich Polster
    statt Abstand. */
@@ -10587,4 +10587,207 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lz-spiel, .lz-spiel *, #overlay.lz *, #screen-bulloff.lz * { animation: none !important; transition: none !important; }
+}
+
+/* ======================================================================
+   Einstellungen nach dem Entwurf "Spiel" (Nov. 2026), hell und dunkel:
+   iPad mit Hauptkopf, links die Bereiche, rechts eine Karte mit Zeilen;
+   am Handy eigener Kopf mit "Zurück" und die Bereiche als Leiste
+   (hochkant) bzw. als schmale Spalte (quer).
+   ====================================================================== */
+#screen-einst { --s-sel: inset 0 0 0 1.5px #ffffff; }
+html[data-hell="1"] #screen-einst { --s-sel: inset 0 0 0 1.5px #151011; }
+#screen-einst.active { display: flex; flex-direction: column; gap: 0; padding: 0 0 28px; color: var(--t-text); }
+#screen-einst .ei-handykopf { display: none; }
+.ei-rahmen { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; padding: 24px 12px 0; align-items: start; }
+.ei-nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; min-width: 0; }
+.ei-nav-titel { display: flex; align-items: center; gap: 10px; padding: 0 12px 12px; }
+.ei-nav-titel b { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.1; text-transform: uppercase; }
+.ei-nav-liste { display: flex; flex-direction: column; gap: 4px; }
+.ei-bereich {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer; text-align: left;
+  font-family: var(--font-body); font-weight: 700; font-size: 16px; letter-spacing: 0; text-transform: none;
+}
+.ei-bereich span { flex: 1; min-width: 0; }
+.ei-bereich.active { background: var(--t-fl); box-shadow: var(--s-sel); color: var(--t-text); }
+.ei-ich { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--t-fl); }
+.ei-ich .av { width: 32px; height: 32px; font-size: 14px; flex: none; }
+.ei-ich .ei-zt b { font-size: 15px; }
+.ei-ich .ei-zt small { font-size: 12px; }
+.ei-ich .ei-link { flex-basis: 100%; justify-content: flex-start; padding: 0; min-height: 36px; }
+.ei-karte { display: flex; flex-direction: column; min-width: 0; padding: 26px 30px; border-radius: 24px; background: var(--t-fl); box-shadow: var(--t-schein); }
+.ei-titel { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; }
+.ei-unter { font-size: 14px; line-height: 1.4; color: var(--t-leise); padding: 6px 0 16px; }
+.ei-zeile { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--t-linie); }
+.ei-zt { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ei-zt b { font-size: 16px; font-weight: 700; color: var(--t-text); }
+.ei-zt small { font-size: 13px; line-height: 1.4; color: var(--t-leise); }
+.ei-rechts { display: flex; align-items: center; gap: 12px; flex: none; max-width: 100%; }
+.ei-wert { font-size: 15px; color: var(--t-text); }
+.ei-mail { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ei-gefahr .ei-zt b { color: var(--t-rot); }
+#screen-einst .ei-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 6px;
+  background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-body); font-weight: 600; font-size: 14px; letter-spacing: 0; text-transform: none;
+}
+#screen-einst .ei-link.ei-hell { color: var(--t-text); }
+#screen-einst .ei-link.ei-rot { color: var(--t-rot); }
+#screen-einst .ei-knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-text); cursor: pointer; white-space: nowrap;
+  font-family: var(--font-body); font-weight: 700; font-size: 14px; letter-spacing: 0; text-transform: none;
+}
+#screen-einst .ei-knopf.ei-voll { background: var(--t-text); color: var(--t-bg); box-shadow: none; }
+#screen-einst .ei-knopf:disabled { opacity: 0.45; cursor: default; }
+#screen-einst .ei-knopf svg { flex: none; }
+.ei-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ei-seg { display: flex; flex: none; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--t-bg); }
+#screen-einst .ei-seg button {
+  min-height: 40px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-body); font-weight: 600; font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap;
+}
+#screen-einst .ei-seg button.active { box-shadow: var(--s-sel); color: var(--t-text); font-weight: 700; background: transparent; }
+#screen-einst button.blitzt { animation: tastenblitz-druck 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ei-meldung { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--t-hl); color: var(--t-text); font-size: 14px; }
+.ei-fehler { margin: 0; color: var(--t-rot); font-size: 14px; }
+.ei-klein { font-size: 12px; color: var(--t-leise); }
+.ei-hinweis { font-size: 13px; color: var(--t-leise); margin-top: -4px; }
+.ei-offen { flex-wrap: wrap; }
+.ei-formular { flex: 1 1 100%; display: flex; flex-direction: column; gap: 10px; }
+.ei-feld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ei-feld > span { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+#screen-einst .ei-input { width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 16px; }
+
+/* Profil */
+.ei-profil { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 30px; }
+.ei-pr-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ei-pr-links .ei-knoepfe { flex-wrap: nowrap; }
+.ei-av .av { width: 120px; height: 120px; font-size: 46px; border: 0; }
+.ei-farben { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; max-width: 200px; }
+#screen-einst .ei-farbe { position: relative; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+#screen-einst .ei-farbe::after { content: ''; position: absolute; inset: -8px; }
+#screen-einst .ei-farbe.active { box-shadow: 0 0 0 2px var(--t-fl), 0 0 0 4px var(--t-text); }
+.ei-pr-rechts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ei-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.ei-raster.ei-raster-name { grid-template-columns: minmax(0, 1fr) 110px; }
+.ei-speichern { display: none; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--t-linie); }
+.ei-speichern.sichtbar { display: flex; }
+.ei-speichern > :first-child { flex: 1 1 auto; }
+#screen-einst .pf-panel, #screen-einst .pa-panel { background: transparent; padding: 0; }
+
+/* Konto und Zugang: Geraete, Masken aus js/auth.js */
+.ei-liste { display: flex; flex-direction: column; gap: 4px; padding: 0 0 12px; align-items: flex-start; }
+.ei-geraet { align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 14px; border-left: 2px solid var(--t-linie); }
+.ei-geraet em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--t-blau); margin-left: 6px; }
+.ei-konto-platz:empty { display: none; }
+#screen-einst .konto-karte { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+#screen-einst .konto-karte > h2 { display: none; }
+#screen-einst #konto-inhalt .hint { color: var(--t-leise); }
+#screen-einst #konto-inhalt input { background: var(--t-bg); color: var(--t-text); border: 0; border-radius: 8px; min-height: 44px; }
+#screen-einst #konto-inhalt label { color: var(--t-leise); }
+#screen-einst #konto-inhalt .btn { background: transparent; color: var(--t-text); border: 0; box-shadow: inset 0 0 0 1.5px var(--t-linie); border-radius: 8px; text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 700; }
+#screen-einst #konto-inhalt .btn.primary { background: var(--t-text); color: var(--t-bg); box-shadow: none; }
+#screen-einst #konto-inhalt .btn.danger { background: var(--t-rot); color: #fff; box-shadow: none; }
+#screen-einst .konto-meldung { margin: 0 0 12px; }
+#screen-einst #konto-fehlschlaege { margin: 0; padding: 12px 0; border-top: 1px solid var(--t-linie); background: transparent; }
+
+/* Autodarts */
+.ei-ad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.ei-ad-lage { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; }
+.ei-ad-lage i { width: 10px; height: 10px; flex: none; border-radius: 50%; }
+.ei-ad-lage.gelb { background: rgba(255, 193, 77, 0.10); box-shadow: inset 0 0 0 1px var(--t-gelb); }
+.ei-ad-lage.gelb i { background: var(--t-gelb); }
+.ei-ad-lage.rot { background: rgba(229, 72, 77, 0.10); box-shadow: inset 0 0 0 1px var(--t-rot); }
+.ei-ad-lage.rot i { background: var(--t-rot); }
+.ei-ad-lage.gruen { background: rgba(76, 201, 138, 0.10); box-shadow: inset 0 0 0 1px var(--t-gruen); }
+.ei-ad-lage.gruen i { background: var(--t-gruen); }
+.ei-ad-schritt { flex: none; font-size: 13px; color: var(--t-leise); }
+.ei-ad-schritte { list-style: none; margin: 14px 0 10px; padding: 0; }
+.ei-ad-schritte li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--t-linie); }
+.ei-ad-schritte li:first-child { border-top: 0; }
+.ei-ad-schritte li i { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 14px; box-shadow: inset 0 0 0 2px var(--t-linie); color: var(--t-leise); }
+.ei-ad-schritte li.ok i { background: var(--t-gruen); color: var(--t-bg); box-shadow: none; }
+.ei-ad-schritte li.jetzt i { box-shadow: inset 0 0 0 2px var(--t-gelb); color: var(--t-gelb); }
+.ei-ad-schritte li:not(.ok):not(.jetzt) .ei-zt b { color: var(--t-leise); }
+.ei-ad-info { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--t-bg); }
+.ei-ad-info summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-size: 15px; font-weight: 700; }
+.ei-ad-info ul { margin: 6px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; color: var(--t-leise); }
+
+/* Team (Liga-Einstellungen) und Spiel */
+.ei-rolle { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; padding: 12px 14px; border-radius: 12px; background: var(--t-bg); }
+.ei-rolle svg { flex: none; margin-top: 2px; }
+.ei-abschnitt { padding: 16px 0 4px; border-top: 1px solid var(--t-linie); }
+.ei-abschnitt:first-of-type { border-top: 0; }
+.ei-ab-titel { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.3px; text-transform: uppercase; }
+.ei-abschnitt > .ei-unter { padding: 4px 0 8px; }
+.ei-haken-zeile { display: flex; gap: 8px; }
+#screen-einst .ei-haken {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); cursor: pointer;
+  font-family: var(--font-body); font-weight: 600; font-size: 15px; letter-spacing: 0; text-transform: none;
+}
+#screen-einst .ei-haken i { width: 18px; height: 18px; flex: none; border-radius: 5px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: var(--t-bg); }
+#screen-einst .ei-haken.active { box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-text); }
+#screen-einst .ei-haken.active i { background: var(--t-blau); }
+#screen-einst .ei-haken.active i::after { content: '✓'; }
+#screen-einst .ei-finish .pa-kachel { padding: 12px 0 0; background: transparent; border-radius: 0; }
+#screen-einst .ei-finish .pa-kachel > .kt { display: none; }
+#screen-einst .pa-gruppe { background: var(--t-bg); color: var(--t-text); }
+#screen-einst .pa-gruppe small { color: var(--t-leise); }
+#screen-einst .pa-gruppe.active { background: var(--t-bg); box-shadow: var(--s-sel); }
+#screen-einst .pa-pad button { background: var(--t-bg); color: var(--t-text); }
+#screen-einst .pa-text { color: var(--t-leise); }
+#screen-einst .pa-btn { background: transparent; color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-linie); border-radius: 8px; }
+#screen-einst .pa-btn.hell { background: var(--t-text); color: var(--t-bg); box-shadow: none; }
+#screen-einst .pa-btn-sub { color: var(--t-leise); }
+.ei-zeile-breit { flex-wrap: wrap; }
+
+/* iPad hochkant und kleinere Tablets: eine Spalte im Profil und bei Autodarts. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .ei-rahmen { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; }
+  .ei-profil, .ei-ad { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ei-karte { padding: 22px 22px; }
+}
+
+/* Handy hochkant und quer: eigener Kopf mit "Zurück", kein Hauptkopf. */
+@media (max-width: 699px), (max-height: 500px) {
+  #screen-einst > .setup-kopf { display: none; }
+  body.s-einst.mit-nav { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  #screen-einst .ei-handykopf { display: flex; align-items: center; gap: 10px; min-height: 56px; }
+  #screen-einst .ei-zurueck {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none;
+    color: var(--t-leise); cursor: pointer; font-family: var(--font-body); font-weight: 600; font-size: 15px; letter-spacing: 0; text-transform: none;
+  }
+  #screen-einst .ei-zurueck svg { width: 18px; height: 18px; }
+  #screen-einst .ei-handytitel { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t-text); }
+  .ei-nav-titel, .ei-ich { display: none; }
+  .ei-nav { position: static; }
+}
+@media (max-width: 699px) {
+  #screen-einst .ei-handytitel { flex: 1; text-align: center; padding-right: 74px; }
+  .ei-rahmen { display: block; padding: 0; }
+  .ei-nav-liste { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 16px 2px; }
+  .ei-nav-liste::-webkit-scrollbar { display: none; }
+  .ei-bereich { flex: none; min-height: 44px; gap: 6px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+  .ei-bereich svg { width: 16px; height: 16px; }
+  .ei-bereich.active { background: transparent; }
+  .ei-karte { margin-top: 14px; padding: 20px 18px; }
+  html:not([data-hell="1"]) .ei-karte { box-shadow: none; }
+  .ei-profil, .ei-ad { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ei-zeile { gap: 10px; }
+  .ei-mail { max-width: 120px; }
+  .ei-zeile-breit > .ei-rechts { flex: 1 1 100%; }
+  .ei-zeile-breit .ei-seg, .ei-zeile-breit .ei-haken-zeile { flex: 1 1 auto; }
+  #screen-einst .ei-zeile-breit .ei-seg button, #screen-einst .ei-zeile-breit .ei-haken { flex: 1 1 0; padding: 0 6px; justify-content: center; }
+  .ei-raster { grid-template-columns: minmax(0, 1fr); }
+  .ei-raster.ei-raster-name { grid-template-columns: minmax(0, 1fr) 90px; }
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  #screen-einst .ei-handykopf { min-height: 48px; }
+  #screen-einst .ei-handytitel { font-size: 18px; }
+  .ei-rahmen { grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 4px 4px 0; }
+  .ei-karte { padding: 16px 18px; }
+  .ei-profil, .ei-ad { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }

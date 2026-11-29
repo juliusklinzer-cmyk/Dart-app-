@@ -384,6 +384,33 @@ async function main() {
     r = await julius.ruf('POST', '/api/login', { email: 'JULIUS@example.de', password: 'turnierabend2026' });
     gleich(r.status, 200, 'Login klappt, Gross-/Kleinschreibung der E-Mail egal');
 
+    console.log('\nAngemeldete Geraete');
+    const juliusIpad = geraet('JuliusIpad');
+    r = await juliusIpad.ruf('POST', '/api/login', { email: 'julius@example.de', password: 'turnierabend2026', geraet: 'iPad · App<script>' });
+    gleich(r.status, 200, 'zweites Geraet meldet sich mit Namen an');
+    r = await julius.ruf('GET', '/api/sitzungen');
+    gleich(r.status, 200, 'die Liste der Geraete kommt');
+    const sitz = r.daten.sitzungen || [];
+    ok(sitz.length >= 2 && sitz[0].dieses === true && sitz.filter((x) => x.dieses).length === 1, 'das eigene Geraet steht vorn und ist markiert');
+    ok(sitz.every((x) => /^[0-9a-f]{16}$/.test(x.id) && !('token' in x)), 'nur Kennungen, nie ein Token');
+    const ipadSitz = sitz.find((x) => x.geraet && x.geraet.startsWith('iPad'));
+    gleich(ipadSitz && ipadSitz.geraet, 'iPad · Appscript', 'der Name kommt bereinigt an');
+    r = await juliusIpad.ruf('POST', '/api/sitzungen/abmelden', { id: ipadSitz.id });
+    gleich(r.status, 404, 'das eigene Geraet laesst sich hier nicht abmelden');
+    r = await tobi.ruf('POST', '/api/sitzungen/abmelden', { id: ipadSitz.id });
+    gleich(r.status, 404, 'fremde Geraete kann niemand abmelden');
+    r = await tobi.ruf('GET', '/api/sitzungen');
+    ok(!(r.daten.sitzungen || []).some((x) => x.id === ipadSitz.id), 'und sieht sie auch nicht');
+    r = await julius.ruf('POST', '/api/sitzungen/dieses', { geraet: 'Windows-PC · Chrome' });
+    gleich(r.status, 200, 'das eigene Geraet bekommt einen Namen');
+    r = await julius.ruf('POST', '/api/sitzungen/abmelden', { id: ipadSitz.id });
+    gleich(r.status, 200, 'ein anderes eigenes Geraet abmelden klappt');
+    ok(r.daten.sitzungen.length === sitz.length - 1 && r.daten.sitzungen[0].geraet === 'Windows-PC · Chrome', 'die Liste kommt ohne das iPad zurueck, mit neuem Namen');
+    r = await juliusIpad.ruf('GET', '/api/me');
+    gleich(r.daten.nutzer, null, 'das abgemeldete iPad ist draussen');
+    r = await fremd.ruf('GET', '/api/sitzungen');
+    gleich(r.status, 401, 'ohne Anmeldung keine Liste');
+
     console.log('\nPasswort aendern');
     r = await julius.ruf('POST', '/api/password', { alt: 'falsch', neu: 'neuespasswort2026' });
     gleich(r.status, 403, 'ohne das bisherige Passwort geht nichts');

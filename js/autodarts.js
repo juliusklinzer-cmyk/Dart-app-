@@ -40,6 +40,8 @@
   var verlauf = [];          // die letzten Darts fuer die Anzeige
   var neuTimer = null;
   var panelAuf = false;
+  var einstAuf = false;      // Einstellungen › Autodarts offen (app.js)
+  var einstStand = '';       // zuletzt an app.js gemeldeter Stand
 
   /* geprueft: an diesem Geraet kam schon einmal ein erkannter Dart an
      (Testwurf beim Einrichten) - erst dann laesst es sich einschalten. */
@@ -57,7 +59,7 @@
   /* Verbunden wird, wenn Autodarts an ist oder gerade eingerichtet wird. */
   function verbinden() {
     trennen();
-    if (!cfg.an && !panelAuf) { zeichnen(); return; }
+    if (!cfg.an && !panelAuf && !einstAuf) { zeichnen(); return; }
     try {
       strom = new EventSource(cfg.adresse.replace(/\/+$/, '') + '/ereignisse');
     } catch (e) { board.fehler = 'Adresse ungültig'; zeichnen(); return; }
@@ -265,6 +267,12 @@
     chip.innerHTML = '<i></i><span>' + esc(l.text) + '</span>' + (letzte ? '<span class="ad-v">' + esc(letzte) + '</span>' : '') +
       (schlange.length ? '<span class="ad-v">· ' + schlange.length + ' wartet</span>' : '');
     panel.hidden = !panelAuf;
+    /* Einstellungen › Autodarts zeigt die Schritte selbst: bei jeder
+       Aenderung neu zeichnen lassen. */
+    if (einstAuf && window.__dart && window.__dart.render) {
+      var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length]);
+      if (sig !== einstStand && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) { einstStand = sig; window.__dart.render(); }
+    }
     if (window.__dart && window.__dart.state && window.__dart.state().screen === 'setup' && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
       var karte = document.getElementById('karte-einstellungen');
       var text = cfg.an ? l.text : 'aus';
@@ -296,7 +304,7 @@
   }
   function schliessen() {
     panelAuf = false;
-    if (!cfg.an) trennen();
+    if (!cfg.an && !einstAuf) trennen();
     zeichnen();
   }
 
@@ -321,7 +329,26 @@
     },
     ausschalten: function () { if (!cfg.an) return; cfg.an = false; speichern(); verbinden(); },
     lage: function () { return cfg.an ? lage() : { farbe: '', text: 'aus' }; },
-    oeffnen: function () { if (panel) oeffnen(); }
+    oeffnen: function () { if (panel) oeffnen(); },
+    /* Fuer Einstellungen › Autodarts (app.js): Stand, Verbindung waehrend
+       die Seite offen ist, Einschalten wenn alles gruen, Adresse. */
+    status: function () {
+      return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, lage: lage(), schritte: schritte(), adresse: cfg.adresse, version: brueckeVersion, verlauf: verlauf.slice(-6).filter(function (x) { return x !== '|'; }) };
+    },
+    einrichtung: function (auf) {
+      if (einstAuf === !!auf) return;
+      einstAuf = !!auf; einstStand = '';
+      if (einstAuf) { if (!strom) verbinden(); }
+      else if (!cfg.an && !panelAuf) trennen();
+    },
+    einschaltenFertig: function () {
+      if (cfg.an || !schritte().every(function (x) { return x.ok; })) return false;
+      cfg.an = true; speichern(); verbinden();
+      return true;
+    },
+    adresseSetzen: function (a) {
+      cfg.adresse = String(a || '').trim() || VORGABE; speichern(); verbinden();
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

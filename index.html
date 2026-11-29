@@ -44,9 +44,9 @@
   <button data-action="nav" data-screen="players"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2c0-3.3 3.4-5.5 7.5-5.5s7.5 2.2 7.5 5.5v2Z"/></svg><span>Spieler</span></button>
 </nav>
 <span id="kopf-titel" class="kopf-titel" aria-hidden="true"></span>
-<!-- Zahnrad oben rechts: Konto und Einstellungen. Erscheint nur, wenn die
-     Seite von einem Server kommt (siehe js/auth.js). -->
-<button id="nav-konto" class="kopf-rad hidden" data-action="nav" data-screen="konto" aria-label="Einstellungen und Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
+<!-- Zahnrad oben rechts: die Einstellungen (Profil, Konto, Autodarts, Team,
+     Spiel, Mitteilungen, Darstellung). Ohne Konto nur, was es dann gibt. -->
+<button id="nav-konto" class="kopf-rad hidden" data-action="nav" data-screen="einst" aria-label="Einstellungen und Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
 
 <!-- ============ SETUP ============ -->
 <section id="screen-setup" class="screen">
@@ -1252,6 +1252,30 @@
       </div>
     </div>
   </div>
+</section>
+
+<!-- ============ EINSTELLUNGEN ============ -->
+<!-- Entwurf "Spiel" (Nov. 2026), Zahnrad oben rechts: links die Bereiche
+     (Profil, Konto und Zugang, Autodarts, Team, Spiel, Mitteilungen,
+     Darstellung), rechts eine Karte mit Zeilen. Am Handy eigener Kopf mit
+     "Zurück", die Bereiche als Leiste zum Wischen. Gezeichnet in app.js
+     (renderEinst); die Masken fuer Passwort, Konto löschen und Zuordnen
+     kommen aus js/auth.js (#konto-inhalt wird dafuer hier eingehaengt). -->
+<section id="screen-einst" class="screen">
+  <div class="setup-kopf" id="einst-kopf">
+    <div class="marke" data-action="nav" data-screen="setup" role="button" tabindex="0" aria-label="Zum Spiel">
+      <span class="blink-logo" role="img" aria-label="Blink 180"></span>
+      <div>
+        <div class="wort">Blink <span class="rot">180</span></div>
+        <div class="sub">Dart Turnier · est. 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="ei-handykopf">
+    <button type="button" class="ei-zurueck" data-action="einst-zurueck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Zurück</button>
+    <h1 class="ei-handytitel">Einstellungen</h1>
+  </div>
+  <div class="ei-rahmen" id="einst-rahmen"></div>
 </section>
 
 <!-- ============ KONTO ============ -->

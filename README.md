@@ -255,9 +255,8 @@ Konradson statt Michi stand sonst auf der falschen Seite, 8:8 statt 7:9).
 **Redesign November 2026 (Entwurf „Liga Spielplan, iPad quer und Laptop“, hell
 und dunkel):** Die Liga ist ein eigener Bereich ohne Hauptnavigation. Oben das
 Blink-Logo (zurück zum Spiel), die Reiter in Versalien, rechts die Zeile zum
-Reiter („SDM 4er Liga 5 · Saison 2026/27“) und das Zahnrad mit den
-Liga-Einstellungen (bisher: Darstellung automatisch, hell oder dunkel; gilt für
-dich auf diesem Gerät, dieselbe Einstellung wie im Profil). Die Farben kommen aus
+Reiter („SDM 4er Liga 5 · Saison 2026/27“) und das Zahnrad: es öffnet seit
+29.11. die Einstellungen der App im Bereich **Team** (siehe Einstellungen unten). Die Farben kommen aus
 Tokens `--t-*` in `css/styles.css`, umgeschaltet über `html[data-hell]`; der Rest
 der App folgt mit seinem Redesign. **Spielplan:** links die Karte zum Spieltag –
 „Spieltag 6 von 18 · Auswärts“, groß Tag und Monat, Wochentag, 20:00 und wann,
@@ -353,9 +352,9 @@ mit Adresse (Route), Platz und Punkte; links die Spieler mit TC-1/TC-2 und Gast,
 rechts alle Spiele der Saison (@ = auswärts, gespielte antippen zeigt die Einzel).
 Erreichbar über den Gegner in der Spieltag-Karte und über die Tabellen anderer Ligen.
 
-**Einstellungen** (Entwurf „Liga Einstellungen“, Zahnrad): links die Bereiche
-Vereinsheim, Training, Team und Rollen, Ligaspiel, Spielbericht, Kasse, Darstellung,
-rechts die Werte. Einstellbar sind die Darstellung (automatisch, hell, dunkel; gilt für
+**Liga-Einstellungen** (Entwurf „Liga Einstellungen“): seit 29.11. in den
+Einstellungen der App unter **Team** untereinander – Vereinsheim, Training, Team und
+Rollen, Ligaspiel, Spielbericht, Kasse; die Darstellung hat dort einen eigenen Bereich. Einstellbar sind die Darstellung (automatisch, hell, dunkel; gilt für
 dich auf diesem Gerät), die Ligaspiel-Voreinstellungen für neue Game Days an diesem
 Gerät (`S.settings.ligaVor`: Legs, Finish-Anzeigen, Live mit/ohne Namen,
 Mitschreiben) und – für wen die Kasse führt – Kassenjahr und Anfangsbestand (im
@@ -1468,6 +1467,41 @@ Von dort geht es direkt weiter zum nächsten Spiel bzw. zur Turnierauswertung, o
 Trainingsspiel wird gespeichert. Dieselbe Auswertung lässt sich später jederzeit über
 den Spielverlauf in der Rangliste wieder öffnen.
 
+## Einstellungen
+
+**Das Zahnrad oben rechts** (Entwurf „Spiel“, 29.11.2026, hell und dunkel) öffnet die
+Einstellungen: am iPad links die Bereiche mit der eigenen Karte (Name, Rolle,
+Abmelden), rechts eine Karte mit Zeilen; am Handy eigener Kopf mit „Zurück“ (dahin,
+woher man kam), die Bereiche als Leiste zum Wischen (hochkant) bzw. als schmale
+Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
+
+- **Profil:** Foto ändern oder entfernen, Avatar-Farbe, Spielername, Kürzel, Vor- und
+  Nachname (stehen nur auf Spielberichten und in der Liga), Wurfhand, Finish-Weg
+  („Ändern“ springt zu Spiel › Finish). Geändertes speichert „Speichern“ unten in der
+  Karte (erscheint, sobald etwas anders ist), „Verwerfen“ nimmt es zurück.
+- **Konto und Zugang:** E-Mail ändern (mit aktuellem Passwort), Passwort ändern,
+  **Angemeldete Geräte** (`GET /api/sitzungen`: Name des Geräts, z. B. „iPad · App“,
+  zuletzt benutzt, seit wann; andere Geräte einzeln oder alle auf einmal abmelden über
+  `POST /api/sitzungen/abmelden`; den Namen schickt die App beim Anmelden mit, ältere
+  Sitzungen bekommen ihn beim ersten Öffnen der Liste), Profile zuordnen (nur wenn
+  offen), **Sicherung** (der ganze Stand dieses Geräts als JSON-Datei), Abgleich,
+  Abmelden, Konto löschen. Die Masken für Passwort, Löschen und Zuordnen kommen aus
+  `js/auth.js` und stehen in der Karte.
+- **Autodarts:** Zustand oben (z. B. „Erkennung gestoppt“), die vier Schritte mit
+  Haken, „Was du brauchst und wie es läuft“, Einschalten (erst wenn alles grün ist)
+  und die Adresse der Brücke. Solange der Bereich offen ist, sucht die App die Brücke.
+- **Team:** die Liga-Einstellungen untereinander (Vereinsheim, Training, Team und
+  Rollen, Ligaspiel-Voreinstellungen, Spielbericht, Kasse). Das Zahnrad in der Liga
+  führt hierher.
+- **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
+  anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
+  „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
+  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten).
+- **Mitteilungen:** Push auf diesem Gerät ein- oder ausschalten, je Thema Push + Mail,
+  nur Push oder aus.
+- **Darstellung:** automatisch, hell oder dunkel (gilt für Spiel starten, Liga,
+  Ligaspiel und Einstellungen; Statistik und Spieler folgen).
+
 ## Spielerprofile
 
 **Der Reiter „Spieler"** (Entwurf „Crew Redesign“, Oktober 2026) trägt den Kopf des
@@ -1492,9 +1526,9 @@ der letzten zehn Spiele), darunter drei Kacheln: **Finish-Weg · Lieblingsgruppe
 der Person – Filter, Kennzahlen, Diagramme, Liga-Bilanz, weitere Spielarten und
 „Alle Zahlen“, dasselbe wie im Reiter Statistik › Einzel – als Tafel über die Kacheln,
 „Fertig“ schließt sie) und **Liga-Statistik** (springt in Liga › Statistik),
-und beim eigenen Konto die **Konto-Kachel** (E-Mail – eine neue
-Adresse braucht das aktuelle Passwort, die alte Adresse bekommt einen Hinweis –,
-Passwort ändern, Abmelden, Konto löschen; das Abmelden löst auch das Push-Abo dieses Geräts). „Konto löschen“ verlangt das Passwort und löscht E-Mail, Name, Bild, Passwort, Zusagen, Benachrichtigungen und die allein gespielten Spiele; gemeinsame Spiele bleiben für die anderen und zeigen „Ehemaliges Mitglied“ (`POST /api/konto/loeschen`, die Geräte erfahren die gelöschten Kennungen über `ehemalige` in `/api/users`). Wer sein
+und beim eigenen Konto zwei Links in die **Einstellungen** (Konto und Zugang,
+Mitteilungen) – E-Mail, Passwort, Geräte, Abmelden und Konto löschen stehen seit 29.11.
+dort (siehe Einstellungen). Das Abmelden löst auch das Push-Abo dieses Geräts. „Konto löschen“ verlangt das Passwort und löscht E-Mail, Name, Bild, Passwort, Zusagen, Benachrichtigungen und die allein gespielten Spiele; gemeinsame Spiele bleiben für die anderen und zeigen „Ehemaliges Mitglied“ (`POST /api/konto/loeschen`, die Geräte erfahren die gelöschten Kennungen über `ehemalige` in `/api/users`). Wer sein
 Passwort nicht mehr weiß, tippt auf der Anmeldeseite **„Passwort vergessen?“**: Der Server
 schickt einen Link an die Konto-Adresse (`POST /api/passwort-vergessen`, Absender dart@,
 gilt eine Stunde und einmal, nur der Hash des Tokens liegt in der Datenbank, die Antwort
@@ -1505,7 +1539,7 @@ angemeldet war – dann zeigt der Link trotzdem das Formular, „Abbrechen“ f�
 App); andere Geräte sind abgemeldet, der
 Sicherheitshinweis „Passwort geändert“ geht raus. Ohne eingerichteten Mailversand sagt die
 App, dass Julius helfen muss. Darunter
-listet „Nicht hochgeladen“ Spiele, die der Server endgültig abgelehnt hat, mit Grund. Das **Zahnrad** oben rechts öffnet Konto und eigenes Profil; fremde Profile
+listet „Nicht hochgeladen“ Spiele, die der Server endgültig abgelehnt hat, mit Grund. Das **Zahnrad** oben rechts öffnet die Einstellungen; fremde Profile
 erreicht man über die Spielerliste. Am Tablet steht alles fest im Rahmen, am Handy
 scrollt die Seite.
 

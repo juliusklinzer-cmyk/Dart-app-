@@ -47,7 +47,7 @@ async function gruppe(titel, fn) {
   try {
     await fn();
   } catch (e) {
-    check(titel + ' (Gruppe abgebrochen)', false, String((e && e.message) || e).split('\n')[0]);
+    check(titel + ' (Gruppe abgebrochen)', false, String((e && e.message) || e).split('\n').slice(0, 4).join(' | '));
   }
 }
 
@@ -114,7 +114,7 @@ async function registriere(g, anzeigename, email, passwort, mitZuordnung) {
 
 async function zuordnungUebernehmen(g) {
   await g.page.locator('[data-action="konto-zuordnung-speichern"]').click();
-  await g.page.waitForSelector('[data-action="konto-logout"]', { timeout: 10000 });
+  await g.page.waitForSelector('#screen-einst .ei-karte [data-action="konto-logout"]', { timeout: 10000 });
 }
 
 /* Cricket zu zweit bis zum Sieg des ersten Spielers -- kuerzester echter
@@ -150,11 +150,21 @@ async function spieleCricket(page) {
    das ueber "Profil" in der Navigation. Der Reiter fuehrt angemeldet direkt
    auf den eigenen Spielerausweis (#screen-profile), dort steht "Profil
    bearbeiten" -- dieselbe Maske wie unter Spieler. */
+/* Am Handy haben die Einstellungen keinen Hauptkopf: erst "Zurück". */
+async function navSetup(g) {
+  if (await g.page.evaluate(() => window.__dart.state().screen === 'einst')) await g.page.locator('#screen-einst .ei-zurueck').click();
+  await g.page.locator('#nav [data-screen="setup"]').click();
+}
+async function einstBereich(g, bereich) {
+  if (!(await g.page.evaluate(() => window.__dart.state().screen === 'einst'))) await g.page.locator('#nav-konto').click();
+  await g.page.waitForSelector('#screen-einst.active .ei-bereich[data-value="' + bereich + '"]', { timeout: 10000 });
+  await g.page.locator('#screen-einst .ei-bereich[data-value="' + bereich + '"]').click();
+}
+/* Seit 29.11.: Zahnrad -> Einstellungen › Profil, dort steht das Formular
+   direkt; "Speichern" erscheint, sobald etwas geaendert ist. */
 async function profilOeffnen(g) {
-  await g.page.locator('#nav-konto').click();
-  await g.page.waitForSelector('#screen-profile.active [data-action="edit-current-profile"]', { timeout: 10000 });
-  await g.page.locator('#screen-profile [data-action="edit-current-profile"]').click();
-  await g.page.waitForSelector('[data-action="pe-speichern"]', { timeout: 10000 });
+  await einstBereich(g, 'profil');
+  await g.page.waitForSelector('#screen-einst [data-role="profile-name"]', { timeout: 10000 });
 }
 
 /* Eingabemodus ueber die Kopf-Knoepfe des Spielbilds (wie in tests/e2e.mjs):
@@ -381,7 +391,7 @@ async function main() {
         !(await julius.page.evaluate(() => document.body.classList.contains('gesperrt'))));
       check('Navigation ist da', await julius.page.locator('#nav').isVisible());
       check('Konto-Knopf sichtbar', await julius.page.locator('#nav-konto').isVisible());
-      await julius.page.locator('#nav [data-screen="setup"]').click();
+      await navSetup(julius);
       check('Turnier-Bildschirm erreichbar', await julius.page.locator('#screen-setup').isVisible());
 
     });
@@ -422,30 +432,38 @@ async function main() {
        */
     });
     await gruppe('Profilbild bleibt', async () => {
-      await julius.page.locator('#nav [data-screen="setup"]').click();
+      await navSetup(julius);
       /* In der Aufstellung wird nur ausgewaehlt -- kein Stift neben irgendeinem
          Namen, auch nicht neben dem eigenen. Das Profil pflegt man im Konto. */
       check('in der Aufstellung gibt es keinen Bearbeiten-Knopf mehr',
         (await julius.page.locator('#roster .edit').count()) === 0);
-      /* Der Reiter "Profil" fuehrt angemeldet auf den eigenen Spielerausweis,
-         und nur dort gibt es "Profil bearbeiten". */
+      /* Das Zahnrad oeffnet angemeldet die Einstellungen (29.11.): Profil,
+         Konto und Zugang, Team, Spiel, Mitteilungen, Darstellung. */
       await julius.page.locator('#nav-konto').click();
-      await julius.page.waitForSelector('#screen-profile.active', { timeout: 10000 });
-      check('das eigene Profil pflegt man ueber den Reiter "Profil"',
-        await julius.page.evaluate((id) => {
-          const D = window.__dart;
-          return D.state().screen === 'profile' && D.ui().profile === id &&
-            !!document.querySelector('#screen-profile [data-action="edit-current-profile"]');
-        }, juliusId));
-      /* Darstellung hell/dunkel steht im eigenen Profil (Konto-Kachel), nicht
-         mehr bei den Spieleinstellungen (Julius 26.11.). */
-      await julius.page.locator('#profile-detail #setting-darstellung button[data-value="1"]').click();
-      check('Darstellung hell im Profil umschaltbar', await julius.page.evaluate(() =>
-        window.__dart.state().settings.hell === 1 &&
-        !!document.querySelector('#profile-detail #setting-darstellung button[data-value="1"].active') &&
-        !document.querySelector('#screen-setup #setting-darstellung')));
-      await julius.page.locator('#profile-detail #setting-darstellung button[data-value="0"]').click();
+      await julius.page.waitForSelector('#screen-einst.active', { timeout: 10000 });
+      check('das Zahnrad oeffnet die Einstellungen mit Profil, Konto und Mitteilungen',
+        await julius.page.evaluate(() => {
+          const b = [...document.querySelectorAll('#screen-einst .ei-bereich')].map((x) => x.getAttribute('data-value'));
+          return window.__dart.state().screen === 'einst' && ['profil', 'konto', 'team', 'spiel', 'push', 'darst'].every((k) => b.includes(k)) &&
+            !!document.querySelector('#screen-einst [data-role="profile-name"]');
+        }));
+      /* Darstellung hell/dunkel: eigener Bereich in den Einstellungen. */
+      await julius.page.locator('#screen-einst .ei-bereich[data-value="darst"]').click();
+      await julius.page.locator('#screen-einst [data-action="le-wert"][data-k="modus"][data-value="1"]').click();
+      check('Darstellung hell in den Einstellungen umschaltbar', await julius.page.evaluate(() =>
+        window.__dart.state().settings.hell === 1 && document.documentElement.getAttribute('data-hell') === '1' &&
+        !!document.querySelector('#screen-einst [data-k="modus"][data-value="1"].active')));
+      await julius.page.locator('#screen-einst [data-action="le-wert"][data-k="modus"][data-value="0"]').click();
       check('und zurueck auf dunkel', await julius.page.evaluate(() => window.__dart.state().settings.hell === 0));
+      /* Angemeldete Geraete: die Liste kommt vom Server, dieses Geraet traegt seinen Namen. */
+      await julius.page.locator('#screen-einst .ei-bereich[data-value="konto"]').click();
+      await julius.page.waitForFunction(() => /Gerät/.test((document.querySelector('#screen-einst .ei-karte') || {}).textContent || '') &&
+        !!(window.__dart.ui().einstGeraete && window.__dart.ui().einstGeraete.liste), null, { timeout: 10000 });
+      check('Konto und Zugang: E-Mail, Passwort, Geraete mit diesem Geraet', await julius.page.evaluate(() => {
+        const t = document.querySelector('#screen-einst .ei-karte').textContent;
+        const g = window.__dart.ui().einstGeraete.liste;
+        return t.includes('julius@example.de') && t.includes('Passwort') && g.some((x) => x.dieses);
+      }));
 
       /* Weg seit dem Profil-Umbau: Flaeche "Profil bearbeiten" -> "Foto
          aendern" -> Flaeche "Foto anpassen" (Galerie = #avatar-input) ->
@@ -488,14 +506,14 @@ async function main() {
        * und das Bild stand nicht darin. Geprueft wird deshalb hier, vor jedem
        * Neuladen: danach zeichnet die App ohnehin von vorn.
        */
-      check('das Bild steht sofort im Spielerausweis, ohne Neuladen',
+      check('das Bild steht sofort im Profil der Einstellungen, ohne Neuladen',
         await julius.page.evaluate(() => {
-          const kopf = document.querySelector('#screen-profile .pa-ausweis .pa-av .av');
+          const kopf = document.querySelector('#screen-einst .ei-av .av');
           return !!kopf && (kopf.getAttribute('style') || '').indexOf('url(data:image') >= 0;
         }),
         await julius.page.evaluate(() => {
-          const k = document.querySelector('#screen-profile .pa-ausweis .pa-av');
-          return k ? k.innerHTML.slice(0, 80) : 'kein Ausweis';
+          const k = document.querySelector('#screen-einst .ei-av');
+          return k ? k.innerHTML.slice(0, 80) : 'kein Bild';
         }));
 
       // Genau der Moment, in dem es vorher verschwunden ist.
@@ -592,8 +610,8 @@ async function main() {
 
     });
     await gruppe('Abmelden', async () => {
-      await tobi.page.locator('#nav-konto').click();
-      await tobi.page.locator('[data-action="konto-logout"]').click();
+      await einstBereich(tobi, 'konto');
+      await tobi.page.locator('#screen-einst .ei-karte [data-action="konto-logout"]').click();
       await tobi.page.waitForSelector('[data-action="konto-login"]', { timeout: 10000 });
       check('Tobi ist abgemeldet', await tobi.page.evaluate(() => !window.DartKonto.nutzer()));
       check('die Schranke ist wieder da',
@@ -641,7 +659,7 @@ async function main() {
        */
     });
     await gruppe('Geteiltes Turnier an zwei Scheiben', async () => {
-      await julius.page.locator('#nav [data-screen="setup"]').click();
+      await navSetup(julius);
       /* Drei Spieler, damit der Plan mehr als eine Partie hat -- und einer
          davon ein Gast, denn genau so sieht ein echter Abend aus. */
       const turnierGast = await julius.page.evaluate(() => {
@@ -845,10 +863,10 @@ async function main() {
          Spielerausweis (Kachel "Finish-Weg"), nicht mehr in einem Dialog:
          Kette antippen, Gruppe waehlen, OK. Gespeichert wird sofort. */
       const gruppeWaehlen = async (g, wert) => {
-        await g.page.locator('#nav [data-screen="setup"]').click();
-        await g.page.locator('#nav-konto').click();
-        await g.page.waitForSelector('#screen-profile.active [data-action="profil-gruppen"]', { timeout: 10000 });
-        await g.page.locator('#screen-profile [data-action="profil-gruppen"]').first().click();
+        await navSetup(g);
+        await einstBereich(g, 'spiel');
+        await g.page.waitForSelector('#screen-einst.active [data-action="profil-gruppen"]', { timeout: 10000 });
+        await g.page.locator('#screen-einst [data-action="profil-gruppen"]').first().click();
         await g.page.locator('[data-action="profil-gruppe"][data-value="' + wert + '"]').click();
         await g.page.locator('[data-action="profil-gruppen-ok"]').click();
       };
@@ -880,7 +898,7 @@ async function main() {
 
     });
     await gruppe('Gäste', async () => {
-      await julius.page.locator('#nav [data-screen="setup"]').click();
+      await navSetup(julius);
       await julius.page.locator('#screen-setup [data-action="new-profile"]').click();
       await julius.page.locator('[data-role="profile-name"]').fill('Onkel Heinz');
       await julius.page.locator('[data-action="save-profile"]').click();
@@ -1284,9 +1302,9 @@ async function main() {
       const weg = await geraet(browser, 'Weg');
       try {
         await registriere(weg, 'Wegzug', 'wegzug@example.de', 'abschied2026');
-        await weg.page.locator('#nav-konto').click();
-        await weg.page.waitForSelector('#screen-profile.active [data-action="konto-loeschen"]', { timeout: 10000 });
-        await weg.page.locator('#screen-profile [data-action="konto-loeschen"]').click();
+        await einstBereich(weg, 'konto');
+        await weg.page.waitForSelector('#screen-einst.active [data-action="konto-loeschen"]', { timeout: 10000 });
+        await weg.page.locator('#screen-einst [data-action="konto-loeschen"]').click();
         await weg.page.waitForSelector('#konto-loesch-pass', { timeout: 10000 });
         check('die Maske erklärt, was bleibt', (await weg.page.locator('#konto-inhalt').innerText()).includes('Ehemaliges Mitglied'));
         await weg.page.locator('#konto-loesch-pass').fill('falsch-falsch');

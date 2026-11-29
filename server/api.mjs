@@ -317,7 +317,7 @@ export function createApi(db, config) {
       db.prepare('UPDATE einladungen SET used_by = ?, used_at = ? WHERE token = ?').run(id, new Date().toISOString(), einladung.token);
     }
 
-    const token = sess.createSession(db, id);
+    const token = sess.createSession(db, id, body.geraet);
     limit.loesche('reg:' + ip);
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     if (!gastKonto) mitteilungen.neuesMitglied(u).catch(() => {});
@@ -410,7 +410,7 @@ export function createApi(db, config) {
     /* Anmeldung nach mehr als 30 Tagen Pause: Sicherheitshinweis per Mail. */
     if (u.last_login_at && Date.now() - Date.parse(u.last_login_at) > 30 * 86400e3) mitteilungen.konto(u, 'anmeldung').catch(() => {});
     db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(new Date().toISOString(), u.id);
-    const token = sess.createSession(db, u.id);
+    const token = sess.createSession(db, u.id, body.geraet);
     sendJson(res, 200, { nutzer: eigenesProfil(u) }, { 'Set-Cookie': sess.cookieHeader(token, secure) });
   }
 
@@ -428,6 +428,35 @@ export function createApi(db, config) {
     }
     sess.destroySession(db, leseCookies(req)[sess.COOKIE]);
     sendJson(res, 200, { ok: true }, { 'Set-Cookie': sess.clearCookieHeader(secure) });
+  }
+
+  /* Angemeldete Geraete (Einstellungen › Konto und Zugang): Liste der
+     eigenen Sitzungen mit Name, seit wann und zuletzt benutzt - ohne Token,
+     nur mit einer daraus abgeleiteten Kennung. */
+  async function sitzungenListe(req, res) {
+    const u = verlangeNutzer(req);
+    sendJson(res, 200, { sitzungen: sess.sitzungenVon(db, u.id, leseCookies(req)[sess.COOKIE]) });
+  }
+  /* Ein anderes Geraet abmelden ({ id }) oder alle anderen ({ andere: true }). */
+  async function sitzungAbmelden(req, res) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const eigenes = leseCookies(req)[sess.COOKIE];
+    if (body && body.andere === true) sess.destroyOtherSessions(db, u.id, eigenes);
+    else {
+      const id = typeof body.id === 'string' && /^[0-9a-f]{16}$/.test(body.id) ? body.id : '';
+      if (!id || !sess.sitzungAbmelden(db, u.id, id, eigenes)) throw new HttpFehler(404, 'Dieses Gerät ist nicht (mehr) angemeldet.');
+    }
+    sendJson(res, 200, { sitzungen: sess.sitzungenVon(db, u.id, eigenes) });
+  }
+  /* Name des eigenen Geraets nachtragen (Sitzungen von vor dem 29.11.). */
+  async function sitzungBenennen(req, res) {
+    pruefeHerkunft(req);
+    verlangeNutzer(req);
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    sess.geraetSetzen(db, leseCookies(req)[sess.COOKIE], body && body.geraet);
+    sendJson(res, 200, { ok: true });
   }
 
   async function me(req, res) {
@@ -612,7 +641,7 @@ export function createApi(db, config) {
     sess.destroyOtherSessions(db, z.user_id, null);
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(z.user_id);
     mitteilungen.konto(u, 'passwort').catch(() => {});
-    const sitzung = sess.createSession(db, u.id);
+    const sitzung = sess.createSession(db, u.id, body.geraet);
     sendJson(res, 200, { nutzer: eigenesProfil(u) }, { 'Set-Cookie': sess.cookieHeader(sitzung, secure) });
   }
 
@@ -2827,6 +2856,9 @@ export function createApi(db, config) {
     ['POST', /^\/api\/login$/, login],
     ['POST', /^\/api\/logout$/, logout],
     ['GET', /^\/api\/me$/, me],
+    ['GET', /^\/api\/sitzungen$/, sitzungenListe],
+    ['POST', /^\/api\/sitzungen\/abmelden$/, sitzungAbmelden],
+    ['POST', /^\/api\/sitzungen\/dieses$/, sitzungBenennen],
     ['PATCH', /^\/api\/me$/, profilAendern],
     ['POST', /^\/api\/password$/, passwortAendern],
     ['POST', /^\/api\/konto\/loeschen$/, kontoSelbstLoeschen],
