@@ -4423,7 +4423,7 @@
      die App bedienbar: eine Leiste sagt Bescheid, der Fehler landet trotzdem
      in der Konsole (und in den Tests). */
   function render() {
-    try { renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
+    try { stPalette(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
     catch (e) {
       var bar = $('render-fehler');
       if (!bar) {
@@ -7355,7 +7355,7 @@
       var val = lo + ((hi - lo) * g) / 3;
       var gy = y(val);
       grid += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#2a3340" stroke-width="1"/>' +
-        '<text x="' + (L - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="9" fill="#8d9aab">' + skala(val) + '</text>';
+        '<text x="' + (L - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="9" fill="' + ST_FARBE.achse + '">' + skala(val) + '</text>';
     }
 
     var lines = series.map(function (r) {
@@ -7370,8 +7370,8 @@
 
     /* Jede Linie zeigt die letzten Spiele DIESES Spielers, rechts das jeweils
        jüngste – die Linien liegen also nicht auf einer gemeinsamen Zeitachse. */
-    var axis = '<text x="' + L + '" y="' + (H - 8) + '" font-size="9" fill="#8d9aab">früher</text>' +
-      '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="#8d9aab">jeweils letztes Spiel</text>';
+    var axis = '<text x="' + L + '" y="' + (H - 8) + '" font-size="9" fill="' + ST_FARBE.achse + '">früher</text>' +
+      '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="' + ST_FARBE.achse + '">jeweils letztes Spiel</text>';
 
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">' +
       grid + lines + axis + '</svg>' +
@@ -7732,6 +7732,14 @@
   var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
+  /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
+     Wechsel der Fenstergroesse neu zeichnen. */
+  var crBreitZuletzt = null;
+  window.addEventListener('resize', function () {
+    if (S.screen !== 'cricket') return;
+    var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+    if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
   /* Der Kopf mit der Hauptnavigation reicht auf jeder Seite von Rand zu
      Rand, egal wie viel Innenabstand und Hoechstbreite die Seite hat: die
      Verschiebung wird gemessen (clientWidth ohne Scrollleiste, also nie
@@ -7768,7 +7776,7 @@
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
-    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
+    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online' || S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
       (S.screen === 'summary' && !!UI.summary && (!!UI.summary.ende || siegerLive()))) && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
@@ -7795,7 +7803,8 @@
     if (bw !== tZoomBreite || Math.abs(bh - tZoomHoehe) > 120) {
       tZoomBreite = bw; tZoomHoehe = bh;
       var tz = bw >= 700 ? Math.min(bw / (quer ? 1180 : 820), bh / (quer ? 820 : 1180)) : 1;
-      tz = Math.max(1, Math.min(1.5, Math.floor(tz * 100) / 100));
+      /* 34 Zoll (3440 x 1440): bis 1,8-fach, sonst wie bisher hoechstens 1,5. */
+      tz = Math.max(1, Math.min(bw >= 2400 ? 1.8 : 1.5, Math.floor(tz * 100) / 100));
       if (tz !== tZoomJetzt) { tZoomJetzt = tz; de.style.setProperty('--t-zoom', String(tz)); }
     }
     var tc = document.querySelector('meta[name="theme-color"]');
@@ -9051,6 +9060,18 @@
   var STATS_MODUS_TEXT = { liga: 'Liga', turnier: 'Turnier', quick: 'Schnell', solo: 'Solo' };
   var STATS_BEREICHE = [[10, 'Letzte 10'], [30, 'Letzte 30'], [0, 'Alle Spiele']];
   var ST_FARBE = { blau: '#46aad7', gold: '#ffc14d', gruen: '#4ade80', rot: '#e5484d', lila: '#a78bfa', creme: '#f3e7c9' };
+  /* Hell (Spieler, Profil, Statistik seit 30.11.): dieselben Farben, dunkler
+     gemischt, damit Werte und Linien auf Weiss mindestens 4,5:1 haben. */
+  var ST_FARBE_DUNKEL = Object.assign({}, ST_FARBE);
+  ST_FARBE.text = '#f2eeee'; ST_FARBE.achse = '#9a8f90'; ST_FARBE.spur = '#ffffff10'; ST_FARBE.netz = '#ffffff1a';
+  ST_FARBE_DUNKEL = Object.assign({}, ST_FARBE);
+  var ST_FARBE_HELL = { blau: '#1f6f95', gold: '#8a5a00', gruen: '#1f7a45', rot: '#c0313a', lila: '#6d4bd6', creme: '#7a5c1e',
+    text: '#151011', achse: '#5f5557', spur: 'rgba(21, 16, 17, 0.07)', netz: 'rgba(21, 16, 17, 0.14)' };
+  function stPalette() {
+    /* Auch die Liga-Statistik (hell seit dem Liga-Redesign) zeichnet mit diesen Farben. */
+    Object.assign(ST_FARBE, istHell() && (S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || S.screen === 'liga') ? ST_FARBE_HELL : ST_FARBE_DUNKEL);
+    if (typeof VG_FARBE !== 'undefined' && VG_FARBE) { VG_FARBE[0] = ST_FARBE.rot; VG_FARBE[1] = ST_FARBE.blau; }
+  }
   var ST_BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   var ST_MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
   var STATS_TIPS = {};          // Diagramm-Kennung -> Tooltip-Text je Punkt
@@ -9490,9 +9511,9 @@
     var akt = 0, aktW = null;
     for (var i = m.length - 1; i >= 0; i--) { if (aktW === null) aktW = m[i].won; if (m[i].won === aktW) akt++; else break; }
     var lw = sum(m, function (s) { return s.legsWon; }), ll = sum(m, function (s) { return s.legsLost; });
-    var ring = '<svg viewBox="0 0 130 130" class="st-ringsvg"><circle cx="65" cy="65" r="52" fill="none" stroke="#ffffff10" stroke-width="12"/>' +
+    var ring = '<svg viewBox="0 0 130 130" class="st-ringsvg"><circle cx="65" cy="65" r="52" fill="none" stroke="' + ST_FARBE.spur + '" stroke-width="12"/>' +
       '<circle cx="65" cy="65" r="52" fill="none" stroke="' + (q >= 0.5 ? ST_FARBE.gruen : ST_FARBE.gold) + '" stroke-width="12" stroke-linecap="round" transform="rotate(-90 65 65)" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - q)).toFixed(1) + '" class="st-ring" data-voll="' + C.toFixed(1) + '"/>' +
-      '<text x="65" y="74" text-anchor="middle" fill="#f2eeee" font-size="28" class="st-ringzahl" data-zahl="' + (q * 100) + '" data-dez="0" data-suf=" %">' + Math.round(q * 100) + ' %</text></svg>';
+      '<text x="65" y="74" text-anchor="middle" fill="' + ST_FARBE.text + '" font-size="28" class="st-ringzahl" data-zahl="' + (q * 100) + '" data-dez="0" data-suf=" %">' + Math.round(q * 100) + ' %</text></svg>';
     var pillen = m.slice(-10).map(function (s, i) {
       var tip = '<b>' + stDatum(s.at) + '</b>' + (s.gegner ? ' vs. ' + esc(s.gegner) : '') + '<br>' + s.legsWon + ' : ' + s.legsLost + (s.st.darts ? ' · Ø ' + s.st.avg.toFixed(1).replace('.', ',') : '');
       return '<span class="st-pill ' + (s.won ? 'w' : 'l') + '" style="animation-delay:' + (300 + i * 70) + 'ms" data-tip="' + esc(tip) + '">' + (s.won ? 'S' : 'N') + '</span>';
@@ -9552,11 +9573,11 @@
     var W = 340, H = 292, cx = W / 2, cy = H / 2 + 4, R = Math.min(W, H) / 2 - 38;
     var ang = function (i) { return -Math.PI / 2 + i * 2 * Math.PI / 6; };
     var pt = function (i, r) { return [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r]; };
-    var netz = [0.25, 0.5, 0.75, 1].map(function (f) { return '<polygon points="' + L.map(function (_, i) { return pt(i, R * f).map(function (c) { return c.toFixed(1); }).join(','); }).join(' ') + '" fill="' + (f === 1 ? '#ffffff05' : 'none') + '" stroke="#ffffff14"/>'; }).join('');
+    var netz = [0.25, 0.5, 0.75, 1].map(function (f) { return '<polygon points="' + L.map(function (_, i) { return pt(i, R * f).map(function (c) { return c.toFixed(1); }).join(','); }).join(' ') + '" fill="' + (f === 1 ? ST_FARBE.spur : 'none') + '" stroke="' + ST_FARBE.netz + '"/>'; }).join('');
     var achsen = L.map(function (l, i) {
       var p = pt(i, R), t = pt(i, R + 20);
-      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#ffffff14"/>' +
-        '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="' + (Math.abs(t[0] - cx) < 5 ? 'middle' : t[0] > cx ? 'start' : 'end') + '" fill="#9a8f90" font-size="11" font-weight="600">' + l + '</text>';
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="' + ST_FARBE.netz + '"/>' +
+        '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="' + (Math.abs(t[0] - cx) < 5 ? 'middle' : t[0] > cx ? 'start' : 'end') + '" fill="' + ST_FARBE.achse + '" font-size="11" font-weight="600">' + l + '</text>';
     }).join('');
     var reihen = hatAndere ? [[werte(andere), ST_FARBE.blau, 0], [werte(meinW), ST_FARBE.rot, 250]] : [[werte(meinW), ST_FARBE.rot, 0]];
     var flaechen = reihen.map(function (e) {
@@ -9663,7 +9684,7 @@
     }
     var punkte = ms.map(function (q, i) {
       return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="5" fill="#0d0a0b" stroke="' + ST_FARBE.gruen + '" stroke-width="2.5" class="st-pt" style="animation-delay:' + (300 + i * 160) + 'ms"/>' +
-        '<text x="' + x(i).toFixed(1) + '" y="' + (y(q.q) - 11).toFixed(1) + '" text-anchor="middle" fill="#f2eeee" font-size="10" font-weight="700" class="st-fade" style="animation-delay:' + (500 + i * 160) + 'ms">' + q.q.toFixed(0) + '</text>' +
+        '<text x="' + x(i).toFixed(1) + '" y="' + (y(q.q) - 11).toFixed(1) + '" text-anchor="middle" fill="' + ST_FARBE.text + '" font-size="10" font-weight="700" class="st-fade" style="animation-delay:' + (500 + i * 160) + 'ms">' + q.q.toFixed(0) + '</text>' +
         '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="st-ax">' + stMonatText(q.k) + '</text>' +
         '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="16" fill="transparent" data-tip="' + esc('<b>' + stMonatText(q.k) + '</b><br>' + q.q.toFixed(1).replace('.', ',') + ' % (' + q.h + ' von ' + q.a + ')') + '"/>';
     }).join('');
@@ -11196,14 +11217,14 @@
       '<text x="' + (L - 6) + '" y="' + (y(mN) + 3).toFixed(1) + '" text-anchor="end" class="st-ax">' + mN + '</text>';
     d.forEach(function (q, i) {
       var x = L + i * bw + bw * 0.22, w = bw * 0.56;
-      s += '<rect x="' + x.toFixed(1) + '" y="' + y(q.n).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(0) - y(q.n)).toFixed(1) + '" rx="4" fill="#ffffff1a" class="st-growY" style="animation-delay:' + (i * 80) + 'ms"/>' +
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y(q.n).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(0) - y(q.n)).toFixed(1) + '" rx="4" fill="' + ST_FARBE.netz + '" class="st-growY" style="animation-delay:' + (i * 80) + 'ms"/>' +
         '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="st-ax">' + stMonatText(q.k) + '</text>' +
         '<rect x="' + (L + i * bw).toFixed(1) + '" y="' + T + '" width="' + bw.toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent" data-tip="' + esc('<b>' + stMonatText(q.k) + '</b><br>' + plural(q.n, 'Spiel', 'Spiele') + '<br>Team-Ø ' + q.avg.toFixed(1).replace('.', ',')) + '"/>';
     });
     var pts = d.map(function (q, i) { return [L + i * bw + bw / 2, ya(q.avg)]; });
     s += '<path d="' + stLinie(pts) + '" fill="none" stroke="' + F.blau + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="st-draw"/>' +
       pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="#0d0a0b" stroke="' + F.blau + '" stroke-width="2.2" class="st-pt" style="animation-delay:' + (400 + i * 120) + 'ms"/>'; }).join('');
-    return stKarte('crewform', titel, sub, '<svg class="st-svg" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg><div class="st-legende"><span><i style="background:#ffffff33"></i>Spiele</span><span><i style="background:' + F.blau + '"></i>Team-Average</span></div>');
+    return stKarte('crewform', titel, sub, '<svg class="st-svg" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg><div class="st-legende"><span><i style="background:' + ST_FARBE.netz + '"></i>Spiele</span><span><i style="background:' + F.blau + '"></i>Team-Average</span></div>');
   }
 
   /* ---- Der Reiter ---- */
@@ -15894,6 +15915,8 @@
     var crKorr = 'cr:' + (g.id || g.at0 || '') + ':' + Math.floor(g.throws.length / 3);
     if (UI.adKorr && String(UI.adKorr).indexOf('cr:') === 0 && UI.adKorr !== crKorr) UI.adKorr = null;   // alte Korrektur verfaellt
     var mitAd = autodartsAn() && !g.done && UI.adKorr !== crKorr;
+    crBreitZuletzt = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+    var crBreit = mitAd && crBreitZuletzt;
     var grenzeAuf = g.throws.length > 0 && g.throws.length % 3 === 0 && !g.done;
     var aufDarts = grenzeAuf ? g.throws.slice(-3) : visit;   // an der Grenze: die eben geworfene Aufnahme, gedimmt
     var slot = function (k, mitPfeil) {
@@ -15947,6 +15970,27 @@
         '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(function (d) { return d.n; }), offenFelder) + '</div>' +
         '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) { return slot(k, true); }).join('') + '</div>' +
         '<button type="button" class="lz-text ck-ad-korr" data-action="cr-ad-korrigieren">Aufnahme korrigieren</button>';
+      /* 34 Zoll (Entwurf CricketUltra, wie die X01-Grossanzeige ab 1500 px
+         und 1,9:1): rechts eine dritte Spalte mit dem Spieler am Wurf, der
+         Aufnahme, Punkten und Marken dieser Aufnahme und was noch offen ist. */
+      if (crBreit) {
+        /* An der Aufnahmegrenze steht die eben fertige Aufnahme des Vorgaengers
+           mit ihren Werten, bis der Naechste wirft (Kritik 30.11.). */
+        var infoId = grenzeAuf && vorherId ? vorherId : active;
+        var vorG = { players: g.players, throws: g.throws.slice(0, g.throws.length - (grenzeAuf ? 3 : visit.length)), scoring: g.scoring };
+        var vorSt = cricketState(vorG);
+        var plus = g.scoring ? st.score[infoId] - vorSt.score[infoId] : 0;
+        var marken = st.allMarks[infoId] - vorSt.allMarks[infoId];
+        var offenIch = CRICKET_NUMBERS.filter(function (x) { return st.marks[infoId][x] < 3; });
+        var offenAlle = CRICKET_NUMBERS.filter(function (x) { return g.players.every(function (id) { return st.marks[id][x] < 3; }); });
+        var zl = function (x) { return x === 25 ? 'Bull' : String(x); };
+        html += '</div><div class="ck-info' + (infoId !== active ? ' vorher' : '') + '"><b class="ck-info-name">' + esc(pname(infoId)) + '</b><small>' + (infoId !== active ? 'Eben geworfen · gleich ' + esc(pname(active)) : 'Am Wurf · Runde ' + runde) + '</small>' +
+          '<span class="ck-kt">Diese Aufnahme</span><div class="ck-info-slots">' + [0, 1, 2].map(function (k) { return slot(k, false); }).join('') + '</div>' +
+          '<div class="ck-info-werte"><div><b>+' + plus + '</b><span>Punkte</span></div><div><b>' + marken + '</b><span>Marken</span></div>' +
+          '<div><b class="blau">' + (offenIch.length ? zl(offenIch[0]) : '–') + '</b><span>Offen für ' + esc(pname(infoId)) + '</span></div>' +
+          (n > 1 ? '<div><b>' + (offenAlle.length ? zl(offenAlle[0]) : '–') + '</b><span>Offen für ' + (n > 2 ? 'alle' : 'beide') + '</span></div>'
+            : '<div><b>' + offenIch.length + '</b><span>Zahlen offen</span></div>') + '</div>';
+      }
     } else {
       html += '<div class="ck-auf"><div class="ck-auf-kopf"><span class="ck-kt">Aufnahme</span><span class="ck-titel" id="cricket-sub" title="' + sub + '">' + titel + '</span>' + rekordHtml + '</div>' +
         '<div class="ck-slots">' + slots + '</div></div>';
@@ -15977,6 +16021,7 @@
     var grid = $('cricket-grid');
     grid.classList.add('ck');
     grid.classList.toggle('mit-ad', !!mitAd);
+    grid.classList.toggle('ultra', !!crBreit);
     grid.classList.toggle('ohne-pkt', !g.scoring);
     grid.style.setProperty('--spalten', spalten.length);
     grid.classList.toggle('eng', spalten.length >= 4);

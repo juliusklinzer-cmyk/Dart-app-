@@ -12117,6 +12117,149 @@ html[data-hell="1"] .game-menu.gm2 .game-menu-zeile .btn.primary { color: #1f6f9
   .game-menu.gm2 .game-menu-zeile .btn { flex: 1 1 0; min-width: 0; }
 }
 
+/* ================= Hell fuer Spieler, Profil und Statistik (29.11.) =================
+   Diese Bildschirme nutzen noch die alten Tokens (--bg-2, --text, --muted …)
+   und einige feste dunkle Flaechen. Hell werden beide fuer genau diese
+   Bildschirme umgestellt (darstellungAnwenden: players, profile, stats). */
+html[data-hell="1"] #screen-players, html[data-hell="1"] #screen-profile, html[data-hell="1"] #screen-stats {
+  --bg: #f6f3f1; --bg-2: #ffffff; --bg-3: #f1ecea; --line: #e3dcda; --line-hell: #d8d0ce; --text: #151011; --muted: #6b6062;
+  --primary: #151011; --on-primary: #ffffff; --aktiv-linie: #151011; --aktiv-flaeche: #ffffff; --dead: #9a8f90; --dead-bg: #efeae8;
+  --laser-hell: #1f6f95; --amber: #8a5a00; --red: #c0313a;
+  color: var(--text); color-scheme: light;
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) :is(.st-mini, .st-zgr, .pa-gruppe.leer, .st-chip, .pa-chip, .btn.ghost, .btn.pa-btn, .st-knopf, button.neu, .pa-foto, .st-ebene) {
+  background: var(--bg-3); color: var(--text); border-color: var(--line); box-shadow: none;
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) :is(button.active, button.on, .st-chip.on, .player-card.active, .btn.hell) {
+  background: #ffffff; color: var(--text); border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text);
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active .pc-nm { color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip small { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-sep { background: var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .av.init { color: #ffffff; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card { background: #ffffff; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #nav button.active, html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #nav button { background: transparent; box-shadow: none; border-color: transparent; }
+
+/* ================= Hell fuer Spieler, Profil und Statistik (DRT-127, 30.11.) =================
+   Automatisch aus den bestehenden Regeln dieser Bildschirme abgeleitet
+   (tools: dunkle Flaechen -> --bg-3, helle Schrift -> --text/--muted,
+   bunte Schrift auf 4,5:1 abgedunkelt), danach von Hand nachgezogen. */
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .form.w { color: #16793a; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .board-row.top .nm, html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .board-row.top .val { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf .hint { color: var(--muted); }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf .btn.small { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .reiter-zeile .kopf-reiter button.active { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-t { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-v { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-n { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel.active .bk-v { color: var(--text); }
+html[data-hell="1"] #screen-stats.boards-host .board-row { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] #screen-stats.boards-host .board-row .nm { color: var(--muted); }
+html[data-hell="1"] #screen-stats.boards-host .board-row.top .nm { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .board-row.top .val { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf h2.rekorde-titel { color: #8a6100; }
+html[data-hell="1"] #screen-stats.boards-host .rec { background: var(--bg-3); }
+html[data-hell="1"] #screen-stats.boards-host .rec .rn { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #players-filter .neu { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active .pc-nm { color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card .pc-stats { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card .pc-stats b { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-form .form.l { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-knoepfe .btn.ghost { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-knoepfe .btn.hell { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-note { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-zurueck { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-foto { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-chip { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-form .form.l { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn.hell { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-gruppe { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-gruppe.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-text { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-link-s { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn-sub { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-zeile { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-zeile.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-tok { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-tok.auf { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-filter.dl-segment { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-filter.dl-segment button.active { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-dash { --st-blau: #217296; --st-gold: #946100; --st-gruen: #16793a; --st-rot: #d21e24; --st-lila: #7347f7; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip.on { background: var(--bg-3); color: var(--text); border-color: var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-sep { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-kpi { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ax { fill: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-tab th { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-rec { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] #screen-stats { --st-ebene: #217296; }
+html[data-hell="1"] #screen-stats.st-team { --st-ebene: #946100; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #profile-detail .st-dash { --st-ebene: #217296; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ebene { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ebene button.on { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-knopf { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-mini { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-arten .st-art { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-arten .st-art .st-mini { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m1 { color: #7d611d; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m2 { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m3 { color: #8c613d; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-zgr { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #stats-rang .card { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-set { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-set .vg-name { border-bottom: 1px dashed var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-seg { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-seg button.on { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] #screen-stats.boards-host .board-row .pos:is(.m1, .m2, .m3) { color: #151011; box-shadow: none; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .av.init { color: #ffffff; }
+
+/* ================= Cricket 34 Zoll (Entwurf CricketUltra, 30.11.) =================
+   Mit Autodarts ab 1500 px und 1,9:1: Tafel | Scheibe | Spieler am Wurf. */
+#screen-cricket.active .cr-grid.ck.ultra { gap: clamp(20px, 2vw, 48px); padding: clamp(10px, 1.6vh, 28px) clamp(16px, 1.6vw, 40px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { flex: 1.25 1 0; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad { flex: 1 1 0; width: auto; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad .ck-ad-pfeile, #screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad .ck-ad-kopf { display: none; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info {
+  flex: 0.85 1 0; min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 18px); padding: clamp(18px, 2.4vh, 40px);
+  border-radius: clamp(18px, 2.4vh, 32px); background: var(--t-fl); box-shadow: var(--t-karte);
+}
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(36px, 6vh, 96px); line-height: 1; text-transform: uppercase; color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info > small { color: var(--t-leise); font-size: clamp(13px, 1.6vh, 22px); margin-bottom: auto; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-slots .ck-slot { border: 0; border-radius: 14px; background: var(--t-bg); min-height: clamp(60px, 8vh, 120px); font-size: clamp(28px, 4.4vh, 64px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vh, 28px) 20px; margin-top: 8px; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte div { display: flex; flex-direction: column; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(36px, 6vh, 96px); line-height: 1; color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte b.blau { color: var(--t-blau); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte span { font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.3vh, 18px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .ck-pts-gross { font-size: clamp(60px, 9vh, 140px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-mark svg { width: clamp(28px, 5vh, 72px); height: clamp(28px, 5vh, 72px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-num { font-size: clamp(30px, 5.4vh, 80px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pname { font-size: clamp(22px, 3.4vh, 48px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pmeta { font-size: clamp(13px, 1.6vh, 22px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pkopf .av.sm { width: clamp(40px, 5.4vh, 76px); height: clamp(40px, 5.4vh, 76px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { grid-template-rows: clamp(180px, 22vh, 320px) repeat(7, minmax(0, 1fr)); }
+
+/* Grosse Schirme (iPad Pro, 34 Zoll): die Spielbilder nach Entwurf wachsen
+   wie das X01-Spielbild im selben Mass mit (--t-zoom, nie unter 1). */
+#screen-cricket.active .cr-grid.ck:not(.ultra), #screen-rtw.rw2.active .game-body, #screen-finisher.fn2.active:not(.fern) .game-body,
+#screen-kaiwen.kw2.active:not(.fern) .kw-body, #screen-kaiwen.kw2.active:not(.fern) .kw-kopf, #screen-hunter.hu2.active > :not(.game-menu):not(.turn-label) { zoom: var(--t-zoom, 1); }
+/* Hell: Tastenfeld der Lieblingsgruppe und der laufende Dartvergleich (Kritik 30.11.). */
+html[data-hell="1"] #screen-profile .pa-pad button { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] #screen-profile .pa-pad button.haupt { background: #151011; color: #ffffff; }
+html[data-hell="1"] #screen-profile .pa-pad button.zweit { background: #ffffff; color: #1f6f95; box-shadow: inset 0 0 0 1.5px #1f6f95; }
+html[data-hell="1"] #screen-profile :is(.vg-box, .vg-chip, .vg-slot, .vg-zchip) { background: var(--bg-3); color: var(--text); border-color: var(--line); }
+html[data-hell="1"] #screen-profile :is(.vg-box, .vg-chip, .vg-slot) :is(small, .kt) { color: var(--muted); }
+html[data-hell="1"] #screen-profile :is(.vg-chip, .vg-zchip).on { background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--text); }
+/* Cricket 34 Zoll: Zahlenspalte breit genug fuer "Bull"; die eben fertige Aufnahme gedimmt. */
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { grid-template-columns: clamp(96px, 5.4vw, 170px) repeat(var(--spalten, 2), minmax(0, 1fr)); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-num { font-size: clamp(30px, 4.6vh, 66px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-werte b, #screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-name { color: var(--t-leise); }
+html[data-hell="1"] #screen-profile .vg-zielzahl { color: #8a5a00; }
+
 </style>
 </head>
 <body>
@@ -20427,7 +20570,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      die App bedienbar: eine Leiste sagt Bescheid, der Fehler landet trotzdem
      in der Konsole (und in den Tests). */
   function render() {
-    try { renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
+    try { stPalette(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
     catch (e) {
       var bar = $('render-fehler');
       if (!bar) {
@@ -23359,7 +23502,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var val = lo + ((hi - lo) * g) / 3;
       var gy = y(val);
       grid += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#2a3340" stroke-width="1"/>' +
-        '<text x="' + (L - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="9" fill="#8d9aab">' + skala(val) + '</text>';
+        '<text x="' + (L - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="9" fill="' + ST_FARBE.achse + '">' + skala(val) + '</text>';
     }
 
     var lines = series.map(function (r) {
@@ -23374,8 +23517,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
     /* Jede Linie zeigt die letzten Spiele DIESES Spielers, rechts das jeweils
        jüngste – die Linien liegen also nicht auf einer gemeinsamen Zeitachse. */
-    var axis = '<text x="' + L + '" y="' + (H - 8) + '" font-size="9" fill="#8d9aab">früher</text>' +
-      '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="#8d9aab">jeweils letztes Spiel</text>';
+    var axis = '<text x="' + L + '" y="' + (H - 8) + '" font-size="9" fill="' + ST_FARBE.achse + '">früher</text>' +
+      '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="' + ST_FARBE.achse + '">jeweils letztes Spiel</text>';
 
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">' +
       grid + lines + axis + '</svg>' +
@@ -23736,6 +23879,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
+  /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
+     Wechsel der Fenstergroesse neu zeichnen. */
+  var crBreitZuletzt = null;
+  window.addEventListener('resize', function () {
+    if (S.screen !== 'cricket') return;
+    var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+    if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
   /* Der Kopf mit der Hauptnavigation reicht auf jeder Seite von Rand zu
      Rand, egal wie viel Innenabstand und Hoechstbreite die Seite hat: die
      Verschiebung wird gemessen (clientWidth ohne Scrollleiste, also nie
@@ -23772,7 +23923,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
-    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
+    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online' || S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
       (S.screen === 'summary' && !!UI.summary && (!!UI.summary.ende || siegerLive()))) && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
@@ -23799,7 +23950,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (bw !== tZoomBreite || Math.abs(bh - tZoomHoehe) > 120) {
       tZoomBreite = bw; tZoomHoehe = bh;
       var tz = bw >= 700 ? Math.min(bw / (quer ? 1180 : 820), bh / (quer ? 820 : 1180)) : 1;
-      tz = Math.max(1, Math.min(1.5, Math.floor(tz * 100) / 100));
+      /* 34 Zoll (3440 x 1440): bis 1,8-fach, sonst wie bisher hoechstens 1,5. */
+      tz = Math.max(1, Math.min(bw >= 2400 ? 1.8 : 1.5, Math.floor(tz * 100) / 100));
       if (tz !== tZoomJetzt) { tZoomJetzt = tz; de.style.setProperty('--t-zoom', String(tz)); }
     }
     var tc = document.querySelector('meta[name="theme-color"]');
@@ -25055,6 +25207,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var STATS_MODUS_TEXT = { liga: 'Liga', turnier: 'Turnier', quick: 'Schnell', solo: 'Solo' };
   var STATS_BEREICHE = [[10, 'Letzte 10'], [30, 'Letzte 30'], [0, 'Alle Spiele']];
   var ST_FARBE = { blau: '#46aad7', gold: '#ffc14d', gruen: '#4ade80', rot: '#e5484d', lila: '#a78bfa', creme: '#f3e7c9' };
+  /* Hell (Spieler, Profil, Statistik seit 30.11.): dieselben Farben, dunkler
+     gemischt, damit Werte und Linien auf Weiss mindestens 4,5:1 haben. */
+  var ST_FARBE_DUNKEL = Object.assign({}, ST_FARBE);
+  ST_FARBE.text = '#f2eeee'; ST_FARBE.achse = '#9a8f90'; ST_FARBE.spur = '#ffffff10'; ST_FARBE.netz = '#ffffff1a';
+  ST_FARBE_DUNKEL = Object.assign({}, ST_FARBE);
+  var ST_FARBE_HELL = { blau: '#1f6f95', gold: '#8a5a00', gruen: '#1f7a45', rot: '#c0313a', lila: '#6d4bd6', creme: '#7a5c1e',
+    text: '#151011', achse: '#5f5557', spur: 'rgba(21, 16, 17, 0.07)', netz: 'rgba(21, 16, 17, 0.14)' };
+  function stPalette() {
+    /* Auch die Liga-Statistik (hell seit dem Liga-Redesign) zeichnet mit diesen Farben. */
+    Object.assign(ST_FARBE, istHell() && (S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || S.screen === 'liga') ? ST_FARBE_HELL : ST_FARBE_DUNKEL);
+    if (typeof VG_FARBE !== 'undefined' && VG_FARBE) { VG_FARBE[0] = ST_FARBE.rot; VG_FARBE[1] = ST_FARBE.blau; }
+  }
   var ST_BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   var ST_MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
   var STATS_TIPS = {};          // Diagramm-Kennung -> Tooltip-Text je Punkt
@@ -25494,9 +25658,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var akt = 0, aktW = null;
     for (var i = m.length - 1; i >= 0; i--) { if (aktW === null) aktW = m[i].won; if (m[i].won === aktW) akt++; else break; }
     var lw = sum(m, function (s) { return s.legsWon; }), ll = sum(m, function (s) { return s.legsLost; });
-    var ring = '<svg viewBox="0 0 130 130" class="st-ringsvg"><circle cx="65" cy="65" r="52" fill="none" stroke="#ffffff10" stroke-width="12"/>' +
+    var ring = '<svg viewBox="0 0 130 130" class="st-ringsvg"><circle cx="65" cy="65" r="52" fill="none" stroke="' + ST_FARBE.spur + '" stroke-width="12"/>' +
       '<circle cx="65" cy="65" r="52" fill="none" stroke="' + (q >= 0.5 ? ST_FARBE.gruen : ST_FARBE.gold) + '" stroke-width="12" stroke-linecap="round" transform="rotate(-90 65 65)" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - q)).toFixed(1) + '" class="st-ring" data-voll="' + C.toFixed(1) + '"/>' +
-      '<text x="65" y="74" text-anchor="middle" fill="#f2eeee" font-size="28" class="st-ringzahl" data-zahl="' + (q * 100) + '" data-dez="0" data-suf=" %">' + Math.round(q * 100) + ' %</text></svg>';
+      '<text x="65" y="74" text-anchor="middle" fill="' + ST_FARBE.text + '" font-size="28" class="st-ringzahl" data-zahl="' + (q * 100) + '" data-dez="0" data-suf=" %">' + Math.round(q * 100) + ' %</text></svg>';
     var pillen = m.slice(-10).map(function (s, i) {
       var tip = '<b>' + stDatum(s.at) + '</b>' + (s.gegner ? ' vs. ' + esc(s.gegner) : '') + '<br>' + s.legsWon + ' : ' + s.legsLost + (s.st.darts ? ' · Ø ' + s.st.avg.toFixed(1).replace('.', ',') : '');
       return '<span class="st-pill ' + (s.won ? 'w' : 'l') + '" style="animation-delay:' + (300 + i * 70) + 'ms" data-tip="' + esc(tip) + '">' + (s.won ? 'S' : 'N') + '</span>';
@@ -25556,11 +25720,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var W = 340, H = 292, cx = W / 2, cy = H / 2 + 4, R = Math.min(W, H) / 2 - 38;
     var ang = function (i) { return -Math.PI / 2 + i * 2 * Math.PI / 6; };
     var pt = function (i, r) { return [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r]; };
-    var netz = [0.25, 0.5, 0.75, 1].map(function (f) { return '<polygon points="' + L.map(function (_, i) { return pt(i, R * f).map(function (c) { return c.toFixed(1); }).join(','); }).join(' ') + '" fill="' + (f === 1 ? '#ffffff05' : 'none') + '" stroke="#ffffff14"/>'; }).join('');
+    var netz = [0.25, 0.5, 0.75, 1].map(function (f) { return '<polygon points="' + L.map(function (_, i) { return pt(i, R * f).map(function (c) { return c.toFixed(1); }).join(','); }).join(' ') + '" fill="' + (f === 1 ? ST_FARBE.spur : 'none') + '" stroke="' + ST_FARBE.netz + '"/>'; }).join('');
     var achsen = L.map(function (l, i) {
       var p = pt(i, R), t = pt(i, R + 20);
-      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#ffffff14"/>' +
-        '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="' + (Math.abs(t[0] - cx) < 5 ? 'middle' : t[0] > cx ? 'start' : 'end') + '" fill="#9a8f90" font-size="11" font-weight="600">' + l + '</text>';
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="' + ST_FARBE.netz + '"/>' +
+        '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" text-anchor="' + (Math.abs(t[0] - cx) < 5 ? 'middle' : t[0] > cx ? 'start' : 'end') + '" fill="' + ST_FARBE.achse + '" font-size="11" font-weight="600">' + l + '</text>';
     }).join('');
     var reihen = hatAndere ? [[werte(andere), ST_FARBE.blau, 0], [werte(meinW), ST_FARBE.rot, 250]] : [[werte(meinW), ST_FARBE.rot, 0]];
     var flaechen = reihen.map(function (e) {
@@ -25667,7 +25831,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     var punkte = ms.map(function (q, i) {
       return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="5" fill="#0d0a0b" stroke="' + ST_FARBE.gruen + '" stroke-width="2.5" class="st-pt" style="animation-delay:' + (300 + i * 160) + 'ms"/>' +
-        '<text x="' + x(i).toFixed(1) + '" y="' + (y(q.q) - 11).toFixed(1) + '" text-anchor="middle" fill="#f2eeee" font-size="10" font-weight="700" class="st-fade" style="animation-delay:' + (500 + i * 160) + 'ms">' + q.q.toFixed(0) + '</text>' +
+        '<text x="' + x(i).toFixed(1) + '" y="' + (y(q.q) - 11).toFixed(1) + '" text-anchor="middle" fill="' + ST_FARBE.text + '" font-size="10" font-weight="700" class="st-fade" style="animation-delay:' + (500 + i * 160) + 'ms">' + q.q.toFixed(0) + '</text>' +
         '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="st-ax">' + stMonatText(q.k) + '</text>' +
         '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(q.q).toFixed(1) + '" r="16" fill="transparent" data-tip="' + esc('<b>' + stMonatText(q.k) + '</b><br>' + q.q.toFixed(1).replace('.', ',') + ' % (' + q.h + ' von ' + q.a + ')') + '"/>';
     }).join('');
@@ -27200,14 +27364,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<text x="' + (L - 6) + '" y="' + (y(mN) + 3).toFixed(1) + '" text-anchor="end" class="st-ax">' + mN + '</text>';
     d.forEach(function (q, i) {
       var x = L + i * bw + bw * 0.22, w = bw * 0.56;
-      s += '<rect x="' + x.toFixed(1) + '" y="' + y(q.n).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(0) - y(q.n)).toFixed(1) + '" rx="4" fill="#ffffff1a" class="st-growY" style="animation-delay:' + (i * 80) + 'ms"/>' +
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y(q.n).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(0) - y(q.n)).toFixed(1) + '" rx="4" fill="' + ST_FARBE.netz + '" class="st-growY" style="animation-delay:' + (i * 80) + 'ms"/>' +
         '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="st-ax">' + stMonatText(q.k) + '</text>' +
         '<rect x="' + (L + i * bw).toFixed(1) + '" y="' + T + '" width="' + bw.toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent" data-tip="' + esc('<b>' + stMonatText(q.k) + '</b><br>' + plural(q.n, 'Spiel', 'Spiele') + '<br>Team-Ø ' + q.avg.toFixed(1).replace('.', ',')) + '"/>';
     });
     var pts = d.map(function (q, i) { return [L + i * bw + bw / 2, ya(q.avg)]; });
     s += '<path d="' + stLinie(pts) + '" fill="none" stroke="' + F.blau + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="st-draw"/>' +
       pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="#0d0a0b" stroke="' + F.blau + '" stroke-width="2.2" class="st-pt" style="animation-delay:' + (400 + i * 120) + 'ms"/>'; }).join('');
-    return stKarte('crewform', titel, sub, '<svg class="st-svg" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg><div class="st-legende"><span><i style="background:#ffffff33"></i>Spiele</span><span><i style="background:' + F.blau + '"></i>Team-Average</span></div>');
+    return stKarte('crewform', titel, sub, '<svg class="st-svg" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg><div class="st-legende"><span><i style="background:' + ST_FARBE.netz + '"></i>Spiele</span><span><i style="background:' + F.blau + '"></i>Team-Average</span></div>');
   }
 
   /* ---- Der Reiter ---- */
@@ -31898,6 +32062,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var crKorr = 'cr:' + (g.id || g.at0 || '') + ':' + Math.floor(g.throws.length / 3);
     if (UI.adKorr && String(UI.adKorr).indexOf('cr:') === 0 && UI.adKorr !== crKorr) UI.adKorr = null;   // alte Korrektur verfaellt
     var mitAd = autodartsAn() && !g.done && UI.adKorr !== crKorr;
+    crBreitZuletzt = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+    var crBreit = mitAd && crBreitZuletzt;
     var grenzeAuf = g.throws.length > 0 && g.throws.length % 3 === 0 && !g.done;
     var aufDarts = grenzeAuf ? g.throws.slice(-3) : visit;   // an der Grenze: die eben geworfene Aufnahme, gedimmt
     var slot = function (k, mitPfeil) {
@@ -31951,6 +32117,27 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(function (d) { return d.n; }), offenFelder) + '</div>' +
         '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) { return slot(k, true); }).join('') + '</div>' +
         '<button type="button" class="lz-text ck-ad-korr" data-action="cr-ad-korrigieren">Aufnahme korrigieren</button>';
+      /* 34 Zoll (Entwurf CricketUltra, wie die X01-Grossanzeige ab 1500 px
+         und 1,9:1): rechts eine dritte Spalte mit dem Spieler am Wurf, der
+         Aufnahme, Punkten und Marken dieser Aufnahme und was noch offen ist. */
+      if (crBreit) {
+        /* An der Aufnahmegrenze steht die eben fertige Aufnahme des Vorgaengers
+           mit ihren Werten, bis der Naechste wirft (Kritik 30.11.). */
+        var infoId = grenzeAuf && vorherId ? vorherId : active;
+        var vorG = { players: g.players, throws: g.throws.slice(0, g.throws.length - (grenzeAuf ? 3 : visit.length)), scoring: g.scoring };
+        var vorSt = cricketState(vorG);
+        var plus = g.scoring ? st.score[infoId] - vorSt.score[infoId] : 0;
+        var marken = st.allMarks[infoId] - vorSt.allMarks[infoId];
+        var offenIch = CRICKET_NUMBERS.filter(function (x) { return st.marks[infoId][x] < 3; });
+        var offenAlle = CRICKET_NUMBERS.filter(function (x) { return g.players.every(function (id) { return st.marks[id][x] < 3; }); });
+        var zl = function (x) { return x === 25 ? 'Bull' : String(x); };
+        html += '</div><div class="ck-info' + (infoId !== active ? ' vorher' : '') + '"><b class="ck-info-name">' + esc(pname(infoId)) + '</b><small>' + (infoId !== active ? 'Eben geworfen · gleich ' + esc(pname(active)) : 'Am Wurf · Runde ' + runde) + '</small>' +
+          '<span class="ck-kt">Diese Aufnahme</span><div class="ck-info-slots">' + [0, 1, 2].map(function (k) { return slot(k, false); }).join('') + '</div>' +
+          '<div class="ck-info-werte"><div><b>+' + plus + '</b><span>Punkte</span></div><div><b>' + marken + '</b><span>Marken</span></div>' +
+          '<div><b class="blau">' + (offenIch.length ? zl(offenIch[0]) : '–') + '</b><span>Offen für ' + esc(pname(infoId)) + '</span></div>' +
+          (n > 1 ? '<div><b>' + (offenAlle.length ? zl(offenAlle[0]) : '–') + '</b><span>Offen für ' + (n > 2 ? 'alle' : 'beide') + '</span></div>'
+            : '<div><b>' + offenIch.length + '</b><span>Zahlen offen</span></div>') + '</div>';
+      }
     } else {
       html += '<div class="ck-auf"><div class="ck-auf-kopf"><span class="ck-kt">Aufnahme</span><span class="ck-titel" id="cricket-sub" title="' + sub + '">' + titel + '</span>' + rekordHtml + '</div>' +
         '<div class="ck-slots">' + slots + '</div></div>';
@@ -31981,6 +32168,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var grid = $('cricket-grid');
     grid.classList.add('ck');
     grid.classList.toggle('mit-ad', !!mitAd);
+    grid.classList.toggle('ultra', !!crBreit);
     grid.classList.toggle('ohne-pkt', !g.scoring);
     grid.style.setProperty('--spalten', spalten.length);
     grid.classList.toggle('eng', spalten.length >= 4);

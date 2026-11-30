@@ -373,7 +373,8 @@ Erreichbar über den Gegner in der Spieltag-Karte und über die Tabellen anderer
 **Liga-Einstellungen** (Entwurf „Liga Einstellungen“): seit 29.11. in den
 Einstellungen der App unter **Team** untereinander – Vereinsheim, Training, Team und
 Rollen, Ligaspiel, Spielbericht, Kasse; die Darstellung hat dort einen eigenen Bereich. Einstellbar sind die Darstellung (automatisch, hell, dunkel; seit 29.11. auch in allen Spielbildern
-außer den Board-Anzeigen, Spieler, Profil und Statistik bleiben vorerst dunkel; gilt für
+außer den Board-Anzeigen, seit 30.11. in Spieler, Profil und Statistik – dort sind die festen
+Farben für hell abgedunkelt, damit jeder Text mindestens 3:1, Werte meist 4,5:1 haben; gilt für
 dich auf diesem Gerät), die Ligaspiel-Voreinstellungen für neue Game Days an diesem
 Gerät (`S.settings.ligaVor`: Legs, Finish-Anzeigen, Live mit/ohne Namen,
 Mitschreiben) und – für wen die Kasse führt – Kassenjahr und Anfangsbestand (im
@@ -1388,6 +1389,12 @@ sich direkt korrigieren, solange das Leg damit schlüssig bleibt.
 **Tastatur (am Laptop):** Ziffern, `Enter` = OK, `Backspace` = löschen, `z` = Undo.
 
 ## Autodarts-Anschluss (Test)
+
+**34 Zoll für alle Spielarten (seit 30.11.):** Auf großen Schirmen wachsen die Spielbilder von
+Cricket, Round the World, Finisher, Kaiwen und Hunter wie das X01-Spielbild im selben Maß mit
+(`--t-zoom`, ab 2400 px Breite bis 1,8-fach, sonst höchstens 1,5). Cricket mit Autodarts bekommt
+ab 1500 px und 1,9:1 nach Entwurf „CricketUltra“ eine dritte Spalte: der Spieler am Wurf, die
+Aufnahme, Punkte und Marken dieser Aufnahme, die nächste offene Zahl für ihn und für alle.
 
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach

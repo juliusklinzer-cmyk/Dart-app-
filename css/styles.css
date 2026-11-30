@@ -12101,3 +12101,146 @@ html[data-hell="1"] .game-menu.gm2 .game-menu-zeile .btn.primary { color: #1f6f9
   .game-menu.gm2 .gm2-mitte { grid-template-columns: minmax(0, 1fr); }
   .game-menu.gm2 .game-menu-zeile .btn { flex: 1 1 0; min-width: 0; }
 }
+
+/* ================= Hell fuer Spieler, Profil und Statistik (29.11.) =================
+   Diese Bildschirme nutzen noch die alten Tokens (--bg-2, --text, --muted …)
+   und einige feste dunkle Flaechen. Hell werden beide fuer genau diese
+   Bildschirme umgestellt (darstellungAnwenden: players, profile, stats). */
+html[data-hell="1"] #screen-players, html[data-hell="1"] #screen-profile, html[data-hell="1"] #screen-stats {
+  --bg: #f6f3f1; --bg-2: #ffffff; --bg-3: #f1ecea; --line: #e3dcda; --line-hell: #d8d0ce; --text: #151011; --muted: #6b6062;
+  --primary: #151011; --on-primary: #ffffff; --aktiv-linie: #151011; --aktiv-flaeche: #ffffff; --dead: #9a8f90; --dead-bg: #efeae8;
+  --laser-hell: #1f6f95; --amber: #8a5a00; --red: #c0313a;
+  color: var(--text); color-scheme: light;
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) :is(.st-mini, .st-zgr, .pa-gruppe.leer, .st-chip, .pa-chip, .btn.ghost, .btn.pa-btn, .st-knopf, button.neu, .pa-foto, .st-ebene) {
+  background: var(--bg-3); color: var(--text); border-color: var(--line); box-shadow: none;
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) :is(button.active, button.on, .st-chip.on, .player-card.active, .btn.hell) {
+  background: #ffffff; color: var(--text); border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text);
+}
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active .pc-nm { color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip small { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-sep { background: var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .av.init { color: #ffffff; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card { background: #ffffff; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #nav button.active, html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #nav button { background: transparent; box-shadow: none; border-color: transparent; }
+
+/* ================= Hell fuer Spieler, Profil und Statistik (DRT-127, 30.11.) =================
+   Automatisch aus den bestehenden Regeln dieser Bildschirme abgeleitet
+   (tools: dunkle Flaechen -> --bg-3, helle Schrift -> --text/--muted,
+   bunte Schrift auf 4,5:1 abgedunkelt), danach von Hand nachgezogen. */
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .form.w { color: #16793a; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .board-row.top .nm, html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .board-row.top .val { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf .hint { color: var(--muted); }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf .btn.small { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .reiter-zeile .kopf-reiter button.active { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-t { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-v { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel .bk-n { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .bk-kachel.active .bk-v { color: var(--text); }
+html[data-hell="1"] #screen-stats.boards-host .board-row { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] #screen-stats.boards-host .board-row .nm { color: var(--muted); }
+html[data-hell="1"] #screen-stats.boards-host .board-row.top .nm { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .board-row.top .val { color: var(--text); text-shadow: none; }
+html[data-hell="1"] #screen-stats.boards-host .karte-kopf h2.rekorde-titel { color: #8a6100; }
+html[data-hell="1"] #screen-stats.boards-host .rec { background: var(--bg-3); }
+html[data-hell="1"] #screen-stats.boards-host .rec .rn { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #players-filter .neu { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card.active .pc-nm { color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card .pc-stats { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .player-card .pc-stats b { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-form .form.l { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-knoepfe .btn.ghost { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ps-knoepfe .btn.hell { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-note { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-zurueck { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-foto { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-chip { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-form .form.l { background: var(--bg-3); color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn.hell { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-gruppe { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-gruppe.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-text { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-link-s { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .pa-btn-sub { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-zeile { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-zeile.active { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-tok { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-tok.auf { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-filter.dl-segment { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .ft-filter.dl-segment button.active { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-dash { --st-blau: #217296; --st-gold: #946100; --st-gruen: #16793a; --st-rot: #d21e24; --st-lila: #7347f7; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-chip.on { background: var(--bg-3); color: var(--text); border-color: var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-sep { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-kpi { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ax { fill: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-tab th { border-bottom: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-rec { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] #screen-stats { --st-ebene: #217296; }
+html[data-hell="1"] #screen-stats.st-team { --st-ebene: #946100; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #profile-detail .st-dash { --st-ebene: #217296; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ebene { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-ebene button.on { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-knopf { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-mini { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-arten .st-art { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-arten .st-art .st-mini { background: var(--bg-3); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m1 { color: #7d611d; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m2 { color: var(--muted); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-krang.m3 { color: #8c613d; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .st-zgr { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) #stats-rang .card { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-set { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-set .vg-name { border-bottom: 1px dashed var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-seg { background: var(--bg-3); border: 1px solid var(--line); }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .vg-seg button.on { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] #screen-stats.boards-host .board-row .pos:is(.m1, .m2, .m3) { color: #151011; box-shadow: none; }
+html[data-hell="1"] :is(#screen-players, #screen-profile, #screen-stats) .av.init { color: #ffffff; }
+
+/* ================= Cricket 34 Zoll (Entwurf CricketUltra, 30.11.) =================
+   Mit Autodarts ab 1500 px und 1,9:1: Tafel | Scheibe | Spieler am Wurf. */
+#screen-cricket.active .cr-grid.ck.ultra { gap: clamp(20px, 2vw, 48px); padding: clamp(10px, 1.6vh, 28px) clamp(16px, 1.6vw, 40px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { flex: 1.25 1 0; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad { flex: 1 1 0; width: auto; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad .ck-ad-pfeile, #screen-cricket.active .cr-grid.ck.ultra .ck-rechts.ad .ck-ad-kopf { display: none; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info {
+  flex: 0.85 1 0; min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 18px); padding: clamp(18px, 2.4vh, 40px);
+  border-radius: clamp(18px, 2.4vh, 32px); background: var(--t-fl); box-shadow: var(--t-karte);
+}
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(36px, 6vh, 96px); line-height: 1; text-transform: uppercase; color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info > small { color: var(--t-leise); font-size: clamp(13px, 1.6vh, 22px); margin-bottom: auto; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-slots .ck-slot { border: 0; border-radius: 14px; background: var(--t-bg); min-height: clamp(60px, 8vh, 120px); font-size: clamp(28px, 4.4vh, 64px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vh, 28px) 20px; margin-top: 8px; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte div { display: flex; flex-direction: column; }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(36px, 6vh, 96px); line-height: 1; color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte b.blau { color: var(--t-blau); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info-werte span { font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.3vh, 18px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .ck-pts-gross { font-size: clamp(60px, 9vh, 140px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-mark svg { width: clamp(28px, 5vh, 72px); height: clamp(28px, 5vh, 72px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-num { font-size: clamp(30px, 5.4vh, 80px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pname { font-size: clamp(22px, 3.4vh, 48px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pmeta { font-size: clamp(13px, 1.6vh, 22px); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-card .pkopf .av.sm { width: clamp(40px, 5.4vh, 76px); height: clamp(40px, 5.4vh, 76px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { grid-template-rows: clamp(180px, 22vh, 320px) repeat(7, minmax(0, 1fr)); }
+
+/* Grosse Schirme (iPad Pro, 34 Zoll): die Spielbilder nach Entwurf wachsen
+   wie das X01-Spielbild im selben Mass mit (--t-zoom, nie unter 1). */
+#screen-cricket.active .cr-grid.ck:not(.ultra), #screen-rtw.rw2.active .game-body, #screen-finisher.fn2.active:not(.fern) .game-body,
+#screen-kaiwen.kw2.active:not(.fern) .kw-body, #screen-kaiwen.kw2.active:not(.fern) .kw-kopf, #screen-hunter.hu2.active > :not(.game-menu):not(.turn-label) { zoom: var(--t-zoom, 1); }
+/* Hell: Tastenfeld der Lieblingsgruppe und der laufende Dartvergleich (Kritik 30.11.). */
+html[data-hell="1"] #screen-profile .pa-pad button { background: var(--bg-3); color: var(--text); }
+html[data-hell="1"] #screen-profile .pa-pad button.haupt { background: #151011; color: #ffffff; }
+html[data-hell="1"] #screen-profile .pa-pad button.zweit { background: #ffffff; color: #1f6f95; box-shadow: inset 0 0 0 1.5px #1f6f95; }
+html[data-hell="1"] #screen-profile :is(.vg-box, .vg-chip, .vg-slot, .vg-zchip) { background: var(--bg-3); color: var(--text); border-color: var(--line); }
+html[data-hell="1"] #screen-profile :is(.vg-box, .vg-chip, .vg-slot) :is(small, .kt) { color: var(--muted); }
+html[data-hell="1"] #screen-profile :is(.vg-chip, .vg-zchip).on { background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--text); }
+/* Cricket 34 Zoll: Zahlenspalte breit genug fuer "Bull"; die eben fertige Aufnahme gedimmt. */
+#screen-cricket.active .cr-grid.ck.ultra .ck-tafel { grid-template-columns: clamp(96px, 5.4vw, 170px) repeat(var(--spalten, 2), minmax(0, 1fr)); }
+#screen-cricket.active .cr-grid.ck.ultra .cr-num { font-size: clamp(30px, 4.6vh, 66px); }
+#screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-werte b, #screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-name { color: var(--t-leise); }
+html[data-hell="1"] #screen-profile .vg-zielzahl { color: #8a5a00; }

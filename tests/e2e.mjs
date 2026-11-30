@@ -7395,13 +7395,13 @@ await gruppe('Ligaspiel-Ablauf: Scheiben-Rueckfrage, hell/dunkel ohne Ueberlauf'
   }
   check('Uebersicht, Spielende, Bericht und Dialog: hell und dunkel ohne Ueberlauf auf 390, 820x1180 und 1180x820', ueberlauf.length === 0, ueberlauf.join(' | '));
   await page.setViewportSize(vpVorher);
-  check('Spiel starten folgt hell (Entwurf "Spiel"), die Statistik bleibt noch dunkel', await page.evaluate(() => {
+  check('Spiel starten folgt hell (Entwurf "Spiel"), seit 30.11. auch die Statistik', await page.evaluate(() => {
     const D = window.__dart, S = D.state();
     if ('__dsOrig' in window) { if (window.__dsOrig) window.DartSync = window.__dsOrig; delete window.__dsOrig; }
     S.matches = []; S.tour = null; S.current = null; S.settings.hell = 1; D.ui().overlay = null; D.setScreen('setup');
     const start = document.documentElement.getAttribute('data-hell') === '1' && document.documentElement.classList.contains('t-bereich');
     D.setScreen('stats');
-    const stats = document.documentElement.getAttribute('data-hell') === '0' && !document.documentElement.classList.contains('t-bereich');
+    const stats = document.documentElement.getAttribute('data-hell') === '1' && document.documentElement.classList.contains('t-bereich');
     D.setScreen('setup');
     return start && stats;
   }));
