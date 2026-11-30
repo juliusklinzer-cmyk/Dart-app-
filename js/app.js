@@ -7736,7 +7736,7 @@
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
   window.addEventListener('resize', function () {
-    if (S.screen !== 'cricket' && S.screen !== 'rtw' && S.screen !== 'finisher') return;
+    if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0) return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
   });
@@ -17304,6 +17304,8 @@
     if (UI.adKorr && String(UI.adKorr).indexOf('kw:') === 0 && UI.adKorr !== kwKorr) UI.adKorr = null;
     var kwAd = autodartsAn() && !fern && !g.done && UI.adKorr !== kwKorr;
     $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
+    /* 34 Zoll mit Autodarts (Entwurf KaiwenUltra): Karte | Scheibe | PB, Team, Verlauf. */
+    $('screen-kaiwen').classList.toggle('kw2-ultra', !!kwAd && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
     if (kwAd) {
       $('kw-pad-total').classList.add('hidden');
       $('kw-pad-darts').classList.remove('hidden');
@@ -17542,6 +17544,8 @@
     screen.classList.toggle('solo', solo);
     /* Entwurf "Hunter" (Spiel Teil 2, Nov. 2026): Stil wie das X01-Spielbild. */
     screen.classList.add('hu2');
+    /* 34 Zoll (Entwurf HunterUltra): Ziel und Aufnahme | Scheibe | die anderen Spieler. */
+    screen.classList.toggle('hu2-ultra', window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
     var vName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
     var vorname = function (id) { return String(pname(id)).trim().split(/\s+/)[0]; };
     var farbe = function (id) { return 'hsl(' + hue(id) + ',55%,52%)'; };

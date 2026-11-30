@@ -12348,6 +12348,30 @@ html[data-hell="1"].hell-alt #overlay .av.init { color: #ffffff; }
 #screen-finisher.fn2.active .rw2u-mitte .rw2-pfeile, #screen-finisher.fn2.active .rw2u-mitte .fn2-pad-kopf { display: none; }
 #screen-finisher.fn2.fn2-ultra.active #fin-board .rw2-titel { font-size: clamp(16px, 1.7vh, 26px); }
 
+/* Kaiwen 34 Zoll (Entwurf KaiwenUltra): Karte | Scheibe | PB/Rekord, Team, Verlauf. */
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: clamp(16px, 2vh, 32px) clamp(24px, 2.4vw, 60px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-links { display: contents; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel { grid-column: 1; grid-row: 1 / -1; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rechts { grid-column: 2; grid-row: 1 / -1; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf { grid-column: 3; grid-row: 1; zoom: 1; flex-direction: column; align-items: flex-start; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rekord .kw-rek-zahl { font-size: clamp(40px, 6vh, 96px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-team { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-verlauf { grid-column: 3; grid-row: 4; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf { display: none; }
+/* Hunter 34 Zoll (Entwurf HunterUltra) */
+#screen-hunter.hu2.hu2-ultra.active .hu-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(16px, 2vh, 32px) clamp(24px, 2.4vw, 60px); zoom: 1; }
+#screen-hunter.hu2.hu2-ultra.active .hu-links { display: contents; }
+#screen-hunter.hu2.hu2-ultra.active .hu-kopf { grid-column: 1 / -1; grid-row: 1; }
+#screen-hunter.hu2.hu2-ultra.active .hu-rechts { grid-column: 1; grid-row: 2; padding: clamp(18px, 2.4vh, 40px); border-radius: clamp(18px, 2.4vh, 32px); background: var(--t-fl); box-shadow: var(--t-karte); }
+#screen-hunter.hu2.hu2-ultra.active .hu-mitte { grid-column: 2; grid-row: 2; min-height: 0; }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3vh, 48px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip { padding: clamp(12px, 2vh, 28px) clamp(16px, 1.6vw, 32px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-name { font-size: clamp(28px, 4.4vh, 64px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-ziel { font-size: clamp(56px, 9vh, 140px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-meta { font-size: clamp(13px, 1.6vh, 22px); }
+#screen-hunter.hu2.hu2-ultra.active .hu-ziel-zahl { font-size: clamp(120px, 22vh, 320px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-box { display: none; }
+
 </style>
 </head>
 <body>
@@ -23971,7 +23995,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
   window.addEventListener('resize', function () {
-    if (S.screen !== 'cricket' && S.screen !== 'rtw' && S.screen !== 'finisher') return;
+    if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0) return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
   });
@@ -33539,6 +33563,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (UI.adKorr && String(UI.adKorr).indexOf('kw:') === 0 && UI.adKorr !== kwKorr) UI.adKorr = null;
     var kwAd = autodartsAn() && !fern && !g.done && UI.adKorr !== kwKorr;
     $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
+    /* 34 Zoll mit Autodarts (Entwurf KaiwenUltra): Karte | Scheibe | PB, Team, Verlauf. */
+    $('screen-kaiwen').classList.toggle('kw2-ultra', !!kwAd && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
     if (kwAd) {
       $('kw-pad-total').classList.add('hidden');
       $('kw-pad-darts').classList.remove('hidden');
@@ -33777,6 +33803,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     screen.classList.toggle('solo', solo);
     /* Entwurf "Hunter" (Spiel Teil 2, Nov. 2026): Stil wie das X01-Spielbild. */
     screen.classList.add('hu2');
+    /* 34 Zoll (Entwurf HunterUltra): Ziel und Aufnahme | Scheibe | die anderen Spieler. */
+    screen.classList.toggle('hu2-ultra', window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
     var vName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
     var vorname = function (id) { return String(pname(id)).trim().split(/\s+/)[0]; };
     var farbe = function (id) { return 'hsl(' + hue(id) + ',55%,52%)'; };

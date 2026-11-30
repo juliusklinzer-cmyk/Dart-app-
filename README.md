@@ -1397,8 +1397,10 @@ ab 1500 px und 1,9:1 nach Entwurf „CricketUltra“ eine dritte Spalte: der Spi
 Aufnahme, Punkte und Marken dieser Aufnahme, die nächste offene Zahl für ihn und für alle. Round the World mit
 Autodarts und zwei Spielern zeigt dort nach Entwurf „RtwUltra“ links und rechts je Spieler eine
 Tafel (Zahl, Darts der Aufnahme, Stationen, Kennzahlen) und in der Mitte die Scheibe. Der Finisher macht es
-genauso (Entwurf „FinisherUltra“: Rest, Weg, Darts der Aufnahme, Punkte als Kreise). Kaiwen und Hunter
-behalten ihren Aufbau (Karte bzw. Scheibe groß) und wachsen mit.
+genauso (Entwurf „FinisherUltra“: Rest, Weg, Darts der Aufnahme, Punkte als Kreise). Kaiwen (mit Autodarts,
+Entwurf „KaiwenUltra“: Karte | Scheibe | PB, Rekord, Team, Verlauf) und Hunter (Entwurf „HunterUltra“:
+Ziel und Aufnahme | Scheibe | die anderen Spieler groß) ordnen ihre Teile auf 34 Zoll ebenfalls in
+drei Spalten.
 
 **Autodarts in Finisher und Kaiwen (seit 30.11.):** Wie in Cricket und Round the World steht
 rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei
