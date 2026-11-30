@@ -7736,7 +7736,7 @@
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
   window.addEventListener('resize', function () {
-    if (S.screen !== 'cricket') return;
+    if (S.screen !== 'cricket' && S.screen !== 'rtw') return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
   });
@@ -7786,6 +7786,9 @@
        direkt auf den Reiter), sieht die Bewegung wieder. */
     if (!(liga && (UI.ligaTab || 'plan') === 'statistik')) lstKennung = '';
     de.classList.toggle('t-bereich', !liga && bereich);
+    /* Dialoge ueber Spieler, Profil und Statistik (z. B. Spieler bearbeiten)
+       folgen dort auch hell (Kritik 30.11.). */
+    de.classList.toggle('hell-alt', w === '1' && !liga && (S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats'));
     /* Statusleiste am iPad/iPhone: ohne Statusleisten-Tag faerbt iOS sie in
        der theme-color. Sie folgt der Seite - hell im hellen Bereich, sonst
        dunkel -, zusammen mit dem Streifen .ios-oben (--t-bg). Sonst stand
@@ -16212,6 +16215,29 @@
     if (UI.adKorr && String(UI.adKorr).indexOf('rw:') === 0 && UI.adKorr !== rwKorr) UI.adKorr = null;   // alte Korrektur verfaellt
     var rwAd = autodartsAn() && !g.done && UI.adKorr !== rwKorr;
     $('screen-rtw').classList.toggle('rw2-ad', !!rwAd);
+    /* 34 Zoll mit Autodarts und zwei Spielern (Entwurf RtwUltra): links und
+       rechts je Spieler eine Tafel, in der Mitte die Scheibe. */
+    var rwBreit = rwAd && n === 2 && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+    $('screen-rtw').classList.toggle('rw2-ultra', !!rwBreit);
+    if (rwBreit) {
+      var folgeU = rtwFolge(g);
+      var tafelU = function (id) {
+        var akt = id === active, fin = st.finished[id], pos = fin ? 21 : st.pos[id], t = st.target[id];
+        var pr = rtwProfil(id, boostAn, g.id);
+        var vis = akt ? (st.inVisit ? g.throws.slice(-st.inVisit) : []) : [];
+        var hoch = fin ? fin.darts : pos > 0 ? Math.round(st.darts[id] / pos * 21) : null;
+        var quote = st.darts[id] ? Math.round(st.hits[id] / st.darts[id] * 100) : null;
+        var hpr = rtwHpr(st.hits[id], st.darts[id]);
+        var sub = akt && !fin && t !== 25 ? 'Single ' + rtwDann(g, pos, 1) + (boostAn ? ' · D' + t + ' ' + rtwDann(g, pos, 2) + ' · T' + t + ' ' + rtwDann(g, pos, 3) : '') : '';
+        return '<div class="rw2u-tafel' + (akt ? ' act' : '') + '"><b class="rw2u-name">' + esc(pname(id)) + '</b>' +
+          '<small>' + (fin ? 'Durch mit Bull' : (akt ? 'Am Wurf' : 'Wartet') + ' · Station ' + Math.min(pos + 1, 21) + ' von 21' + (akt ? ' · Pfeil ' + Math.min(st.inVisit + 1, 3) : '')) + '</small>' +
+          (pr.best !== null ? '<i class="ck-pb">PB ' + pr.best + ' Darts</i>' : '') +
+          '<div class="rw2u-zahl">' + (fin ? '✓' : t === 25 ? 'Bull' : t) + '</div><div class="rw2u-sub">' + esc(sub) + '</div>' +
+          (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = vis[k]; return '<span class="' + (d ? '' : k === vis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
+          '<div class="rw2u-weg">' + folgeU.map(function (z, k) { return '<span class="' + (k < pos ? 'ok' : k === pos ? 'jetzt' : '') + '">' + z + '</span>'; }).join('') + '<span class="' + (pos >= 21 ? 'ok' : pos === 20 ? 'jetzt' : '') + '">B</span></div>' +
+          '<div class="rw2u-werte"><span>Darts <b>' + st.darts[id] + '</b></span><span>Treffer je Runde <b>' + (hpr === null ? '–' : komma(hpr, 2)) + '</b></span><span>Quote <b>' + (quote === null ? '–' : quote + ' %') + '</b></span><span>Hochrechnung <b>' + (hoch === null ? '–' : hoch) + '</b></span></div></div>';
+      };
+    }
     if (rwAd) {
       var rwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
       var rwVis = st.inVisit ? g.throws.slice(-st.inVisit) : [];
@@ -16224,6 +16250,7 @@
         '<div class="rw2-pfeile">' + rwSlots + '</div>' +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="rw-ad-korrigieren" data-k="' + esc(rwKorr) + '">Aufnahme korrigieren</button></div>';
     }
+    if (rwBreit) $('rtw-board').innerHTML = kopfRw + '<div class="rw2u">' + tafelU(g.players[0]) + '<div class="rw2u-mitte">' + $('rtw-pad').innerHTML + '</div>' + tafelU(g.players[1]) + '</div>';
   }
 
   /*
@@ -16765,6 +16792,25 @@
       var fnKopfPad = '<div class="fn2-pad-kopf"><span aria-live="polite">Zahl ' + st.zahl + (st.fertig[aktiv] ? '' : ' · noch ' + st.rest[aktiv]) + '</span><b>Aufnahme <i>' + fnAuf + '</i></b></div>' +
         '<div class="fn2-pfeile">' + fnPfeile + '</div>';
       $('fin-pad').innerHTML = fnKopfPad + '<div class="num-grid">' + nums + '</div>';
+      /* Autodarts (Entwurf FinisherAutodarts): Scheibe mit dem naechsten Ziel
+         des Wegs statt des Zahlenfelds; "Aufnahme korrigieren" holt die Tasten. */
+      var fnKorr = 'fn:' + (g.id || g.at0 || '') + ':' + g.rounds.length + ':' + (st.darts[aktiv] - st.inVisit);
+      if (UI.adKorr && String(UI.adKorr).indexOf('fn:') === 0 && UI.adKorr !== fnKorr) UI.adKorr = null;
+      var fnAd = autodartsAn() && !UI.finFern && !g.done && !st.fertig[aktiv] && UI.adKorr !== fnKorr;
+      $('screen-finisher').classList.toggle('fn2-ad', !!fnAd);
+      if (fnAd) {
+        var fnLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+        var fnVis = st.visit ? st.visit.slice(0, st.inVisit) : [];
+        var fnZiel = route && route[0] ? labelDart(route[0]) : null;
+        $('fin-pad').innerHTML = fnKopfPad.split('<div class="fn2-pfeile">')[0] +
+          '<span class="lz-ad-lage rw2-ad-lage ' + esc(fnLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(fnLage.farbe === 'gruen' ? 'Autodarts bereit' : fnLage.text || 'Autodarts') + '</span>' +
+          '<div class="rw2-ad-scheibe">' + crScheibe(fnVis.filter(function (d) { return d.n; }), fnZiel ? [fnZiel.n] : GROSS_ZAHLEN.concat([25])) + '</div>' +
+          '<div class="rw2-pfeile">' + [0, 1, 2].map(function (k) {
+            var d = fnVis[k];
+            return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+          }).join('') + '</div>' +
+          '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="fn-ad-korrigieren" data-k="' + esc(fnKorr) + '">Aufnahme korrigieren</button></div>';
+      }
     }
   }
 
@@ -17230,6 +17276,29 @@
       nums += '<button class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">0</button>';
       nums += '<button class="end-visit" data-action="kw-end-visit">OK</button>';
       $('kw-pad-darts').innerHTML = '<div class="num-grid">' + nums + '</div>';
+    }
+    /* Autodarts (Entwurf KaiwenAutodarts): statt der Tasten die Scheibe mit
+       dem naechsten Ziel des Wegs und die drei Pfeile; "Aufnahme korrigieren"
+       holt fuer diese Aufnahme die Tasten. */
+    var kwVer = kaiwenVersuch(g);
+    var kwKorr = 'kw:' + (g.id || g.at0 || '') + ':' + g.versuche.length + ':' + (kwVer ? kwVer.visits.length : 0);
+    if (UI.adKorr && String(UI.adKorr).indexOf('kw:') === 0 && UI.adKorr !== kwKorr) UI.adKorr = null;
+    var kwAd = autodartsAn() && !fern && !g.done && UI.adKorr !== kwKorr;
+    $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
+    if (kwAd) {
+      $('kw-pad-total').classList.add('hidden');
+      $('kw-pad-darts').classList.remove('hidden');
+      var kwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+      var kwOff = st.offen || [];
+      var kwZiel = route && route[0] ? labelDart(route[0]) : null;
+      var kwOffen = kwZiel ? [kwZiel.n] : CRICKET_NUMBERS.concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+      $('kw-pad-darts').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(kwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(kwLage.farbe === 'gruen' ? 'Autodarts bereit' : kwLage.text || 'Autodarts') + '</span>' +
+        '<div class="rw2-ad-scheibe">' + crScheibe(kwOff.filter(function (d) { return d.n; }), kwOffen) + '</div>' +
+        '<div class="rw2-pfeile">' + [0, 1, 2].map(function (k) {
+          var d = kwOff[k];
+          return '<span class="rw2-pfeil' + (d ? '' : k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+        }).join('') + '</div>' +
+        '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);
     var kwV = kaiwenVersuch(g);
@@ -24759,6 +24828,14 @@
       case 'cr-ad-korrigieren': {
         var crk = S.game;
         if (crk && crk.kind === 'cricket') { tipp(); UI.adKorr = 'cr:' + (crk.id || crk.at0 || '') + ':' + Math.floor(crk.throws.length / 3); render(); }
+        break;
+      }
+      case 'fn-ad-korrigieren': {
+        if (S.game && S.game.kind === 'finisher') { tipp(); UI.adKorr = el.getAttribute('data-k'); render(); }
+        break;
+      }
+      case 'kw-ad-korrigieren': {
+        if (S.game && S.game.kind === 'kaiwen') { tipp(); UI.adKorr = el.getAttribute('data-k'); render(); }
         break;
       }
       case 'rw-ad-korrigieren': {

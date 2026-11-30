@@ -1394,7 +1394,14 @@ sich direkt korrigieren, solange das Leg damit schlüssig bleibt.
 Cricket, Round the World, Finisher, Kaiwen und Hunter wie das X01-Spielbild im selben Maß mit
 (`--t-zoom`, ab 2400 px Breite bis 1,8-fach, sonst höchstens 1,5). Cricket mit Autodarts bekommt
 ab 1500 px und 1,9:1 nach Entwurf „CricketUltra“ eine dritte Spalte: der Spieler am Wurf, die
-Aufnahme, Punkte und Marken dieser Aufnahme, die nächste offene Zahl für ihn und für alle.
+Aufnahme, Punkte und Marken dieser Aufnahme, die nächste offene Zahl für ihn und für alle. Round the World mit
+Autodarts und zwei Spielern zeigt dort nach Entwurf „RtwUltra“ links und rechts je Spieler eine
+Tafel (Zahl, Darts der Aufnahme, Stationen, Kennzahlen) und in der Mitte die Scheibe.
+
+**Autodarts in Finisher und Kaiwen (seit 30.11.):** Wie in Cricket und Round the World steht
+rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei
+Pfeile und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten). Hunter zeigt die
+Scheibe ohnehin.
 
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach

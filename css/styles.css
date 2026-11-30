@@ -12244,3 +12244,67 @@ html[data-hell="1"] #screen-profile :is(.vg-chip, .vg-zchip).on { background: #f
 #screen-cricket.active .cr-grid.ck.ultra .cr-num { font-size: clamp(30px, 4.6vh, 66px); }
 #screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-werte b, #screen-cricket.active .cr-grid.ck.ultra .ck-info.vorher .ck-info-name { color: var(--t-leise); }
 html[data-hell="1"] #screen-profile .vg-zielzahl { color: #8a5a00; }
+
+/* Dialoge ueber Spieler, Profil und Statistik in hell (html.hell-alt). */
+html[data-hell="1"].hell-alt #overlay {
+  --bg: #f6f3f1; --bg-2: #ffffff; --bg-3: #f1ecea; --line: #e3dcda; --line-hell: #d8d0ce; --text: #151011; --muted: #6b6062;
+  --primary: #151011; --on-primary: #ffffff; --aktiv-linie: #151011; --aktiv-flaeche: #ffffff; --laser-hell: #1f6f95; --amber: #8a5a00; --red: #c0313a;
+  color-scheme: light; background: rgba(246, 243, 241, 0.7);
+}
+html[data-hell="1"].hell-alt #overlay .overlay-card { background: #ffffff; color: var(--text); border-color: var(--line); box-shadow: 0 24px 60px rgba(21, 16, 17, 0.18); }
+html[data-hell="1"].hell-alt #overlay :is(input, textarea, select) { background: var(--bg-3); color: var(--text); border-color: var(--line); }
+html[data-hell="1"].hell-alt #overlay :is(.btn.ghost, .btn.hell, .seg button, button.chip) { background: var(--bg-3); color: var(--text); border-color: var(--line); box-shadow: none; }
+html[data-hell="1"].hell-alt #overlay :is(.seg button.active, button.chip.active, .btn.primary) { background: #151011; color: #ffffff; }
+html[data-hell="1"].hell-alt #overlay .av.init { color: #ffffff; }
+
+/* Kaiwen mit Autodarts (Entwurf KaiwenAutodarts): Scheibe, Pfeile, Korrektur – wie im RTW. */
+#screen-kaiwen.kw2.kw2-ad.active #kw-pad-darts { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 14px); flex: 1 1 auto; min-height: 0; }
+#screen-kaiwen.kw2.active .rw2-ad-lage { align-self: flex-start; }
+#screen-kaiwen.kw2.active .rw2-ad-scheibe { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#screen-kaiwen.kw2.active .rw2-ad-scheibe .g-scheibe { width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 1; }
+#screen-kaiwen.kw2.active .rw2-ad-scheibe .ck-dunkel { fill: rgba(11, 9, 10, 0.78); }
+#screen-kaiwen.kw2.active .rw2-pfeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#screen-kaiwen.kw2.active .rw2-pfeil { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 8px; border-radius: 14px; background: var(--t-fl); min-height: 64px; }
+#screen-kaiwen.kw2.active .rw2-pfeil b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4.2vh, 34px); line-height: 1; color: var(--t-text); }
+#screen-kaiwen.kw2.active .rw2-pfeil small { font-family: var(--font-cond); font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-top: 4px; }
+#screen-kaiwen.kw2.active .rw2-pfeil.dran { box-shadow: var(--t-karte); }
+#screen-kaiwen.kw2.active .rw2-ad-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--t-leise); }
+#screen-kaiwen.kw2.active .rw2-ad-korr { background: none; border: 0; padding: 0 2px; min-height: 44px; color: var(--t-text); font-weight: 600; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#screen-kaiwen.kw2.active:not(.fern) #kw-pad-darts .rw2-ad-korr { background: none; border: 0; font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; color: var(--t-text); min-height: 44px; border-radius: 0; }
+
+/* Finisher mit Autodarts (Entwurf FinisherAutodarts) */
+#screen-finisher.fn2.fn2-ad.active #fin-pad { justify-content: flex-start; }
+#screen-finisher.fn2.active .rw2-ad-lage { align-self: flex-start; }
+#screen-finisher.fn2.active .rw2-ad-scheibe { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#screen-finisher.fn2.active .rw2-ad-scheibe .g-scheibe { width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 1; }
+#screen-finisher.fn2.active .rw2-ad-scheibe .ck-dunkel { fill: rgba(11, 9, 10, 0.78); }
+#screen-finisher.fn2.active .rw2-pfeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#screen-finisher.fn2.active .rw2-pfeil { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 8px; border-radius: 14px; background: var(--t-fl); min-height: 64px; }
+#screen-finisher.fn2.active .rw2-pfeil b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, 4.2vh, 34px); line-height: 1; color: var(--t-text); }
+#screen-finisher.fn2.active .rw2-pfeil small { font-family: var(--font-cond); font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); margin-top: 4px; }
+#screen-finisher.fn2.active .rw2-pfeil.dran { box-shadow: var(--t-karte); }
+#screen-finisher.fn2.active .rw2-ad-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--t-leise); }
+#screen-finisher.fn2.active .rw2-ad-korr { background: none; border: 0; padding: 0 2px; min-height: 44px; color: var(--t-text); font-weight: 600; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Round the World 34 Zoll (Entwurf RtwUltra): Tafel | Scheibe | Tafel. */
+#screen-rtw.rw2.rw2-ultra.active .game-body { grid-template-columns: minmax(0, 1fr); zoom: 1; }
+#screen-rtw.rw2.rw2-ultra.active .rtw-rechts { display: none; }
+#screen-rtw.rw2.active .rw2u { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 2.4vw, 60px); }
+#screen-rtw.rw2.active .rw2u-tafel { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(6px, 1vh, 14px); padding: clamp(18px, 2.6vh, 44px); border-radius: clamp(18px, 2.4vh, 32px); border: 1px solid var(--t-linie); color: var(--t-leise); min-width: 0; }
+#screen-rtw.rw2.active .rw2u-tafel.act { background: var(--t-fl); box-shadow: var(--t-karte); border-color: transparent; color: var(--t-text); }
+#screen-rtw.rw2.active .rw2u-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(32px, 5.4vh, 84px); line-height: 1; text-transform: uppercase; }
+#screen-rtw.rw2.active .rw2u-tafel > small { color: var(--t-leise); font-size: clamp(13px, 1.5vh, 22px); }
+#screen-rtw.rw2.active .rw2u-zahl { align-self: center; font-family: 'Anton', var(--font-cond); font-size: clamp(90px, 20vh, 300px); line-height: 0.95; margin-top: auto; }
+#screen-rtw.rw2.active .rw2u-sub { align-self: center; min-height: 1.4em; font-size: clamp(13px, 1.6vh, 22px); color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2u-darts { align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: clamp(60px, 7vh, 110px); }
+#screen-rtw.rw2.active .rw2u-darts span { display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--t-bg); font-family: 'Anton', var(--font-cond); font-size: clamp(28px, 4vh, 60px); color: var(--t-text); }
+#screen-rtw.rw2.active .rw2u-darts span.dran { box-shadow: var(--t-karte); }
+#screen-rtw.rw2.active .rw2u-weg { align-self: stretch; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; margin-top: auto; }
+#screen-rtw.rw2.active .rw2u-weg span { display: flex; align-items: center; justify-content: center; height: clamp(28px, 3.6vh, 52px); border-radius: 8px; font-family: var(--font-cond); font-weight: 700; font-size: clamp(13px, 1.6vh, 24px); color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2u-weg span.ok { opacity: 0.45; text-decoration: line-through; }
+#screen-rtw.rw2.active .rw2u-weg span.jetzt { color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-text); }
+#screen-rtw.rw2.active .rw2u-werte { align-self: stretch; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: clamp(12px, 1.5vh, 20px); color: var(--t-leise); }
+#screen-rtw.rw2.active .rw2u-werte b { color: var(--t-text); margin-left: 4px; }
+#screen-rtw.rw2.active .rw2u-mitte { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#screen-rtw.rw2.active .rw2u-mitte .rw2-pfeile { display: none; }
+#screen-rtw.rw2.rw2-ultra.active .rw2-titel { font-size: clamp(16px, 1.7vh, 26px); }
