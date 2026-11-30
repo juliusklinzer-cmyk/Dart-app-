@@ -1396,7 +1396,9 @@ Cricket, Round the World, Finisher, Kaiwen und Hunter wie das X01-Spielbild im s
 ab 1500 px und 1,9:1 nach Entwurf „CricketUltra“ eine dritte Spalte: der Spieler am Wurf, die
 Aufnahme, Punkte und Marken dieser Aufnahme, die nächste offene Zahl für ihn und für alle. Round the World mit
 Autodarts und zwei Spielern zeigt dort nach Entwurf „RtwUltra“ links und rechts je Spieler eine
-Tafel (Zahl, Darts der Aufnahme, Stationen, Kennzahlen) und in der Mitte die Scheibe.
+Tafel (Zahl, Darts der Aufnahme, Stationen, Kennzahlen) und in der Mitte die Scheibe. Der Finisher macht es
+genauso (Entwurf „FinisherUltra“: Rest, Weg, Darts der Aufnahme, Punkte als Kreise). Kaiwen und Hunter
+behalten ihren Aufbau (Karte bzw. Scheibe groß) und wachsen mit.
 
 **Autodarts in Finisher und Kaiwen (seit 30.11.):** Wie in Cricket und Round the World steht
 rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei

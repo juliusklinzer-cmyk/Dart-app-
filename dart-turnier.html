@@ -12324,6 +12324,30 @@ html[data-hell="1"].hell-alt #overlay .av.init { color: #ffffff; }
 #screen-rtw.rw2.active .rw2u-mitte .rw2-pfeile { display: none; }
 #screen-rtw.rw2.rw2-ultra.active .rw2-titel { font-size: clamp(16px, 1.7vh, 26px); }
 
+/* Finisher 34 Zoll (Entwurf FinisherUltra): wie Round the World, Tafel | Scheibe | Tafel. */
+#screen-finisher.fn2.fn2-ultra.active:not(.fern) .game-body { grid-template-columns: minmax(0, 1fr); zoom: 1; }
+#screen-finisher.fn2.fn2-ultra.active:not(.fern) .fin-rechts { display: none; }
+#screen-finisher.fn2.active .rw2u { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 2.4vw, 60px); }
+#screen-finisher.fn2.active .rw2u-tafel { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(6px, 1vh, 14px); padding: clamp(18px, 2.6vh, 44px); border-radius: clamp(18px, 2.4vh, 32px); border: 1px solid var(--t-linie); color: var(--t-leise); min-width: 0; }
+#screen-finisher.fn2.active .rw2u-tafel.act { background: var(--t-fl); box-shadow: var(--t-karte); border-color: transparent; color: var(--t-text); }
+#screen-finisher.fn2.active .rw2u-name { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(32px, 5.4vh, 84px); line-height: 1; text-transform: uppercase; }
+#screen-finisher.fn2.active .rw2u-tafel > small { color: var(--t-leise); font-size: clamp(13px, 1.5vh, 22px); }
+#screen-finisher.fn2.active .rw2u-tafel .ck-pb { font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.4vh, 18px); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--t-linie); }
+#screen-finisher.fn2.active .rw2u-zahl { align-self: center; font-family: 'Anton', var(--font-cond); font-size: clamp(90px, 20vh, 300px); line-height: 0.95; margin-top: auto; }
+#screen-finisher.fn2.active .fn2u-weg { align-self: center; display: flex; gap: 10px; min-height: 1.6em; }
+#screen-finisher.fn2.active .fn2u-weg span { padding: 2px 12px; border-radius: 10px; border: 1.5px solid var(--t-blau); color: var(--t-blau); font-family: 'Anton', var(--font-cond); font-size: clamp(18px, 2.6vh, 40px); }
+#screen-finisher.fn2.active .rw2u-darts { align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: clamp(60px, 7vh, 110px); }
+#screen-finisher.fn2.active .rw2u-darts span { display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--t-bg); font-family: 'Anton', var(--font-cond); font-size: clamp(28px, 4vh, 60px); color: var(--t-text); }
+#screen-finisher.fn2.active .rw2u-darts span.dran { box-shadow: var(--t-karte); }
+#screen-finisher.fn2.active .fn2u-pillen { align-self: center; display: flex; gap: 10px; margin-top: auto; }
+#screen-finisher.fn2.active .fn2u-pillen .fin-pille { width: clamp(16px, 2vh, 28px); height: clamp(16px, 2vh, 28px); border-radius: 50%; border: 2px solid var(--t-leise); background: none; box-shadow: none; }
+#screen-finisher.fn2.active .fn2u-pillen .fin-pille.an { background: var(--t-text); border-color: var(--t-text); }
+#screen-finisher.fn2.active .rw2u-werte { align-self: stretch; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: clamp(12px, 1.5vh, 20px); color: var(--t-leise); }
+#screen-finisher.fn2.active .rw2u-werte b { color: var(--t-text); margin-left: 4px; }
+#screen-finisher.fn2.active .rw2u-mitte { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#screen-finisher.fn2.active .rw2u-mitte .rw2-pfeile, #screen-finisher.fn2.active .rw2u-mitte .fn2-pad-kopf { display: none; }
+#screen-finisher.fn2.fn2-ultra.active #fin-board .rw2-titel { font-size: clamp(16px, 1.7vh, 26px); }
+
 </style>
 </head>
 <body>
@@ -23947,7 +23971,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
   window.addEventListener('resize', function () {
-    if (S.screen !== 'cricket' && S.screen !== 'rtw') return;
+    if (S.screen !== 'cricket' && S.screen !== 'rtw' && S.screen !== 'finisher') return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
   });
@@ -33021,6 +33045,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
             return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
           }).join('') + '</div>' +
           '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="fn-ad-korrigieren" data-k="' + esc(fnKorr) + '">Aufnahme korrigieren</button></div>';
+      }
+      /* 34 Zoll mit Autodarts und zwei Spielern (Entwurf FinisherUltra, wie
+         RtwUltra): je Spieler eine Tafel links und rechts, die Scheibe in der Mitte. */
+      var fnBreit = fnAd && n === 2 && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+      $('screen-finisher').classList.toggle('fn2-ultra', !!fnBreit);
+      if (fnBreit) {
+        var fnTafel = function (id) {
+          var akt = id === aktiv, fertigF = st.fertig[id], pbU = fnKarr[id] && fnKarr[id].finHigh > 0 ? fnKarr[id].finHigh : null;
+          var pillenU = ''; for (var fu = 0; fu < g.ziel; fu++) pillenU += '<span class="fin-pille' + (fu < (st.punkte[id] || 0) ? ' an' : '') + '"></span>';
+          var wegU = akt && route ? route.map(function (d) { return '<span>' + esc(Checkout.pretty(d)) + '</span>'; }).join('') : '';
+          return '<div class="rw2u-tafel' + (akt ? ' act' : '') + '"><b class="rw2u-name">' + esc(pname(id)) + '</b>' +
+            '<small>' + (fertigF ? 'Durch' : akt ? 'Am Wurf · Pfeil ' + Math.min(st.inVisit + 1, 3) : 'Wartet') + ' · ' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Punkten</small>' +
+            (pbU ? '<i class="ck-pb">PB ' + pbU + '</i>' : '') +
+            '<div class="rw2u-zahl">' + (fertigF ? '✓' : st.rest[id]) + '</div><div class="rw2u-sub fn2u-weg">' + wegU + '</div>' +
+            (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = fnVis[k]; return '<span class="' + (d ? '' : k === fnVis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
+            '<div class="fin-pillen fn2u-pillen">' + pillenU + '</div>' +
+            '<div class="rw2u-werte"><span>Darts <b>' + st.darts[id] + '</b></span><span>Aufnahmen <b>' + st.aufnahmen[id] + '</b></span><span>Zahl <b>' + st.zahl + '</b></span></div></div>';
+        };
+        $('fin-board').innerHTML = fnKopf + '<div class="rw2u">' + fnTafel(g.players[0]) + '<div class="rw2u-mitte">' + $('fin-pad').innerHTML + '</div>' + fnTafel(g.players[1]) + '</div>';
       }
     }
   }

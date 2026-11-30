@@ -7736,7 +7736,7 @@
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
   window.addEventListener('resize', function () {
-    if (S.screen !== 'cricket' && S.screen !== 'rtw') return;
+    if (S.screen !== 'cricket' && S.screen !== 'rtw' && S.screen !== 'finisher') return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     if (b !== crBreitZuletzt) { crBreitZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
   });
@@ -16810,6 +16810,25 @@
             return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
           }).join('') + '</div>' +
           '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="fn-ad-korrigieren" data-k="' + esc(fnKorr) + '">Aufnahme korrigieren</button></div>';
+      }
+      /* 34 Zoll mit Autodarts und zwei Spielern (Entwurf FinisherUltra, wie
+         RtwUltra): je Spieler eine Tafel links und rechts, die Scheibe in der Mitte. */
+      var fnBreit = fnAd && n === 2 && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
+      $('screen-finisher').classList.toggle('fn2-ultra', !!fnBreit);
+      if (fnBreit) {
+        var fnTafel = function (id) {
+          var akt = id === aktiv, fertigF = st.fertig[id], pbU = fnKarr[id] && fnKarr[id].finHigh > 0 ? fnKarr[id].finHigh : null;
+          var pillenU = ''; for (var fu = 0; fu < g.ziel; fu++) pillenU += '<span class="fin-pille' + (fu < (st.punkte[id] || 0) ? ' an' : '') + '"></span>';
+          var wegU = akt && route ? route.map(function (d) { return '<span>' + esc(Checkout.pretty(d)) + '</span>'; }).join('') : '';
+          return '<div class="rw2u-tafel' + (akt ? ' act' : '') + '"><b class="rw2u-name">' + esc(pname(id)) + '</b>' +
+            '<small>' + (fertigF ? 'Durch' : akt ? 'Am Wurf · Pfeil ' + Math.min(st.inVisit + 1, 3) : 'Wartet') + ' · ' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Punkten</small>' +
+            (pbU ? '<i class="ck-pb">PB ' + pbU + '</i>' : '') +
+            '<div class="rw2u-zahl">' + (fertigF ? '✓' : st.rest[id]) + '</div><div class="rw2u-sub fn2u-weg">' + wegU + '</div>' +
+            (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = fnVis[k]; return '<span class="' + (d ? '' : k === fnVis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
+            '<div class="fin-pillen fn2u-pillen">' + pillenU + '</div>' +
+            '<div class="rw2u-werte"><span>Darts <b>' + st.darts[id] + '</b></span><span>Aufnahmen <b>' + st.aufnahmen[id] + '</b></span><span>Zahl <b>' + st.zahl + '</b></span></div></div>';
+        };
+        $('fin-board').innerHTML = fnKopf + '<div class="rw2u">' + fnTafel(g.players[0]) + '<div class="rw2u-mitte">' + $('fin-pad').innerHTML + '</div>' + fnTafel(g.players[1]) + '</div>';
       }
     }
   }
