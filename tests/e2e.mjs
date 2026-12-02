@@ -4244,8 +4244,8 @@ await gruppe('Liga: alle Spiele des Spieltags', async () => {
 {
   await navTo('liga');
   await page.evaluate(() => { const D = window.__dart; D.ui().ligaTab = 'plan'; D.ui().ligaWahl = 'st01'; D.render(); });
-  check('die Liga ist ein eigener Bereich: keine Hauptnavigation, das Logo fuehrt zurueck, dazu das Zahnrad',
-    !(await visible('#nav')) && (await page.locator('#liga-kopf .lg-logo[data-action="nav"][data-screen="setup"]').count()) === 1 && (await page.locator('#liga-kopf [data-action="liga-einst"]').count()) === 1);
+  check('die Liga ist ein eigener Bereich: am Handy hochkant nur die Leiste unten (seit 2.12.), das Logo fuehrt zurueck, dazu das Zahnrad',
+    (page.viewportSize().width < 700 ? (await page.locator('#liga-kopf #nav:not(.hidden)').count()) === 1 : !(await visible('#nav'))) && (await page.locator('#liga-kopf .lg-logo[data-action="nav"][data-screen="setup"]').count()) === 1 && (await page.locator('#liga-kopf [data-action="liga-einst"]').count()) === 1);
   check('die Liga-Zeile nennt Liga und Saison und traegt die sechs Reiter',
     (await textKlein('#liga-sub')).includes('liga 5') && (await page.locator('#liga-tabs button').count()) === 6);
   check('unsere Spieltag-Karte zeigt keine fremden Spiele mehr', (await page.locator('#liga-karte .lk-runde').count()) === 0);

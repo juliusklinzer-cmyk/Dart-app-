@@ -8436,7 +8436,7 @@ html[data-hell="1"] #screen-liga .lg-karte .lk-punkte { text-shadow: none; }
   #liga-plan .lg-spalten { padding: 0 0 24px; gap: 24px; }
   #screen-liga .lg-karte { padding: 20px; }
   #screen-liga .lg-karussell {
-    display: flex; flex: 1 1 100%; position: relative; align-items: flex-start; gap: 10px;
+    display: flex; flex: 1 1 100%; position: relative; align-items: stretch; gap: 10px;
     box-sizing: border-box; min-width: 0; margin: -4px -12px -16px; padding: 4px 28px 16px;
     overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -12359,6 +12359,37 @@ html[data-hell="1"].hell-alt #overlay .av.init { color: #ffffff; }
 #screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-meta { font-size: clamp(13px, 1.6vh, 22px); }
 #screen-hunter.hu2.hu2-ultra.active .hu-ziel-zahl { font-size: clamp(120px, 22vh, 320px); }
 #screen-hunter.hu2.hu2-ultra.active #hu-box { display: none; }
+
+/* Liga am Handy hochkant (Julius 2.12.): dieselbe Leiste unten wie im Rest
+   der App (SPIEL · LIGA · STATISTIK · SPIELER). Breiter bleibt sie weg -
+   dort hat die Liga ihre eigenen Reiter und "Zum Training". */
+#liga-kopf #nav { display: none; }
+@media (max-width: 699px) {
+  #liga-kopf #nav:not(.hidden) {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 0; margin: 0; overflow: visible;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid var(--t-linie); background: var(--t-bg);
+  }
+  #liga-kopf #nav button {
+    flex: 1 1 0; height: 64px; padding: 0 0 6px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--t-leise);
+    font-family: var(--font-body); font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  #liga-kopf #nav button.active { color: var(--t-text); }
+  #liga-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
+  #liga-kopf .lg-zum-spiel { display: none; }
+}
+
+/* Spielplan am Handy (2.12.): alle Karten gleich hoch, ohne weiche Unterkante. */
+@media (max-width: 699px) {
+  #screen-liga .lg-karussell { -webkit-mask-image: none; mask-image: none; transition: none; }
+  #screen-liga .lg-karussell > .lg-karte { height: auto; }
+}
+@media (max-width: 699px) {
+  /* Gleich hohe Karten: der Fuss (Zusage, GAME DAY, Knoepfe) sitzt unten. */
+  #screen-liga .lg-karussell > .lg-karte { display: flex; flex-direction: column; }
+  #screen-liga .lg-karussell > .lg-karte > :last-child { margin-top: auto; }
+}
 
 </style>
 <!-- Gemalter Streifen ganz oben, nur in der installierten App: seit iOS 26/27 legt
@@ -20618,7 +20649,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       navOnline.classList.toggle('hidden', !liveNutzer());
       navOnline.classList.toggle('punkt', screen !== 'online' && onlineHinweis());
     }
-    var navFor = gesperrt() || screen === 'liga' ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
+    /* Liga (Julius 2.12.): am Handy hochkant steht auch dort die Leiste unten -
+       sonst bleibt sie ausgeblendet, die Liga hat ihre eigenen Reiter. */
+    var ligaLeiste = screen === 'liga' && !gesperrt() && window.innerWidth < 700;
+    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
        Text-Reiter in der Kopfzeile neben der Marke, ueberall sonst wie
@@ -20628,7 +20662,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : screen === 'stats' ? $('stats-kopf') : screen === 'players' ? $('players-kopf')
       : screen === 'winner' ? $('winner-kopf') : screen === 'profile' ? $('profile-kopf')
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : screen === 'online' ? $('online-kopf') : null;
-    if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
+    if (ligaLeiste && navEl.parentElement !== $('liga-kopf')) $('liga-kopf').appendChild(navEl);
+    else if (ligaLeiste) { /* bleibt im Liga-Kopf */ }
+    else if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
        unten) und Zahnrad wandern mit in den Kopf - das Zahnrad ganz rechts. */
@@ -23980,6 +24016,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
+  /* Liga am Handy: dreht das Geraet ueber 700 px Breite, kommt bzw. geht die Leiste unten. */
+  var ligaSchmalZuletzt = null;
+  window.addEventListener('resize', function () {
+    if (S.screen !== 'liga') return;
+    var schmal = window.innerWidth < 700;
+    if (schmal !== ligaSchmalZuletzt) { ligaSchmalZuletzt = schmal; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
   window.addEventListener('resize', function () {
     if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0) return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
@@ -29471,6 +29514,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return n - 1;
   }
   function lgWischHoehe(kar) {
+    /* Seit 2.12. (Julius: "die Container haben alle unterschiedlich hohe
+       Rahmen"): alle Karten gleich hoch wie die hoechste, der Streifen
+       aendert seine Hoehe beim Wischen nicht mehr. */
+    if (kar.style.height) kar.style.height = '';
+    return;
     var h = lgWisch.hoehen;
     if (!h.length) return;
     var p = lgWischPos(kar), i = Math.floor(p), f = p - i;
@@ -29964,7 +30012,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var nahW = -9, nahS = -9;
       mitTagT.forEach(function (x, i) { if (wahl && x.id === wahl.id) nahW = i; if (x.id === lgWisch.id) nahS = i; });
       lgKarussellZeigen(karussell, mitTagT.map(function (x, i) {
-        return karteBau(x, Math.abs(i - nahW) > 1 && Math.abs(i - nahS) > 1);
+        /* Alle Karten voll gebaut (Julius 2.12.: "die laden erst nach dem
+           Swipe") - es sind hoechstens 18. */
+        return karteBau(x, false);
       }), wahl ? wahl.id : null);
       return;
     }

@@ -4373,7 +4373,10 @@
       navOnline.classList.toggle('hidden', !liveNutzer());
       navOnline.classList.toggle('punkt', screen !== 'online' && onlineHinweis());
     }
-    var navFor = gesperrt() || screen === 'liga' ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
+    /* Liga (Julius 2.12.): am Handy hochkant steht auch dort die Leiste unten -
+       sonst bleibt sie ausgeblendet, die Liga hat ihre eigenen Reiter. */
+    var ligaLeiste = screen === 'liga' && !gesperrt() && window.innerWidth < 700;
+    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
        Text-Reiter in der Kopfzeile neben der Marke, ueberall sonst wie
@@ -4383,7 +4386,9 @@
       : screen === 'stats' ? $('stats-kopf') : screen === 'players' ? $('players-kopf')
       : screen === 'winner' ? $('winner-kopf') : screen === 'profile' ? $('profile-kopf')
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : screen === 'online' ? $('online-kopf') : null;
-    if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
+    if (ligaLeiste && navEl.parentElement !== $('liga-kopf')) $('liga-kopf').appendChild(navEl);
+    else if (ligaLeiste) { /* bleibt im Liga-Kopf */ }
+    else if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
        unten) und Zahnrad wandern mit in den Kopf - das Zahnrad ganz rechts. */
@@ -7735,6 +7740,13 @@
   /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
+  /* Liga am Handy: dreht das Geraet ueber 700 px Breite, kommt bzw. geht die Leiste unten. */
+  var ligaSchmalZuletzt = null;
+  window.addEventListener('resize', function () {
+    if (S.screen !== 'liga') return;
+    var schmal = window.innerWidth < 700;
+    if (schmal !== ligaSchmalZuletzt) { ligaSchmalZuletzt = schmal; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
   window.addEventListener('resize', function () {
     if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0) return;
     var b = window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
@@ -13226,6 +13238,11 @@
     return n - 1;
   }
   function lgWischHoehe(kar) {
+    /* Seit 2.12. (Julius: "die Container haben alle unterschiedlich hohe
+       Rahmen"): alle Karten gleich hoch wie die hoechste, der Streifen
+       aendert seine Hoehe beim Wischen nicht mehr. */
+    if (kar.style.height) kar.style.height = '';
+    return;
     var h = lgWisch.hoehen;
     if (!h.length) return;
     var p = lgWischPos(kar), i = Math.floor(p), f = p - i;
@@ -13719,7 +13736,9 @@
       var nahW = -9, nahS = -9;
       mitTagT.forEach(function (x, i) { if (wahl && x.id === wahl.id) nahW = i; if (x.id === lgWisch.id) nahS = i; });
       lgKarussellZeigen(karussell, mitTagT.map(function (x, i) {
-        return karteBau(x, Math.abs(i - nahW) > 1 && Math.abs(i - nahS) > 1);
+        /* Alle Karten voll gebaut (Julius 2.12.: "die laden erst nach dem
+           Swipe") - es sind hoechstens 18. */
+        return karteBau(x, false);
       }), wahl ? wahl.id : null);
       return;
     }

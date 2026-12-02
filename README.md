@@ -268,7 +268,8 @@ Konradson statt Michi stand sonst auf der falschen Seite, 8:8 statt 7:9).
 
 **Redesign November 2026 (Entwurf „Liga Spielplan, iPad quer und Laptop“, hell
 und dunkel):** Die Liga ist ein eigener Bereich ohne Hauptnavigation. Oben das
-Blink-Logo (zurück zum Spiel), seit 29.11. dazu der Knopf **Zum Training** (Training und
+Blink-Logo (zurück zum Spiel), seit 29.11. dazu der Knopf **Zum Training** (am Handy hochkant seit
+2.12. stattdessen die Leiste unten wie im Rest der App: Spiel · Liga · Statistik · Spieler) (Training und
 Liga sind die beiden Alltagsbereiche, Julius), die Reiter in Versalien, rechts die Zeile zum
 Reiter („SDM 4er Liga 5 · Saison 2026/27“) und das Zahnrad: es öffnet seit
 29.11. die Einstellungen der App im Bereich **Team** (siehe Einstellungen unten). Die Farben kommen aus
