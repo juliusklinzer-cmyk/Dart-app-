@@ -1084,15 +1084,19 @@ Solo Boost.
    nach Average. Sind alle drei Werte gleich, weist der Siegerbildschirm einen
    geteilten Sieg aus.
 6. **Turnier-Übersicht (Entwurf, seit 29.11.)** – Oben das Format („Jeder gegen jeden ·
-   4 Spieler · 501 Double Out · Best of 3“), LIVE, wenn zugeschaut wird, und das Zahnrad.
+   4 Spieler · 501 Double Out · Best of 3“), LIVE, wenn zugeschaut wird, und das
+   **Drei-Punkte-Menü** (seit 03.12.: im Turnier und seiner Übersicht kein oberes Menü
+   mehr, das Zahnrad gibt es nur noch für die allgemeinen Einstellungen; die erreicht
+   man hier über „Allgemein › Einstellungen“ im Menü). Die Namen stehen fett, der
+   rechte rechtsbündig, die Zeilen mit GAME ON haben mehr Abstand.
    Darunter „Alle Spiele · x von y gespielt“: je Zeile die beiden Spieler und in der Mitte
    GAME ON (offen), der Stand (läuft, bei einem anderen Gerät mit „bei …“) oder das
    Ergebnis (antippen öffnet die Spielstatistik); die nächste Partie scrollt ins Bild.
    Daneben die Tabelle und die Highlights (Shortleg, höchste Aufnahme, High Finish, bester
-   Average). Das **Zahnrad** sammelt, was früher als Knöpfe auf der Seite stand: Klänge,
+   Average). Das **Menü** sammelt, was früher als Knöpfe auf der Seite stand: Klänge,
    Feiern, Eingabe (Punkte/Einzel-Darts, Einzel-Darts ab Rest), Spieler nachtragen oder
    abmelden, Verlassen, Turnier beenden.
-7. **Nachzügler und Frühgeher** – „Spieler nachtragen oder abmelden" im Zahnrad der
+7. **Nachzügler und Frühgeher** – „Spieler nachtragen oder abmelden" im Menü der
    Turnierseite ergänzt einen Spieler samt Spielen gegen alle bisherigen Teilnehmer.
    Wer früher gehen muss, wird abgemeldet – auch mitten im Spiel über das Menü
    („Spieler muss gehen"). Zur Wahl: **An die Gegner werten** (eine angefangene
@@ -1386,6 +1390,11 @@ weiterhin Shift. **←** im Tastenfeld nimmt Dart für Dart bzw. Aufnahme für A
 zurück – auch über ein bereits gewonnenes Leg hinweg. Fällt ein Tippfehler an der
 letzten Aufnahme erst später auf, genügt ein Tipp auf die kleine Zahl: Der Wert lässt
 sich direkt korrigieren, solange das Leg damit schlüssig bleibt.
+Nach jeder Rücknahme steht oben mittig ein Hinweis in den Farben der Darstellung, was
+zurückgenommen wurde („Aufnahme 60 von Julius zurückgenommen“), zwei Sekunden lang
+mit **Rückgängig**: das stellt den Dart bzw. die Aufnahme wieder her, solange seither
+nichts eingegeben wurde. Ein zurückgenommener Checkout lässt sich so nicht
+wiederherstellen, dort einfach neu werfen.
 
 **Tastatur (am Laptop):** Ziffern, `Enter` = OK, `Backspace` = löschen, `z` = Undo.
 
@@ -1776,6 +1785,24 @@ die Statistik der Mannschaft zu berühren (siehe [DEPLOY.md](DEPLOY.md#testkonte
 | Bilanz | Spiele, Siege/Niederlagen, Siegquote, Legs, Turniere, Turniersiege, Ligaspieltage (Spieltage und Nachträge zählen nicht als Turnier), Form der letzten Spiele |
 
 Dazu die letzten Spiele mit Gegner, Ergebnis und Datum.
+
+**Reiter Statistik im Liga-Stil (seit 03.12.2026, Entwürfe StatPerson und StatTeam im
+Redesign „Spiel“):** Oben links die Spielerwahl als Aufklappliste (der Kader nach Average,
+der Beste zuerst, „(du)“ am eigenen Konto), rechts Zeitraum (Letzte 10, Letzte 30, Alle)
+und Person / Team; ausgewählt ist ein Rahmen in Textfarbe. Darunter ein großer Kopf mit
+Bild, „STATISTIK · PERSON“, Name und „Mitglied Blink 180 · N Spiele mit Gegner · N Darts
+seit Monat Jahr“, dann die Spielart-Chips (eckig), sechs Kacheln ohne Kreise mit einem
+Farbbalken links (Average, First 9, Doppelquote, Siegquote, 180er, höchstes Finish mit
+bestem Leg) und Karten wie in Liga › Statistik (Titel in Anton). Anordnung:
+Spieleraktivität, Average-Entwicklung neben **In Zahlen** (Spiele, Legs, Darts, Aufnahmen
+100+, Checks), Form, Spielerprofil, Big Scores, Doppel-Analyse, Doppelquote im Verlauf,
+**Persönliche Bestwerte** über alle Spielarten (X01 mit Datum, dazu Cricket-MPR, RTW,
+Finisher, Kaiwen, Hunter) und die Gegnerbilanz. Weggefallen sind dort Liga-Bilanz (steht in
+Liga › Statistik), die Modus-Karte, Weitere Spielarten, Rekorde und Alle Zahlen sowie der
+Knopf „Profil“. Team: Kopf „STATISTIK · TEAM“, sechs Kacheln, Kader im Vergleich, Team-Form,
+Aktivität der Crew und **Rekorde der Crew** (Bestwert je Kennzahl mit Namen); darunter
+weiter die Rangliste je Spielart. Der folgende Abschnitt beschreibt den Stand davor; die
+Karten selbst rechnen unverändert.
 
 **Die Person als Dashboard** (nach Julius' Artefakt „Darts Statistik“, November 2026): Die
 Statistik-Tafel im Profil und der Reiter Statistik › Einzel zeigen dasselbe Dashboard aus den

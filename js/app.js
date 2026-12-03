@@ -2738,13 +2738,46 @@
   /* Kurzer Hinweis im Spielbild (z. B. "Aufnahme 60 von Max zurückgenommen"):
      im Ligaspiel hat jemand zurückgenommen, ohne es zu merken (Julius, 12.11.).
      Verschwindet nach gut zwei Sekunden von selbst. */
+  /* Seit 03.12. (Julius) mit "Rueckgaengig": zwei Sekunden lang holt ein
+     Tipp den zurueckgenommenen Dart bzw. die Aufnahme wieder zurueck.
+     Ein Finish nicht - das oeffnet Leg und Spiel wieder und wird neu
+     eingegeben. */
   var hinweisNr = 0;
-  function hinweisZeigen(text) {
+  function hinweisZeigen(text, zurueck) {
     var nr = ++hinweisNr;
-    UI.hinweis = { text: text, nr: nr };
+    UI.hinweis = { text: text, nr: nr, zurueck: zurueck || null };
     setTimeout(function () {
-      if (UI.hinweis && UI.hinweis.nr === nr) { UI.hinweis = null; var hz = $('spiel-hinweis'); if (hz) hz.classList.remove('an'); }
-    }, 2600);
+      if (UI.hinweis && UI.hinweis.nr === nr) { UI.hinweis = null; var hz = $('spiel-hinweis'); if (hz) { hz.classList.remove('an'); hz.classList.remove('mit-knopf'); } }
+    }, zurueck ? 2000 : 2600);
+  }
+  /* Den Inhalt des Hinweises zeichnen (Text, bei Bedarf der Knopf). */
+  function hinweisRender() {
+    var hz = $('spiel-hinweis');
+    if (!hz) return;
+    var h = UI.hinweis;
+    var html = h ? '<span>' + esc(h.text) + '</span>' + (h.zurueck ? '<button type="button" data-action="undo-zurueck">Rückgängig</button>' : '') : '';
+    if (hz.innerHTML !== html) hz.innerHTML = html;
+    hz.classList.toggle('an', !!h);
+    hz.classList.toggle('mit-knopf', !!(h && h.zurueck));
+  }
+  /* Die Ruecknahme zuruecknehmen - nur, solange sich seitdem nichts
+     geaendert hat (gleiche Partie, gleiches Leg, gleich viele Aufnahmen
+     bzw. Darts). Sonst verschwindet nur der Hinweis. */
+  function undoZurueck() {
+    var h = UI.hinweis, z = h && h.zurueck;
+    UI.hinweis = null;
+    if (!z) { hinweisRender(); return; }
+    if (z.art === 'dart') {
+      if (UI.darts.length === z.n) { UI.darts.push(z.d); klick(); }
+    } else if (z.art === 'aufnahme') {
+      var m = currentMatch();
+      if (m === z.m && !m.done && m.legs[m.legs.length - 1] === z.leg && z.leg.visits.length === z.n && !z.leg.winner) {
+        z.leg.visits.push(z.v);
+        UI.input = ''; UI.error = ''; UI.warnung = null;
+        klick();
+      }
+    }
+    save(); render();
   }
   function undo() {
     klick();
@@ -2759,7 +2792,7 @@
         return;
       }
       var dartWeg = UI.darts.pop(); UI.mult = 1;
-      hinweisZeigen('Dart ' + (dartWeg.n === 0 ? '0' : dartLabel(dartWeg)) + ' zurückgenommen');
+      hinweisZeigen('Dart ' + (dartWeg.n === 0 ? '0' : dartLabel(dartWeg)) + ' zurückgenommen', { art: 'dart', d: dartWeg, n: UI.darts.length });
       save(); render(); return;
     }
 
@@ -2784,7 +2817,8 @@
     var leg = m.legs[m.legs.length - 1];
     var weg = leg.visits.pop();
     leg.winner = null;
-    hinweisZeigen('Aufnahme ' + (weg.b ? weg.o + ' (Bust)' : weg.c ? weg.s + ' (Finish)' : weg.s) + ' von ' + spielName(weg.p) + ' zurückgenommen');
+    hinweisZeigen('Aufnahme ' + (weg.b ? weg.o + ' (Bust)' : weg.c ? weg.s + ' (Finish)' : weg.s) + ' von ' + spielName(weg.p) + ' zurückgenommen',
+      weg.c ? null : { art: 'aufnahme', m: m, leg: leg, v: weg, n: leg.visits.length });
     /* Im geteilten Turnier ist das Ergebnis schon beim Server: merken, dass
        hier korrigiert wird, sonst holt der Abgleich das alte zurueck. */
     if (m.done && m.kind !== 'quick' && geteiltesTurnier()) { m.korrektur = Date.now(); m.gemeldet = false; }
@@ -5962,7 +5996,7 @@
     };
     var abschnitt = function (t) { return '<b class="tn-ab">' + t + '</b>'; };
     return '<div class="tn-einst">' +
-      '<div class="la-dlg-kopf">' + laSymbol('zahnrad', false) + '<h3 class="la-dlg-titel">EINSTELLUNGEN</h3></div>' +
+      '<div class="la-dlg-kopf">' + laSymbol('turnier', false) + '<h3 class="la-dlg-titel">TURNIER</h3></div>' +
       '<p class="la-dlg-text la-leise">Startpunkte und Legs bleiben fürs ganze Turnier gleich, alles andere geht jederzeit.</p>' +
       abschnitt('TON UND EINGABE') +
       eiZeile('Klänge', 'Treffer, Bust und Ansagen', schalter('ton')) +
@@ -5976,6 +6010,8 @@
       eiZeile('Spieler nachtragen oder abmelden', 'Neue spielen ab jetzt mit, bei Abgemeldeten fallen offene Spiele weg.', '<button type="button" class="ei-knopf" data-action="roster-change">Nachtragen</button><button type="button" class="ei-knopf" data-action="roster-change">Abmelden</button>') +
       eiZeile('Turnier verlassen', 'Bleibt gespeichert, du kommst jederzeit zurück.', '<button type="button" class="ei-knopf" data-action="to-setup">Verlassen</button>') +
       eiZeile('Vorzeitig beenden', 'Wertet nur die gespielten Spiele.', '<button type="button" class="ei-knopf tn-rot" data-action="reset">Beenden</button>') +
+      abschnitt('ALLGEMEIN') +
+      eiZeile('Einstellungen', 'Konto, Darstellung, Geräte und alles, was nicht nur dieses Turnier betrifft.', '<button type="button" class="ei-knopf" data-action="tour-allg-einst">Öffnen</button>') +
       '<div class="la-dlg-fuss tn-einst-fuss">' + laHaupt('ov-cancel', 'Fertig') + '</div></div>';
   };
   LA_DIALOGE_ZEICHNER['liga-partien'] = function (o) {
@@ -7090,8 +7126,11 @@
       tourStart() + ' Double Out' + (tour().bestOf > 1 ? ' · Best of ' + tour().bestOf : ' · ein Leg');
     var tnRechts = $('turnier-kopf-rechts');
     if (tnRechts) tnRechts.innerHTML = (S.tour && S.tour.zuschauer ? '<button type="button" class="la-live" data-action="liga-ticker" aria-label="Live-Ticker öffnen"><span class="la-live-pille"><i aria-hidden="true"></i>LIVE</span></button>' : '') +
-      '<button type="button" class="tn-zahnrad" data-action="tour-einst" aria-label="Turnier-Einstellungen: Ton, Eingabe, Spieler nachtragen oder abmelden, verlassen, beenden">' +
-        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>';
+      /* Das Turnier-Menue ist das Drei-Punkte-Menue wie im Spiel; das
+         Zahnrad gibt es nur noch fuer die allgemeinen Einstellungen, und
+         die stehen hier im Menue (Julius 03.12.). */
+      '<button type="button" class="tn-zahnrad tn-menue" data-action="tour-einst" aria-label="Turnier-Menü: Ton, Eingabe, Spieler nachtragen oder abmelden, verlassen, beenden, Einstellungen">' +
+        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
 
     /* Im Ligaspiel zählt der Team-Stand, keine Einzeltabelle – und statt
        Nachzüglern gibt es den Positionswechsel nach SWO. */
@@ -7788,8 +7827,12 @@
     var de = document.documentElement;
     var liga = !!($('screen-liga') && $('screen-liga').classList.contains('active'));
     /* Spiel starten (Entwurf "Spiel", Nov. 2026) gibt es hell und dunkel. */
-    var start = !liga && (S.screen === 'setup' || S.screen === 'einst' || S.screen === 'online' || S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
-      (S.screen === 'summary' && !!UI.summary && (!!UI.summary.ende || siegerLive()))) && !gesperrt();
+    /* Ausbullen sieht seit 29.11. ueberall aus wie im Ligaspiel (Tokens
+       hell/dunkel) - also auch ausserhalb der Liga hell (Julius 03.12.). */
+    var start = !liga && (S.screen === 'setup' || S.screen === 'bulloff' || S.screen === 'einst' || S.screen === 'online' || S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats' || ((S.screen === 'tournament' || S.screen === 'winner') && !(S.tour && S.tour.liga)) ||
+      /* Die Spielstatistik auch aus dem Verlauf/Archiv hell (Julius 03.12.:
+         "noch Screens ohne Light Mode?"), nicht nur am Spielende. */
+      (S.screen === 'summary' && !!UI.summary)) && !gesperrt();
     var bereich = (liga && (!!LIGA_NEU[UI.ligaTab || 'plan'] || !!UI.ligaEinst || !!UI.ligaTeamSeite)) || !!ligaTagVon(UI.overlay) || (!liga && (hellAblauf() || hellZaehlen() || start));
     var w = istHell() && bereich ? '1' : '0';
     if (de.getAttribute('data-hell') !== w) { de.setAttribute('data-hell', w); statusleisteNeu(); }
@@ -7798,9 +7841,11 @@
        direkt auf den Reiter), sieht die Bewegung wieder. */
     if (!(liga && (UI.ligaTab || 'plan') === 'statistik')) lstKennung = '';
     de.classList.toggle('t-bereich', !liga && bereich);
-    /* Dialoge ueber Spieler, Profil und Statistik (z. B. Spieler bearbeiten)
-       folgen dort auch hell (Kritik 30.11.). */
-    de.classList.toggle('hell-alt', w === '1' && !liga && (S.screen === 'players' || S.screen === 'profile' || S.screen === 'stats'));
+    /* Dialoge im alten Stil (z. B. Spieler bearbeiten, Spiel abbrechen)
+       folgen ueberall hell, wo die Seite hell ist (Kritik 30.11., Julius
+       03.12.: "alle Popups muessen einen Light Mode haben"). Die Dialoge
+       nach Entwurf (.lz, .la) haben ihre eigenen Tokens. */
+    de.classList.toggle('hell-alt', w === '1');
     /* Statusleiste am iPad/iPhone: ohne Statusleisten-Tag faerbt iOS sie in
        der theme-color. Sie folgt der Seite - hell im hellen Bereich, sonst
        dunkel -, zusammen mit dem Streifen .ios-oben (--t-bg). Sonst stand
@@ -9244,9 +9289,9 @@
       var n = m[0] === 'alle' ? alle.length : (zaehl[m[0]] || 0);
       if (m[0] !== 'alle' && !n) return '';
       return '<button type="button" class="st-chip' + (f.modus === m[0] ? ' on' : '') + '" data-action="stats-modus" data-wert="' + m[0] + '">' + m[1] + ' <small>' + n + '</small></button>';
-    }).join('') + '<span class="st-sep"></span>' + STATS_BEREICHE.map(function (b) {
+    }).join('') + (opts.ohneBereich ? '' : '<span class="st-sep"></span>' + STATS_BEREICHE.map(function (b) {
       return '<button type="button" class="st-chip' + (f.bereich === b[0] ? ' on' : '') + '" data-action="stats-bereich" data-wert="' + b[0] + '">' + b[1] + '</button>';
-    }).join('');
+    }).join(''));
     STATS_TIPS = {};
     /* Reihenfolge wie im Entwurf "Darts Statistik" (Julius, 12.11.: "genau
        wie im Design"), 3 Spalten am Computer: Aktivitaet breit, Average (2)
@@ -9254,20 +9299,33 @@
        (im Entwurf stand daneben "Doppel erfassen", das faellt weg), Spielarten
        (2) neben den Modi, Rekorde breit, Gegner (2) neben der Liga-Bilanz,
        alle Zahlen breit. */
-    var karten = (!spiele.length ? '<p class="st-leer">Keine Spiele in dieser Auswahl.</p>' :
+    /* Seit 03.12. nach dem Entwurf StatPerson (Julius: "schau im Redesign,
+       da ist alles wie es sein soll"): Aktivitaet breit, Average (2) neben
+       "In Zahlen", Form / Spielerprofil / Big Scores, Doppel-Analyse (2)
+       neben der Doppelquote, Persoenliche Bestwerte und Gegnerbilanz breit.
+       Weg sind Liga-Bilanz (steht in Liga › Statistik), die Modi-Karte,
+       Weitere Spielarten und Alle Zahlen - ihre Bestwerte stehen jetzt in
+       den Persoenlichen Bestwerten, die Summen in "In Zahlen". */
+    var neu = !!opts.ohneBereich;
+    var karten = neu ? (!spiele.length ? '<p class="st-leer">Keine Spiele in dieser Auswahl.</p>' :
+      stKalenderKarte(alle, f, 'Spieleraktivität') + stAvgKarte(spiele) + stInZahlenKarte(alle, st) + stFormKarte(spiele) + stRadarKarte(p, spiele, f) + stBigKarte(spiele) + stDoppelKarte(p, spiele) + stDblTrendKarte(spiele)) +
+      stAutodartsKarte(p) +
+      stBestwerteKarte(alle, st) + (spiele.length ? stGegnerKarte(spiele) : '') :
+      /* Die Tafel im Spielerprofil behaelt ihren Stand vom 12.11. */
+      (!spiele.length ? '<p class="st-leer">Keine Spiele in dieser Auswahl.</p>' :
       stKalenderKarte(alle, f, 'Spieleraktivität') + stAvgKarte(spiele) + stFormKarte(spiele) + stRadarKarte(p, spiele, f) + stBigKarte(spiele) + stDblTrendKarte(spiele) + stDoppelKarte(p, spiele)) +
       stAutodartsKarte(p) +
       stSpielartenKarte(p, st) + (spiele.length ? stModiKarte(alle, f) + stRekordKarte(spiele) + stGegnerKarte(spiele) : '') + stLigaBilanzKarte(p) + stZahlenKarte(p, st);
     return '<div class="st-dash" data-spiele="' + alle.length + '">' + (opts.kopf || '') +
       '<div class="st-chips">' + chips + '</div>' +
-      (spiele.length ? stKpisHtml(spiele) : '') +
+      (spiele.length ? stKpisHtml(spiele, neu) : '') +
       '<div class="st-raster">' + karten + '</div></div>';
   }
 
   /* Sieben Kennzahlen; darunter klein, wie die letzten zehn Spiele gegen
      die davor stehen („vs. letzte 10“, erst ab elf Spielen). Die Zahl steht
      schon am Ziel, das Hochzaehlen (stZaehlen) startet sie bei null. */
-  function stKpisHtml(spiele) {
+  function stKpisHtml(spiele, neu) {
     var s = statsSumme(spiele);
     if (!s) return '';
     var a = spiele.length > 10 ? statsSumme(spiele.slice(-10)) : null, b = a ? statsSumme(spiele.slice(0, -10)) : null;
@@ -9283,10 +9341,11 @@
       ['Doppelquote', s.dbl, 1, ' %', ST_FARBE.gruen, s.att ? (delta('dbl', 1) || s.hits + ' von ' + s.att) : ''],
       ['Siegquote', s.win, 0, ' %', ST_FARBE.gold, delta('win', 1) || plural(s.matches, 'Spiel mit Gegner', 'Spiele mit Gegner')],
       ['180er', s.c180, 0, '', ST_FARBE.rot, s.c140 + '× 140+ · ' + s.c100 + '× 100+'],
-      ['Höchstes Finish', s.hf || null, 0, '', ST_FARBE.creme, plural(s.co, 'Checkout', 'Checkouts')],
-      ['Bestes Leg', s.bl, 0, ' Darts', ST_FARBE.gruen, 'kürzestes 501er-Leg'],
-      ['Spiele', s.n, 0, '', ST_FARBE.creme, plural(s.legs, 'Leg', 'Legs') + ' · ' + plural(s.siege, 'Sieg', 'Siege')]
+      ['Höchstes Finish', s.hf || null, 0, '', ST_FARBE.gold, neu && s.bl ? 'bestes Leg ' + s.bl + ' Darts' : plural(s.co, 'Checkout', 'Checkouts')]
     ];
+    /* Im Spielerprofil weiter acht Kacheln, im Reiter Statistik sechs (Entwurf StatPerson). */
+    if (!neu) kpis = kpis.concat([['Bestes Leg', s.bl, 0, ' Darts', ST_FARBE.gruen, 'kürzestes 501er-Leg'],
+      ['Spiele', s.n, 0, '', ST_FARBE.creme, plural(s.legs, 'Leg', 'Legs') + ' · ' + plural(s.siege, 'Sieg', 'Siege')]]);
     return stKpiHtml(kpis);
   }
 
@@ -9802,6 +9861,74 @@
   }
 
   /* Bestleistungen mit Datum und Gegner. */
+  /* "In Zahlen" (Entwurf StatPerson): die Summen ueber alles. */
+  function stInZahlenKarte(alle, st) {
+    var su = statsSumme(alle);
+    if (!su) return '';
+    var andere = (st.cricketGames || 0) + (st.rtwGames || 0) + (st.finGames || 0) + (st.kwGames || 0) + (st.huGames || 0);
+    var zl = function (a, b) { return '<div class="st-iz"><span>' + a + '</span><b>' + b + '</b></div>'; };
+    return stKarte('inzahlen', 'In Zahlen', 'Alles seit ' + monatJahr(alle[0].at),
+      zl('Spiele', tausender(su.n + andere)) + zl('Legs', tausender(su.legs)) + zl('Darts', tausender(su.darts)) +
+      zl('Aufnahmen 100+', tausender(su.c100 + su.c140 + su.c180)) + zl('Checks', tausender(su.co)) +
+      (andere ? zl('Andere Spielarten', tausender(andere)) : ''));
+  }
+  /* Persoenliche Bestwerte ueber alle Spielarten (Entwurf StatPerson):
+     X01 aus den Spielen mit Datum, die anderen Arten aus der Karriere. */
+  function stBestwerteKarte(alle, st) {
+    var best = function (f, kleiner) {
+      var k = alle.filter(function (s) { return f(s) > 0; });
+      return k.length ? k.reduce(function (b, s) { return b === null || (kleiner ? f(s) < f(b) : f(s) > f(b)) ? s : b; }, null) : null;
+    };
+    var wo = function (s) { return s ? stIsoText(stTag(s.at)) + ' · ' + (s.gegner ? (STATS_MODUS_TEXT[s.modus] || '') + ' gegen ' + esc(s.gegner) : (STATS_MODUS_TEXT[s.modus] || '')) : ''; };
+    var ba = best(function (s) { return s.st.darts ? s.st.avg : 0; }), bl = best(function (s) { return s.st.bestLeg || 0; }, true);
+    var hf = best(function (s) { return s.st.highCO; }), m180 = best(function (s) { return s.st.s180; });
+    var dq = alle.filter(function (s) { return s.st.doubleAttempts >= 8; }).sort(function (a, b) { return b.st.doubleQuote - a.st.doubleQuote; })[0];
+    var lauf = 0, serie = 0;
+    alle.forEach(function (s) { if (s.won === null) return; if (s.won) { lauf++; if (lauf > serie) serie = lauf; } else lauf = 0; });
+    var R = [
+      ['X01 · Bester Average', ba ? stFmt(ba.st.avg, 1) : null, wo(ba)],
+      ['X01 · Bestes Leg', bl ? bl.st.bestLeg + ' Darts' : null, wo(bl)],
+      ['X01 · Höchstes Finish', hf ? hf.st.highCO : null, wo(hf)],
+      ['X01 · Meiste 180 im Spiel', m180 ? m180.st.s180 : null, wo(m180)],
+      ['X01 · Beste Doppelquote', dq ? stFmt(dq.st.doubleQuote, 0) + ' %' : null, dq ? stIsoText(stTag(dq.at)) + ' · ' + dq.st.doubleHits + ' von ' + dq.st.doubleAttempts : ''],
+      ['X01 · Längste Siegesserie', serie ? plural(serie, 'Sieg', 'Siege') : null, 'Spiele in Folge'],
+      ['Cricket · MPR', st.cricketGames ? stFmt(st.mpr, 1) : null, plural(st.cricketGames, 'Spiel', 'Spiele')],
+      ['Round the World · wenigste Darts', st.rtwBest ? st.rtwBest : null, 'kompletter Durchlauf'],
+      ['Finisher · höchste Zahl', st.finHigh || null, plural(st.finGames, 'Spiel', 'Spiele')],
+      ['Finisher · wenigste Darts', st.finBest ? st.finBest : null, 'schnellstes Finish'],
+      ['Kaiwen · PB Team', st.kwBestTeam !== null && st.kwBestTeam !== undefined ? st.kwBestTeam : null, st.kwBestSolo !== null && st.kwBestSolo !== undefined ? 'Solo ' + st.kwBestSolo : ''],
+      ['Hunter · Fänge', st.huFaenge ? st.huFaenge : null, plural(st.huGames, 'Spiel', 'Spiele')]
+    ].filter(function (r) { return r[1] !== null && r[1] !== undefined; });
+    if (!R.length) return '';
+    return stKarte('bestwerte', 'Persönliche Bestwerte', 'Alle Spielarten, mit Datum. Gold steht für Bestwert', '<div class="st-recs st-bw">' + R.map(function (r, i) {
+      return '<div class="st-rec" style="animation-delay:' + (i * 50) + 'ms"><div class="l">' + r[0] + '</div><div class="v">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>';
+    }).join('') + '</div>', true);
+  }
+  /* Rekorde der Crew (Entwurf StatTeam): der Bestwert je Kennzahl mit Namen. */
+  function stCrewRekordeKarte(je) {
+    var R = [];
+    var x01 = function (t, f, kleiner, fmt) {
+      var b = null;
+      je.forEach(function (r) { r.spiele.forEach(function (s) { var v = f(s); if (!(v > 0)) return; if (!b || (kleiner ? v < b.v : v > b.v)) b = { v: v, p: r.p, at: s.at }; }); });
+      if (b) R.push([t, fmt(b.v), esc(b.p.name) + ' · ' + stIsoText(stTag(b.at))]);
+    };
+    x01('Höchster Average', function (s) { return s.st.darts ? s.st.avg : 0; }, false, function (v) { return stFmt(v, 1); });
+    x01('Bestes Leg', function (s) { return s.st.bestLeg || 0; }, true, function (v) { return v + ' Darts'; });
+    x01('Höchstes Finish', function (s) { return s.st.highCO; }, false, function (v) { return v; });
+    var kar = career();
+    var art = function (t, f, kleiner, fmt) {
+      var b = null;
+      je.forEach(function (r) { var c = kar[r.p.id]; var v = c ? f(c) : null; if (!(v > 0)) return; if (!b || (kleiner ? v < b.v : v > b.v)) b = { v: v, p: r.p }; });
+      if (b) R.push([t, fmt(b.v), esc(b.p.name)]);
+    };
+    art('Kaiwen · PB Team', function (c) { return c.kwBestTeam; }, false, function (v) { return v; });
+    art('Cricket · MPR', function (c) { return c.cricketGames ? c.mpr : 0; }, false, function (v) { return stFmt(v, 1); });
+    art('Round the World', function (c) { return c.rtwBest; }, true, function (v) { return v + ' Darts'; });
+    if (!R.length) return '';
+    return stKarte('crewrekorde', 'Rekorde der Crew', 'Die Bestwerte aller Spielarten, mit Namen', '<div class="st-recs st-bw drei">' + R.map(function (r, i) {
+      return '<div class="st-rec" style="animation-delay:' + (i * 50) + 'ms"><div class="l">' + r[0] + '</div><div class="v">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>';
+    }).join('') + '</div>', true);
+  }
   function stRekordKarte(spiele) {
     var best = function (f, kleiner) {
       var k = spiele.filter(function (s) { return f(s) > 0; });
@@ -10118,23 +10245,55 @@
   }
 
   /* ---- Person: Seite im Reiter ---- */
+  /* Kopfleiste der Statistik (Entwurf StatPerson/StatTeam, Redesign "Spiel"
+     Teil 2, Julius 03.12.: "wie im Liga-Design"): links die Spielerwahl als
+     Aufklappliste (keine Chips mehr), rechts Zeitraum und Person / Team. */
+  function stSegHtml(action, werte, ist, klasse) {
+    return '<div class="st-seg' + (klasse ? ' ' + klasse : '') + '" role="group">' + werte.map(function (w) {
+      var an = String(w[0]) === String(ist);
+      return '<button type="button" class="' + (an ? 'on' : '') + '" aria-pressed="' + an + '" data-action="' + action + '" data-wert="' + esc(String(w[0])) + '">' + w[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function stLeisteHtml(links, mitZeitraum) {
+    var st = statsUI(), f = statsFilter();
+    var ebene = st.ebene === 'team' ? 'team' : 'person';
+    var rechts = (mitZeitraum ? stSegHtml('stats-bereich', STATS_BEREICHE.map(function (b) { return [b[0], b[0] ? b[1] : 'Alle']; }), f.bereich) : '') +
+      stSegHtml('stats-ebene', [['person', 'Person'], ['team', 'Team']], ebene, 'st-seg-ebene');
+    return '<div class="st-leiste">' + (links || '') + '<div class="st-leiste-rechts">' + rechts + '</div></div>';
+  }
+  /* Spielerwahl: der Kader nach Average, der Beste zuerst. */
+  function stSpielerWahlHtml(p, crew) {
+    var offen = UI.stAuf === 'spieler', eig = eigeneKontoId();
+    var reihe = crew.map(function (x) { var su = statsSumme(spielerSpiele(x.id)); return { p: x, avg: su && su.avg !== null ? su.avg : null }; });
+    reihe.sort(function (a, b) { return (b.avg === null ? -1 : b.avg) - (a.avg === null ? -1 : a.avg); });
+    var du = function (x) { return x.id === eig ? ' <em>(du)</em>' : ''; };
+    return '<div class="lst-wahl st-wahl"><span class="lst-etikett">SPIELER</span>' +
+      '<button type="button" class="lst-wahl-knopf" data-action="st-auf" data-wert="spieler" aria-expanded="' + (offen ? 'true' : 'false') + '">' + avatarHTML(p, 'xs') +
+        '<span class="t">' + esc(p.name) + du(p) + '</span>' + LST_RUNTER + '</button>' +
+      (offen ? '<div class="lst-pop st-pop"><span class="st-pop-titel">NACH AVERAGE · BESTE ZUERST</span>' + reihe.map(function (r, i) {
+        return '<button type="button" class="lst-pop-zeile sp' + (r.p.id === p.id ? ' an' : '') + '" data-action="stats-spieler" data-wert="' + esc(r.p.id) + '"><span class="r' + (i === 0 && r.avg !== null ? ' gold' : '') + '">' + (i + 1) + '</span>' +
+          avatarHTML(r.p, 'xs') + '<span class="t">' + esc(r.p.name) + du(r.p) + (istGastProfil(r.p) ? ' <small>Gast</small>' : '') + '</span><span class="sv">' + (r.avg !== null ? stFmt(r.avg, 1) : '–') + '</span></button>';
+      }).join('') + '</div>' : '') + '</div>';
+  }
+  /* Der grosse Kopf: Bild, Kennung, Name in Anton, eine Zeile darunter. */
+  function stHeldHtml(bild, kennung, name, sub) {
+    return '<div class="st-held">' + (bild || '') + '<div class="st-held-text"><span class="k">' + kennung + '</span><h2>' + name + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+  }
   function statsPersonSeiteHtml() {
     var p = statsSpieler();
-    if (!p) return '<div class="st-dash" data-spiele="0"><p class="st-leer">Noch keine Spieler angelegt.</p></div>';
+    if (!p) return '<div class="st-dash" data-spiele="0">' + stLeisteHtml('', false) + '<p class="st-leer">Noch keine Spieler angelegt.</p></div>';
     var crew = statsCrew();
     var alle = spielerSpiele(p.id), ges = statsSumme(alle);
-    /* Ins Profil nur, wo man es auch bearbeiten darf (eigenes Konto, Gaeste):
-       fremde Profile sieht niemand (Julius, 12.11.). */
-    var kopf = stWer('person', avatarHTML(p, 'md'), esc(p.name) + (p.id === eigeneKontoId() ? ' <em>(du)</em>' : ''),
-      (istGastProfil(p) ? 'Gast' : 'Mitglied ' + esc(LIGA.team)) + ' · ' + plural(ges ? ges.matches : 0, 'Spiel', 'Spiele') + ' mit Gegner',
-      bearbeitbar(p.id) ? '<button type="button" class="st-knopf" data-action="open-profile" data-id="' + esc(p.id) + '">' + (p.id === eigeneKontoId() ? 'Mein Profil ›' : 'Profil ›') + '</button>' : '');
-    /* Steht die Person nicht im Kader, bekommt sie vorn ihren eigenen Chip. */
+    /* Steht die Person nicht im Kader, steht sie vorn in der Liste. */
     if (!crew.some(function (x) { return x.id === p.id; })) crew = [p].concat(crew);
-    var chips = '<div class="st-chips st-spieler">' + crew.map(function (x) {
-      return stChip('stats-spieler', x.id, avatarHTML(x, 'xs') + esc(x.name), x.id === p.id, istGastProfil(x) ? ' <small>Gast</small>' : '');
-    }).join('') + '</div>';
-    return statsDashboardHtml(p, { kopf: kopf + chips, alle: alle });
+    var seit = alle.length ? ' seit ' + monatJahr(alle[0].at) : '';
+    var kopf = stLeisteHtml(stSpielerWahlHtml(p, crew), true) +
+      stHeldHtml(avatarHTML(p, 'lg'), 'STATISTIK · PERSON', esc(p.name),
+        (istGastProfil(p) ? 'Gast' : 'Mitglied ' + esc(LIGA.team)) + ' · ' + plural(ges ? ges.matches : 0, 'Spiel', 'Spiele') + ' mit Gegner' +
+        (ges && ges.darts ? ' · ' + tausender(ges.darts) + ' Darts' + seit : ''));
+    return statsDashboardHtml(p, { kopf: kopf, alle: alle, ohneBereich: true });
   }
+  function tausender(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
   /* ---- Person: Liga-Bilanz ---- */
   function stLigaBilanzKarte(p) {
@@ -11185,7 +11344,8 @@
     var andere = wertbareHistorie().filter(function (h) {
       return (h.kind || '501') !== '501' && h.kind !== 'quick' && h.kind !== 'vergleich' && (h.players || []).some(function (id) { return crew.some(function (p) { return p.id === id; }); });
     }).length;
-    var h = stWer('team', '', esc(LIGA.team), plural(crew.length, 'Spieler', 'Spieler') + ' im Kader · alle Spielarten: Liga, Turnier, Schnell und Solo');
+    var h = stLeisteHtml('', false) + stHeldHtml('<span class="blink-logo st-held-logo" role="img" aria-label="' + esc(LIGA.team) + '"></span>', 'STATISTIK · TEAM', esc(LIGA.team),
+      plural(crew.length, 'Spieler', 'Spieler') + ' im Kader · alle Spielarten');
     if (!s) return h + '<p class="st-leer">Noch keine Spiele.</p>';
     h += stKpiHtml([
       ['Spiele', eindeutig.length + andere, 0, '', F.creme, eindeutig.length + ' X01 · ' + andere + ' andere'],
@@ -11195,7 +11355,9 @@
       ['180er', s.c180, 0, '', F.rot, s.c140 + '× 140+ · ' + s.c100 + '× 100+'],
       ['Höchstes Finish', s.hf || null, 0, '', F.gold, s.bl ? 'bestes Leg ' + s.bl + ' Darts' : '']
     ]);
-    return h + '<div class="st-raster">' + stKaderVergleichKarte(je) + stCrewFormKarte(alle, eindeutig) + stKalenderKarte(eindeutig, { modus: 'alle', bereich: 0 }, 'Aktivität der Crew') + stBigKarte(alle) + stDblTrendKarte(alle, 'zwei') + '</div>';
+    /* Entwurf StatTeam: Kader (2) neben der Form der Crew, Aktivitaet breit,
+       Rekorde der Crew breit; darunter die Rangliste je Spielart. */
+    return h + '<div class="st-raster">' + stKaderVergleichKarte(je) + stCrewFormKarte(alle, eindeutig) + stKalenderKarte(eindeutig, { modus: 'alle', bereich: 0 }, 'Aktivität der Crew') + stCrewRekordeKarte(je) + '</div>';
   }
   function stKaderVergleichKarte(je) {
     var st = statsUI(), d = ST_KZ.filter(function (k) { return k[0] === st.kader; })[0] || ST_KZ[0];
@@ -11254,6 +11416,7 @@
     var zeigRang = ebene === 'team';
     $('stats-rang').classList.toggle('hidden', !zeigRang);
     if (!zeigRang) UI.boardLog = false;
+    $('stats-main').classList.toggle('st-team-an', ebene === 'team');
     $('stats-main').innerHTML = ebene === 'person' ? statsPersonSeiteHtml() : statsTeamSeiteHtml();
     if (zeigRang) renderBoards();
     var f = statsFilter(), dash = $('stats-main').querySelector('.st-dash');
@@ -14972,8 +15135,7 @@
     }
     $('game-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('game-menu-overlay'));
-    var hz = $('spiel-hinweis');
-    if (hz) { hz.textContent = UI.hinweis ? UI.hinweis.text : ''; hz.classList.toggle('an', !!UI.hinweis); }
+    hinweisRender();
     if (UI.menu) {
       $('game-menu-titel').textContent = $('game-match-label').textContent;
       document.querySelector('#game-menu-overlay .game-menu-sub').textContent = $('game-leg-label').textContent;
@@ -23225,7 +23387,8 @@
       case 'lst-sort': UI.lstSort = el.getAttribute('data-wert') || 'b'; render(); break;
       case 'lst-gegner-alle': UI.lstGegnerAlle = !UI.lstGegnerAlle; render(); break;
       case 'stats-ebene': statsUI().ebene = el.getAttribute('data-wert') === 'team' ? 'team' : 'person'; UI.boardLog = false; window.scrollTo(0, 0); render(); break;
-      case 'stats-spieler': statsUI().spieler = el.getAttribute('data-wert'); render(); break;
+      case 'stats-spieler': statsUI().spieler = el.getAttribute('data-wert'); UI.stAuf = ''; render(); break;
+      case 'st-auf': { var stW = el.getAttribute('data-wert'); UI.stAuf = UI.stAuf === stW ? '' : stW; render(); break; }
       case 'stats-kader': statsUI().kader = el.getAttribute('data-wert') || 'avg'; render(); break;
       /* Weitere Spielarten: die Details auf- und zuklappen. */
       case 'stats-art': { var stA = el.getAttribute('data-art'), stAuf = statsUI().auf; stAuf[stA] = !stAuf[stA]; render(); break; }
@@ -23264,6 +23427,10 @@
         UI.adStat[action === 'ad-ziel' ? 'ziel' : 'bereich'] = el.getAttribute('data-wert');
         render();
         break;
+      case 'undo-zurueck':
+        undoZurueck(); break;
+      case 'tour-allg-einst':
+        UI.overlay = null; einstOeffnen(null, S.screen); break;
       case 'tour-einst':
         UI.overlay = { type: 'tour-einst' }; render();
         break;
