@@ -599,15 +599,21 @@ Gerät gleich Scheibe 1 und trägt beide Teams ein; nur mit **zwei iPads** folgt
 der <Lokal>“ mit der Uhr bis 20:00 (danach rot „über der Zeit“), die beiden Teams mit
 Status „In Arbeit“/„Bereit!“ und den **vier Startspielern** (die Ersatzspieler stehen nur in
 der Aufstellung, Julius 28.11.), und eine **Challenge** bis es losgeht: eine Zahl unter 100
-mit Finishweg, groß; „Neu“ würfelt die nächste wie im Finisher (Zufallszahlen rollen gut
+mit Finishweg, groß; „Neu“ (klein, ohne Rahmen, direkt neben dem Finishweg) würfelt die nächste wie im Finisher (Zufallszahlen rollen gut
 eine Sekunde immer langsamer, die neue landet mit kleinem Ruck, der Weg blendet ein).
 „Ändern“ am
 eigenen Team öffnet die **Aufstellung**: Reihenfolge **H1–H4 bzw. G1–G4 spielen, 5–8
 sind Ersatz**, Status je Zeile antippen (gemeldet → Gastspieler → neu melden), Foto
 (freiwillig, sonst Platzhalter; bleibt auf diesem Gerät und hängt nach dem Start am
-Gast-Profil), × nimmt heraus; daneben der **Kader** als Chips (unsere Konten bzw. die
-Spieler des Gegners laut Ligaleitung; ein Tipp setzt in die nächste freie Position oder
-nimmt heraus) und „+ Spieler“ für einen **neuen Spieler** (Name, Anzeigename, Status
+Gast-Profil), × nimmt heraus; daneben der **Kader** in einer Spalte (unsere Konten
+nach Skill, also Karriere-Schnitt absteigend, wer noch keinen hat ans Ende; beim Gegner die
+Spieler laut Ligaleitung; ein Tipp setzt in die nächste freie Position oder nimmt heraus).
+Positionen und Kader stehen im selben Raster gleich hoher Zeilen (Julius 03.12.); jede
+Zeile hat rechts einen **Griff**: daran zieht der Finger einen Spieler auf eine Position
+(die belegte gibt ihren Spieler frei), eine Position auf eine andere (tauschen) oder zurück
+in den Kader (herausnehmen). Ohne Griff zieht eine Bewegung zur Seite oder kurzes Halten,
+senkrecht scrollt die Liste. iPad hochkant: Positionen und Kader nebeneinander, Gegner
+darunter; Handy: untereinander. Dazu „+ Spieler“ für einen **neuen Spieler** (Name, Anzeigename, Status
 Gastspieler oder neu melden, U18, Geschlecht, Foto). Sind alle acht Positionen belegt,
 kommt der Neue in die Spielerliste (bei uns als Gastprofil, beim Gegner als Chip vorn im
 Kader, beim Start als Ersatz) und lässt sich später einwechseln; die Ersatzspieler vom Game

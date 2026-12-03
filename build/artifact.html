@@ -8832,13 +8832,15 @@ html[data-hell="1"] .lh-zeile .wert { color: #9a6200; }
 .gd-klein-titel { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--t-leise); }
 .gd-hinweis { font-size: 13px; color: var(--t-leise); }
 .gd-hinweis.r { text-align: right; }
-.gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 14px; }
 /* Mit nur vier Spielern je Team ist mehr Platz: das Minispiel gross
    (Julius 28.11.). */
 .gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: clamp(120px, 24vh, 240px); line-height: 0.95; font-variant-numeric: tabular-nums; }
 .gd-weg { display: flex; gap: 14px; min-height: 72px; flex-wrap: wrap; justify-content: center; transition: opacity 0.25s ease; }
 .gd-weg span { min-width: 112px; padding: 14px 22px; box-sizing: border-box; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 34px; text-align: center; }
-.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 0 34px; border-radius: 10px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; cursor: pointer; }
+.gd-weg-zeile { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.gd-neu { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: none; color: var(--t-leise); font-family: var(--font-display); font-size: 18px; letter-spacing: 1px; cursor: pointer; }
+.gd-neu:hover { color: var(--t-text); }
 /* Wuerfeln (gdWuerfeln): rollen, landen, Weg blendet ein. */
 .gd-challenge.roll .gd-zahl { color: var(--t-leise); }
 .gd-challenge.roll .gd-weg { opacity: 0; }
@@ -8873,25 +8875,45 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
 .gd-panel-titel small { font-size: 14px; color: var(--t-leise); max-width: 640px; }
 .gd-bereit { min-height: 52px; margin: 0; padding: 0 28px; border-radius: 8px; border: 0; background: rgba(70, 170, 215, 0.16); color: var(--t-blau); box-shadow: inset 0 0 0 1.5px var(--t-blau); font-family: var(--font-display); font-size: 22px; letter-spacing: 1px; cursor: pointer; }
 .gd-panel .gd-fehler { margin: 12px 32px 0; }
-.gd-panel-drei { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 0.85fr); gap: 32px; padding: 22px 32px 28px; }
-.gd-spalte { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-.gd-rollen { display: flex; flex-direction: column; }
-.gd-auf-zeile { display: grid; grid-template-columns: 30px 36px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 46px; border-top: 1px solid var(--t-linie); }
-.gd-raus { width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--t-leise); font-size: 20px; line-height: 1; cursor: pointer; }
-.gd-voll { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 8px 42px; }
-.gd-voll span { font-size: 12px; color: var(--t-gelb); }
-.gd-voll input { min-height: 40px; margin: 0; box-sizing: border-box; border-radius: 8px; border: 1.5px solid var(--t-linie); background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 15px; padding: 0 10px; }
-.gd-auf-zeile .gd-nr { font-size: 15px; }
-.gd-auf-zeile .gd-name { font-size: 16px; }
-.gd-foto-knopf { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-size: 13px; font-weight: 700; cursor: pointer; }
+/* Aufstellung (Julius 03.12.): ein Raster gleich hoher Zeilen (64 px) fuer
+   Positionen und Kader; Spieler antippen oder am Griff rechts ziehen. */
+.gd-panel-drei { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.75fr); gap: 28px; padding: 20px 32px 24px; }
+.gd-spalte { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.gd-rollen { display: flex; flex-direction: column; gap: 8px; }
+.gd-auf-zeile { display: grid; grid-template-columns: 34px 44px minmax(0, 1fr) auto auto 44px 28px; align-items: center; column-gap: 10px; min-height: 64px; padding: 0 10px 0 14px; box-sizing: border-box; border-radius: 10px; background: var(--t-fl); }
+.gd-auf-zeile.leer { background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); }
+.gd-auf-zeile.leer .gd-griff { visibility: hidden; }
+.gd-auf-zeile.mit-voll { padding-bottom: 10px; }
+.gd-auf-name { display: flex; flex-direction: column; min-width: 0; }
+.gd-raus { width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--t-leise); font-size: 22px; line-height: 1; cursor: pointer; }
+.gd-voll { grid-column: 3 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.gd-voll span { grid-column: 1 / -1; font-size: 12px; color: var(--t-gelb); }
+.gd-voll input { min-height: 44px; margin: 0; box-sizing: border-box; border-radius: 8px; border: 1.5px solid var(--t-linie); background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 15px; padding: 0 10px; }
+.gd-auf-zeile .gd-nr { font-size: 16px; }
+.gd-auf-zeile .gd-name { font-size: 18px; }
+.av.gd-av.gross, .gd-leer.gross { width: 44px; height: 44px; font-size: 15px; }
+.gd-foto-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0; box-sizing: border-box; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-size: 13px; font-weight: 700; cursor: pointer; }
 .gd-foto-knopf.gross { min-height: 44px; padding: 0 16px; font-size: 15px; color: var(--t-text); }
-.gd-typ { min-height: 32px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-family: var(--font-cond); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.gd-typ { min-height: 44px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-family: var(--font-cond); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .gd-typ.gast { box-shadow: inset 0 0 0 1.5px var(--t-gelb); color: var(--t-gelb); }
 .gd-typ.neu { box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
-.gd-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.gd-chip { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 14px 0 8px; border-radius: 8px; border: 0; background: var(--t-fl); color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; min-width: 0; }
-.gd-chip span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gd-chip.drin { box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); }
+.gd-chips { display: flex; flex-direction: column; gap: 8px; }
+.gd-spieler { display: grid; grid-template-columns: 44px minmax(0, 1fr) 28px; align-items: center; column-gap: 12px; min-height: 64px; width: 100%; margin: 0; padding: 0 10px 0 12px; box-sizing: border-box; border-radius: 10px; border: 0; background: var(--t-fl); color: var(--t-text); font-family: var(--font-body); cursor: pointer; text-align: left; }
+.gd-spieler-text { display: flex; flex-direction: column; min-width: 0; }
+.gd-spieler-text b { font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-spieler-text small { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t-leise); font-variant-numeric: tabular-nums; }
+.gd-spieler-text small i { font-style: normal; font-family: var(--font-cond); font-weight: 700; color: var(--t-blau); }
+.gd-spieler.drin { box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); }
+/* Griff: die typische Ecke zum Anfassen; dort zieht der Finger sofort. */
+.gd-griff { display: flex; align-items: center; justify-content: center; align-self: stretch; width: 28px; margin-right: -6px; color: var(--t-leise); opacity: 0.7; cursor: grab; touch-action: none; }
+.gd-panel [data-gd-zug] { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gd-panel [data-gd-zug] .gd-griff { touch-action: none; }
+.gd-quelle { opacity: 0.35; }
+.gd-ziel-an { box-shadow: inset 0 0 0 2px var(--t-blau) !important; background: var(--t-hl) !important; }
+.gd-kader-spalte.gd-ziel-an { border-radius: 10px; }
+.gd-geist { position: fixed !important; left: 0; top: 0; z-index: 1000; margin: 0 !important; pointer-events: none; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 0 0 2px var(--t-blau) !important; opacity: 0.95; }
+.gd-geist .gd-voll { display: none; }
+body.gd-zieht, body.gd-zieht * { cursor: grabbing !important; }
 .gd-plus { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 18px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 700; cursor: pointer; }
 .gd-gegner-spalte { gap: 10px; padding-left: 28px; border-left: 1px solid var(--t-linie); }
 .gd-gegner-kopf { display: flex; align-items: center; gap: 10px; }
@@ -8920,7 +8942,6 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
   .gd-wahl-knopf b { font-size: 34px; }
   .lg-teamlogo.gd-gross, .gd-auge { width: 64px; height: 64px; }
   .gd-teams { grid-template-columns: minmax(0, 1fr); }
-  .gd-panel-drei { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .gd-gegner-spalte { padding-left: 0; border-left: 0; }
   .gd-willkommen b { font-size: 32px; }
   .gd-uhr b { font-size: 44px; }
@@ -8931,6 +8952,30 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
   .gd-sub { display: none; }
   .gd-panel-kopf { flex-wrap: wrap; padding: 12px 16px; }
   .gd-panel-drei { padding: 14px 16px 20px; }
+}
+/* iPad hochkant und Split View: Positionen und Kader nebeneinander, der
+   Gegner darunter; am Handy alles untereinander. */
+@media (max-width: 1099.98px) {
+  .gd-panel-drei { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px 24px; }
+  .gd-gegner-spalte { grid-column: 1 / -1; padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--t-linie); overflow: visible; }
+}
+@media (max-width: 699.98px) {
+  .gd-panel-drei { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; }
+  .gd-spalte { overflow: visible; min-height: auto; }
+  /* Am Handy zweizeilig: Name oben, Status und Foto darunter. */
+  .gd-auf-zeile { grid-template-columns: 28px 40px auto minmax(0, 1fr) 40px 24px; grid-template-areas: "nr av name name raus griff" "nr av typ foto raus griff"; column-gap: 8px; row-gap: 4px; padding: 8px 6px 8px 10px; }
+  .gd-auf-zeile.leer { grid-template-areas: "nr av name name raus griff"; }
+  .gd-auf-zeile .gd-x { display: none; }
+  .gd-auf-zeile > .gd-nr { grid-area: nr; }
+  .gd-auf-zeile > .av, .gd-auf-zeile > .gd-leer { grid-area: av; }
+  .gd-auf-zeile > .gd-auf-name { grid-area: name; }
+  .gd-auf-zeile > .gd-typ { grid-area: typ; justify-self: start; padding: 0 12px; font-size: 13px; }
+  .gd-auf-zeile > .gd-foto-knopf { grid-area: foto; justify-self: start; }
+  .gd-auf-zeile > .gd-raus { grid-area: raus; width: 40px; }
+  .gd-auf-zeile > .gd-griff { grid-area: griff; }
+  .gd-auf-zeile > .gd-voll { grid-column: 3 / -1; grid-row: 3; }
+  .gd-auf-zeile .gd-name { font-size: 17px; }
+  .av.gd-av.gross, .gd-leer.gross { width: 40px; height: 40px; }
 }
 
 
@@ -38259,8 +38304,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       ? '<section class="gd-anwurf"><span class="gd-klein-titel">ANWURF</span>' + gameOnKnopf(true) + '<span class="gd-hinweis">' + gameOnText + '</span></section>'
       : '<section class="gd-challenge' + (UI.gdRoll ? ' roll' : '') + '"><span class="gd-klein-titel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>CHALLENGE · BIS ES LOSGEHT</span>' +
           '<b class="gd-zahl">' + chal.zahl + '</b>' +
-          '<div class="gd-weg">' + chal.weg.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
-          '<button type="button" class="gd-neu" data-action="gd-challenge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>NEU</button>' +
+          /* NEU klein und ohne Rahmen direkt neben dem Finishweg (Julius 03.12.). */
+          '<div class="gd-weg-zeile"><div class="gd-weg">' + chal.weg.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
+          '<button type="button" class="gd-neu" data-action="gd-challenge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>NEU</button></div>' +
           '<span class="gd-hinweis">Geschafft? Neu tippen, dann kommt die nächste Zahl unter 100.</span>' +
           (beide && !t.turnier ? '<div class="gd-go-ecke">' + gameOnKnopf(false) + '<span class="gd-hinweis r">' + gameOnText + '</span></div>' : '') +
         '</section>';
@@ -38295,44 +38341,73 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return seite + panel;
   }
 
+  /* Skill fuer die Kaderliste der Aufstellung: der Karriere-Schnitt (3-Dart-
+     Average ueber alle gewerteten X01-Spiele). Einmal je Archivstand. */
+  var gdSkillCache = { key: '', map: null };
+  function gdSkill(id) {
+    var key = String(S.history.length);
+    if (gdSkillCache.key !== key) {
+      var c = career(), m = {};
+      Object.keys(c).forEach(function (k) { var st = finalize(c[k]); m[k] = st.darts ? st.avg : null; });
+      gdSkillCache = { key: key, map: m };
+    }
+    var v = gdSkillCache.map[id];
+    return typeof v === 'number' ? v : null;
+  }
+  var GD_GRIFF = '<span class="gd-griff" aria-hidden="true"><svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor"><circle cx="4" cy="4" r="1.8"/><circle cx="10" cy="4" r="1.8"/><circle cx="4" cy="11" r="1.8"/><circle cx="10" cy="11" r="1.8"/><circle cx="4" cy="18" r="1.8"/><circle cx="10" cy="18" r="1.8"/></svg></span>';
+  /* Aufstellung (Julius 03.12.): Spieler antippen (naechste freie Position)
+     oder am Griff rechts auf eine Position ziehen. Alles in einem Raster
+     gleich hoher Zeilen; unser Kader in einer Spalte nach Skill sortiert. */
   function gdAufstellungHtml(t, o, lt, gegnerTeam) {
     var d = t.d, seite = o.seite === 'gegner' ? 'gegner' : 'wir';
     var team = seite === 'wir' ? LIGA.team : gegnerTeam, b = gdBuchstabe(lt, seite);
-    var belegt = {};
-    var zeilen = '';
+    var zeilen = '', posVon = {};
     for (var i = 0; i < 8; i++) {
       var x = gdPos(d, seite, i);
+      if (x.name) posVon[seite === 'wir' ? x.id + '|' + x.name : x.name] = b + (i + 1);
       if (i === 4) zeilen += '<div class="gd-trenn"><span>ERSATZ</span><i></i></div>';
-      if (x.name) belegt[seite === 'wir' ? x.id + '|' + x.name : x.name] = 1;
-      zeilen += '<div class="gd-auf-zeile"><span class="gd-nr">' + b + (i + 1) + '</span>' +
-        (x.name ? gdBild(d, seite, i, x, 'gd-av gross') : '<span class="gd-leer gross"></span>') +
-        '<span class="gd-name' + (x.name ? '' : ' leise') + '">' + (x.name ? esc(x.name) : 'offen') + '</span>' +
-        (x.name && !(seite === 'wir' && x.id && x.id !== '__name')
-          ? '<label class="gd-foto-knopf"><input type="file" accept="image/*" data-role="gd-foto" data-seite="' + seite + '" data-i="' + i + '" hidden>' +
-            '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>Foto</label>'
-          : '<span></span>') +
-        (x.name ? '<button type="button" class="gd-typ' + (x.typ ? ' ' + x.typ : '') + '" data-action="gd-typ" data-seite="' + seite + '" data-i="' + i + '">' + GD_TYP_TEXT[x.typ || ''] + '</button>' : '<span></span>') +
-        (x.name ? '<button type="button" class="gd-raus" data-action="gd-raus" data-seite="' + seite + '" data-i="' + i + '" aria-label="' + esc(x.name) + ' herausnehmen">×</button>' : '<span></span>') +
-        '</div>';
       /* Unserem Spieler fehlt der volle Name (Bogen): hier nachtragen. */
       var vp = seite === 'wir' && i < 4 && x.id && x.id !== '__name' ? profile(x.id) : null;
-      if (vp && vollFehlt(vp)) zeilen += '<div class="gd-voll"><span>Voller Name für den Bogen:</span>' + vollFelderHtml(vp, d) + '</div>';
+      var vollFehlend = !!(vp && vollFehlt(vp));
+      var foto = x.name && !(seite === 'wir' && x.id && x.id !== '__name');
+      zeilen += '<div class="gd-auf-zeile' + (x.name ? '' : ' leer') + (vollFehlend ? ' mit-voll' : '') + '" data-gd-ziel="' + i + '" data-seite="' + seite + '"' + (x.name ? ' data-gd-zug="platz" data-i="' + i + '"' : '') + '>' +
+        '<span class="gd-nr">' + b + (i + 1) + '</span>' +
+        (x.name ? gdBild(d, seite, i, x, 'gd-av gross') : '<span class="gd-leer gross"></span>') +
+        '<span class="gd-auf-name"><span class="gd-name' + (x.name ? '' : ' leise') + '">' + (x.name ? esc(x.name) : 'offen') + '</span>' +
+'</span>' +
+        (foto
+          ? '<label class="gd-foto-knopf" aria-label="Foto für ' + esc(x.name) + '"><input type="file" accept="image/*" data-role="gd-foto" data-seite="' + seite + '" data-i="' + i + '" hidden>' +
+            '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></label>'
+          : '<span class="gd-x"></span>') +
+        (x.name ? '<button type="button" class="gd-typ' + (x.typ ? ' ' + x.typ : '') + '" data-action="gd-typ" data-seite="' + seite + '" data-i="' + i + '">' + GD_TYP_TEXT[x.typ || ''] + '</button>' : '<span class="gd-x"></span>') +
+        (x.name ? '<button type="button" class="gd-raus" data-action="gd-raus" data-seite="' + seite + '" data-i="' + i + '" aria-label="' + esc(x.name) + ' herausnehmen">×</button>' : '<span></span>') +
+        (x.name ? GD_GRIFF : '<span class="gd-x"></span>') +
+        (vollFehlend ? '<div class="gd-voll"><span>Voller Name für den Bogen</span>' + vollFelderHtml(vp, d) + '</div>' : '') +
+        '</div>';
     }
+    var spielerKnopf = function (attr, bild, name, info, drin) {
+      return '<button type="button" class="gd-spieler' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="' + seite + '" ' + attr + ' data-gd-zug="kader">' + bild +
+        '<span class="gd-spieler-text"><b>' + esc(name) + '</b>' + (info ? '<small>' + info + '</small>' : '') + '</span>' + GD_GRIFF + '</button>';
+    };
     var chips;
     if (seite === 'wir') {
-      chips = ligaKader().map(function (p) {
-        var drin = false;
-        for (var k = 0; k < 8; k++) if (gdPos(d, 'wir', k).id === p.id) drin = true;
-        return '<button type="button" class="gd-chip' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="wir" data-id="' + esc(p.id) + '">' + avatarHTML(p, 'gd-av gross') + '<span>' + esc(p.name) + '</span></button>';
+      var kader = ligaKader().map(function (p, k) { return { p: p, k: k, s: gdSkill(p.id) }; });
+      kader.sort(function (a, c) {
+        if ((a.s === null) !== (c.s === null)) return a.s === null ? 1 : -1;
+        return (a.s === null ? 0 : c.s - a.s) || a.k - c.k;
+      });
+      chips = kader.map(function (e) {
+        var p = e.p, pos = '';
+        for (var k = 0; k < 8; k++) { var y0 = gdPos(d, 'wir', k); if (y0.id === p.id) pos = b + (k + 1); }
+        var info = (pos ? '<i>' + pos + '</i>' : '') + (e.s === null ? 'noch ohne Schnitt' : 'Ø ' + e.s.toFixed(1).replace('.', ','));
+        return spielerKnopf('data-id="' + esc(p.id) + '"', avatarHTML(p, 'gd-av gross'), p.name, info, !!pos);
       }).join('');
     } else {
       /* Neu angelegte Spieler ohne freie Position (gegnerBank) stehen vorn. */
       var bankNamen = (Array.isArray(d.gegnerBank) ? d.gegnerBank : []).map(function (b) { return (b.vor + ' ' + b.nach).replace(/\s+/g, ' ').trim(); });
       chips = bankNamen.concat(ligaGegnerKader(gegnerTeam).filter(function (n) { return bankNamen.indexOf(n) < 0; })).map(function (n) {
-        var drin = false;
-        for (var k = 0; k < 8; k++) if (gdPos(d, 'gegner', k).name === n) drin = true;
-        var t2 = n.split(' ');
-        return '<button type="button" class="gd-chip' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="gegner" data-name="' + esc(n) + '"><span class="av gd-av gross init gd-init">' + esc(gdKurz(n)) + '</span><span>' + esc(t2[0] + (t2.length > 1 ? ' ' + t2[t2.length - 1].charAt(0) + '.' : '')) + '</span></button>';
+        var pos = posVon[n] || '';
+        return spielerKnopf('data-name="' + esc(n) + '"', '<span class="av gd-av gross init gd-init">' + esc(gdKurz(n)) + '</span>', n, pos ? '<i>' + pos + '</i>aufgestellt' : '', !!pos);
       }).join('');
     }
     var andereSeite = seite === 'wir' ? 'gegner' : 'wir', andersTeam = seite === 'wir' ? gegnerTeam : LIGA.team;
@@ -38348,14 +38423,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     return '<div class="gd-panel" role="dialog" aria-modal="true" aria-label="Aufstellung">' +
       '<header class="gd-panel-kopf">' + teamLogoHtml(team, 'gd-panel-logo') +
-        '<span class="gd-panel-titel"><b>AUFSTELLUNG ' + esc(team.toUpperCase()) + '</b><small>' + b + '1 bis ' + b + '4 starten, ' + b + '5 bis ' + b + '8 sind Ersatz. Es muss noch nicht jeder gemeldet sein, Nachmelden geht auch später. Status antippen: gemeldet, Gastspieler, neu melden.</small></span>' +
+        '<span class="gd-panel-titel"><b>AUFSTELLUNG ' + esc(team.toUpperCase()) + '</b><small>' + b + '1 bis ' + b + '4 starten, ' + b + '5 bis ' + b + '8 sind Ersatz. Positionen lassen sich am Griff verschieben. Status antippen: gemeldet, Gastspieler, neu melden.</small></span>' +
         '<span class="gd-luft"></span><button type="button" class="gd-klein-link" data-action="gd-panel-zu">Abbrechen</button>' +
         '<button type="button" class="gd-bereit" data-action="tag-bereit">BEREIT</button></header>' +
       (o.fehler ? '<p class="gd-fehler" role="alert">' + esc(o.fehler) + '</p>' : '') +
       '<div class="gd-panel-drei">' +
         '<section class="gd-spalte"><span class="gd-klein-titel">REIHENFOLGE</span><div class="gd-rollen">' + zeilen + '</div></section>' +
-        '<section class="gd-spalte"><span class="gd-klein-titel">KADER</span><span class="gd-hinweis">Antippen, um einen Spieler in die nächste freie Position zu setzen oder wieder herauszunehmen.</span>' +
-          '<div class="gd-chips">' + chips + '</div>' +
+        '<section class="gd-spalte gd-kader-spalte"><span class="gd-klein-titel">' + (seite === 'wir' ? 'KADER · NACH SKILL' : 'KADER') + '</span><span class="gd-hinweis">Antippen setzt auf die nächste freie Position, nochmal antippen nimmt heraus. Oder am Griff rechts auf eine Position ziehen.</span>' +
+          '<div class="gd-chips" data-gd-kader="' + seite + '">' + chips + '</div>' +
           '<button type="button" class="gd-plus" data-action="gd-panel" data-value="neu" data-seite="' + seite + '"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Spieler</button></section>' +
         '<section class="gd-spalte gd-gegner-spalte"><span class="gd-gegner-kopf">' + teamLogoHtml(andersTeam, 'mini') + '<span class="gd-klein-titel">' + (seite === 'wir' ? 'GEGNER' : 'WIR') + '</span><span class="gd-luft"></span>' +
           '<span class="gd-status klein' + (aBereit ? ' bereit' : '') + '"><i></i>' + (aBereit ? 'Bereit!' : 'In Arbeit') + '</span></span>' +
@@ -38363,6 +38438,142 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           '<span class="gd-hinweis">' + (eins ? 'Das andere Team trägst du hier auch ein: Fenster schließen und dort Ändern.' : 'Erscheint, sobald ' + (seite === 'wir' ? 'der Gegner' : 'die andere Scheibe') + ' Bereit drückt.') + '</span></section>' +
       '</div></div>';
   }
+
+  /* Ziehen in der Aufstellung: ein Spieler aus dem Kader auf eine Position
+     (die belegte Position gibt ihren Spieler frei), eine Position auf eine
+     andere (tauschen) oder zurueck in den Kader (herausnehmen). */
+  function gdTausch(d, seite, a, b) {
+    if (a === b) return;
+    var xa = gdPos(d, seite, a), xb = gdPos(d, seite, b);
+    gdPosSetzen(d, seite, a, xb); gdPosSetzen(d, seite, b, xa);
+    var ka = (seite === 'gegner' ? 'g' : 'w') + a, kb = (seite === 'gegner' ? 'g' : 'w') + b;
+    ['fotos', 'neuInfo'].forEach(function (f) {
+      var o = d[f];
+      if (!o) return;
+      var va = o[ka], vb = o[kb];
+      if (vb === undefined) delete o[ka]; else o[ka] = vb;
+      if (va === undefined) delete o[kb]; else o[kb] = va;
+    });
+  }
+  function gdZiehenAblegen(q, ziel) {
+    var t = ligaTagAktiv();
+    if (!t || !q) return;
+    var d = t.d, seite = q.seite === 'gegner' ? 'gegner' : 'wir';
+    if (ziel === 'kader') {
+      if (q.i === undefined) return;
+      gdPosSetzen(d, seite, q.i, {}); gdFotoWeg(d, seite, q.i);
+    } else {
+      var z = Number(ziel);
+      if (!(z >= 0 && z < 8)) return;
+      if (q.i !== undefined) gdTausch(d, seite, q.i, z);
+      else {
+        var drin = -1;
+        for (var k = 0; k < 8; k++) { var x = gdPos(d, seite, k); if (seite === 'wir' ? x.id === q.id : x.name === q.name) drin = k; }
+        if (drin >= 0) gdTausch(d, seite, drin, z);
+        else {
+          gdFotoWeg(d, seite, z);
+          if (seite === 'wir') gdPosSetzen(d, 'wir', z, { id: q.id, typ: '' });
+          else { var tl = q.name.split(' '); gdPosSetzen(d, 'gegner', z, { vor: tl.slice(0, -1).join(' ') || q.name, nach: tl.length > 1 ? tl[tl.length - 1] : '', typ: '' }); }
+        }
+      }
+    }
+    ligaTagGetippt = Date.now(); save(); render();
+  }
+  /* Der Griff zieht sofort, der Rest der Zeile erst bei einer Bewegung zur
+     Seite oder nach kurzem Halten - so bleibt das Scrollen der Liste mit
+     dem Finger moeglich und ein Tipp bleibt ein Tipp. */
+  var gdZug = null, gdZugEnde = 0;
+  function gdZugZiel(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var z = el.closest('.gd-panel [data-gd-ziel]');
+    if (z && z.getAttribute('data-seite') === gdZug.q.seite) return z;
+    var k = el.closest('.gd-panel .gd-kader-spalte');
+    return k && gdZug.q.i !== undefined ? k : null;
+  }
+  function gdZugStart() {
+    var z = gdZug, r = z.el.getBoundingClientRect();
+    z.aktiv = true;
+    z.dx = z.x0 - r.left; z.dy = z.y0 - r.top;
+    var g = z.el.cloneNode(true);
+    g.removeAttribute('data-action'); g.removeAttribute('data-gd-ziel');
+    g.classList.add('gd-geist');
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    document.body.appendChild(g);
+    z.geist = g;
+    z.el.classList.add('gd-quelle');
+    document.body.classList.add('gd-zieht');
+    gdZugBewegen(z.x0, z.y0);
+    gdZugRollen();
+  }
+  function gdZugBewegen(x, y) {
+    var z = gdZug;
+    z.x = x; z.y = y;
+    z.geist.style.transform = 'translate(' + (x - z.dx) + 'px,' + (y - z.dy) + 'px)';
+    var ziel = gdZugZiel(x, y);
+    if (ziel !== z.ziel) {
+      if (z.ziel) z.ziel.classList.remove('gd-ziel-an');
+      z.ziel = ziel;
+      if (ziel) ziel.classList.add('gd-ziel-an');
+    }
+  }
+  /* Am Rand der scrollenden Spalte (oder am Handy der ganzen Seite) rollt
+     sie mit, damit eine Position ausserhalb des Bilds erreichbar bleibt. */
+  function gdZugRollen() {
+    var z = gdZug;
+    if (!z || !z.aktiv) return;
+    var el = document.elementFromPoint(z.x, z.y), box = el && el.closest && el.closest('.gd-spalte, .gd-panel-drei');
+    while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement && box.parentElement.closest('.gd-panel-drei');
+    if (box) {
+      var r = box.getBoundingClientRect(), rand = 56;
+      if (z.y < r.top + rand) box.scrollTop -= Math.ceil((r.top + rand - z.y) / 4);
+      else if (z.y > r.bottom - rand) box.scrollTop += Math.ceil((z.y - r.bottom + rand) / 4);
+    }
+    z.raf = requestAnimationFrame(gdZugRollen);
+  }
+  function gdZugAus(ablegen) {
+    var z = gdZug;
+    gdZug = null;
+    if (!z) return;
+    clearTimeout(z.halten);
+    if (z.raf) cancelAnimationFrame(z.raf);
+    if (!z.aktiv) return;
+    /* Nur der click, den dieses Loslassen gleich ausloest, wird verworfen. */
+    gdZugEnde = 1; setTimeout(function () { gdZugEnde = 0; }, 0);
+    document.body.classList.remove('gd-zieht');
+    if (z.geist && z.geist.parentNode) z.geist.parentNode.removeChild(z.geist);
+    if (z.el) z.el.classList.remove('gd-quelle');
+    if (z.ziel) z.ziel.classList.remove('gd-ziel-an');
+    if (ablegen && z.ziel) gdZiehenAblegen(z.q, z.ziel.hasAttribute('data-gd-ziel') ? z.ziel.getAttribute('data-gd-ziel') : 'kader');
+  }
+  document.addEventListener('pointerdown', function (ev) {
+    if (!ev.isPrimary || ev.button !== 0 || gdZug) return;
+    var el = ev.target.closest && ev.target.closest('.gd-panel [data-gd-zug]');
+    if (!el || ev.target.closest('.gd-raus, .gd-typ, .gd-foto-knopf, input')) return;
+    var q = { seite: el.getAttribute('data-seite') === 'gegner' ? 'gegner' : 'wir' };
+    if (el.getAttribute('data-gd-zug') === 'platz') q.i = Number(el.getAttribute('data-i'));
+    else if (el.hasAttribute('data-id')) q.id = el.getAttribute('data-id');
+    else q.name = el.getAttribute('data-name') || '';
+    gdZug = { el: el, q: q, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, griff: !!ev.target.closest('.gd-griff'), maus: ev.pointerType === 'mouse', aktiv: false };
+    if (!gdZug.maus && !gdZug.griff) gdZug.halten = setTimeout(function () { if (gdZug && !gdZug.aktiv) gdZugStart(); }, 380);
+  });
+  document.addEventListener('pointermove', function (ev) {
+    var z = gdZug;
+    if (!z || ev.pointerId !== z.id) return;
+    if (z.aktiv) { gdZugBewegen(ev.clientX, ev.clientY); return; }
+    var dx = ev.clientX - z.x0, dy = ev.clientY - z.y0, w = Math.sqrt(dx * dx + dy * dy);
+    if (z.griff || z.maus ? w > 5 : Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) gdZugStart();
+    else if (w > 10) gdZugAus(false);
+  });
+  document.addEventListener('pointerup', function (ev) { if (gdZug && ev.pointerId === gdZug.id) gdZugAus(true); });
+  document.addEventListener('pointercancel', function (ev) { if (gdZug && ev.pointerId === gdZug.id) gdZugAus(false); });
+  /* iOS: waehrend des Ziehens scrollt nichts mit. */
+  document.addEventListener('touchmove', function (ev) { if (gdZug && gdZug.aktiv && ev.cancelable) ev.preventDefault(); }, { passive: false });
+  /* Der click nach dem Loslassen gehoert zum Ziehen, nicht zum Antippen. */
+  window.addEventListener('click', function (ev) {
+    if (gdZugEnde && ev.target.closest && ev.target.closest('.gd-panel')) { ev.stopPropagation(); ev.preventDefault(); gdZugEnde = 0; }
+  }, true);
+  document.addEventListener('contextmenu', function (ev) { if (ev.target.closest && ev.target.closest('.gd-panel [data-gd-zug]')) ev.preventDefault(); });
 
   function gdNeuHtml(o) {
     var n = o.neu || (o.neu = { status: 'gast', u18: 'nein', g: 'm', foto: '' });

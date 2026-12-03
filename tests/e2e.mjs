@@ -5418,6 +5418,50 @@ await gruppe('Gaeste: temporaer, dauerhaft, Gast-Konto', async () => {
     return !!o && o.type === 'liga-start' && !html.includes('Besuchskonto') && chips >= 2;
   });
   check('in der Ligaspiel-Aufstellung steht kein Gast-Konto zur Wahl', imKader);
+  /* Aufstellung (Julius 03.12.): Kader in einer Spalte nach Skill, Spieler
+     am Griff auf eine Position ziehen, Positionen untereinander tauschen. */
+  {
+    const vpGd = page.viewportSize();
+    await page.setViewportSize({ width: 1180, height: 820 });
+    const vorher = await page.evaluate(() => {
+      const D = window.__dart, S = D.state();
+      window.__gdAlt = { game: S.game, matches: S.matches, tour: S.tour, current: S.current };
+      S.game = null; S.matches = []; S.tour = null; S.current = null;
+      D.setScreen('liga'); D.ui().ligaTab = 'plan'; D.render();
+      const w = document.querySelector('#liga-liste .liga-spieltag.wahl');
+      window.__ligaHeute = window.LIGA_DATEN.liga.termine.find((x) => x.id === w.getAttribute('data-id')).tag; D.render();
+      D.action('liga-spiel', document.querySelector('#liga-karte [data-action="liga-spiel"]'));
+      const o = D.ui().overlay;
+      S.ligaTag.platz = 'S1'; S.ligaTag.geholt = true; S.ligaTag.plaetze = { S1: { meiner: true, bereit: false, teile: '' }, S2: null };
+      o.panel = 'auf'; o.seite = 'wir'; D.render();
+      const zeilen = [...document.querySelectorAll('.gd-panel .gd-spieler')];
+      const frei = zeilen.find((z) => !z.classList.contains('drin'));
+      return { id: frei && frei.getAttribute('data-id'), eineSpalte: new Set(zeilen.map((z) => Math.round(z.getBoundingClientRect().left))).size === 1, griffe: document.querySelectorAll('.gd-panel .gd-spieler .gd-griff').length === zeilen.length, erster: S.ligaTag.d.wir[0] };
+    });
+    check('Aufstellung: der Kader steht in einer Spalte, jede Zeile mit Griff', vorher.eineSpalte && vorher.griffe, JSON.stringify(vorher));
+    const ziehe = async (von, nach) => {
+      const a = await page.locator(von).first().boundingBox(), z = await page.locator(nach).first().boundingBox();
+      const sx = a.x + a.width - 14, sy = a.y + a.height / 2;
+      await page.mouse.move(sx, sy); await page.mouse.down();
+      for (let i = 1; i <= 8; i++) await page.mouse.move(sx + (z.x + z.width / 2 - sx) * i / 8, sy + (z.y + z.height / 2 - sy) * i / 8);
+      await page.mouse.up();
+    };
+    if (vorher.id) {
+      await ziehe(`.gd-panel .gd-spieler[data-id="${vorher.id}"]`, '.gd-panel .gd-auf-zeile[data-gd-ziel="4"]');
+      check('Aufstellung: ein Spieler laesst sich auf Position 5 ziehen', await page.evaluate((id) => window.__dart.state().ligaTag.d.wirE[0] === id, vorher.id));
+      await ziehe('.gd-panel .gd-auf-zeile[data-gd-ziel="4"]', '.gd-panel .gd-auf-zeile[data-gd-ziel="0"]');
+      check('Aufstellung: zwei Positionen tauschen beim Ziehen', await page.evaluate(([id, erster]) => { const d = window.__dart.state().ligaTag.d; return d.wir[0] === id && d.wirE[0] === erster; }, [vorher.id, vorher.erster]));
+      await page.locator(`.gd-panel .gd-spieler[data-id="${vorher.erster}"]`).click();
+      check('Aufstellung: Antippen nimmt weiter heraus', await page.evaluate((x) => window.__dart.state().ligaTag.d.wirE.indexOf(x) < 0 && window.__dart.state().ligaTag.d.wir.indexOf(x) < 0, vorher.erster));
+    }
+    await page.evaluate(() => {
+      const D = window.__dart, S = D.state();
+      D.ui().overlay = null; delete S.ligaTag; window.__ligaHeute = '2026-10-01';
+      Object.assign(S, window.__gdAlt); D.render();
+    });
+    await page.setViewportSize(vpGd);
+    await page.waitForTimeout(150);
+  }
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
     S.profiles = S.profiles.filter((p) => p.name !== 'Dauergast' && p.name !== 'Besuchskonto');

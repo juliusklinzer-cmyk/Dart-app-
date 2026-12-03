@@ -21938,8 +21938,9 @@
       ? '<section class="gd-anwurf"><span class="gd-klein-titel">ANWURF</span>' + gameOnKnopf(true) + '<span class="gd-hinweis">' + gameOnText + '</span></section>'
       : '<section class="gd-challenge' + (UI.gdRoll ? ' roll' : '') + '"><span class="gd-klein-titel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>CHALLENGE · BIS ES LOSGEHT</span>' +
           '<b class="gd-zahl">' + chal.zahl + '</b>' +
-          '<div class="gd-weg">' + chal.weg.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
-          '<button type="button" class="gd-neu" data-action="gd-challenge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>NEU</button>' +
+          /* NEU klein und ohne Rahmen direkt neben dem Finishweg (Julius 03.12.). */
+          '<div class="gd-weg-zeile"><div class="gd-weg">' + chal.weg.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
+          '<button type="button" class="gd-neu" data-action="gd-challenge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>NEU</button></div>' +
           '<span class="gd-hinweis">Geschafft? Neu tippen, dann kommt die nächste Zahl unter 100.</span>' +
           (beide && !t.turnier ? '<div class="gd-go-ecke">' + gameOnKnopf(false) + '<span class="gd-hinweis r">' + gameOnText + '</span></div>' : '') +
         '</section>';
@@ -21974,44 +21975,73 @@
     return seite + panel;
   }
 
+  /* Skill fuer die Kaderliste der Aufstellung: der Karriere-Schnitt (3-Dart-
+     Average ueber alle gewerteten X01-Spiele). Einmal je Archivstand. */
+  var gdSkillCache = { key: '', map: null };
+  function gdSkill(id) {
+    var key = String(S.history.length);
+    if (gdSkillCache.key !== key) {
+      var c = career(), m = {};
+      Object.keys(c).forEach(function (k) { var st = finalize(c[k]); m[k] = st.darts ? st.avg : null; });
+      gdSkillCache = { key: key, map: m };
+    }
+    var v = gdSkillCache.map[id];
+    return typeof v === 'number' ? v : null;
+  }
+  var GD_GRIFF = '<span class="gd-griff" aria-hidden="true"><svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor"><circle cx="4" cy="4" r="1.8"/><circle cx="10" cy="4" r="1.8"/><circle cx="4" cy="11" r="1.8"/><circle cx="10" cy="11" r="1.8"/><circle cx="4" cy="18" r="1.8"/><circle cx="10" cy="18" r="1.8"/></svg></span>';
+  /* Aufstellung (Julius 03.12.): Spieler antippen (naechste freie Position)
+     oder am Griff rechts auf eine Position ziehen. Alles in einem Raster
+     gleich hoher Zeilen; unser Kader in einer Spalte nach Skill sortiert. */
   function gdAufstellungHtml(t, o, lt, gegnerTeam) {
     var d = t.d, seite = o.seite === 'gegner' ? 'gegner' : 'wir';
     var team = seite === 'wir' ? LIGA.team : gegnerTeam, b = gdBuchstabe(lt, seite);
-    var belegt = {};
-    var zeilen = '';
+    var zeilen = '', posVon = {};
     for (var i = 0; i < 8; i++) {
       var x = gdPos(d, seite, i);
+      if (x.name) posVon[seite === 'wir' ? x.id + '|' + x.name : x.name] = b + (i + 1);
       if (i === 4) zeilen += '<div class="gd-trenn"><span>ERSATZ</span><i></i></div>';
-      if (x.name) belegt[seite === 'wir' ? x.id + '|' + x.name : x.name] = 1;
-      zeilen += '<div class="gd-auf-zeile"><span class="gd-nr">' + b + (i + 1) + '</span>' +
-        (x.name ? gdBild(d, seite, i, x, 'gd-av gross') : '<span class="gd-leer gross"></span>') +
-        '<span class="gd-name' + (x.name ? '' : ' leise') + '">' + (x.name ? esc(x.name) : 'offen') + '</span>' +
-        (x.name && !(seite === 'wir' && x.id && x.id !== '__name')
-          ? '<label class="gd-foto-knopf"><input type="file" accept="image/*" data-role="gd-foto" data-seite="' + seite + '" data-i="' + i + '" hidden>' +
-            '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>Foto</label>'
-          : '<span></span>') +
-        (x.name ? '<button type="button" class="gd-typ' + (x.typ ? ' ' + x.typ : '') + '" data-action="gd-typ" data-seite="' + seite + '" data-i="' + i + '">' + GD_TYP_TEXT[x.typ || ''] + '</button>' : '<span></span>') +
-        (x.name ? '<button type="button" class="gd-raus" data-action="gd-raus" data-seite="' + seite + '" data-i="' + i + '" aria-label="' + esc(x.name) + ' herausnehmen">×</button>' : '<span></span>') +
-        '</div>';
       /* Unserem Spieler fehlt der volle Name (Bogen): hier nachtragen. */
       var vp = seite === 'wir' && i < 4 && x.id && x.id !== '__name' ? profile(x.id) : null;
-      if (vp && vollFehlt(vp)) zeilen += '<div class="gd-voll"><span>Voller Name für den Bogen:</span>' + vollFelderHtml(vp, d) + '</div>';
+      var vollFehlend = !!(vp && vollFehlt(vp));
+      var foto = x.name && !(seite === 'wir' && x.id && x.id !== '__name');
+      zeilen += '<div class="gd-auf-zeile' + (x.name ? '' : ' leer') + (vollFehlend ? ' mit-voll' : '') + '" data-gd-ziel="' + i + '" data-seite="' + seite + '"' + (x.name ? ' data-gd-zug="platz" data-i="' + i + '"' : '') + '>' +
+        '<span class="gd-nr">' + b + (i + 1) + '</span>' +
+        (x.name ? gdBild(d, seite, i, x, 'gd-av gross') : '<span class="gd-leer gross"></span>') +
+        '<span class="gd-auf-name"><span class="gd-name' + (x.name ? '' : ' leise') + '">' + (x.name ? esc(x.name) : 'offen') + '</span>' +
+'</span>' +
+        (foto
+          ? '<label class="gd-foto-knopf" aria-label="Foto für ' + esc(x.name) + '"><input type="file" accept="image/*" data-role="gd-foto" data-seite="' + seite + '" data-i="' + i + '" hidden>' +
+            '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></label>'
+          : '<span class="gd-x"></span>') +
+        (x.name ? '<button type="button" class="gd-typ' + (x.typ ? ' ' + x.typ : '') + '" data-action="gd-typ" data-seite="' + seite + '" data-i="' + i + '">' + GD_TYP_TEXT[x.typ || ''] + '</button>' : '<span class="gd-x"></span>') +
+        (x.name ? '<button type="button" class="gd-raus" data-action="gd-raus" data-seite="' + seite + '" data-i="' + i + '" aria-label="' + esc(x.name) + ' herausnehmen">×</button>' : '<span></span>') +
+        (x.name ? GD_GRIFF : '<span class="gd-x"></span>') +
+        (vollFehlend ? '<div class="gd-voll"><span>Voller Name für den Bogen</span>' + vollFelderHtml(vp, d) + '</div>' : '') +
+        '</div>';
     }
+    var spielerKnopf = function (attr, bild, name, info, drin) {
+      return '<button type="button" class="gd-spieler' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="' + seite + '" ' + attr + ' data-gd-zug="kader">' + bild +
+        '<span class="gd-spieler-text"><b>' + esc(name) + '</b>' + (info ? '<small>' + info + '</small>' : '') + '</span>' + GD_GRIFF + '</button>';
+    };
     var chips;
     if (seite === 'wir') {
-      chips = ligaKader().map(function (p) {
-        var drin = false;
-        for (var k = 0; k < 8; k++) if (gdPos(d, 'wir', k).id === p.id) drin = true;
-        return '<button type="button" class="gd-chip' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="wir" data-id="' + esc(p.id) + '">' + avatarHTML(p, 'gd-av gross') + '<span>' + esc(p.name) + '</span></button>';
+      var kader = ligaKader().map(function (p, k) { return { p: p, k: k, s: gdSkill(p.id) }; });
+      kader.sort(function (a, c) {
+        if ((a.s === null) !== (c.s === null)) return a.s === null ? 1 : -1;
+        return (a.s === null ? 0 : c.s - a.s) || a.k - c.k;
+      });
+      chips = kader.map(function (e) {
+        var p = e.p, pos = '';
+        for (var k = 0; k < 8; k++) { var y0 = gdPos(d, 'wir', k); if (y0.id === p.id) pos = b + (k + 1); }
+        var info = (pos ? '<i>' + pos + '</i>' : '') + (e.s === null ? 'noch ohne Schnitt' : 'Ø ' + e.s.toFixed(1).replace('.', ','));
+        return spielerKnopf('data-id="' + esc(p.id) + '"', avatarHTML(p, 'gd-av gross'), p.name, info, !!pos);
       }).join('');
     } else {
       /* Neu angelegte Spieler ohne freie Position (gegnerBank) stehen vorn. */
       var bankNamen = (Array.isArray(d.gegnerBank) ? d.gegnerBank : []).map(function (b) { return (b.vor + ' ' + b.nach).replace(/\s+/g, ' ').trim(); });
       chips = bankNamen.concat(ligaGegnerKader(gegnerTeam).filter(function (n) { return bankNamen.indexOf(n) < 0; })).map(function (n) {
-        var drin = false;
-        for (var k = 0; k < 8; k++) if (gdPos(d, 'gegner', k).name === n) drin = true;
-        var t2 = n.split(' ');
-        return '<button type="button" class="gd-chip' + (drin ? ' drin' : '') + '" data-action="gd-chip" data-seite="gegner" data-name="' + esc(n) + '"><span class="av gd-av gross init gd-init">' + esc(gdKurz(n)) + '</span><span>' + esc(t2[0] + (t2.length > 1 ? ' ' + t2[t2.length - 1].charAt(0) + '.' : '')) + '</span></button>';
+        var pos = posVon[n] || '';
+        return spielerKnopf('data-name="' + esc(n) + '"', '<span class="av gd-av gross init gd-init">' + esc(gdKurz(n)) + '</span>', n, pos ? '<i>' + pos + '</i>aufgestellt' : '', !!pos);
       }).join('');
     }
     var andereSeite = seite === 'wir' ? 'gegner' : 'wir', andersTeam = seite === 'wir' ? gegnerTeam : LIGA.team;
@@ -22027,14 +22057,14 @@
     }
     return '<div class="gd-panel" role="dialog" aria-modal="true" aria-label="Aufstellung">' +
       '<header class="gd-panel-kopf">' + teamLogoHtml(team, 'gd-panel-logo') +
-        '<span class="gd-panel-titel"><b>AUFSTELLUNG ' + esc(team.toUpperCase()) + '</b><small>' + b + '1 bis ' + b + '4 starten, ' + b + '5 bis ' + b + '8 sind Ersatz. Es muss noch nicht jeder gemeldet sein, Nachmelden geht auch später. Status antippen: gemeldet, Gastspieler, neu melden.</small></span>' +
+        '<span class="gd-panel-titel"><b>AUFSTELLUNG ' + esc(team.toUpperCase()) + '</b><small>' + b + '1 bis ' + b + '4 starten, ' + b + '5 bis ' + b + '8 sind Ersatz. Positionen lassen sich am Griff verschieben. Status antippen: gemeldet, Gastspieler, neu melden.</small></span>' +
         '<span class="gd-luft"></span><button type="button" class="gd-klein-link" data-action="gd-panel-zu">Abbrechen</button>' +
         '<button type="button" class="gd-bereit" data-action="tag-bereit">BEREIT</button></header>' +
       (o.fehler ? '<p class="gd-fehler" role="alert">' + esc(o.fehler) + '</p>' : '') +
       '<div class="gd-panel-drei">' +
         '<section class="gd-spalte"><span class="gd-klein-titel">REIHENFOLGE</span><div class="gd-rollen">' + zeilen + '</div></section>' +
-        '<section class="gd-spalte"><span class="gd-klein-titel">KADER</span><span class="gd-hinweis">Antippen, um einen Spieler in die nächste freie Position zu setzen oder wieder herauszunehmen.</span>' +
-          '<div class="gd-chips">' + chips + '</div>' +
+        '<section class="gd-spalte gd-kader-spalte"><span class="gd-klein-titel">' + (seite === 'wir' ? 'KADER · NACH SKILL' : 'KADER') + '</span><span class="gd-hinweis">Antippen setzt auf die nächste freie Position, nochmal antippen nimmt heraus. Oder am Griff rechts auf eine Position ziehen.</span>' +
+          '<div class="gd-chips" data-gd-kader="' + seite + '">' + chips + '</div>' +
           '<button type="button" class="gd-plus" data-action="gd-panel" data-value="neu" data-seite="' + seite + '"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Spieler</button></section>' +
         '<section class="gd-spalte gd-gegner-spalte"><span class="gd-gegner-kopf">' + teamLogoHtml(andersTeam, 'mini') + '<span class="gd-klein-titel">' + (seite === 'wir' ? 'GEGNER' : 'WIR') + '</span><span class="gd-luft"></span>' +
           '<span class="gd-status klein' + (aBereit ? ' bereit' : '') + '"><i></i>' + (aBereit ? 'Bereit!' : 'In Arbeit') + '</span></span>' +
@@ -22042,6 +22072,142 @@
           '<span class="gd-hinweis">' + (eins ? 'Das andere Team trägst du hier auch ein: Fenster schließen und dort Ändern.' : 'Erscheint, sobald ' + (seite === 'wir' ? 'der Gegner' : 'die andere Scheibe') + ' Bereit drückt.') + '</span></section>' +
       '</div></div>';
   }
+
+  /* Ziehen in der Aufstellung: ein Spieler aus dem Kader auf eine Position
+     (die belegte Position gibt ihren Spieler frei), eine Position auf eine
+     andere (tauschen) oder zurueck in den Kader (herausnehmen). */
+  function gdTausch(d, seite, a, b) {
+    if (a === b) return;
+    var xa = gdPos(d, seite, a), xb = gdPos(d, seite, b);
+    gdPosSetzen(d, seite, a, xb); gdPosSetzen(d, seite, b, xa);
+    var ka = (seite === 'gegner' ? 'g' : 'w') + a, kb = (seite === 'gegner' ? 'g' : 'w') + b;
+    ['fotos', 'neuInfo'].forEach(function (f) {
+      var o = d[f];
+      if (!o) return;
+      var va = o[ka], vb = o[kb];
+      if (vb === undefined) delete o[ka]; else o[ka] = vb;
+      if (va === undefined) delete o[kb]; else o[kb] = va;
+    });
+  }
+  function gdZiehenAblegen(q, ziel) {
+    var t = ligaTagAktiv();
+    if (!t || !q) return;
+    var d = t.d, seite = q.seite === 'gegner' ? 'gegner' : 'wir';
+    if (ziel === 'kader') {
+      if (q.i === undefined) return;
+      gdPosSetzen(d, seite, q.i, {}); gdFotoWeg(d, seite, q.i);
+    } else {
+      var z = Number(ziel);
+      if (!(z >= 0 && z < 8)) return;
+      if (q.i !== undefined) gdTausch(d, seite, q.i, z);
+      else {
+        var drin = -1;
+        for (var k = 0; k < 8; k++) { var x = gdPos(d, seite, k); if (seite === 'wir' ? x.id === q.id : x.name === q.name) drin = k; }
+        if (drin >= 0) gdTausch(d, seite, drin, z);
+        else {
+          gdFotoWeg(d, seite, z);
+          if (seite === 'wir') gdPosSetzen(d, 'wir', z, { id: q.id, typ: '' });
+          else { var tl = q.name.split(' '); gdPosSetzen(d, 'gegner', z, { vor: tl.slice(0, -1).join(' ') || q.name, nach: tl.length > 1 ? tl[tl.length - 1] : '', typ: '' }); }
+        }
+      }
+    }
+    ligaTagGetippt = Date.now(); save(); render();
+  }
+  /* Der Griff zieht sofort, der Rest der Zeile erst bei einer Bewegung zur
+     Seite oder nach kurzem Halten - so bleibt das Scrollen der Liste mit
+     dem Finger moeglich und ein Tipp bleibt ein Tipp. */
+  var gdZug = null, gdZugEnde = 0;
+  function gdZugZiel(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var z = el.closest('.gd-panel [data-gd-ziel]');
+    if (z && z.getAttribute('data-seite') === gdZug.q.seite) return z;
+    var k = el.closest('.gd-panel .gd-kader-spalte');
+    return k && gdZug.q.i !== undefined ? k : null;
+  }
+  function gdZugStart() {
+    var z = gdZug, r = z.el.getBoundingClientRect();
+    z.aktiv = true;
+    z.dx = z.x0 - r.left; z.dy = z.y0 - r.top;
+    var g = z.el.cloneNode(true);
+    g.removeAttribute('data-action'); g.removeAttribute('data-gd-ziel');
+    g.classList.add('gd-geist');
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    document.body.appendChild(g);
+    z.geist = g;
+    z.el.classList.add('gd-quelle');
+    document.body.classList.add('gd-zieht');
+    gdZugBewegen(z.x0, z.y0);
+    gdZugRollen();
+  }
+  function gdZugBewegen(x, y) {
+    var z = gdZug;
+    z.x = x; z.y = y;
+    z.geist.style.transform = 'translate(' + (x - z.dx) + 'px,' + (y - z.dy) + 'px)';
+    var ziel = gdZugZiel(x, y);
+    if (ziel !== z.ziel) {
+      if (z.ziel) z.ziel.classList.remove('gd-ziel-an');
+      z.ziel = ziel;
+      if (ziel) ziel.classList.add('gd-ziel-an');
+    }
+  }
+  /* Am Rand der scrollenden Spalte (oder am Handy der ganzen Seite) rollt
+     sie mit, damit eine Position ausserhalb des Bilds erreichbar bleibt. */
+  function gdZugRollen() {
+    var z = gdZug;
+    if (!z || !z.aktiv) return;
+    var el = document.elementFromPoint(z.x, z.y), box = el && el.closest && el.closest('.gd-spalte, .gd-panel-drei');
+    while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement && box.parentElement.closest('.gd-panel-drei');
+    if (box) {
+      var r = box.getBoundingClientRect(), rand = 56;
+      if (z.y < r.top + rand) box.scrollTop -= Math.ceil((r.top + rand - z.y) / 4);
+      else if (z.y > r.bottom - rand) box.scrollTop += Math.ceil((z.y - r.bottom + rand) / 4);
+    }
+    z.raf = requestAnimationFrame(gdZugRollen);
+  }
+  function gdZugAus(ablegen) {
+    var z = gdZug;
+    gdZug = null;
+    if (!z) return;
+    clearTimeout(z.halten);
+    if (z.raf) cancelAnimationFrame(z.raf);
+    if (!z.aktiv) return;
+    /* Nur der click, den dieses Loslassen gleich ausloest, wird verworfen. */
+    gdZugEnde = 1; setTimeout(function () { gdZugEnde = 0; }, 0);
+    document.body.classList.remove('gd-zieht');
+    if (z.geist && z.geist.parentNode) z.geist.parentNode.removeChild(z.geist);
+    if (z.el) z.el.classList.remove('gd-quelle');
+    if (z.ziel) z.ziel.classList.remove('gd-ziel-an');
+    if (ablegen && z.ziel) gdZiehenAblegen(z.q, z.ziel.hasAttribute('data-gd-ziel') ? z.ziel.getAttribute('data-gd-ziel') : 'kader');
+  }
+  document.addEventListener('pointerdown', function (ev) {
+    if (!ev.isPrimary || ev.button !== 0 || gdZug) return;
+    var el = ev.target.closest && ev.target.closest('.gd-panel [data-gd-zug]');
+    if (!el || ev.target.closest('.gd-raus, .gd-typ, .gd-foto-knopf, input')) return;
+    var q = { seite: el.getAttribute('data-seite') === 'gegner' ? 'gegner' : 'wir' };
+    if (el.getAttribute('data-gd-zug') === 'platz') q.i = Number(el.getAttribute('data-i'));
+    else if (el.hasAttribute('data-id')) q.id = el.getAttribute('data-id');
+    else q.name = el.getAttribute('data-name') || '';
+    gdZug = { el: el, q: q, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, griff: !!ev.target.closest('.gd-griff'), maus: ev.pointerType === 'mouse', aktiv: false };
+    if (!gdZug.maus && !gdZug.griff) gdZug.halten = setTimeout(function () { if (gdZug && !gdZug.aktiv) gdZugStart(); }, 380);
+  });
+  document.addEventListener('pointermove', function (ev) {
+    var z = gdZug;
+    if (!z || ev.pointerId !== z.id) return;
+    if (z.aktiv) { gdZugBewegen(ev.clientX, ev.clientY); return; }
+    var dx = ev.clientX - z.x0, dy = ev.clientY - z.y0, w = Math.sqrt(dx * dx + dy * dy);
+    if (z.griff || z.maus ? w > 5 : Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) gdZugStart();
+    else if (w > 10) gdZugAus(false);
+  });
+  document.addEventListener('pointerup', function (ev) { if (gdZug && ev.pointerId === gdZug.id) gdZugAus(true); });
+  document.addEventListener('pointercancel', function (ev) { if (gdZug && ev.pointerId === gdZug.id) gdZugAus(false); });
+  /* iOS: waehrend des Ziehens scrollt nichts mit. */
+  document.addEventListener('touchmove', function (ev) { if (gdZug && gdZug.aktiv && ev.cancelable) ev.preventDefault(); }, { passive: false });
+  /* Der click nach dem Loslassen gehoert zum Ziehen, nicht zum Antippen. */
+  window.addEventListener('click', function (ev) {
+    if (gdZugEnde && ev.target.closest && ev.target.closest('.gd-panel')) { ev.stopPropagation(); ev.preventDefault(); gdZugEnde = 0; }
+  }, true);
+  document.addEventListener('contextmenu', function (ev) { if (ev.target.closest && ev.target.closest('.gd-panel [data-gd-zug]')) ev.preventDefault(); });
 
   function gdNeuHtml(o) {
     var n = o.neu || (o.neu = { status: 'gast', u18: 'nein', g: 'm', foto: '' });

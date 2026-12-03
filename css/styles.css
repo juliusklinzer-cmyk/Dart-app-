@@ -8829,13 +8829,15 @@ html[data-hell="1"] .lh-zeile .wert { color: #9a6200; }
 .gd-klein-titel { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--t-leise); }
 .gd-hinweis { font-size: 13px; color: var(--t-leise); }
 .gd-hinweis.r { text-align: right; }
-.gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.gd-challenge { position: relative; flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 14px; }
 /* Mit nur vier Spielern je Team ist mehr Platz: das Minispiel gross
    (Julius 28.11.). */
 .gd-zahl { font-family: var(--font-display); font-weight: 400; font-size: clamp(120px, 24vh, 240px); line-height: 0.95; font-variant-numeric: tabular-nums; }
 .gd-weg { display: flex; gap: 14px; min-height: 72px; flex-wrap: wrap; justify-content: center; transition: opacity 0.25s ease; }
 .gd-weg span { min-width: 112px; padding: 14px 22px; box-sizing: border-box; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); color: var(--t-blau); font-family: var(--font-display); font-size: 34px; text-align: center; }
-.gd-neu { display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 0 34px; border-radius: 10px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; cursor: pointer; }
+.gd-weg-zeile { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.gd-neu { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: none; color: var(--t-leise); font-family: var(--font-display); font-size: 18px; letter-spacing: 1px; cursor: pointer; }
+.gd-neu:hover { color: var(--t-text); }
 /* Wuerfeln (gdWuerfeln): rollen, landen, Weg blendet ein. */
 .gd-challenge.roll .gd-zahl { color: var(--t-leise); }
 .gd-challenge.roll .gd-weg { opacity: 0; }
@@ -8870,25 +8872,45 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
 .gd-panel-titel small { font-size: 14px; color: var(--t-leise); max-width: 640px; }
 .gd-bereit { min-height: 52px; margin: 0; padding: 0 28px; border-radius: 8px; border: 0; background: rgba(70, 170, 215, 0.16); color: var(--t-blau); box-shadow: inset 0 0 0 1.5px var(--t-blau); font-family: var(--font-display); font-size: 22px; letter-spacing: 1px; cursor: pointer; }
 .gd-panel .gd-fehler { margin: 12px 32px 0; }
-.gd-panel-drei { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 0.85fr); gap: 32px; padding: 22px 32px 28px; }
-.gd-spalte { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-.gd-rollen { display: flex; flex-direction: column; }
-.gd-auf-zeile { display: grid; grid-template-columns: 30px 36px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 46px; border-top: 1px solid var(--t-linie); }
-.gd-raus { width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--t-leise); font-size: 20px; line-height: 1; cursor: pointer; }
-.gd-voll { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 8px 42px; }
-.gd-voll span { font-size: 12px; color: var(--t-gelb); }
-.gd-voll input { min-height: 40px; margin: 0; box-sizing: border-box; border-radius: 8px; border: 1.5px solid var(--t-linie); background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 15px; padding: 0 10px; }
-.gd-auf-zeile .gd-nr { font-size: 15px; }
-.gd-auf-zeile .gd-name { font-size: 16px; }
-.gd-foto-knopf { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-size: 13px; font-weight: 700; cursor: pointer; }
+/* Aufstellung (Julius 03.12.): ein Raster gleich hoher Zeilen (64 px) fuer
+   Positionen und Kader; Spieler antippen oder am Griff rechts ziehen. */
+.gd-panel-drei { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.75fr); gap: 28px; padding: 20px 32px 24px; }
+.gd-spalte { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.gd-rollen { display: flex; flex-direction: column; gap: 8px; }
+.gd-auf-zeile { display: grid; grid-template-columns: 34px 44px minmax(0, 1fr) auto auto 44px 28px; align-items: center; column-gap: 10px; min-height: 64px; padding: 0 10px 0 14px; box-sizing: border-box; border-radius: 10px; background: var(--t-fl); }
+.gd-auf-zeile.leer { background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); }
+.gd-auf-zeile.leer .gd-griff { visibility: hidden; }
+.gd-auf-zeile.mit-voll { padding-bottom: 10px; }
+.gd-auf-name { display: flex; flex-direction: column; min-width: 0; }
+.gd-raus { width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--t-leise); font-size: 22px; line-height: 1; cursor: pointer; }
+.gd-voll { grid-column: 3 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.gd-voll span { grid-column: 1 / -1; font-size: 12px; color: var(--t-gelb); }
+.gd-voll input { min-height: 44px; margin: 0; box-sizing: border-box; border-radius: 8px; border: 1.5px solid var(--t-linie); background: var(--t-bg); color: var(--t-text); font-family: var(--font-body); font-size: 15px; padding: 0 10px; }
+.gd-auf-zeile .gd-nr { font-size: 16px; }
+.gd-auf-zeile .gd-name { font-size: 18px; }
+.av.gd-av.gross, .gd-leer.gross { width: 44px; height: 44px; font-size: 15px; }
+.gd-foto-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0; box-sizing: border-box; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-size: 13px; font-weight: 700; cursor: pointer; }
 .gd-foto-knopf.gross { min-height: 44px; padding: 0 16px; font-size: 15px; color: var(--t-text); }
-.gd-typ { min-height: 32px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-family: var(--font-cond); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.gd-typ { min-height: 44px; margin: 0; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise); font-family: var(--font-cond); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .gd-typ.gast { box-shadow: inset 0 0 0 1.5px var(--t-gelb); color: var(--t-gelb); }
 .gd-typ.neu { box-shadow: inset 0 0 0 1.5px var(--t-blau); color: var(--t-blau); }
-.gd-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.gd-chip { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 14px 0 8px; border-radius: 8px; border: 0; background: var(--t-fl); color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; min-width: 0; }
-.gd-chip span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gd-chip.drin { box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); }
+.gd-chips { display: flex; flex-direction: column; gap: 8px; }
+.gd-spieler { display: grid; grid-template-columns: 44px minmax(0, 1fr) 28px; align-items: center; column-gap: 12px; min-height: 64px; width: 100%; margin: 0; padding: 0 10px 0 12px; box-sizing: border-box; border-radius: 10px; border: 0; background: var(--t-fl); color: var(--t-text); font-family: var(--font-body); cursor: pointer; text-align: left; }
+.gd-spieler-text { display: flex; flex-direction: column; min-width: 0; }
+.gd-spieler-text b { font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-spieler-text small { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t-leise); font-variant-numeric: tabular-nums; }
+.gd-spieler-text small i { font-style: normal; font-family: var(--font-cond); font-weight: 700; color: var(--t-blau); }
+.gd-spieler.drin { box-shadow: inset 0 0 0 2px var(--t-blau); background: rgba(70, 170, 215, 0.12); }
+/* Griff: die typische Ecke zum Anfassen; dort zieht der Finger sofort. */
+.gd-griff { display: flex; align-items: center; justify-content: center; align-self: stretch; width: 28px; margin-right: -6px; color: var(--t-leise); opacity: 0.7; cursor: grab; touch-action: none; }
+.gd-panel [data-gd-zug] { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gd-panel [data-gd-zug] .gd-griff { touch-action: none; }
+.gd-quelle { opacity: 0.35; }
+.gd-ziel-an { box-shadow: inset 0 0 0 2px var(--t-blau) !important; background: var(--t-hl) !important; }
+.gd-kader-spalte.gd-ziel-an { border-radius: 10px; }
+.gd-geist { position: fixed !important; left: 0; top: 0; z-index: 1000; margin: 0 !important; pointer-events: none; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 0 0 2px var(--t-blau) !important; opacity: 0.95; }
+.gd-geist .gd-voll { display: none; }
+body.gd-zieht, body.gd-zieht * { cursor: grabbing !important; }
 .gd-plus { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 18px; border-radius: 8px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-text); color: var(--t-text); font-family: var(--font-body); font-size: 15px; font-weight: 700; cursor: pointer; }
 .gd-gegner-spalte { gap: 10px; padding-left: 28px; border-left: 1px solid var(--t-linie); }
 .gd-gegner-kopf { display: flex; align-items: center; gap: 10px; }
@@ -8917,7 +8939,6 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
   .gd-wahl-knopf b { font-size: 34px; }
   .lg-teamlogo.gd-gross, .gd-auge { width: 64px; height: 64px; }
   .gd-teams { grid-template-columns: minmax(0, 1fr); }
-  .gd-panel-drei { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .gd-gegner-spalte { padding-left: 0; border-left: 0; }
   .gd-willkommen b { font-size: 32px; }
   .gd-uhr b { font-size: 44px; }
@@ -8928,6 +8949,30 @@ html[data-hell="1"] .gd-schleier { background: rgba(21, 16, 17, 0.45); }
   .gd-sub { display: none; }
   .gd-panel-kopf { flex-wrap: wrap; padding: 12px 16px; }
   .gd-panel-drei { padding: 14px 16px 20px; }
+}
+/* iPad hochkant und Split View: Positionen und Kader nebeneinander, der
+   Gegner darunter; am Handy alles untereinander. */
+@media (max-width: 1099.98px) {
+  .gd-panel-drei { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px 24px; }
+  .gd-gegner-spalte { grid-column: 1 / -1; padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--t-linie); overflow: visible; }
+}
+@media (max-width: 699.98px) {
+  .gd-panel-drei { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; }
+  .gd-spalte { overflow: visible; min-height: auto; }
+  /* Am Handy zweizeilig: Name oben, Status und Foto darunter. */
+  .gd-auf-zeile { grid-template-columns: 28px 40px auto minmax(0, 1fr) 40px 24px; grid-template-areas: "nr av name name raus griff" "nr av typ foto raus griff"; column-gap: 8px; row-gap: 4px; padding: 8px 6px 8px 10px; }
+  .gd-auf-zeile.leer { grid-template-areas: "nr av name name raus griff"; }
+  .gd-auf-zeile .gd-x { display: none; }
+  .gd-auf-zeile > .gd-nr { grid-area: nr; }
+  .gd-auf-zeile > .av, .gd-auf-zeile > .gd-leer { grid-area: av; }
+  .gd-auf-zeile > .gd-auf-name { grid-area: name; }
+  .gd-auf-zeile > .gd-typ { grid-area: typ; justify-self: start; padding: 0 12px; font-size: 13px; }
+  .gd-auf-zeile > .gd-foto-knopf { grid-area: foto; justify-self: start; }
+  .gd-auf-zeile > .gd-raus { grid-area: raus; width: 40px; }
+  .gd-auf-zeile > .gd-griff { grid-area: griff; }
+  .gd-auf-zeile > .gd-voll { grid-column: 3 / -1; grid-row: 3; }
+  .gd-auf-zeile .gd-name { font-size: 17px; }
+  .av.gd-av.gross, .gd-leer.gross { width: 40px; height: 40px; }
 }
 
 
