@@ -111,6 +111,12 @@ async function navTo(screen) {
   if (ls === 'winner') await page.locator('#ls-ende [data-action="to-tournament"]').click();
   /* Seit 29.11. hinter dem Zahnrad der Uebersicht. */
   if (ls === 'winner' || ls === 'tournament') { await page.locator('#ligaspiel [data-action="la-einst"]').click(); await page.locator('#overlay-card [data-action="to-setup"]').click(); }
+  /* Seit 03.12. hat auch die Turnier-Uebersicht kein oberes Menue mehr
+     (Julius): heraus geht es ueber ••• › Turnier verlassen. */
+  if (!(await visible('#nav')) && await page.evaluate(() => window.__dart.state().screen === 'tournament' && !window.__dart.ui().overlay)) {
+    await page.locator('#screen-tournament [data-action="tour-einst"]').click();
+    await page.locator('#overlay-card [data-action="to-setup"]').click();
+  }
   await page.locator('#nav [data-screen="' + screen + '"]').click();
 }
 /* Spielerliste: am Handy oeffnet der Tipp auf die Karte das Profil, am
@@ -849,12 +855,15 @@ check('100+ Aufnahmen gezählt', champ.tons >= champ.s180);
 
 await gruppe('Ranglisten', async () => {
 await page.locator('#screen-winner [data-action="to-tournament"]').click();
+check('Turnier-Übersicht ohne oberes Menü (Julius 03.12.)', !(await visible('#nav')));
+await page.locator('#screen-tournament [data-action="tour-einst"]').click();
+await page.locator('#overlay-card [data-action="to-setup"]').click();
 check('Navigation außerhalb des Spiels sichtbar', await visible('#nav'));
 check('Navigation durchgehend deutsch: Spiel · Liga · Statistik · Spieler', (await page.locator('#nav button:not(.hidden)').allInnerTexts())
   .map((t) => t.trim().toLowerCase()).join('|') === 'spiel|liga|statistik|spieler');
 await navTo('stats');
-check('der Reiter Statistik oeffnet mit der Person (Ebenen-Schalter, Wer-Karte, Spieler-Chips)', (await visible('#screen-stats')) &&
-  (await page.locator('#stats-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-wer')) && (await page.locator('#stats-main .st-spieler .st-chip').count()) >= 4);
+check('der Reiter Statistik oeffnet mit der Person (Segment Person / Team, Kopf, Spielerwahl)', (await visible('#screen-stats')) &&
+  (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-held')) && (await visible('#stats-main .st-wahl .lst-wahl-knopf')));
 check('die Rangliste je Spielart ist in der Person nicht zu sehen', !(await visible('#stats-rang')));
 await rangAuf();
 check('Mannschaft › Alle Spielarten zeigt die Rangliste je Spielart', (await visible('#stats-rang')) && (await visible('#board-kacheln')));
@@ -5295,7 +5304,7 @@ await page.evaluate(() => {
   D.action('stats-person', { getAttribute: () => p.id });
 });
 check('aus der Liga in die Einzelstatistik des Reiters Statistik', (await visible('#screen-stats')) &&
-  (await page.locator('#stats-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-wer .av')));
+  (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-held .av')));
 await page.locator('#stats-main .st-karte').first().scrollIntoViewIfNeeded();
 await page.waitForTimeout(1200);
 check('aus der Liga kommend werden die Karten im Bild sichtbar (der geteilte Beobachter bleibt dran)', await page.evaluate(() => {
@@ -6156,6 +6165,12 @@ check('Punkte eingeben bei angefangener Aufnahme: sichtbarer Hinweis, das Feld b
 await page.locator('#lz-spiel .lz-ed button.zurueck').click();
 check('Zurueck nimmt den Dart, der Hinweis ist weg', (await rest(0)) === '141' && (await text('#lz-spiel .lz-meldung')).trim() === '');
 check('die Rücknahme wird kurz eingeblendet', (await text('#spiel-hinweis')).includes('zurückgenommen') && await page.evaluate(() => document.getElementById('spiel-hinweis').classList.contains('an')), await text('#spiel-hinweis'));
+/* Seit 03.12. (Julius): zwei Sekunden lang holt "Rückgängig" den Dart zurueck. */
+await page.locator('#spiel-hinweis [data-action="undo-zurueck"]').click();
+check('"Rückgängig" im Hinweis holt den zurückgenommenen Dart wieder (T20, Rest 81)', (await rest(0)) === '81' &&
+  !(await page.evaluate(() => document.getElementById('spiel-hinweis').classList.contains('an'))), await rest(0));
+await page.locator('#lz-spiel .lz-ed button.zurueck').click();
+check('danach nimmt Zurueck ihn wieder genau einmal', (await rest(0)) === '141');
 /* Ein offenes Menue sperrt die Tastatur - nichts wird dahinter gebucht oder zurueckgenommen. */
 await page.locator('#lz-spiel [data-action="game-menu"]').click();
 vorMenu = await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length);
@@ -8227,64 +8242,71 @@ const erster = await page.evaluate(() => {
   D.setScreen('stats');
   return { id: c.id, name: c.name, cricket: D.career()[c.id].cricketGames, rtw: D.career()[c.id].rtwGames };
 });
-check('die Person: Wer-Karte mit Profilbild und Namen, Spieler-Chips, der Gewaehlte markiert',
-  (await text('#stats-main .st-wer')).includes(erster.name) && (await page.locator('#stats-main .st-wer .av').count()) === 1 && (await page.locator('#stats-main .st-spieler .st-chip.on').count()) === 1 &&
-  (await text('#stats-main .st-spieler .st-chip.on')).includes(erster.name));
+/* Seit 03.12. im Liga-Stil nach dem Entwurf StatPerson / StatTeam (Julius):
+   Spielerwahl als Aufklappliste, Segmente Zeitraum und Person / Team,
+   grosser Kopf, sechs Kacheln ohne Kreise, neue Karten In Zahlen und
+   Persoenliche Bestwerte; weg sind Spieler-Chips, Profil-Knopf, Spielarten-Karte. */
+check('die Person: Kopf mit Profilbild und Namen, die Aufklappliste nennt den Gewaehlten, keine Spieler-Chips mehr',
+  (await text('#stats-main .st-held')).toLowerCase().includes(erster.name.toLowerCase()) && (await page.locator('#stats-main .st-held .av').count()) === 1 &&
+  (await text('#stats-main .st-wahl .lst-wahl-knopf')).toLowerCase().includes(erster.name.toLowerCase()) && (await page.locator('#stats-main .st-spieler').count()) === 0 &&
+  (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="person"]').count()) === 1);
 {
   const d = await page.evaluate(() => {
     const s = document.getElementById('screen-stats');
-    const w = s.querySelector('.st-wer'), h = s.querySelector('.st-karte h3'), eb = s.querySelector('#stats-ebene button');
+    const h = s.querySelector('.st-karte h3'), k = s.querySelector('#stats-main .st-kpi');
     const emoji = /[\u{1F300}-\u{1FAFF}\u{2705}\u{2728}\u{2694}\u{2696}\u{26A1}\u{23F1}]/u;
-    return { emoji: emoji.test(s.textContent) ? (s.textContent.match(emoji) || [])[0] : '', rand: getComputedStyle(w).borderLeftWidth, vor: getComputedStyle(h, '::before').content,
-      knoepfe: [...s.querySelectorAll('#stats-ebene button')].map((b) => b.textContent.trim()).join('|'), hoehe: eb.getBoundingClientRect().height };
+    return { emoji: emoji.test(s.textContent) ? (s.textContent.match(emoji) || [])[0] : '', vor: getComputedStyle(h, '::before').content,
+      blase: getComputedStyle(k, '::after').display, balken: getComputedStyle(k, '::before').width, titel: getComputedStyle(h).textTransform,
+      knoepfe: [...s.querySelectorAll('#stats-main .st-seg-ebene button')].map((b) => b.textContent.trim()).join('|'),
+      zeit: [...s.querySelectorAll('#stats-main .st-seg:not(.st-seg-ebene) button')].map((b) => b.textContent.trim()).join('|'),
+      alterSchalter: !!s.querySelector('#stats-ebene:not(.hidden)') };
   });
-  check('Design (Julius, 12.11.): keine Emojis, kein Balken links an der Wer-Karte, keine Balken vor den Kartentiteln, Schalter heisst Einzel / Mannschaft',
-    d.emoji === '' && d.rand === '1px' && d.vor === 'none' && d.knoepfe === 'Einzel|Mannschaft' && d.hoehe < 44, JSON.stringify(d));
+  check('Design (Julius, 03.12.): keine Emojis, Kacheln ohne Kreis mit Balken links, Kartentitel gross, Segmente Person|Team und Letzte 10|Letzte 30|Alle',
+    d.emoji === '' && d.vor === 'none' && d.blase === 'none' && d.balken === '4px' && d.titel === 'uppercase' && d.knoepfe === 'Person|Team' &&
+    d.zeit === 'Letzte 10|Letzte 30|Alle' && !d.alterSchalter, JSON.stringify(d));
   const z = await page.evaluate(() => {
     const k = [...document.querySelectorAll('#stats-main .st-kpi')];
     const avg = k.length && k[0].querySelector('.z') ? k[0].querySelector('.z').textContent.trim() : '';
-    return { avg: avg, davor: k.some((x) => /letzte \d+ vs\. davor/.test(x.textContent)), einzel: k.some((x) => /nur aus Einzel-Darts/.test(x.textContent)), n: k.length };
+    return { avg: avg, davor: k.some((x) => /letzte \d+ vs\. davor/.test(x.textContent)), n: k.length, hf: k.length ? k[k.length - 1].textContent : '' };
   });
-  check('Kennzahlen mit einer Nachkommastelle und Komma, der Vergleich heisst "vs. letzte 10" (oder fehlt bei wenigen Spielen)',
-    /^\d+,\d$/.test(z.avg) && !z.davor && !z.einzel, JSON.stringify(z));
+  check('sechs Kennzahlen mit einer Nachkommastelle und Komma, Hoechstes Finish mit bestem Leg',
+    /^\d+,\d$/.test(z.avg) && !z.davor && z.n === 6 && /bestes Leg \d+ Darts/.test(z.hf), JSON.stringify(z));
 }
-if (process.env.SHOTS) { await page.locator("#st-gegner").scrollIntoViewIfNeeded(); await page.waitForTimeout(900); await page.screenshot({ path: "tests/.shots/gegner.png" }); }
-check('Spielerprofil: der Spieler in Rot gegen den Rest des Teams in Blau, Gegnerbilanz mit Prozentzahl, Aktivitaet ueber die ganze Breite mit Kennkacheln', await page.evaluate(() => {
-  const r = document.getElementById('st-radar'), g = document.getElementById('st-gegner'), k = document.getElementById('st-kalender');
-  return r.textContent.includes('Rest des Teams') && r.querySelectorAll('polygon').length >= 6 && !!g && !g.querySelector('.st-track') && /\d+ %/.test(g.querySelector('tbody td:last-child').textContent) && getComputedStyle(g.querySelector('tbody td.n')).whiteSpace === 'nowrap' && g.querySelectorAll('tbody tr .av').length === g.querySelectorAll('tbody tr').length &&
-    !!k && k.classList.contains('breit') && k.querySelectorAll('.st-mini').length === 6 && document.getElementById('st-spielarten').classList.contains('zwei');
-}));
-check('weitere Spielarten: je gespielter Art ein Kopf mit drei Kennzahlen, zugeklappt', await page.evaluate((e) => {
-  const arten = [...document.querySelectorAll('#st-spielarten .st-art')];
-  const soll = (e.cricket ? 1 : 0) + (e.rtw ? 1 : 0);
-  return arten.length >= soll && soll >= 1 && arten.every((a) => a.querySelectorAll('.st-mini').length === 3 && !a.classList.contains('auf') && a.querySelector('.st-art-kopf'));
-}, erster));
-await page.locator('#st-spielarten .st-art-kopf').first().scrollIntoViewIfNeeded();
-await page.locator('#st-spielarten .st-art-kopf').first().click();
-check('ein Tipp klappt die Details auf: mehr Kennzahlen und die letzten Spiele', await page.evaluate(() => {
-  const a = document.querySelector('#st-spielarten .st-art');
-  return a.classList.contains('auf') && a.querySelector('.st-art-kopf').getAttribute('aria-expanded') === 'true' &&
-    a.querySelectorAll('.st-art-mehr .st-mini').length >= 1 && a.querySelectorAll('.st-art-liste .st-zl').length >= 1;
-}));
-check('das Aufklappen zeichnet still - nichts animiert noch einmal', (await page.locator('#stats-main .st-dash.st-still').count()) === 1);
-await page.locator('#st-spielarten .st-art-kopf').first().click();
-check('noch ein Tipp klappt wieder zu', (await page.locator('#st-spielarten .st-art.auf').count()) === 0);
+{
+  const kk = await page.evaluate(() => {
+    const r = document.getElementById('st-radar'), g = document.getElementById('st-gegner'), k = document.getElementById('st-kalender');
+    const iz = document.getElementById('st-inzahlen'), bw = document.getElementById('st-bestwerte');
+    const gz = g && g.querySelector('tbody td:last-child');
+    return { radar: !!r && r.textContent.includes('Rest des Teams') && r.querySelectorAll('polygon').length >= 6, gegner: !!gz && /\d+ %/.test(gz.textContent),
+      kal: !!k && k.classList.contains('breit'), iz: iz ? iz.querySelectorAll('.st-iz').length : 0, bw: bw ? bw.textContent.slice(0, 400) : '', bwBreit: !!bw && bw.classList.contains('breit'),
+      alt: ['st-spielarten', 'st-ligabilanz', 'st-zahlen', 'st-modi', 'st-rekorde'].filter((id) => document.getElementById(id)).join(',') };
+  });
+  check('Spielerprofil Rot gegen Blau, Gegnerbilanz mit Prozent, Aktivitaet breit, In Zahlen und Persoenliche Bestwerte (mit den anderen Spielarten), keine alten Karten',
+    kk.radar && kk.gegner && kk.kal && kk.iz >= 5 && kk.bwBreit && kk.bw.includes('Bester Average') && (kk.bw.includes('Cricket') || kk.bw.includes('Round the World')) && kk.alt === '', JSON.stringify(kk));
+}
 const zweiter = await page.evaluate(() => window.__dart.statsCrew()[1].id);
-await page.locator('#stats-main .st-spieler .st-chip[data-wert="' + zweiter + '"]').click();
-check('ein Spieler-Chip wechselt die Person', (await page.evaluate(() => window.__dart.ui().stats.spieler)) === zweiter && (await page.locator('#stats-main .st-spieler .st-chip.on[data-wert="' + zweiter + '"]').count()) === 1);
-check('"Profil ›" fuehrt ins Profil des Gewaehlten (ohne Konto darf jeder jedes Profil pflegen)', (await page.locator('#stats-main .st-wer [data-action="open-profile"][data-id="' + zweiter + '"]').count()) === 1);
+await page.locator('#stats-main .st-wahl .lst-wahl-knopf').click();
+check('die Spielerwahl klappt auf: der Kader nach Average, der Beste zuerst', await page.evaluate(() => {
+  const z = [...document.querySelectorAll('#stats-main .st-pop .lst-pop-zeile')];
+  const w = z.map((x) => parseFloat(x.querySelector('.sv').textContent.replace(',', '.'))).filter((v) => !isNaN(v));
+  return z.length >= 2 && w.every((v, i) => !i || w[i - 1] >= v) && document.querySelector('#stats-main .st-pop').textContent.includes('NACH AVERAGE');
+}));
+await page.locator('#stats-main .st-pop [data-action="stats-spieler"][data-wert="' + zweiter + '"]').click();
+check('ein Tipp in der Liste wechselt die Person und klappt zu', (await page.evaluate(() => window.__dart.ui().stats.spieler)) === zweiter &&
+  (await page.locator('#stats-main .st-pop').count()) === 0);
 
-await page.locator('#stats-ebene [data-wert="team"]').click();
-check('Mannschaft: Crew-Kennzahlen, Kader im Vergleich, Aktivitaet, Team-Form, Big Scores, Doppelquote, darunter die Rangliste je Spielart (keine Liga mehr hier)',
+await page.locator('#stats-main .st-seg-ebene [data-wert="team"]').click();
+check('Team: Kopf, sechs Kennzahlen, Kader im Vergleich, Team-Form, Aktivitaet, Rekorde der Crew, darunter die Rangliste je Spielart',
+  (await text('#stats-main .st-held')).includes('STATISTIK · TEAM') &&
   (await page.locator('#stats-main .st-kpi').count()) === 6 && (await page.locator('#st-kadervergleich .st-krow').count()) >= 2 &&
-  (await visible('#st-kalender')) && (await page.locator('#st-crewform').count()) === 1 && (await page.locator('#st-big').count()) === 1 && (await page.locator('#st-dbltrend').count()) === 1 &&
+  (await visible('#st-kalender')) && (await page.locator('#st-crewform').count()) === 1 && (await page.locator('#st-crewrekorde .st-rec').count()) >= 3 &&
   (await visible('#stats-rang')) && (await page.locator('#board-kacheln .bk-kachel').count()) >= 10 &&
-  (await page.locator('#stats-ebene button.on[data-wert="team"]').count()) === 1 && (await page.locator('#stats-main [data-action="stats-team"]').count()) === 0 && (await page.locator('#st-spieltage').count()) === 0);
+  (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="team"]').count()) === 1 && (await page.locator('#st-spieltage').count()) === 0);
 await page.locator('#st-kadervergleich .st-chip[data-wert="win"]').click();
 check('eine Kennzahl im Kader-Vergleich: Siegquote mit Prozent, die Seite zeichnet still', (await page.locator('#st-kadervergleich .st-chip.on[data-wert="win"]').count()) === 1 &&
   (await page.locator('#st-kadervergleich .st-kwert').first().innerText()).includes('%') && (await page.locator('#stats-main .st-dash.st-still').count()) === 1);
 await page.locator('#st-kadervergleich .st-krow').first().click();
-check('ein Tipp im Kader-Vergleich oeffnet die Person', (await page.locator('#stats-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-wer')));
+check('ein Tipp im Kader-Vergleich oeffnet die Person', (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-held')));
 await page.evaluate(() => { const D = window.__dart; D.ui().stats = null; D.ui().statsFilter = null; D.setScreen('setup'); });
 });
 
