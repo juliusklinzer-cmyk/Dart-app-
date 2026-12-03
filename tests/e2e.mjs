@@ -240,7 +240,7 @@ async function gruppe(name, fn) {
   try { await fn(); }
   catch (e) { check(name + ' (Gruppe abgebrochen)', false, String(e && e.message || e).split(String.fromCharCode(10))[0]); if (process.env.DBG) console.log(String(e && e.stack || e).slice(0, 1500)); }
 }
-let names, matchCount, rounds, pairs, firstName, activeName, hist0, table1, winner, opts, sumText, final, afterReload, carr, board, c1, champ, avgBoard, legBoard, detail, profileNames, c2, c3, cs, pA, pB, fuehrend, cSum, cCar, cWinner, before, rtwStarter, rA, misses, weiter, rTarget, rGross, wurfZahl, vorWeiter, vorRest, rSum, rCar, rWin, rBefore, kategorien, lines, legend, colors, det, ids, winnerBefore, dartsBefore, restBefore, standingsBefore, loserId, visitsBefore, profileCount, matchesBefore, voided, addable, quoteDartWeg, quotePunkteWeg, histText, histLower, alleIds, wahlHoehe, cOrder, throwsBefore, throwsMid, deadColor, liveColor, bullTot, cgKey, finState, fst, fA, fB, zielzahl, stechenDa, rundeVorher, finSum, finCar, ffA, ffGegner, vorher, rfrage, nachher, wonVorher, bestVorher, qOrder, qIds, amWurf, qSum, qCar, wonNachher, sA, sB, dranId, stand, bA, bB, drei, drei2, tippeQ, soloId, soloVorher, soloNachher, soloProfil, tippe, ntBox, kaderIds, neuerGast, nachtrag, rtwAufbau, eZiel, rtwIds, aufnahme, rtwSt, stCar, feierText, werferName, vorWurf, feierAn, restVorBust, farben, chipFarbe, weg, engine, engineStd, kal, dblId, avgVor, fiErg, fiStand, fiGegner, fiAmWurf, dblName, fiLage1, tokensDrin, gRest, fiLage2, tabEig, ersterSpieltag, rundenSoll, ical, icalPfad, icalInhalt, einzel, wechselProbe, ltZeilen, ltSoll, ltPunkte, ltLegDiff, zoomVor, zoomNach, peNach, visit, malen, fuellIds, vorG3, planWahl, vpTablet, kachel, vorMenu, tVor, tDoppel, tLeer, erste, geht, sbInfo, eigen, eigenP, zwLineup, fehlerVor, zurueck;
+let names, matchCount, rounds, pairs, firstName, activeName, hist0, table1, winner, opts, sumText, final, afterReload, carr, board, c1, champ, avgBoard, legBoard, detail, profileNames, c2, c3, cs, pA, pB, fuehrend, cSum, cCar, cWinner, before, rtwStarter, rA, misses, weiter, rTarget, rGross, wurfZahl, vorWeiter, vorRest, rSum, rCar, rWin, rBefore, kategorien, lines, legend, colors, det, ids, winnerBefore, dartsBefore, restBefore, standingsBefore, loserId, visitsBefore, profileCount, matchesBefore, voided, addable, quoteDartWeg, quotePunkteWeg, histText, histLower, alleIds, wahlHoehe, cOrder, throwsBefore, throwsMid, deadColor, liveColor, bullTot, cgKey, finState, fst, fA, fB, zielzahl, stechenDa, rundeVorher, finSum, finCar, ffA, ffGegner, vorher, rfrage, nachher, wonVorher, bestVorher, qOrder, qIds, amWurf, qSum, qCar, wonNachher, sA, sB, dranId, stand, bA, bB, drei, drei2, tippeQ, soloId, soloVorher, soloNachher, soloProfil, tippe, ntBox, kaderIds, neuerGast, nachtrag, rtwAufbau, eZiel, rtwIds, aufnahme, rtwSt, stCar, feierText, werferName, vorWurf, feierAn, restVorBust, farben, chipFarbe, weg, engine, engineStd, kal, dblId, avgVor, fiErg, fiStand, fiGegner, fiAmWurf, dblName, fiLage1, tokensDrin, gRest, fiLage2, tabEig, ersterSpieltag, rundenSoll, ical, icalPfad, icalInhalt, einzel, wechselProbe, ltZeilen, ltSoll, ltPunkte, ltLegDiff, zoomVor, zoomNach, peNach, visit, malen, fuellIds, vorG3, planWahl, vpTablet, kachel, vorMenu, tVor, tDoppel, tLeer, erste, geht, sbInfo, eigen, eigenP, zwLineup, zwVorher, fehlerVor, zurueck;
 
 async function quickLeg() {
   await typeScore(180); await typeScore(60);   // 321 / 441
@@ -1505,19 +1505,31 @@ zurueck = await page.evaluate((e) => {
 check('Abmeldung zurücknehmen: alle seine Spiele wieder offen, Legs der angefangenen bleiben', zurueck.offen && zurueck.alle && zurueck.raus === 0, JSON.stringify(zurueck));
 await page.locator('#overlay-card [data-action="ov-cancel"]').click();
 
-/* Zwischendurch: Cricket nebenbei, zurück ins Turnier, beenden. */
-check('die Zwischendurch-Karte bietet vier Nebenspiele', (await page.locator('#zwischendurch-karte [data-action="zw-wahl"]').count()) === 4);
-await page.locator('#zwischendurch-karte [data-action="zw-wahl"][data-kind="cricket"]').click();
+/* Zwischendurch: nur Finisher und Schnelles 201 (Julius 03.12.2026). */
+check('die Zwischendurch-Karte bietet Finisher und Schnelles 201', (await page.locator('#zwischendurch-karte [data-action="zw-wahl"]').count()) === 2 &&
+  (await text('#zwischendurch-karte')).includes('Schnelles 201') && (await text('#zwischendurch-karte')).includes('Finisher'));
+zwVorher = await page.evaluate(() => ({ start: window.__dart.state().settings.start, bestOf: window.__dart.state().settings.bestOf }));
+await page.locator('#zwischendurch-karte [data-action="zw-wahl"][data-kind="quick"]').click();
 check('der Dialog wählt die freien Spieler vor', (await page.locator('#overlay-card .zw-chip.an').count()) >= 1);
 zwLineup = await page.evaluate(() => window.__dart.state().lineup.slice());
 await page.locator('#overlay-card [data-action="zw-los"]').click();
 await bullOffGo();
-check('das Nebenspiel läuft als Cricket', await page.evaluate(() => { const S = window.__dart.state(); return !!S.game && S.game.kind === 'cricket' && S.game.zwischendurch === true && S.screen === 'cricket'; }));
-check('die Turnier-Aufstellung bleibt unberührt', JSON.stringify(await page.evaluate(() => window.__dart.state().lineup)) === JSON.stringify(zwLineup));
-await page.locator('#screen-cricket [data-action="game-menu"]').first().click();
-await page.locator('#cricket-menu-overlay [data-action="leave-game"]').click();
+check('das Nebenspiel läuft als Schnelles 201 über ein Leg', await page.evaluate(() => { const S = window.__dart.state(); return !!S.game && S.game.kind === 'quick' && S.game.start === 201 && S.game.bestOf === 1 && S.game.zwischendurch === true && S.screen === 'game'; }));
+check('Vorgaben und Turnier-Aufstellung bleiben unberührt', JSON.stringify(await page.evaluate(() => window.__dart.state().lineup)) === JSON.stringify(zwLineup) &&
+  JSON.stringify(await page.evaluate(() => ({ start: window.__dart.state().settings.start, bestOf: window.__dart.state().settings.bestOf }))) === JSON.stringify(zwVorher));
+await page.evaluate(() => { const D = window.__dart; D.state().game.legs[0].visits.push({ p: D.state().game.p[0], s: 60, d: 3 }); D.save(); });
+await page.locator('#screen-game [data-action="game-menu"]').first().click();
+await page.locator('#game-menu-overlay [data-action="to-tournament"]').click();
 check('Spiel verlassen führt zurück ins Turnier', await page.evaluate(() => window.__dart.state().screen === 'tournament'));
-check('die Karte zeigt das laufende Nebenspiel', (await text('#zwischendurch-karte')).includes('Cricket'));
+check('die Karte zeigt das laufende Nebenspiel', (await text('#zwischendurch-karte')).includes('Schnelles 201'));
+await page.locator('#schedule .match-row .go:not(.wo)').first().click().catch(() => {});
+check('eine Turnierpartie startet erst nach dem Nebenspiel', await page.evaluate(() => { const S = window.__dart.state(); return S.screen === 'tournament' && S.game && S.game.kind === 'quick'; }) &&
+  (await text('#overlay-card')).includes('Nebenspiel'));
+await page.locator('#overlay-card [data-action="ov-hinweis-zu"]').click();
+await page.locator('#zwischendurch-karte [data-action="zw-beenden"]').click();
+check('mit Wurf fragt Beenden nach', await page.locator('#overlay-card').isVisible());
+await page.evaluate(() => { const D = window.__dart; D.state().game.legs[0].visits = []; D.save(); });
+await page.locator('#overlay-card [data-action="ov-cancel"]').click().catch(() => {});
 await page.locator('#zwischendurch-karte [data-action="zw-beenden"]').click();
 check('ein Nebenspiel ohne Wurf ist sofort weg', await page.evaluate(() => !window.__dart.state().game && window.__dart.state().screen === 'tournament'));
 });
@@ -2310,11 +2322,11 @@ await page.evaluate(() => {
   S.settings.bestOf = 1; D.save();
 });
 
-/* ---------- Best of: alle Legs werden gespielt, Kurzstatistik nach jedem Leg ---------- */
+/* ---------- Best of: vorbei, sobald entschieden; Kurzstatistik nach jedem Leg ---------- */
 
 });
 
-await gruppe('Schnelles X01: Best of 3 Legs spielt alle drei Legs', async () => {
+await gruppe('Schnelles X01: Best of 3 Legs endet, sobald keiner mehr aufholen kann', async () => {
 await page.evaluate(() => {
   const D = window.__dart, S = D.state();
   S.game = null;
@@ -2345,14 +2357,15 @@ check('Statistik steht ueber den Knoepfen', await page.evaluate(() => {
 }));
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 await legFuer(bA);
-check('2:0 beendet Best of 3 NICHT - das dritte Leg wird gespielt', await page.evaluate(() => !window.__dart.currentMatch().done) &&
-  (await textKlein('#overlay-card')).includes('leg an'), await textKlein('#overlay-card'));
-await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
-check('Kopfzeile: Leg 3', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 3'));
-await legFuer(bB);
-check('nach drei Legs entschieden: 2:1 fuer A', await page.evaluate((a) => {
-  const m = window.__dart.currentMatch(); return m.done && m.winner === a && m.legs.length === 3;
-}, bA));
+check('2:0 entscheidet Best of 3 - das dritte Leg wird nicht mehr gespielt', await page.evaluate((a) => {
+  const m = window.__dart.currentMatch(); return m.done && m.winner === a && m.legs.length === 2;
+}, bA), await textKlein('#overlay-card'));
+check('2:1 nach drei Legs waere auch entschieden, 1:1 nicht', await page.evaluate(() => {
+  const D = window.__dart, m = D.currentMatch(), [a, b] = m.p;
+  const sp = (w) => ({ p: m.p, bestOf: 3, saetzeBestOf: 1, spieldauer: m.spieldauer, legs: w.map((x) => ({ winner: x, visits: [] })) });
+  return D.satzStand(sp([a, b])).sieger === null && D.satzStand(sp([a, b, a])).sieger === a &&
+    D.satzStand({ ...sp([a, a, b]), bestOf: 5 }).sieger === null && D.satzStand({ ...sp([a, a, a]), bestOf: 5 }).sieger === a;
+}));
 check('Glückwunsch an A mit Kurzstatistik des letzten Legs', (await textKlein('#overlay-card')).includes('glückwunsch, ' +
   (await page.evaluate((id) => window.__dart.pname(id), bA)).toLowerCase()) && (await page.locator('#overlay-card .leg-stat').count()) === 1);
 await page.locator('#overlay-card [data-action="open-summary"]').click();
@@ -2388,7 +2401,7 @@ await page.locator('#summary-actions [data-action="finish-game"]').click();
 
 });
 
-await gruppe('Best of ab drei Spielern: das letzte Leg macht nicht automatisch den Sieger', async () => {
+await gruppe('Best of ab drei Spielern: vorbei, sobald der Fuehrende nicht mehr einzuholen ist', async () => {
 await page.evaluate(() => {
   const D = window.__dart, S = D.state();
   S.game = null;
@@ -2400,10 +2413,9 @@ await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
 drei2 = await page.evaluate(() => window.__dart.currentMatch().p);
 await legFuerDrei(drei2[0]); await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
-await legFuerDrei(drei2[0]); await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
-await legFuerDrei(drei2[2]);
-check('A 2, C 1: Spiel vorbei, Sieger A - obwohl C das letzte Leg ausgemacht hat', await page.evaluate((a) => {
-  const m = window.__dart.currentMatch(); return m.done && m.winner === a;
+await legFuerDrei(drei2[0]);
+check('A 2, B 0, C 0 nach zwei von drei Legs: keiner holt mehr auf, Sieger A', await page.evaluate((a) => {
+  const m = window.__dart.currentMatch(); return m.done && m.winner === a && m.legs.length === 2;
 }, drei2[0]) && (await textKlein('#overlay-card')).includes('glückwunsch, ' + (await page.evaluate((id) => window.__dart.pname(id), drei2[0])).toLowerCase()));
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 await page.locator('#summary-actions [data-action="finish-game"]').click();
@@ -2417,6 +2429,81 @@ await page.evaluate(() => {
 
 /* ---------- Turnier-Modus: nur im Ligaspiel, Umschalten per Zyklus-Taste ---------- */
 
+});
+
+await gruppe('Spielmenue: gemischte Eingabe nachtraeglich (Julius 03.12.)', async () => {
+await page.evaluate(() => {
+  const D = window.__dart, S = D.state();
+  S.game = null;
+  S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id);
+  S.mode = 'quick'; S.settings.bestOf = 1; S.settings.tastatur = 0;
+  S.settings.dartModeMerk = 140; S.settings.dartModeFrom = 0;
+  D.save(); D.setScreen('setup');
+});
+await page.locator('[data-action="start-game"]').click();
+await bullOffGo();
+await page.locator('#screen-game [data-action="game-menu"]').first().click();
+check('im Menue steht "Gemischte Eingabe" (aus), ohne Grenze', await visible('#game-menu-eingabe') &&
+  (await page.locator('#game-menu-eingabe [data-action="menu-gemischt"][data-value="0"].active').count()) === 1 &&
+  (await page.locator('#game-menu-eingabe [data-setting="dartModeFrom"]').count()) === 0);
+await page.locator('#game-menu-eingabe [data-action="menu-gemischt"][data-value="1"]').click();
+check('an: die gemerkte Grenze 140 gilt, die Grenze ist waehlbar, das Menue bleibt offen', await page.evaluate(() => window.__dart.state().settings.dartModeFrom === 140) &&
+  (await page.locator('#game-menu-eingabe [data-setting="dartModeFrom"] button').count()) === 4 && await visible('#game-menu-overlay'));
+await page.locator('#game-menu-eingabe [data-setting="dartModeFrom"] button[data-value="180"]').click();
+check('Grenze 180 gewaehlt', await page.evaluate(() => window.__dart.state().settings.dartModeFrom === 180 && window.__dart.ui().modeOverride === null) &&
+  (await page.locator('#game-menu-eingabe [data-setting="dartModeFrom"] button[data-value="180"].active').count()) === 1);
+await page.locator('#game-menu-overlay [data-action="game-menu-zu"]').click();
+check('bei Rest 501 noch Punkte-Eingabe', await page.evaluate(() => !document.querySelector('#lz-spiel .lz-einzel, #lz-spiel [data-mult="2"]')));
+await page.locator('#screen-game [data-action="game-menu"]').first().click();
+await page.locator('#game-menu-eingabe [data-action="menu-gemischt"][data-value="0"]').click();
+check('aus: Standard, die Grenze 180 bleibt gemerkt', await page.evaluate(() => window.__dart.state().settings.dartModeFrom === 0 && window.__dart.state().settings.dartModeMerk === 180));
+await page.evaluate(() => { const D = window.__dart, S = D.state(); D.ui().menu = false; S.game = null; S.settings.dartModeFrom = 170; S.settings.dartModeMerk = 170; D.save(); D.setScreen('setup'); });
+});
+
+await gruppe('Tastatur-Belegung je Profil (Julius 03.12.)', async () => {
+const tpId = await page.evaluate(() => {
+  const D = window.__dart, S = D.state(), p = D.activeProfiles()[0];
+  S.settings.tastenProfil = p.id; delete p.tasten;
+  D.ui().einstBereich = 'spiel'; D.save(); D.setScreen('einst');
+  return p.id;
+});
+check('Einstellungen > Spiel zeigt die Tastatur mit Standard Ziffernblock', (await page.locator('#screen-einst .ei-tasten [data-action="tasten-lernen"]').count()) >= 18 &&
+  (await text('#screen-einst .ei-tasten')).includes('Block Enter'));
+await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="ok"]').click();
+check('Neu belegen wartet auf die Taste', (await text('#screen-einst .ei-taste.lernt')).includes('Taste drücken'));
+await page.keyboard.press('e');
+check('OK liegt jetzt auf E, am Profil gespeichert', await page.evaluate((id) => {
+  const p = window.__dart.state().profiles.find((x) => x.id === id); return !!p.tasten && p.tasten.ok === 'KeyE';
+}, tpId) && (await text('#screen-einst .ei-tasten')).includes('OK liegt jetzt auf E'));
+await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="z1"]').click();
+await page.keyboard.press('q');
+check('Ziffer 1 auf Q', await page.evaluate((id) => window.__dart.state().profiles.find((x) => x.id === id).tasten.z1 === 'KeyQ', tpId));
+const uebersetzt = await page.evaluate(() => {
+  const gesehen = [];
+  const f = (ev) => { gesehen.push(ev.key + '/' + ev.code); ev.preventDefault(); };
+  document.addEventListener('keydown', f);
+  window.__tf = f; window.__tg = gesehen;
+  return true;
+});
+await page.keyboard.press('q'); await page.keyboard.press('e'); await page.keyboard.press('x');
+check('Q kommt als Ziffer 1, E als Enter an, andere Tasten unveraendert', uebersetzt && JSON.stringify(await page.evaluate(() => window.__tg)) === JSON.stringify(['1/Numpad1', 'Enter/NumpadEnter', 'x/KeyX']),
+  JSON.stringify(await page.evaluate(() => window.__tg)));
+await page.evaluate(() => document.removeEventListener('keydown', window.__tf));
+await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="loeschen"]').click();
+await page.keyboard.press('e');
+check('eine Taste hat genau eine Funktion: E ist jetzt Loeschen, OK wieder Standard', await page.evaluate((id) => {
+  const t = window.__dart.state().profiles.find((x) => x.id === id).tasten; return t.loeschen === 'KeyE' && !t.ok;
+}, tpId));
+await page.evaluate((id) => { const D = window.__dart; const p = D.state().profiles.find((x) => x.id === id); p.tasten.ok = 7; D.state().profiles[1].tasten = 'kaputt'; D.save(); }, tpId);
+await page.reload();
+check('nach Neuladen: gueltige Belegung bleibt, kaputte Eintraege fallen weg', await page.evaluate((id) => {
+  const S = window.__dart.state(), p = S.profiles.find((x) => x.id === id);
+  return p.tasten && p.tasten.loeschen === 'KeyE' && !('ok' in p.tasten) && S.profiles[1].tasten === undefined;
+}, tpId));
+await page.evaluate(() => { const D = window.__dart; D.ui().einstBereich = 'spiel'; D.setScreen('einst'); });
+await page.locator('#screen-einst [data-action="tasten-standard"]').click();
+check('Zuruecksetzen: wieder der Ziffernblock', await page.evaluate((id) => !window.__dart.state().profiles.find((x) => x.id === id).tasten, tpId));
+await page.evaluate(() => { const D = window.__dart; delete D.state().settings.tastenProfil; D.save(); D.setScreen('setup'); });
 });
 
 await gruppe('Modus-Knoepfe: Punkte, Einzel-Darts und Turnier direkt klickbar', async () => {
@@ -8993,13 +9080,14 @@ check('mit Tastatur (iPad quer): zwei Karten nebeneinander, unten die Zahl, dunk
 }));
 await page.setViewportSize({ width: 390, height: 844 });
 await page.keyboard.type('191');
-check('Tastatur: 191 steht gleich rot mit "Höchstens 180"', (await lzMeldung()).includes('Höchstens 180') && (await lzMeldung()).includes('Löschen und neu tippen'));
+check('Tastatur: 191 steht gleich rot mit "Höchstens 180"', (await lzMeldung()).includes('Höchstens 180') && (await lzMeldung()).includes('neu tippen'));
 await page.keyboard.press('Enter');
 check('Enter bucht sie nicht', (await lzBesuche()) === 12);
-for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+await page.keyboard.type('99');
+check('neue Ziffer nach der Warnung faengt die Zahl neu an (ohne Loeschen)', await page.evaluate(() => window.__dart.ui().input === '99') && !(await lzMeldung()));
+for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace');
 await page.keyboard.type('179'); await page.keyboard.press('Enter');
 check('unmoegliche Summe: "179 ist nicht möglich" mit den anderen', (await lzMeldung()).includes('179 ist nicht möglich') && (await lzMeldung()).includes('163') && (await lzBesuche()) === 12);
-for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
 await page.keyboard.type('16');
 check('Loeschen korrigiert (Ziffer weg, Warnung weg)', await page.evaluate(() => window.__dart.ui().input === '16') && !(await lzMeldung()));
 await page.keyboard.type('0'); await page.keyboard.press('Enter');
@@ -9056,14 +9144,18 @@ check('die Taste 1 bucht sofort 1 Dart auf D20 (eindeutig), ohne Bestätigen', a
 await lzBau({ tast: false, rest40: true, finish: false });
 check('ohne Finish-Anzeigen: kein Finish-Weg im Spielbild', await page.evaluate(() => !document.querySelector('#lz-spiel .lz-weg')));
 await typeScore(40);
-check('ohne Finish-Anzeigen (ligakonform): keine Doppel-Frage, kein "ist klar"', await page.evaluate(() => {
+check('ohne Finish-Anzeigen: kein "ist klar" in der Dartzahl-Frage', await page.evaluate(() => {
   const t = document.getElementById('overlay-card').innerText;
-  return !document.querySelector('#overlay-card [data-action="co-doppel"]') && !t.includes('ist klar');
+  return !t.includes('ist klar');
 }));
 await page.locator('#overlay-card [data-action="co-darts"][data-n="2"]').click();
-check('der Tipp auf 2 Darts bucht sofort, ohne Doppel', await page.evaluate(() => {
+check('ohne Finish-Anzeigen folgt nach der Dartzahl die Doppel-Frage (Julius 03.12.)', await page.evaluate(() => {
+  const o = window.__dart.ui().overlay; return !!o && o.type === 'checkout-doppel' && o.n === 2 && !!document.querySelector('#overlay-card [data-action="co-doppel"]');
+}));
+await page.locator('#overlay-card [data-action="co-doppel"]').first().click();
+check('der Tipp aufs Doppel bucht 2 Darts mit Doppel', await page.evaluate(() => {
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1];
-  return v.c && v.d === 2 && !v.dd;
+  return v.c && v.d === 2 && !!v.dd;
 }));
 /* Julius 29.11.: geht das Finish nur mit drei Darts, entfaellt die Frage nach der Dartzahl. */
 await lzBau({ tast: true, finish: true });
@@ -9078,9 +9170,13 @@ check('der Tipp aufs Doppel bucht 3 Darts', await page.evaluate(() => {
 }));
 await lzBau({ tast: true, finish: false });
 await page.keyboard.type('141'); await page.keyboard.press('Enter');
-check('ohne Finish-Anzeigen: 141 bucht gleich mit 3 Darts, das Enter laesst „Leg gewonnen“ stehen', await page.evaluate(() => {
+check('ohne Finish-Anzeigen: 141 fragt gleich „Auf welchem Doppel?“', await page.evaluate(() => {
+  const o = window.__dart.ui().overlay; return !!o && o.type === 'checkout-doppel' && o.n === 3;
+}));
+await page.keyboard.press('Enter');
+check('Enter bucht das vorgewaehlte Doppel, „Leg gewonnen“ steht', await page.evaluate(() => {
   const l = window.__dart.currentMatch().legs[0], v = l.visits[l.visits.length - 1], o = window.__dart.ui().overlay;
-  return v.c && v.d === 3 && !!o && o.type === 'leg-done';
+  return v.c && v.d === 3 && !!v.dd && !!o && o.type === 'leg-done';
 }));
 /* Julius 29.11.: Feiern im Ligaspiel im Standard aus, im Zahnrad bzw. am Game Day an. */
 await page.waitForFunction(() => !document.getElementById('feier').classList.contains('an'), null, { timeout: 8000 }).catch(() => {});

@@ -53,8 +53,26 @@
       var bytes = new Uint8Array(roh.length);
       for (var i = 0; i < roh.length; i++) bytes[i] = roh.charCodeAt(i);
       // Callback-Form: Safari kann die Promise-Variante lange nicht.
-      ctx.decodeAudioData(bytes.buffer, function (b) { pomp = b; }, function () { pomp = null; });
+      ctx.decodeAudioData(bytes.buffer, function (b) { pomp = beideSeiten(b); }, function () { pomp = null; });
     } catch (e) { pomp = null; }
+  }
+
+  /* Die Aufnahme ist Stereo mit stummem rechtem Kanal - der Einschlag kam
+     nur links aus dem Lautsprecher. Den lautesten Kanal auf alle Kanaele
+     kopieren, dann klingt er mittig. */
+  function beideSeiten(b) {
+    try {
+      if (b.numberOfChannels < 2) return b;
+      var best = 0, bestPegel = -1;
+      for (var k = 0; k < b.numberOfChannels; k++) {
+        var d = b.getChannelData(k), pegel = 0;
+        for (var i = 0; i < d.length; i++) { var a = d[i] < 0 ? -d[i] : d[i]; if (a > pegel) pegel = a; }
+        if (pegel > bestPegel) { bestPegel = pegel; best = k; }
+      }
+      var quelle = b.getChannelData(best);
+      for (var j = 0; j < b.numberOfChannels; j++) if (j !== best) b.getChannelData(j).set(quelle);
+    } catch (e) { /* dann eben wie bisher */ }
+    return b;
   }
 
   /* "Weiter" fuellt drei Darts in einem Rutsch auf - ein Einschlag reicht,

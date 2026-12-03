@@ -582,6 +582,14 @@
       if (!(s.settings.dartModeMerk > 0)) s.settings.dartModeMerk = s.settings.dartModeFrom > 0 ? s.settings.dartModeFrom : MAX_CHECKOUT;
       if (!(s.settings.quickLegs >= 1)) s.settings.quickLegs = 1;
       s.profiles.forEach(function (p, i) { if (typeof p.hue !== 'number') p.hue = HUES[i % HUES.length]; });
+      /* Tastatur-Belegung je Profil (03.12.2026): nur ein Objekt aus Texten zaehlt. */
+      s.profiles.forEach(function (p) {
+        if (p.tasten === undefined) return;
+        if (!p.tasten || typeof p.tasten !== 'object' || Array.isArray(p.tasten)) { delete p.tasten; return; }
+        Object.keys(p.tasten).forEach(function (k) { if (typeof p.tasten[k] !== 'string' || !p.tasten[k]) delete p.tasten[k]; });
+        if (!Object.keys(p.tasten).length) delete p.tasten;
+      });
+      if (s.settings.tastenProfil !== undefined && typeof s.settings.tastenProfil !== 'string') delete s.settings.tastenProfil;
       /* Lieblingsdoppel -> Lieblingsgruppe (Checkout-Engine, Phase 2). */
       s.profiles.forEach(finishNachruesten);
       /* Liga-Stände aus der ersten Fassung (vor dem Bogen-Ausbau) kennen
@@ -2135,8 +2143,8 @@
      kennen nichts anderes. Welcher Satz gerade laeuft, wird daraus
      nachgerechnet: sobald einer die Legs fuer den Satz hat, beginnt der
      naechste. "First to N": wer zuerst N Legs hat, hat den Satz. "Best of N"
-     (Julius' Wunsch, 10.10.2026): alle N Legs werden gespielt, der mit den
-     meisten hat den Satz - bei Gleichstand (ab drei Spielern moeglich) geht
+     (Julius' Wunsch, 10.10.2026): bis zu N Legs, der mit den meisten hat den
+     Satz; vorbei ist es, sobald keiner mehr aufholen kann (03.12.2026) - bei Gleichstand (ab drei Spielern moeglich) geht
      es weiter, bis einer vorne liegt. Gespeichert wird bestOf (Legs je Satz)
      und saetzeBestOf (Saetze); spieldauer traegt Zaehlweise und Zahlen, wie
      sie eingestellt wurden. */
@@ -2164,6 +2172,20 @@
     });
     return doppelt ? null : best;
   }
+  /* Wer nicht mehr einzuholen ist: liegt vorne mit mehr Legs (Saetzen), als
+     jeder andere mit allen noch offenen erreichen kann. Best of 3 bei 2:0
+     ist damit vorbei (Julius 03.12.2026: "sobald der andere nicht mehr
+     gewinnen kann"). Mit rest 0 ist das schlicht der allein Fuehrende. */
+  function uneinholbar(zaehler, ids, rest) {
+    /* Session (rest unendlich) und allein: kein vorzeitiges Ende. */
+    if (!isFinite(rest) || (ids.length < 2 && rest > 0)) return null;
+    var vorne = fuehrender(zaehler, ids);
+    if (!vorne) return null;
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] !== vorne && zaehler[ids[i]] + rest >= zaehler[vorne]) return null;
+    }
+    return vorne;
+  }
   function satzStand(match) {
     var fest = festeDauer(match);
     var gewinnLegs = matchLegsToWin(match);
@@ -2181,13 +2203,13 @@
       /* First to: wer die Legs hat. Best of: nach der festen Zahl Legs der
          mit den meisten - sonst noch ein Leg. */
       var satzSieger = fest
-        ? (legNr - 1 >= legsJeSatz ? fuehrender(legs, match.p) : null)
+        ? uneinholbar(legs, match.p, Math.max(0, legsJeSatz - (legNr - 1)))
         : (legs[l.winner] >= gewinnLegs ? l.winner : null);
       if (satzSieger) {
         saetze[satzSieger]++;
         satzZu = true;
         var spielSieger = fest
-          ? (satzNr >= saetzeGesamt ? fuehrender(saetze, match.p) : null)
+          ? uneinholbar(saetze, match.p, Math.max(0, saetzeGesamt - satzNr))
           : (saetze[satzSieger] >= gewinnSaetze ? satzSieger : null);
         if (spielSieger) sieger = spielSieger;
         else {
@@ -2545,14 +2567,12 @@
     }
     return { alle: alle, logisch: logisch, andere: alle.filter(function (d) { return logisch.indexOf(d) < 0; }) };
   }
-  /* Im Ligaspiel steuert die Einstellung "Finish-Anzeigen" die Frage
-     (Julius, 28.11.): mit Anzeigen wird nach dem Doppel gefragt, ohne
-     (ligakonform, der Schreiber ist Schiedsrichter) nicht - sonst
-     ueberall: Turnier, Schnelles X01, Solo. */
+  /* Gefragt wird ueberall: Turnier, Schnelles X01, Solo und seit
+     03.12.2026 (Julius) auch im Ligaspiel ohne Finish-Anzeigen - nach der
+     Dartzahl kommt das Doppel, sonst fehlt der Liga die Doppelquote.
+     "Finish-Anzeigen" steuert nur noch Finish-Weg und Hinweise. */
   function doppelFrageNoetig(m) {
-    if (!m) return false;
-    if (m.kind !== 'quick' && S.tour && S.tour.liga) return !!S.tour.liga.finish;
-    return true;
+    return !!m;
   }
   /* Was nach "Mit wie vielen Darts?" kommt: das Doppel steht fest
      (eindeutig), wird erfragt (frage) oder bleibt offen (offen). */
@@ -2603,7 +2623,9 @@
       if (UI.input === '') UI.input = '0';
       submitTotal(); return;
     }
-    var next = UI.input + k;
+    /* Steht eine rote Warnung zur getippten Zahl (999, 179 ...), faengt
+       die naechste Ziffer neu an - ohne vorher zu loeschen (Julius 03.12.2026). */
+    var next = lzWarnungJetzt() ? k : UI.input + k;
     if (next.length > 3) return;
     var val = parseInt(next, 10);
     if (val > MAX_VISIT) {
@@ -5413,9 +5435,13 @@
    * the World, Finisher oder Hunter, jederzeit beendbar. Es ist ein ganz
    * normales freies Spiel (S.game, eigene Statistik), nur mit dem Merker
    * zwischendurch - der Weg zurueck fuehrt dann ins Turnier statt ins
-   * Setup. Das Schnelle X01 fehlt bewusst: es teilt sich den
-   * Spielbildschirm mit den Turnierpartien. */
-  var ZW_ARTEN = ['cricket', 'rtw', 'finisher', 'hunter'];
+   * Setup. Seit 03.12.2026 (Julius) nur noch Finisher und ein Schnelles
+   * 201 (ein Leg). Das Schnelle Spiel teilt sich den Spielbildschirm mit
+   * den Turnierpartien - solange es laeuft, oeffnet openMatch keine
+   * Turnierpartie. */
+  var ZW_ARTEN = ['finisher', 'quick'];
+  var ZW_START = 201;
+  function zwName(kind) { return kind === 'quick' ? 'Schnelles ' + ZW_START : kindName(kind); }
   function zwischendurchFrei() {
     /* Wer gerade nicht an einer Scheibe steht. */
     var belegt = {};
@@ -5430,7 +5456,7 @@
     var g = S.game;
     if (g && g.zwischendurch) {
       return '<h2>Zwischendurch</h2>' +
-        '<div class="zw-laeuft"><div><b>' + esc(kindName(g.kind)) + '</b><small>' +
+        '<div class="zw-laeuft"><div><b>' + esc(zwName(g.kind)) + '</b><small>' +
           esc((g.players || []).map(pname).join(', ')) + (g.done ? ' · fertig' : ' · läuft') + '</small></div>' +
         '<div class="zw-knoepfe"><button class="btn ghost" data-action="zw-beenden">Beenden</button>' +
         '<button class="btn primary" data-action="resume">' + (g.done ? 'Ergebnis' : 'Weiter') + '</button></div></div>';
@@ -5439,7 +5465,7 @@
     return '<h2>Zwischendurch</h2>' +
       '<p class="hint">Warten bis die andere Scheibe frei ist? Ein kurzes Spiel nebenbei, jederzeit beendbar. Das Turnier läuft weiter.</p>' +
       '<div class="zw-arten">' + ZW_ARTEN.map(function (k) {
-        return '<button class="btn ghost" data-action="zw-wahl" data-kind="' + k + '">' + esc(kindName(k)) + '</button>';
+        return '<button class="btn ghost" data-action="zw-wahl" data-kind="' + k + '">' + esc(zwName(k)) + '</button>';
       }).join('') + '</div>';
   }
   function zwischendurchStarten(kind, ids) {
@@ -5447,10 +5473,13 @@
     /* Eine geoeffnete Turnierpartie loslassen (der Spielstand bleibt), sonst
        teilten sich beide den Ausbull-Bildschirm. */
     if (S.current) { partieVerlassen(); S.current = null; }
-    var altLineup = S.lineup.slice(), altOnline = S.settings.online;
+    var altLineup = S.lineup.slice(), altOnline = S.settings.online, altStart = S.settings.start, altBestOf = S.settings.bestOf;
     S.lineup = ids.slice();
     S.settings.online = 0;   // ein Nebenspiel bleibt an diesem iPad
-    try { startGame(kind); } finally { S.lineup = altLineup; S.settings.online = altOnline; }
+    /* Schnelles 201 zwischendurch: ein Leg, die Vorgaben fuers Schnelle
+       Spiel bleiben danach, wie sie waren. */
+    if (kind === 'quick') { S.settings.start = ZW_START; S.settings.bestOf = 1; }
+    try { startGame(kind); } finally { S.lineup = altLineup; S.settings.online = altOnline; S.settings.start = altStart; S.settings.bestOf = altBestOf; }
     if (S.game && S.game.kind === kind) {
       S.game.zwischendurch = true;
       /* Was jetzt schon frei ist, meldet die App nicht noch einmal. */
@@ -8349,6 +8378,76 @@
           var an = S.settings.dartModeFrom === v;
           return '<button type="button" data-value="' + v + '" class="' + (an ? 'active' : '') + '" aria-pressed="' + an + '">' + v + '</button>';
         }).join('') + '</div>', 'ei-zeile-breit') : '') +
+      '</div>' + einstTastenHtml();
+  }
+
+  /* ---------- Tastatur-Belegung je Profil (Julius 03.12.2026) ----------
+     Standard ist der Ziffernblock. Wer ein anderes Eingabegeraet hat, legt
+     jede Funktion auf eine eigene Taste: "Neu belegen", dann die Taste
+     druecken. Gespeichert am Profil (p.tasten: Funktion -> ev.code); an
+     diesem Geraet gilt die Belegung des hier gewaehlten Profils. Nicht
+     belegte Funktionen behalten ihre Standardtaste. */
+  var TASTEN_FUNKTIONEN = [
+    ['ok', 'OK', 'Aufnahme buchen, weiter', 'Enter', 'NumpadEnter'],
+    ['loeschen', 'Löschen', 'Letzte Ziffer bzw. Aufnahme zurück', 'Backspace', 'Backspace'],
+    ['rest', 'Rest', 'Getippte Zahl ist der neue Rest', 'Clear', 'NumpadClear'],
+    ['ueber', 'Überworfen', 'Aufnahme zählt nicht', '-', 'NumpadSubtract'],
+    ['wechsel', 'Wechsel', 'Ansicht wechseln, nächste Wahl', '/', 'NumpadDivide'],
+    ['liste', 'Wurfliste', 'Solange gedrückt: alle Würfe', '+', 'NumpadAdd'],
+    ['stand', 'Teamstand', 'Solange gedrückt: Zwischenstand', '*', 'NumpadMultiply'],
+    ['zurueck', 'Zurück', 'Dialog schließen, Tastatur-Modus verlassen', 'Escape', 'Escape']
+  ];
+  for (var tfZ = 0; tfZ <= 9; tfZ++) TASTEN_FUNKTIONEN.push(['z' + tfZ, 'Ziffer ' + tfZ, '', String(tfZ), 'Numpad' + tfZ]);
+  function tastenFunktion(f) {
+    for (var i = 0; i < TASTEN_FUNKTIONEN.length; i++) if (TASTEN_FUNKTIONEN[i][0] === f) return TASTEN_FUNKTIONEN[i];
+    return null;
+  }
+  /* Wessen Belegung gilt an diesem Geraet: die gewaehlte, sonst das eigene Konto. */
+  function tastenProfilId() {
+    var id = S.settings.tastenProfil;
+    if (id && S.profiles.some(function (p) { return p.id === id && !p.hidden; })) return id;
+    var ich = eigeneKontoId();
+    return ich && S.profiles.some(function (p) { return p.id === ich; }) ? ich : null;
+  }
+  function tastenBelegung() {
+    var id = tastenProfilId();
+    if (!id) return null;
+    var t = profile(id).tasten;
+    return t && typeof t === 'object' && Object.keys(t).length ? t : null;
+  }
+  function tastenName(code) {
+    if (!code) return '–';
+    var m;
+    if ((m = /^Numpad([0-9])$/.exec(code))) return 'Block ' + m[1];
+    if ((m = /^Numpad(.+)$/.exec(code))) return 'Block ' + ({ Enter: 'Enter', Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: ',', Clear: 'clear', Equal: '=' }[m[1]] || m[1]);
+    if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
+    if ((m = /^Digit([0-9])$/.exec(code))) return m[1];
+    var namen = { Space: 'Leertaste', Enter: 'Enter', Backspace: 'Löschen', Escape: 'Esc', Tab: 'Tab', Clear: 'clear', NumLock: 'clear', Minus: '-', Slash: '/', Period: '.', Comma: ',',
+      ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Delete: 'Entf', ShiftLeft: 'Shift', ShiftRight: 'Shift' };
+    return namen[code] || code;
+  }
+  function einstTastenHtml() {
+    var profile_ = activeProfiles().filter(function (p) { return !p.bot; });
+    if (!profile_.length) return '';
+    var pid = tastenProfilId() || profile_[0].id;
+    var p = profile(pid), t = (p.tasten && typeof p.tasten === 'object') ? p.tasten : {};
+    var lernt = UI.tastenLernen;
+    var wahl = '<select class="ei-auswahl" data-role="tasten-profil" aria-label="Belegung von">' + profile_.map(function (q) {
+      return '<option value="' + esc(q.id) + '"' + (q.id === pid ? ' selected' : '') + '>' + esc(q.name) + '</option>';
+    }).join('') + '</select>';
+    var zeilen = TASTEN_FUNKTIONEN.map(function (f) {
+      var eigen = t[f[0]];
+      var jetzt = lernt === f[0];
+      return '<div class="ei-taste' + (jetzt ? ' lernt' : '') + '"><span class="ei-zt"><b>' + esc(f[1]) + '</b>' + (f[2] ? '<small>' + esc(f[2]) + '</small>' : '') + '</span>' +
+        '<span class="ei-taste-wert' + (eigen ? ' eigen' : '') + '">' + (jetzt ? 'Taste drücken …' : esc(tastenName(eigen || f[4]))) + '</span>' +
+        '<button type="button" class="ei-knopf" data-action="tasten-lernen" data-value="' + f[0] + '">' + (jetzt ? 'Abbrechen' : 'Neu belegen') + '</button></div>';
+    }).join('');
+    return '<div class="ei-abschnitt ei-tasten"><b class="ei-ab-titel">Tastatur</b>' +
+      '<span class="ei-unter">Standard ist der Ziffernblock. Jede Funktion lässt sich auf eine eigene Taste legen: „Neu belegen“ tippen, dann die Taste auf deinem Eingabegerät drücken. Gespeichert wird am Profil, an diesem Gerät gilt die Belegung des gewählten Profils.</span>' +
+      eiZeile('Belegung von', 'Wessen Tasten an diesem Gerät gelten', wahl, 'ei-zeile-breit') +
+      (UI.tastenMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.tastenMeldung) + '</p>' : '') +
+      '<div class="ei-tasten-liste">' + zeilen + '</div>' +
+      (Object.keys(t).length ? '<div class="ei-zeile"><span class="ei-zt"><b>Standard wiederherstellen</b><small>Alle Tasten dieses Profils wieder auf den Ziffernblock</small></span><span class="ei-rechts"><button type="button" class="ei-knopf" data-action="tasten-standard">Zurücksetzen</button></span></div>' : '') +
       '</div>';
   }
 
@@ -14109,7 +14208,7 @@
   }
   function lzMeldung(hand) {
     var w = lzWarnungJetzt();
-    if (w && w.art === 'hoch') return { titel: 'Höchstens 180', text: hand ? 'Löschen und neu tippen' : 'Mehr geht mit drei Darts nicht. Löschen und neu tippen.', farbe: 'rot' };
+    if (w && w.art === 'hoch') return { titel: 'Höchstens 180', text: hand ? 'Einfach neu tippen' : 'Mehr geht mit drei Darts nicht. Einfach neu tippen.', farbe: 'rot' };
     if (w && w.art === 'unmoeglich') {
       var andere = Object.keys(IMPOSSIBLE).map(Number).filter(function (z) { return String(z) !== w.wert; }).sort(function (a, b) { return a - b; });
       return { titel: w.wert + ' ist nicht möglich', text: hand ? 'Mit drei Darts nicht zu werfen' : 'Mit drei Darts nicht zu werfen (wie ' + andere.join(', ') + ').', farbe: 'rot' };
@@ -14969,6 +15068,27 @@
     if (mSwap) {
       mSwap.classList.toggle('hidden', !(lzAktiv() && !lzLiga() && !fern && !autodartsAn() && !m.done));
       mSwap.textContent = anzeige === 'darts' ? 'Punkte eingeben' : 'Einzel-Darts eingeben';
+    }
+    /* Gemischte Eingabe nachtraeglich (Julius 03.12.2026): an/aus und ab
+       welchem Rest Dart fuer Dart getippt wird - gilt sofort und bleibt
+       als Vorgabe fuer die naechsten Spiele. */
+    var mEin = $('game-menu-eingabe');
+    if (mEin) {
+      var einZeigen = !!UI.menu && lzAktiv() && !lzLiga() && !fern && !autodartsAn() && !m.done;
+      mEin.classList.toggle('hidden', !einZeigen);
+      if (einZeigen) {
+        var gmAn = S.settings.dartModeFrom > 0;
+        var gmSeg = function (werte, akt, attr) {
+          return '<div class="gm-ein-seg"' + (attr || '') + '>' + werte.map(function (w) {
+            var an = w[0] === akt;
+            return '<button type="button"' + (w[2] || '') + ' data-value="' + w[0] + '" class="' + (an ? 'active' : '') + '" aria-pressed="' + an + '">' + w[1] + '</button>';
+          }).join('') + '</div>';
+        };
+        mEin.innerHTML = '<div class="gm-ein-zeile"><span><b>Gemischte Eingabe</b><small>Erst Punkte, ab einem Rest Dart für Dart</small></span>' +
+            gmSeg([[0, 'Aus', ' data-action="menu-gemischt"'], [1, 'An', ' data-action="menu-gemischt"']], gmAn ? 1 : 0) + '</div>' +
+          (gmAn ? '<div class="gm-ein-zeile"><span><b>Einzel-Darts ab Rest</b><small>Ab hier Dart für Dart</small></span>' +
+            gmSeg([100, 140, 170, 180].map(function (v) { return [v, String(v)]; }), S.settings.dartModeFrom, ' data-setting="dartModeFrom"') + '</div>' : '');
+      }
     }
     $('game-menu-overlay').classList.toggle('hidden', !UI.menu);
     menueFokus($('game-menu-overlay'));
@@ -20327,7 +20447,7 @@
     } else if (o.type === 'zwischendurch') {
       var zwFrei = zwischendurchFrei();
       var zwMax = o.kind === 'hunter' ? HUNTER_MAX : 12;
-      html = '<h3>' + esc(kindName(o.kind)) + ' zwischendurch</h3>' +
+      html = '<h3>' + esc(zwName(o.kind)) + ' zwischendurch</h3>' +
         '<p>Wer spielt mit? Die Reihenfolge des Antippens ist die Wurfreihenfolge.</p>' +
         '<div class="zw-spieler">' + tourPlayers().filter(function (id) { return profile(id); }).map(function (id) {
           var nr = o.sel.indexOf(id);
@@ -20335,7 +20455,7 @@
             avatarHTML(profile(id), 'sm') + '<span>' + esc(pname(id)) + '</span>' +
             (nr >= 0 ? '<i>' + (nr + 1) + '</i>' : zwFrei.indexOf(id) < 0 ? '<small>spielt</small>' : '') + '</button>';
         }).join('') + '</div>' +
-        (o.sel.length > zwMax ? '<p class="hint">' + esc(kindName(o.kind)) + ' spielen höchstens ' + zwMax + '.</p>' : '') +
+        (o.sel.length > zwMax ? '<p class="hint">' + esc(zwName(o.kind)) + ' spielen höchstens ' + zwMax + '.</p>' : '') +
         '<div class="row-btns two"><button class="btn ghost" data-action="ov-cancel">Abbrechen</button>' +
         '<button class="btn primary" data-action="zw-los"' + (o.sel.length && o.sel.length <= zwMax ? '' : ' disabled') + '>Los geht’s</button></div>';
     } else if (o.type === 'zw-frei') {
@@ -22689,6 +22809,16 @@
   function openMatch(id) {
     var m = matchById(id);
     if (!m) return;
+    /* Ein Schnelles 201 zwischendurch belegt den Spielbildschirm: noch beim
+       Ausbullen weicht es, laeuft es schon, wird es erst beendet. */
+    if (S.game && S.game.kind === 'quick' && S.game.zwischendurch) {
+      if (!S.game.started) { liveEnde(S.game); S.game = null; }
+      else {
+        UI.overlay = { type: 'hinweis', titel: 'Erst das Nebenspiel beenden', text: 'Das ' + zwName('quick') + ' zwischendurch läuft noch. Beende es unter „Zwischendurch“, dann startet die Turnierpartie.' };
+        render();
+        return;
+      }
+    }
 
     /*
      * Im geteilten Turnier wird die Partie erst beim Server beansprucht.
@@ -23529,7 +23659,7 @@
         if (S.game && !S.game.started) { var bzZiel = nachSpielScreen(S.game); liveEnde(S.game); S.game = null; S.screen = bzZiel; }
         // Ein Schnelles Spiel gehört zu keinem Spielplan – zurück ins Setup,
         // das laufende Spiel bleibt in der Fortsetzen-Box stehen.
-        else if (S.game && S.game.kind === 'quick') S.screen = 'setup';
+        else if (S.game && S.game.kind === 'quick') S.screen = nachSpielScreen(S.game);
         else { partieVerlassen(); S.screen = 'tournament'; }
         UI.overlay = null; save(); render();
         break;
@@ -24899,6 +25029,29 @@
         waehleEingabemodus(gsJetzt === 'darts' ? 'total' : 'darts');
         break;
       }
+      case 'tasten-lernen': {
+        var tlF = el.getAttribute('data-value');
+        UI.tastenLernen = UI.tastenLernen === tlF ? null : tlF;
+        UI.tastenMeldung = '';
+        if (!tastenProfilId()) { var tlErst = activeProfiles().filter(function (p) { return !p.bot; })[0]; if (tlErst) S.settings.tastenProfil = tlErst.id; }
+        render();
+        break;
+      }
+      case 'tasten-standard': {
+        var tsId = tastenProfilId();
+        if (tsId) { delete profile(tsId).tasten; UI.tastenLernen = null; UI.tastenMeldung = 'Wieder der Ziffernblock.'; save(); render(); }
+        break;
+      }
+      /* Spielmenue: gemischte Eingabe an/aus. Die Handwahl (Punkte bzw.
+         Einzel-Darts ueber das Menue) weicht, damit die Wahl gleich greift. */
+      case 'menu-gemischt': {
+        var mgAn = el.getAttribute('data-value') === '1';
+        if (!mgAn && S.settings.dartModeFrom > 0) { S.settings.dartModeMerk = S.settings.dartModeFrom; S.settings.dartModeFrom = 0; }
+        if (mgAn && !(S.settings.dartModeFrom > 0)) S.settings.dartModeFrom = S.settings.dartModeMerk > 0 ? S.settings.dartModeMerk : MAX_CHECKOUT;
+        UI.modeOverride = null;
+        save(); render();
+        break;
+      }
       case 'game-kamera':
         UI.menu = false;
         waehleEingabemodus('kamera');
@@ -25277,7 +25430,10 @@
       case 'zw-beenden':
         if (!S.game || !S.game.zwischendurch) break;
         if (S.game.done) { finishGame(); break; }
-        if (!(S.game.throws || []).length && !(S.game.rounds || []).some(function (r) { return r.throws && r.throws.length; })) {
+        var zwWurf = S.game.kind === 'quick'
+          ? (S.game.legs || []).some(function (l) { return l.visits && l.visits.length; })
+          : (S.game.throws || []).length || (S.game.rounds || []).some(function (r) { return r.throws && r.throws.length; });
+        if (!zwWurf) {
           liveEnde(S.game); S.game = null; save(); render(); break;
         }
         UI.overlay = { type: 'confirm-discard-game' };
@@ -25613,6 +25769,8 @@
       var key = seg.parentElement.getAttribute('data-setting');
       var wert = Number(seg.getAttribute('data-value'));
       S.settings[key] = wert;
+      /* Grenze im Spielmenue umgestellt: gilt ab sofort, nicht erst nach der Handwahl. */
+      if (key === 'dartModeFrom' && seg.closest('#game-menu-eingabe')) UI.modeOverride = null;
       save(); render();
       return;
     }
@@ -26011,6 +26169,62 @@
   var ZIFFERN_BLEIBEN = { 'checkout-darts': 1, 'checkout-doppel': 1, 'edit-visit': 1, 'match-done': 1, 'game-done': 1 };
   /* Wird mit der Tastatur gearbeitet, ist der gewaehlte Knopf immer
      deutlich markiert (keine Maus, kein Finger am Board). */
+  /* Tastatur-Belegung (einstTastenHtml): zuerst das Anlernen, dann die
+     Uebersetzung einer eigenen Taste in die Standardtaste. Beides laeuft
+     vor allen anderen Tasten-Lauschern, die danach nur noch die
+     Standardtasten kennen muessen. */
+  function tastenAnlernen(ev) {
+    if (!UI.tastenLernen || S.screen !== 'einst') return false;
+    if (['Shift', 'Control', 'Alt', 'Meta'].indexOf(ev.key) >= 0) return true;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var f = UI.tastenLernen;
+    UI.tastenLernen = null;
+    var id = tastenProfilId();
+    if (!id || ev.repeat) { render(); return true; }
+    var code = ev.code || ev.key || '';
+    if (!code) { render(); return true; }
+    var p = profile(id), t = p.tasten && typeof p.tasten === 'object' ? p.tasten : {};
+    var weg = [];
+    /* Eine Taste hat genau eine Funktion: wer sie vorher hatte, faellt auf
+       seine Standardtaste zurueck. */
+    Object.keys(t).forEach(function (k) { if (k !== f && t[k] === code) { delete t[k]; weg.push(tastenFunktion(k)[1]); } });
+    var fd = tastenFunktion(f);
+    if (fd && fd[4] === code) delete t[f]; else t[f] = code;
+    p.tasten = t;
+    if (!Object.keys(t).length) delete p.tasten;
+    UI.tastenMeldung = (fd ? fd[1] : f) + ' liegt jetzt auf ' + tastenName(code) + '.' + (weg.length ? ' ' + weg.join(', ') + ' wieder auf Standard.' : '');
+    save(); render();
+    return true;
+  }
+  function tastenUebersetzen(ev, typ) {
+    if (!ev.isTrusted || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    var t = tastenBelegung();
+    if (!t) return;
+    var code = ev.code || ev.key;
+    var f = null;
+    Object.keys(t).forEach(function (k) { if (t[k] === code) f = k; });
+    if (!f) return;
+    var ziel = ev.target;
+    if (ziel && ziel.closest && (ziel.closest('input, select, textarea') || ziel.isContentEditable)) return;
+    var fd = tastenFunktion(f);
+    if (!fd) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    /* Am selben Ziel ausloesen wie die echte Taste - manche Lauscher
+       fragen ev.target.closest ab, das document nicht kennt. */
+    var an = ziel && ziel.dispatchEvent ? ziel : document;
+    an.dispatchEvent(new KeyboardEvent(typ, { key: fd[3], code: fd[4], repeat: ev.repeat, bubbles: true, cancelable: true }));
+  }
+  window.addEventListener('keydown', function (ev) {
+    if (tastenAnlernen(ev)) return;
+    tastenUebersetzen(ev, 'keydown');
+  }, true);
+  window.addEventListener('keyup', function (ev) { tastenUebersetzen(ev, 'keyup'); }, true);
+  document.addEventListener('change', function (ev) {
+    var sel = ev.target && ev.target.closest ? ev.target.closest('[data-role="tasten-profil"]') : null;
+    if (!sel) return;
+    S.settings.tastenProfil = sel.value; UI.tastenLernen = null; UI.tastenMeldung = '';
+    save(); render();
+  });
   window.addEventListener('keydown', function () { document.body.classList.add('tastatur'); }, true);
   /* Wird gerade mit der Tastatur gearbeitet (letzte Eingabe war eine Taste,
      kein Tipp)? Dann zeigt das naechste Ausbullen die Markierung gleich. */
@@ -26291,8 +26505,10 @@
     if (istRestTaste(ev)) { restBuchen(); ev.preventDefault(); return; }
     if (istUeberworfenTaste(ev)) { ueberworfenBuchen(); ev.preventDefault(); return; }
     if (zTurnier !== null) {
-      if (UI.input.length < 3) {
-        UI.input = UI.input === '0' ? zTurnier : UI.input + zTurnier;
+      /* Rote Warnung (999, 179 ...): die Ziffer faengt die Zahl neu an. */
+      var zNeu = !!lzWarnungJetzt();
+      if (zNeu || UI.input.length < 3) {
+        UI.input = zNeu || UI.input === '0' ? zTurnier : UI.input + zTurnier;
         UI.error = ''; UI.warnung = null;
         /* Ligaspiel: mehr als 180 steht gleich rot da. */
         if (lzAktiv() && parseInt(UI.input, 10) > MAX_VISIT) lzWarnen('hoch', null);

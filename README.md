@@ -94,8 +94,9 @@ X01-Turnier braucht mindestens zwei Spieler, es ist ja jeder gegen jeden.
 Alle ausgewählten Spieler an einem Board, reihum, 501 (oder 301/701) Double Out –
 ohne Spielplan. Startpunkte und Einzel-Dart-Grenze teilt es sich mit dem Turnier.
 **Legs** wählt man wie im Turnier: **1 Leg**, **Best of 3** oder **Best of 5** –
-alle Legs werden gespielt, gewonnen hat, wer die meisten hat (bei Gleichstand ab drei
-Spielern geht es weiter, bis einer vorne liegt). Ältere Spiele mit Sätzen aus der
+gewonnen hat, wer die meisten Legs hat; vorbei ist das Spiel, sobald keiner mehr
+aufholen kann (Best of 3 bei 2:0, Julius 03.12.2026). Bei Gleichstand nach allen Legs
+(ab drei Spielern möglich) geht es weiter, bis einer vorne liegt. Ältere Spiele mit Sätzen aus der
 früheren Spieldauer-Einstellung bleiben im Archiv lesbar. Der Anwurf wandert Leg für Leg weiter, der Kopf zählt Satz und
 Leg mit, die Spielerfelder zeigen den Stand, und am Ende eines Satzes sagt der Dialog
 „Satz an …“. Nach jedem Leg zeigt der Dialog eine **Kurzstatistik des Legs** (Average,
@@ -107,6 +108,10 @@ ist): die fertigen Legs kommen ohne Sieger ins Archiv, ein angefangenes fällt w
 danach steht die Auswertung. In der
 Statistik zählt das ganze Spiel als ein Sieg, jedes Leg fließt in Average und
 Rekorde ein. Die Einstellung bleibt gespeichert, bis sie geändert wird.
+Im Spielmenü ••• lässt sich außerdem mitten im Spiel die **gemischte Eingabe** an- oder
+ausschalten und wählen, ab welchem Rest (100, 140, 170, 180) Dart für Dart getippt wird
+(Julius 03.12.2026; nicht im Ligaspiel, mit Tastatur oder Autodarts). Die Wahl gilt
+sofort und bleibt als Vorgabe für die nächsten Spiele.
 
 **Allein: Session** (Handy-Block 2, November 2026). Mit genau einem Spieler gibt es
 keine Legs-Wahl, im Setup steht nur „Session“: 501 (oder die gewählte Startzahl)
@@ -610,7 +615,7 @@ Day stehen im Wechsel-Dialog vorn. Fehlt einem unserer Spieler der
 volle Name für den Bogen, steht das Feld direkt unter seiner Zeile. **BEREIT** prüft die
 Seite (mit einem iPad für beide Teams führt es danach zur anderen), holt Unterschriften
 für „neu melden“ und schließt das Fenster. Das Zahnrad zeigt die **Einstellungen**
-(Finish-Anzeigen ohne/mit – mit heißt auch: beim Checkout nach dem Doppel fragen –, Live
+(Finish-Anzeigen ohne/mit, Live
 für Zuschauer mit/ohne Namen, Legs, Mitschreiben); sie gelten für beide Scheiben,
 Scheibe 2 sieht sie nur. Dort auch „Einwerfen: freies Spiel“ und „Dieses iPad von der
 Scheibe abmelden“. **Es startet nichts mehr von selbst:** sind beide Teams bereit,
@@ -918,12 +923,12 @@ zeigt alle Würfe groß, „*“ **gedrückt halten** (oder der Tipp auf den Tea
 **Zwischenstand** mit dem, was gerade läuft; Loslassen führt zurück. Die Dialoge
 tragen oben die Leiste des Ligaspiels (Spieltag, Teams mit Stand, Ort und Scheibe) über
 dem weichgezeichneten Spielbild: **Checkout** – erst die Dartzahl (1/2/3, „D20 ist klar“),
-mit Finish-Anzeigen bei offenem Doppel danach „Auf welchem Doppel?“. Der Tipp auf die
+bei offenem Doppel danach „Auf welchem Doppel?“ (seit 03.12.2026 auch ohne Finish-Anzeigen). Der Tipp auf die
 Dartzahl bzw. das Doppel bucht das Leg sofort, „Leg bestätigen“ gibt es nicht mehr
 (Julius 28.11.; Tastatur: 1/2/3 bucht, Pfeile wählen, Enter bucht; Löschen führt von der
 Doppel-Frage zurück). Geht das Finish nur mit drei Darts (z. B. 141), entfällt die Frage nach
-der Dartzahl (Julius 29.11.): gleich „Auf welchem Doppel?“, und steht das Doppel fest oder
-sind die Finish-Anzeigen aus, ist das Leg sofort gebucht; „Zurück“ führt dann zur getippten
+der Dartzahl (Julius 29.11.): gleich „Auf welchem Doppel?“, und steht das Doppel fest,
+ist das Leg sofort gebucht; „Zurück“ führt dann zur getippten
 Zahl. Das Enter, das den Checkout bucht, schließt „Leg gewonnen“ nicht gleich wieder.
 Die Zahlen im Spielbild (Rest, getippte Zahl, Zifferntasten) stehen seit 29.11. wieder in der
 Schrift des alten Liga-Modus und des schnellen X01: Barlow Condensed fett statt Anton. Die Tastatur-Wahl im Dialog „Leg gewonnen“ ist ein Ring mit runden
@@ -1110,8 +1115,9 @@ Solo Boost.
    (sonst „wartet auf …“). Jede Partie trägt im Spielplan die Scheibe, auf der sie
    läuft oder lief.
 9. **Zwischendurch** – Unter dem Spielplan lässt sich ein kurzes Nebenspiel starten
-   (Cricket, Round the World, Finisher, Hunter), vorausgewählt sind die Spieler, die
-   gerade nicht spielen. Es ist ein normales freies Spiel mit eigener Statistik,
+   (seit 03.12.2026 nur **Finisher** und **Schnelles 201**, ein Leg), vorausgewählt sind
+   die Spieler, die gerade nicht spielen. Solange das Schnelle 201 läuft, startet keine
+   Turnierpartie (es teilt sich den Spielbildschirm), die App bittet erst ums Beenden. Es ist ein normales freies Spiel mit eigener Statistik,
    jederzeit beendbar; „Spiel verlassen“ und „Zum Turnier“ führen zurück in den
    Spielplan. Wird im geteilten Turnier die eigene Scheibe frei, meldet das
    Nebenspiel einmal „Scheibe 2 ist frei“.
@@ -1354,7 +1360,7 @@ markiert, im Einzel-Dart-Modus ist die passende Zahl zusätzlich umrandet.
   Darts ausgecheckt wurde (nur die tatsächlich möglichen Anzahlen stehen zur Wahl),
   damit der Average stimmt.
 - **Welches Doppel?** (Julius, 12.11.2026, DRT-035): Danach fragt die App, auf welchem
-  Doppel zugemacht wurde (im Ligaspiel nur mit Finish-Anzeigen, siehe unten) – per Ausschlussverfahren aus Rest und
+  Doppel zugemacht wurde (auch im Ligaspiel, siehe unten) – per Ausschlussverfahren aus Rest und
   Dartzahl (`doppelKandidaten`): Steht das Doppel fest (32 mit einem Dart = D16), fragt
   sie nicht. Vorn stehen groß die naheliegenden Doppel – bei einem schon finishbaren Rest
   das Doppel selbst (erster Dart vorbei), das halbe nach einem Treffer ins einfache Feld
@@ -1367,12 +1373,12 @@ markiert, im Einzel-Dart-Modus ist die passende Zahl zusätzlich umrandet.
   `dd` an der Aufnahme (1–20, 25 = Bull) und zählt in Doppelquote und Doppel-Analyse:
   war der Rest vor der Aufnahme schon mit einem Dart zu machen, lagen alle Darts der
   Aufnahme auf einem Doppel (der erste auf dem des Rests, die weiteren auf dem
-  Finish-Doppel), sonst nur der Finish-Dart. Im Ligaspiel entscheidet seit dem
-  28.11.2026 (Julius) die Einstellung **Finish-Anzeigen**: mit Anzeigen fragt die App
-  nach dem Doppel, ohne (ligakonform, der Schreiber ist Schiedsrichter) nicht –
-  eindeutige Doppel werden in beiden Fällen vermerkt.
+  Finish-Doppel), sonst nur der Finish-Dart. Im Ligaspiel fragt die App seit dem
+  03.12.2026 (Julius) immer nach dem Doppel, auch ohne **Finish-Anzeigen** (die steuern
+  nur noch Finish-Weg und Hinweise wie „D20 ist klar“).
 - Mit 3 Darts unmögliche Summen (179, 178, 176, 175, 173, 172, 169, 166, 163) werden
-  abgelehnt.
+  abgelehnt. Steht die getippte Zahl rot da (zu hoch oder unmöglich), fängt die nächste
+  Ziffer einfach neu an – Löschen ist nicht nötig (Julius 03.12.2026).
 
 **Spielerfeld, Undo & Korrektur:** Jeder Spieler hat eine Karte: oben Avatar, Name
 (eine Zeile, bei Überlänge mit Ellipse) und darunter klein **Siege · Sätze · Darts**
@@ -1650,7 +1656,15 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
 - **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
   „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
-  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten).
+  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur**
+  (Julius 03.12.2026): Standard ist der Ziffernblock; jede Funktion (Ziffern 0–9, OK,
+  Löschen, Rest, Überworfen, Wechsel, Wurfliste, Teamstand, Zurück) lässt sich mit
+  „Neu belegen“ und einem Druck auf die gewünschte Taste umlegen. Gespeichert wird am
+  Profil (`p.tasten`, Funktion → `KeyboardEvent.code`, nur auf diesem Gerät), unter
+  „Belegung von“ wählt man, wessen Belegung an diesem Gerät gilt (ohne Wahl das eigene
+  Konto). Eine Taste hat genau eine Funktion, nicht belegte behalten ihre Standardtaste,
+  „Zurücksetzen“ stellt alles auf den Ziffernblock zurück. Die App übersetzt die eigene
+  Taste vor allen anderen Tasten-Lauschern in die Standardtaste.
 - **Mitteilungen:** Push auf diesem Gerät ein- oder ausschalten, je Thema Push + Mail,
   nur Push oder aus.
 - **Darstellung:** automatisch, hell oder dunkel (gilt für Spiel starten, Liga,
