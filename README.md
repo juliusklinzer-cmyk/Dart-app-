@@ -2196,6 +2196,33 @@ Zwei Dinge, die man wissen sollte:
   zählen doppelt. Die App weist im Konto-Bildschirm darauf hin, wenn sie so etwas
   sieht (gleiche Besetzung, keine halbe Stunde auseinander).
 
+### Mehrere Teams (seit Dezember 2026)
+
+Der Server kennt **Teams** (Tabelle `teams`, Migration `025_teams.sql`). Jedes Konto
+gehört zu genau einem Team, und alles, was ein Team für sich hat, trägt das Team:
+Spiele, geteilte Turniere, Zusagen (Spieltage und Training), Kasse samt Kassenjahr
+und PayPal-Link, Online-Spiele und -Runden, Einladungs-Links, die gepflegte
+Ligatabelle, die Spielbericht-Empfänger und der Game Day. Ein Konto sieht nur sein
+eigenes Team: Kader, Spiele, Rangliste, Reiter Online und Kasse zeigen niemanden
+aus einem anderen Team, und fremde Turniere oder Online-Spiele gibt es für es
+schlicht nicht (404).
+
+- **Blink 180** ist das erste Team (Kennung `blink180`): die Migration ordnet ihm
+  alle bisherigen Daten zu, für Blink 180 ändert sich nichts. Der feste
+  Einladungscode, die öffentliche Webseite, die Liga-Daten aus `js/liga-daten.js`
+  und die Erinnerungs-Jobs gehören bis auf Weiteres ihm.
+- **Weitere Teams** (Pilot) legt der Betreiber an:
+  `node server/scripts/team-anlegen.mjs <kennung> "<Name>"`, das erste Konto mit
+  `konto-anlegen.mjs <e-mail> <name> <passwort> <kennung>`. Danach lädt das Team
+  selbst ein: ein Einladungs-Link bringt immer ins Team dessen, der ihn erzeugt hat.
+- Noch fest auf Blink 180 und erst in den nächsten Schritten je Team (BACKLOG
+  DRT-135 bis DRT-137): Name, Logo und Farben der Oberfläche, Spielplan und
+  Liga-Daten, Mail-Absender, Rollen, die teamübergreifende Liga mit Freigabe.
+- **Sicherung vor jeder Migration:** findet der Server beim Start eine noch nicht
+  angewandte Migration in einer schon benutzten Datenbank, schreibt er vorher per
+  `VACUUM INTO` eine Kopie nach `backups/vor-<migration>-<zeit>.db` neben die
+  Datenbank. Scheitert das, startet er nicht.
+
 ## Technik
 
 Reines HTML/CSS/JavaScript, kein Build-Schritt, keine Abhängigkeiten zur Laufzeit.
@@ -2488,6 +2515,7 @@ npm run test:liga          # Liga-Daten: Tabelle, Einzelrangliste, Highlights au
 npm run test:mail          # MIME-Aufbau, SMTP-Dialog gegen einen Mini-Server, Erinnerungs-Mails
 npm run test:mitteilungen  # Web-Push-Verschlüsselung, VAPID, Themen-Einstellungen, Jobs
 npm run test:api           # Server allein: Registrierung, Rechte, Rate-Limit, Grabsteine
+npm run test:teams         # Migration 025 an einem alten Stand (mit Sicherung) und zwei Teams sauber getrennt
 npm run test:konto         # zwei Browser, zwei Accounts, ein gemeinsames Spiel (fester Port 3198, `TEST_PORT` setzbar)
 node tests/ligatag.mjs     # Game Day: zwei iPads bereiten vor, GAME ON mit Bestaetigung
 node tests/ligaspiel-abschluss.mjs  # ganzer Ligaabend an zwei iPads: GAME DAY, 16 Einzel, Spielbericht, Ticker, Statistik
@@ -2552,7 +2580,8 @@ bzw. `--ja` nur, was passieren würde):
 | `invite-hash.mjs [code]` | Würfelt einen Einladungscode oder hasht den eigenen für `DARTS_INVITE_HASH` (`npm run invite`). |
 | `kassenwart.mjs [--aus] <e-mail>` | Macht ein Konto zum Kassenwart (bucht und löscht im Kassenbuch) oder nimmt die Rolle wieder. |
 | `admin.mjs [--aus] <e-mail>` | Macht ein Konto zum Admin (holt wie die TCs die Liga-Daten auf Knopfdruck) oder nimmt die Rolle wieder. |
-| `konto-anlegen.mjs <e-mail> <anzeigename> <passwort>` | Legt ein Konto direkt an, ohne Einladungscode durch die App. |
+| `konto-anlegen.mjs <e-mail> <anzeigename> <passwort> [team]` | Legt ein Konto direkt an, ohne Einladungscode durch die App; ohne Team bei Blink 180. |
+| `team-anlegen.mjs <kennung> "<Name>" ["<Name bei der Ligaleitung>"]` / `--liste` | Legt ein weiteres Team an (Pilot, Mehrere Teams) bzw. listet alle Teams mit ihrer Zahl an Konten. |
 | `konto-loeschen.mjs <e-mail>` | Löscht ein Konto restlos; verweigert, solange aktive Spiele daran hängen. |
 | `konto-weg.mjs --mail <e-mail> [--wirklich]` | Löscht ein Konto wie der Knopf in der App (`server/lib/konto-loeschen.mjs`): Stammdaten, Sitzungen, Zusagen und Benachrichtigungen weg, Spiele ohne andere Konten mit Grabstein, gemeinsame Spiele bleiben als „Ehemaliges Mitglied“; ohne Verweise verschwindet die Kontozeile ganz. |
 | `neustart.mjs --behalte <e-mail> [--wirklich]` | Sauberer Start vor dem ersten echten Abend: alle Spiele bekommen Grabsteine, alle Konten außer dem genannten verschwinden. |

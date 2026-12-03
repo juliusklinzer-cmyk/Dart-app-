@@ -2,7 +2,10 @@
  * Ein Konto direkt anlegen -- z. B. Testkonten, ohne den Einladungscode
  * durch die App zu tragen:
  *
- *   docker compose exec darts node server/scripts/konto-anlegen.mjs mail@example.de "Anzeigename" passwort
+ *   docker compose exec darts node server/scripts/konto-anlegen.mjs mail@example.de "Anzeigename" passwort [team]
+ *
+ * Ohne Team landet das Konto beim Gruendungsteam (blink180). Ein anderes
+ * Team muss es geben (server/scripts/team-anlegen.mjs).
  */
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -11,10 +14,10 @@ import { openDb } from '../lib/db.mjs';
 import { hashPassword, checkPassword } from '../lib/password.mjs';
 
 const SERVER_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const [email, name, passwort] = process.argv.slice(2);
+const [email, name, passwort, team = 'blink180'] = process.argv.slice(2);
 
 if (!email || !name || !passwort) {
-  console.error('Aufruf: node server/scripts/konto-anlegen.mjs <e-mail> <anzeigename> <passwort>');
+  console.error('Aufruf: node server/scripts/konto-anlegen.mjs <e-mail> <anzeigename> <passwort> [team]');
   process.exit(1);
 }
 const schwach = checkPassword(passwort);
@@ -29,10 +32,14 @@ if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(mail)) {
   console.error('Fuer ' + mail + ' gibt es schon ein Konto.');
   process.exit(1);
 }
+if (!db.prepare('SELECT 1 FROM teams WHERE id = ?').get(team)) {
+  console.error('Das Team ' + team + ' gibt es nicht (server/scripts/team-anlegen.mjs --liste).');
+  process.exit(1);
+}
 const id = 'u_' + randomBytes(9).toString('base64url');
 db.prepare(
-  'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at)' +
-  " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?)"
-).run(id, mail, String(name).trim(), hashPassword(passwort), Math.floor(Math.random() * 360), new Date().toISOString());
-console.log('Konto angelegt: ' + mail + ' (' + name + ', ' + id + ')');
+  'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, team_id)' +
+  " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?)"
+).run(id, mail, String(name).trim(), hashPassword(passwort), Math.floor(Math.random() * 360), new Date().toISOString(), team);
+console.log('Konto angelegt: ' + mail + ' (' + name + ', ' + id + ', Team ' + team + ')');
 db.close();

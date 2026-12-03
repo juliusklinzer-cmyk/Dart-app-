@@ -26,7 +26,7 @@ import { transaktion, nextSeq } from './db.mjs';
 export const EHEMALIG = 'Ehemaliges Mitglied';
 
 export function kontoLoeschen(db, userId) {
-  const u = db.prepare('SELECT id, email FROM users WHERE id = ?').get(userId);
+  const u = db.prepare('SELECT id, email, team_id FROM users WHERE id = ?').get(userId);
   if (!u) return { ok: false, grund: 'unbekannt' };
 
   return transaktion(db, () => {
@@ -70,13 +70,13 @@ export function kontoLoeschen(db, userId) {
       }
     }
     /* Als fester Empfaenger der Spielberichte hinterlegt? Dann raus. */
-    const fest = db.prepare("SELECT wert FROM liga_empfaenger WHERE schluessel = 'fest'").get();
+    const fest = db.prepare("SELECT wert FROM liga_empfaenger WHERE team_id = ? AND schluessel = 'fest'").get(u.team_id);
     if (fest && u.email) {
       try {
         const liste = JSON.parse(fest.wert);
         if (Array.isArray(liste) && liste.some((a) => String(a).toLowerCase() === u.email)) {
-          db.prepare("UPDATE liga_empfaenger SET wert = ? WHERE schluessel = 'fest'")
-            .run(JSON.stringify(liste.map((a) => (String(a).toLowerCase() === u.email ? '' : a))));
+          db.prepare("UPDATE liga_empfaenger SET wert = ? WHERE team_id = ? AND schluessel = 'fest'")
+            .run(JSON.stringify(liste.map((a) => (String(a).toLowerCase() === u.email ? '' : a))), u.team_id);
         }
       } catch (e) { /* kaputter Eintrag: lassen */ }
     }

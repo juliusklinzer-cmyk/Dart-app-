@@ -30,7 +30,21 @@ const BLIND = hashPassword(randomBytes(16).toString('hex'));
 export function createApi(db, config) {
   const secure = !!config.secureCookies;
   /* Mitteilungen (Push und Mail je Thema): server/lib/mitteilungen.mjs. */
-  const mitteilungen = config.mitteilungen || erstelleMitteilungen({ db, mailer: config.mailer, push: config.push, liga: () => config.liga, appUrl: config.appUrl });
+  /* Mehrere Teams (DRT-134): jedes Konto gehoert zu einem Team, alles
+     Team-Interne traegt team_id. Das Gruendungsteam (Blink 180) bekommt
+     alle Registrierungen ueber den festen Einladungscode, die oeffentliche
+     Webseite und - bis Phase 2 - die Liga-Daten aus js/liga-daten.js. */
+  const GRUENDUNGSTEAM = config.team || 'blink180';
+  const mitteilungen = config.mitteilungen || erstelleMitteilungen({ db, mailer: config.mailer, push: config.push, liga: () => config.liga, appUrl: config.appUrl, team: GRUENDUNGSTEAM });
+
+  /* Das Team eines Kontos. Ein Konto ohne Team gibt es nach Migration 025
+     nicht; der Rueckfall schuetzt nur vor einem halben Nutzer-Objekt. */
+  function teamVon(u) {
+    return (u && u.team_id) || GRUENDUNGSTEAM;
+  }
+  function teamZeile(id) {
+    return db.prepare('SELECT id, name, sdm_name, status FROM teams WHERE id = ?').get(id) || null;
+  }
 
   /* ---------- kleine Bausteine ---------- */
 
@@ -57,7 +71,11 @@ export function createApi(db, config) {
        Spalte - was gilt, steht je Thema in `benachrichtigungen`
        (GET /api/mitteilungen). Hier deshalb kein mailErinnerung mehr. */
     return { id: u.id, name: u.display_name, email: u.email, avatar: u.avatar, hue: u.hue, dbl: u.dbl, voll: u.real_name || null, finish: finishAus(u), kuerzel: u.kuerzel || null, wurfhand: u.wurfhand || null, seit: u.created_at, kassenwart: u.kassenwart ? true : false, gastKonto: u.gast_konto ? true : false,
-      admin: u.admin ? true : false, ligaPflege: darfLigaPflege(u) };
+      admin: u.admin ? true : false, ligaPflege: darfLigaPflege(u), team: teamAus(teamVon(u)) };
+  }
+  function teamAus(id) {
+    const t = teamZeile(id);
+    return t ? { id: t.id, name: t.name } : { id, name: null };
   }
   /* Liga-Daten pflegen (Knopf an der Liga-Tabelle): der Admin (users.admin,
      Migration 022) und unsere Teamcaptains laut Ligaleitung (TC-1/TC-2,
@@ -66,7 +84,7 @@ export function createApi(db, config) {
     if (!u || u.gast_konto) return false;
     if (u.admin) return true;
     const mail = String(u.email || '').toLowerCase();
-    return !!mail && teamcaptains().some((t) => !!t.email && String(t.email).toLowerCase() === mail);
+    return !!mail && teamcaptains(teamVon(u)).some((t) => !!t.email && String(t.email).toLowerCase() === mail);
   }
 
   function uid(praefix) {
@@ -260,9 +278,9 @@ export function createApi(db, config) {
      vergeben sind, der am seltensten benutzte. Vorher bekam jeder den
      ersten Ton der leeren Geraeteliste, und alle Linien im Diagramm waren gruen. */
   const FARBEN = [145, 210, 40, 355, 275, 175, 320, 90, 25, 250, 120, 300];
-  function freieFarbe(wunsch) {
+  function freieFarbe(wunsch, teamId) {
     const zaehl = new Map();
-    for (const r of db.prepare("SELECT hue FROM users WHERE status = 'aktiv'").all()) {
+    for (const r of db.prepare("SELECT hue FROM users WHERE status = 'aktiv' AND team_id = ?").all(teamId)) {
       zaehl.set(r.hue, (zaehl.get(r.hue) || 0) + 1);
     }
     if (wunsch && !zaehl.has(wunsch)) return wunsch;
@@ -286,6 +304,9 @@ export function createApi(db, config) {
        Gast-Code kommt, bekommt ein Gast-Konto (kein Ligaspieler). */
     const code = String(body.invite || '').trim();
     let gastKonto = 0;
+    /* Die beiden festen Codes gehoeren zum Gruendungsteam; ein Einladungs-
+       Link bringt in das Team dessen, der ihn verschickt hat. */
+    let teamId = GRUENDUNGSTEAM;
     /* Dritter Weg: ein Einladungs-Link (Token "e_..."), den ein Mitglied aus
        der App heraus verschickt hat. Er legt fest, ob ein Gast-Konto oder
        ein Vereinsmitglied entsteht, und ist danach verbraucht. */
@@ -293,6 +314,7 @@ export function createApi(db, config) {
     if (einladung) {
       if (!einladung.gueltig) throw new HttpFehler(403, 'Dieser Einladungs-Link ist abgelaufen oder schon benutzt.');
       gastKonto = einladung.art === 'gast' ? 1 : 0;
+      teamId = einladung.team_id;
     } else if (!(config.inviteHash && verifyPassword(code, config.inviteHash))) {
       /* Der Gast-Code wird gern klein abgetippt - beides gilt. */
       if (config.gastInviteHash && (verifyPassword(code, config.gastInviteHash) ||
@@ -308,11 +330,14 @@ export function createApi(db, config) {
       throw new HttpFehler(409, 'Fuer diese E-Mail gibt es schon einen Account. Melde dich einfach an.');
     }
 
+    const team = teamZeile(teamId);
+    if (!team || team.status !== 'aktiv') throw new HttpFehler(403, 'Dieses Team nimmt gerade keine neuen Konten auf.');
+
     const id = uid('u_');
     db.prepare(
-      'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, gast_konto)' +
-        " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?)"
-    ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue)), new Date().toISOString(), gastKonto);
+      'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, gast_konto, team_id)' +
+        " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?, ?)"
+    ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue), teamId), new Date().toISOString(), gastKonto, teamId);
     if (einladung) {
       db.prepare('UPDATE einladungen SET used_by = ?, used_at = ? WHERE token = ?').run(id, new Date().toISOString(), einladung.token);
     }
@@ -332,7 +357,7 @@ export function createApi(db, config) {
      nicht wie ein Token aussieht, ist keins (dann greifen die Codes). */
   function einladungHolen(token) {
     if (!/^e_[A-Za-z0-9_-]{8,40}$/.test(token)) return null;
-    const e = db.prepare('SELECT e.token, e.art, e.created_by, e.expires_at, e.used_by, u.display_name AS von FROM einladungen e JOIN users u ON u.id = e.created_by WHERE e.token = ?').get(token);
+    const e = db.prepare('SELECT e.token, e.art, e.created_by, e.expires_at, e.used_by, e.team_id, u.display_name AS von FROM einladungen e JOIN users u ON u.id = e.created_by WHERE e.token = ?').get(token);
     if (!e) return null;
     e.gueltig = !e.used_by && Date.parse(e.expires_at) > Date.now();
     return e;
@@ -351,8 +376,8 @@ export function createApi(db, config) {
     limit.zaehle('einladung:' + u.id, 30, 24 * 3600e3);
     const token = uid('e_');
     const jetzt = Date.now();
-    db.prepare('INSERT INTO einladungen (token, art, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
-      .run(token, art, u.id, new Date(jetzt).toISOString(), new Date(jetzt + EINLADUNG_FRIST_MS).toISOString());
+    db.prepare('INSERT INTO einladungen (token, art, created_by, created_at, expires_at, team_id) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(token, art, u.id, new Date(jetzt).toISOString(), new Date(jetzt + EINLADUNG_FRIST_MS).toISOString(), teamVon(u));
     sendJson(res, 201, { token, art, gueltigBis: new Date(jetzt + EINLADUNG_FRIST_MS).toISOString() });
   }
 
@@ -365,7 +390,8 @@ export function createApi(db, config) {
     limit.zaehle('einladung-sehen:' + ip, 60, 3600e3);
     const e = einladungHolen(String(token || ''));
     if (!e) throw new HttpFehler(404, 'Diesen Einladungs-Link gibt es nicht.');
-    sendJson(res, 200, { art: e.art, von: e.von, gueltig: e.gueltig });
+    const t = teamZeile(e.team_id);
+    sendJson(res, 200, { art: e.art, von: e.von, gueltig: e.gueltig, team: t ? t.name : null });
   }
 
   async function login(req, res) {
@@ -831,7 +857,7 @@ export function createApi(db, config) {
     if (!voll || voll.indexOf(' ') < 0 || /[<>\u0000-\u001f]/.test(voll)) throw new HttpFehler(400, 'Bitte Vor- und Nachnamen angeben.');
     limit.zaehle('voll:' + u.id, 60, TAG);
     const z = typeof body.id === 'string'
-      ? db.prepare("SELECT id, real_name FROM users WHERE id = ? AND status = 'aktiv' AND gast_konto = 0 AND (test = 0 OR ? = 1)").get(body.id, siehtTest(u))
+      ? db.prepare("SELECT id, real_name FROM users WHERE id = ? AND status = 'aktiv' AND gast_konto = 0 AND team_id = ? AND (test = 0 OR ? = 1)").get(body.id, teamVon(u), siehtTest(u))
       : null;
     if (!z) throw new HttpFehler(404, 'Dieses Konto gibt es nicht.');
     if (String(z.real_name || '').trim().indexOf(' ') >= 0) throw new HttpFehler(409, 'Dort ist schon ein voller Name hinterlegt.');
@@ -847,13 +873,13 @@ export function createApi(db, config) {
     const alle = db
       .prepare(
         "SELECT id, display_name, real_name, avatar, hue, dbl, finish, kuerzel, wurfhand, test, gast_konto FROM users WHERE status = 'aktiv'" +
-          ' AND (test = 0 OR ? = 1)' +
+          ' AND team_id = ? AND (test = 0 OR ? = 1)' +
           ' ORDER BY display_name COLLATE NOCASE'
       )
-      .all(siehtTest(u));
+      .all(teamVon(u), siehtTest(u));
     /* Geloeschte Konten: nur die Kennung, damit die Geraete Namen und Bild
        in alten Spielen durch „Ehemaliges Mitglied“ ersetzen. */
-    const ehemalige = db.prepare("SELECT id FROM users WHERE status = 'geloescht'").all().map((z) => z.id);
+    const ehemalige = db.prepare("SELECT id FROM users WHERE status = 'geloescht' AND team_id = ?").all(teamVon(u)).map((z) => z.id);
     /* Gast-Konten brauchen die buergerlichen Namen nicht (die stehen nur
        auf dem Spielbericht, den Gaeste nicht schreiben). */
     const liste = alle.map(oeffentlich);
@@ -885,7 +911,11 @@ export function createApi(db, config) {
 
     // Schon da? Dann ist das ein wiederholter Versuch aus der Warteschlange --
     // freundlich mit demselben Ergebnis antworten statt zu meckern.
-    const da = db.prepare('SELECT seq, recorded_by, deleted_at FROM games WHERE id = ?').get(id);
+    const team = teamVon(u);
+    const da = db.prepare('SELECT seq, recorded_by, deleted_at, team_id FROM games WHERE id = ?').get(id);
+    /* Die Kennung vergibt das Geraet zufaellig; gehoert sie schon einem
+       anderen Team, ist das kein Wiederholungsversuch. */
+    if (da && da.team_id !== team) throw new HttpFehler(409, 'Diese Spiel-Kennung ist schon vergeben.');
     /* `ersetzen`: das Online-Spiel wurde schon archiviert, dann kam vom Server
        ein 409 (der andere hatte noch etwas geaendert) und es wurde erneut
        beendet. Die zweite Fassung darf die erste ersetzen -- aber nur, wer
@@ -900,7 +930,8 @@ export function createApi(db, config) {
     const ehemalig = new Set();
     for (const p of spieler) {
       if (!p || !p.userId) continue;
-      const z = db.prepare('SELECT status FROM users WHERE id = ?').get(String(p.userId));
+      const z = db.prepare('SELECT status, team_id FROM users WHERE id = ?').get(String(p.userId));
+      if (z && z.team_id !== team) throw new HttpFehler(400, 'Ein Mitspieler ist kein bekannter Account.');
       if (!z || z.status === 'geloescht') ehemalig.add(String(p.userId));
     }
     if (ehemalig.size && body.payload.namen && typeof body.payload.namen === 'object') {
@@ -918,7 +949,7 @@ export function createApi(db, config) {
           const da2 = db.prepare('SELECT id FROM users WHERE id = ?').get(String(p.userId));
           return da2 ? { pos: i, user_id: da2.id, guest_name: null } : { pos: i, user_id: null, guest_name: EHEMALIG };
         }
-        const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv'").get(String(p.userId));
+        const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(String(p.userId), team);
         if (!treffer) throw new HttpFehler(400, 'Ein Mitspieler ist kein bekannter Account.');
         return { pos: i, user_id: treffer.id, guest_name: null };
       }
@@ -935,9 +966,9 @@ export function createApi(db, config) {
         db.prepare('DELETE FROM game_players WHERE game_id = ?').run(id);
       } else {
         db.prepare(
-          'INSERT INTO games (id, seq, kind, payload, recorded_by, client_at, created_at)' +
-            ' VALUES (?, ?, ?, ?, ?, ?, ?)'
-        ).run(id, s, String(body.kind), inhalt, u.id, at, new Date().toISOString());
+          'INSERT INTO games (id, seq, kind, payload, recorded_by, client_at, created_at, team_id)' +
+            ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        ).run(id, s, String(body.kind), inhalt, u.id, at, new Date().toISOString(), team);
       }
       const einfuegen = db.prepare('INSERT INTO game_players (game_id, pos, user_id, guest_name) VALUES (?, ?, ?, ?)');
       for (const z of zeilen) einfuegen.run(id, z.pos, z.user_id, z.guest_name);
@@ -970,21 +1001,21 @@ export function createApi(db, config) {
           '       g.recorded_by, r.display_name AS recorder_name' +
           '  FROM games g' +
           '  JOIN users r ON r.id = g.recorded_by' +
-          ' WHERE g.seq > ?' +
+          ' WHERE g.seq > ? AND g.team_id = ?' +
           '   AND (g.deleted_at IS NOT NULL OR ? = 1 OR NOT EXISTS (' +
           '         SELECT 1 FROM game_players gp JOIN users tu ON tu.id = gp.user_id' +
           '          WHERE gp.game_id = g.id AND tu.test = 1))' +
           ' ORDER BY g.seq' +
           ' LIMIT ?'
       )
-      .all(since, siehtTest(u), SEITE + 1);
+      .all(since, teamVon(u), siehtTest(u), SEITE + 1);
 
     const mehr = zeilen.length > SEITE;
     const seite = mehr ? zeilen.slice(0, SEITE) : zeilen;
 
     /* Gast-Konten bekommen in den Spielen die Anzeigenamen statt der
        buergerlichen Namen (namen[id] traegt sonst den vollen Namen). */
-    const anzeige = u.gast_konto ? new Map(db.prepare('SELECT id, display_name FROM users').all().map((x) => [x.id, x.display_name])) : null;
+    const anzeige = u.gast_konto ? new Map(db.prepare('SELECT id, display_name FROM users WHERE team_id = ?').all(teamVon(u)).map((x) => [x.id, x.display_name])) : null;
     const spiele = seite.map(function (z) {
       if (z.deleted_at) return { id: z.id, seq: z.seq, geloescht: true };
       if (anzeige) {
@@ -1014,7 +1045,7 @@ export function createApi(db, config) {
   async function spielLoeschen(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const g = db.prepare('SELECT id, recorded_by, deleted_at FROM games WHERE id = ?').get(id);
+    const g = db.prepare('SELECT id, recorded_by, deleted_at FROM games WHERE id = ? AND team_id = ?').get(id, teamVon(u));
     if (!g) throw new HttpFehler(404, 'Dieses Spiel gibt es nicht.');
     if (g.recorded_by !== u.id) {
       throw new HttpFehler(403, 'Nur wer das Spiel eingetragen hat, kann es zurueckziehen.');
@@ -1055,8 +1086,9 @@ export function createApi(db, config) {
     return id;
   }
 
-  function verlangeTurnier(id) {
-    const t = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id);
+  /* Turniere anderer Teams gibt es fuer ein Konto nicht (404, nicht 403). */
+  function verlangeTurnier(id, u) {
+    const t = db.prepare('SELECT * FROM tournaments WHERE id = ? AND team_id = ?').get(id, teamVon(u));
     if (!t) throw new HttpFehler(404, 'Dieses Turnier gibt es nicht.');
     return t;
   }
@@ -1087,9 +1119,11 @@ export function createApi(db, config) {
   const namen = new Map();
   /* Testkonten haben fuer alle, die sie nicht sehen duerfen, keinen Namen --
      wie ueberall sonst auch. */
+  /* Nur das eigene Team: wer hier keinen Namen hat, ist fuer das Konto
+     nicht da (Anwesenheit, Online-Runden). */
   function namenLaden(u) {
     namen.clear();
-    for (const r of db.prepare('SELECT id, display_name FROM users WHERE test = 0 OR ? = 1').all(u ? siehtTest(u) : 0)) {
+    for (const r of db.prepare('SELECT id, display_name FROM users WHERE team_id = ? AND (test = 0 OR ? = 1)').all(teamVon(u), u ? siehtTest(u) : 0)) {
       namen.set(r.id, r.display_name);
     }
   }
@@ -1147,6 +1181,7 @@ export function createApi(db, config) {
     // den Stand bekommt aber nur, wer auch mitspielt.
     const da = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id);
     if (da) {
+      if (da.team_id !== teamVon(u)) throw new HttpFehler(409, 'Diese Turnier-Kennung ist schon vergeben.');
       verlangeTeilnahme(da, u);
       return sendJson(res, 200, { turnier: turnierAntwort(da, 0, u), schonDa: true });
     }
@@ -1161,7 +1196,7 @@ export function createApi(db, config) {
     const mitspieler = Array.isArray(body.players) ? body.players : [];
     const konten = [];
     for (const p of mitspieler) {
-      const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv'").get(String(p));
+      const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(String(p), teamVon(u));
       if (treffer) konten.push(treffer.id);
     }
     // Der Anlegende gehoert immer dazu, auch wenn er selbst nicht mitwirft --
@@ -1169,13 +1204,13 @@ export function createApi(db, config) {
     if (!konten.includes(u.id)) konten.push(u.id);
 
     transaktion(db, function () {
-      db.prepare('INSERT INTO tournaments (id, plan, created_by, created_at) VALUES (?, ?, ?, ?)')
-        .run(id, planText, u.id, new Date().toISOString());
+      db.prepare('INSERT INTO tournaments (id, plan, created_by, created_at, team_id) VALUES (?, ?, ?, ?, ?)')
+        .run(id, planText, u.id, new Date().toISOString(), teamVon(u));
       const ins = db.prepare('INSERT INTO tournament_players (tournament_id, user_id) VALUES (?, ?)');
       for (const k of konten) ins.run(id, k);
     });
     kontingentZaehlen(u, 'spiele');
-    sendJson(res, 201, { turnier: turnierAntwort(verlangeTurnier(id), 0, u) });
+    sendJson(res, 201, { turnier: turnierAntwort(verlangeTurnier(id, u), 0, u) });
   }
 
   /* Alle offenen Turniere, an denen ich beteiligt bin. */
@@ -1184,15 +1219,15 @@ export function createApi(db, config) {
     const zeilen = db
       .prepare(
         "SELECT t.* FROM tournaments t JOIN tournament_players p ON p.tournament_id = t.id" +
-          " WHERE p.user_id = ? AND t.status = 'offen' ORDER BY t.created_at DESC LIMIT 10"
+          " WHERE p.user_id = ? AND t.team_id = ? AND t.status = 'offen' ORDER BY t.created_at DESC LIMIT 10"
       )
-      .all(u.id);
+      .all(u.id, teamVon(u));
     sendJson(res, 200, { turniere: zeilen.map((t) => turnierAntwort(t, 0, u)) });
   }
 
   function turnierHolen(req, res, id, url) {
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(id));
+    const t = verlangeTurnier(turnierId(id), u);
     verlangeTeilnahme(t, u);
     sendJson(res, 200, { turnier: turnierAntwort(t, url.searchParams.get('since'), u) });
   }
@@ -1205,7 +1240,7 @@ export function createApi(db, config) {
   async function partieBeanspruchen(req, res, treffer) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(treffer[0]));
+    const t = verlangeTurnier(turnierId(treffer[0]), u);
     verlangeTeilnahme(t, u);
     /* 409 immer mit Grund, damit das Geraet richtig reagiert: 'beendet'
        (Turnier zu), 'gespielt' (Ergebnis liegt vor), 'belegt' (anderes
@@ -1239,7 +1274,7 @@ export function createApi(db, config) {
   async function partieFreigeben(req, res, treffer) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(treffer[0]));
+    const t = verlangeTurnier(turnierId(treffer[0]), u);
     verlangeTeilnahme(t, u);
     const mid = turnierId(treffer[1]);
     const da = db.prepare('SELECT * FROM tournament_matches WHERE tournament_id = ? AND match_id = ?')
@@ -1261,7 +1296,7 @@ export function createApi(db, config) {
   async function partieErgebnis(req, res, treffer) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(treffer[0]));
+    const t = verlangeTurnier(turnierId(treffer[0]), u);
     verlangeTeilnahme(t, u);
     const mid = turnierId(treffer[1]);
     const body = await leseJson(req, MAX_INHALT + 64 * 1024);
@@ -1302,7 +1337,7 @@ export function createApi(db, config) {
          es auch ins Archiv des Turniers nachgetragen; die Geraete holen den
          geaenderten Archiv-Eintrag beim naechsten Abgleich (stand steigt). */
       if (t.status !== 'offen') {
-        const archiv = db.prepare('SELECT id, payload FROM games WHERE id = ? AND deleted_at IS NULL').get(t.id);
+        const archiv = db.prepare('SELECT id, payload FROM games WHERE id = ? AND team_id = ? AND deleted_at IS NULL').get(t.id, t.team_id);
         if (archiv) {
           const pl = JSON.parse(archiv.payload);
           if (Array.isArray(pl.matches)) {
@@ -1328,7 +1363,7 @@ export function createApi(db, config) {
   async function turnierPlanAendern(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(id));
+    const t = verlangeTurnier(turnierId(id), u);
     verlangeTeilnahme(t, u);
     if (t.status !== 'offen') throw new HttpFehler(409, 'Das Turnier ist schon beendet.');
     const body = await leseJson(req, MAX_INHALT + 64 * 1024);
@@ -1361,7 +1396,7 @@ export function createApi(db, config) {
         /* Wer neu im Plan steht und ein Konto hat, sieht das Turnier jetzt auch. */
         const ins = db.prepare('INSERT OR IGNORE INTO tournament_players (tournament_id, user_id) VALUES (?, ?)');
         for (const p of Array.isArray(neu.players) ? neu.players : []) {
-          const k = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv'").get(String(p));
+          const k = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(String(p), teamVon(u));
           if (k) ins.run(t.id, k.id);
         }
         geschrieben = true;
@@ -1369,7 +1404,7 @@ export function createApi(db, config) {
     } catch (e) {
       if (e !== NICHTS) throw e;
     }
-    const frisch = verlangeTurnier(t.id);
+    const frisch = verlangeTurnier(t.id, u);
     if (!geschrieben) {
       if (frisch.status !== 'offen') throw new HttpFehler(409, 'Das Turnier ist schon beendet.');
       return sendJson(res, 409, { fehler: 'Der Spielplan wurde gerade auf dem anderen Gerät geändert.', turnier: turnierAntwort(frisch, 0, u) });
@@ -1436,29 +1471,30 @@ export function createApi(db, config) {
        28.11.) - ein eigener Game Day, der den echten nie beruehrt. */
     const m = /^(st\d{2})-(\d{4}-\d{2}-\d{2})(-p)?$/.exec(String(roh || ''));
     if (!m || !ligaTermine().some((t) => t && t.id === m[1])) throw new HttpFehler(404, 'Diesen Spieltag gibt es im Spielplan nicht.');
-    return { u, id: m[0] + (u.test ? '-test' : ''), probe: !!m[3] };
+    return { u, team: teamVon(u), id: m[0] + (u.test ? '-test' : ''), probe: !!m[3] };
   }
   function ligaTagGeraet(wert) {
     const g = String(wert || '');
     if (!/^[A-Za-z0-9_-]{6,40}$/.test(g)) throw new HttpFehler(400, 'Game Day: Geraet ist unbrauchbar.');
     return g;
   }
-  function ligaTagZeile(id) {
-    const r = db.prepare('SELECT * FROM liga_tage WHERE id = ?').get(id);
+  /* Ein Game Day je Team und Spieltag (Migration 025: Schluessel team_id + id). */
+  function ligaTagZeile(team, id) {
+    const r = db.prepare('SELECT * FROM liga_tage WHERE team_id = ? AND id = ?').get(team, id);
     return r
-      ? { id, stand: r.stand, felder: JSON.parse(r.felder), plaetze: JSON.parse(r.plaetze), turnierId: r.turnier_id }
-      : { id, stand: 0, felder: {}, plaetze: {}, turnierId: null };
+      ? { team, id, stand: r.stand, felder: JSON.parse(r.felder), plaetze: JSON.parse(r.plaetze), turnierId: r.turnier_id }
+      : { team, id, stand: 0, felder: {}, plaetze: {}, turnierId: null };
   }
   function ligaTagSchreiben(t) {
     db.prepare(
-      'INSERT INTO liga_tage (id, stand, felder, plaetze, turnier_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)' +
-        ' ON CONFLICT(id) DO UPDATE SET stand = excluded.stand, felder = excluded.felder, plaetze = excluded.plaetze,' +
+      'INSERT INTO liga_tage (team_id, id, stand, felder, plaetze, turnier_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)' +
+        ' ON CONFLICT(team_id, id) DO UPDATE SET stand = excluded.stand, felder = excluded.felder, plaetze = excluded.plaetze,' +
         ' turnier_id = excluded.turnier_id, updated_at = excluded.updated_at'
-    ).run(t.id, t.stand, JSON.stringify(t.felder), JSON.stringify(t.plaetze), t.turnierId, new Date().toISOString());
+    ).run(t.team, t.id, t.stand, JSON.stringify(t.felder), JSON.stringify(t.plaetze), t.turnierId, new Date().toISOString());
   }
   function ligaTagTurnier(t) {
     if (!t.turnierId) return null;
-    const z = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(t.turnierId);
+    const z = db.prepare('SELECT * FROM tournaments WHERE id = ? AND team_id = ?').get(t.turnierId, t.team);
     return z && z.status === 'offen' ? z : null;
   }
   function ligaTagAntwort(t, geraet, seit) {
@@ -1469,7 +1505,7 @@ export function createApi(db, config) {
       const p = t.plaetze[s];
       if (!p) { plaetze[s] = null; continue; }
       if (p.geraet === geraet) meiner = s;
-      const gesehen = ligaTagGesehen.get(t.id + ':' + p.geraet) || p.seit || 0;
+      const gesehen = ligaTagGesehen.get(t.team + ':' + t.id + ':' + p.geraet) || p.seit || 0;
       const wer = db.prepare('SELECT display_name, real_name FROM users WHERE id = ?').get(p.user);
       plaetze[s] = { meiner: p.geraet === geraet, bereit: !!p.bereit, teile: p.bereit ? p.teile || '' : '', alter: Math.max(0, jetzt - gesehen),
         name: wer ? wer.real_name || wer.display_name : '',
@@ -1488,7 +1524,7 @@ export function createApi(db, config) {
   /* Ein Aufruf fuer alles: melden, Platz nehmen, bereit, Felder schreiben -
      und als Antwort alles, was seit `seit` neu ist. */
   async function ligaTagAbgleich(req, res, roh) {
-    const { u, id, probe } = ligaTagZugang(req, roh);
+    const { u, team, id, probe } = ligaTagZugang(req, roh);
     const body = await leseJson(req, 600 * 1024);
     const geraet = ligaTagGeraet(body.geraet);
     const warte = limit.pruefe('liga-tag:' + u.id, 6000, 3600e3);
@@ -1510,7 +1546,7 @@ export function createApi(db, config) {
     const wahl = body.platz === 'S1' || body.platz === 'S2' ? body.platz : body.platz === 'keiner' ? 'keiner' : null;
     let t, belegt = false;
     transaktion(db, function () {
-      t = ligaTagZeile(id);
+      t = ligaTagZeile(team, id);
       /* Probe (Julius 28.11.: "damit ich immer testen kann"): ist ihr
          Uebungsspiel gespielt, faengt sie beim naechsten Abgleich frisch an -
          ohne Plaetze, Aufstellung und Spiel. Stand 0 zeigt beiden iPads,
@@ -1593,13 +1629,13 @@ export function createApi(db, config) {
       if (anders) ligaTagSchreiben(t);
     });
     if (ligaTagGesehen.size > 500) ligaTagGesehen.clear();
-    ligaTagGesehen.set(id + ':' + geraet, Date.now());
+    ligaTagGesehen.set(team + ':' + id + ':' + geraet, Date.now());
     sendJson(res, 200, { tag: ligaTagAntwort(t, geraet, Number(body.seit) || 0), belegt });
   }
 
   /* Start (mit Plan) oder Einsteigen (ohne): liefert immer dasselbe Turnier. */
   async function ligaTagStart(req, res, roh) {
-    const { u, id, probe } = ligaTagZugang(req, roh);
+    const { u, team, id, probe } = ligaTagZugang(req, roh);
     const body = await leseJson(req, MAX_INHALT + 64 * 1024);
     const geraet = ligaTagGeraet(body.geraet);
     let planText = null, sid = null;
@@ -1615,7 +1651,7 @@ export function createApi(db, config) {
     }
     let turnier = null, neu = false, grund = null;
     try { transaktion(db, function () {
-      const t = ligaTagZeile(id);
+      const t = ligaTagZeile(team, id);
       if (!['S1', 'S2'].some((s) => t.plaetze[s] && t.plaetze[s].geraet === geraet)) {
         throw new HttpFehler(403, 'Bitte erst eine Scheibe waehlen.');
       }
@@ -1644,13 +1680,13 @@ export function createApi(db, config) {
       if (t.turnierId && !body.auto && !body.nochmal) { grund = 'gespielt'; throw NICHTS; }
       if (db.prepare('SELECT 1 FROM tournaments WHERE id = ?').get(sid)) { grund = 'kennung'; throw NICHTS; }
       kontingentPruefen(u, 'spiele');
-      db.prepare('INSERT INTO tournaments (id, plan, created_by, created_at) VALUES (?, ?, ?, ?)')
-        .run(sid, planText, u.id, new Date().toISOString());
+      db.prepare('INSERT INTO tournaments (id, plan, created_by, created_at, team_id) VALUES (?, ?, ?, ?, ?)')
+        .run(sid, planText, u.id, new Date().toISOString(), team);
       const konten = new Set([u.id]);
       for (const p of Array.isArray(body.plan.players) ? body.plan.players : []) konten.add(String(p));
       for (const s of ['S1', 'S2']) if (t.plaetze[s]) konten.add(t.plaetze[s].user);
       for (const k of konten) {
-        if (db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'aktiv'").get(k)) ins.run(sid, k);
+        if (db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(k, team)) ins.run(sid, k);
       }
       /* Gestartet: die Bereit-Haken fallen (sonst startete ein verworfenes
          Spiel sofort neu), die Unterschriften stehen jetzt im Plan. */
@@ -1659,7 +1695,7 @@ export function createApi(db, config) {
       for (const k of Object.keys(t.felder)) if (k[0] === 'n') delete t.felder[k];
       t.stand++;
       ligaTagSchreiben(t);
-      turnier = verlangeTurnier(sid);
+      turnier = verlangeTurnier(sid, u);
       neu = true;
     }); } catch (e) { if (e !== NICHTS) throw e; }
     if (grund) {
@@ -1681,7 +1717,7 @@ export function createApi(db, config) {
   async function partieLive(req, res, treffer) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(treffer[0]));
+    const t = verlangeTurnier(turnierId(treffer[0]), u);
     verlangeTeilnahme(t, u);
     const mid = turnierId(treffer[1]);
     const body = await leseJson(req, 96 * 1024);
@@ -1795,7 +1831,7 @@ export function createApi(db, config) {
       if (!inPartie.has(String(id))) continue;
       if (ohneNamen) namenListe[id] = kennung(id);
       else if (String(id).indexOf('u_') === 0) {
-        const n = db.prepare('SELECT display_name FROM users WHERE id = ?').get(String(id));
+        const n = db.prepare('SELECT display_name FROM users WHERE id = ? AND team_id = ?').get(String(id), t.team_id);
         namenListe[id] = (n && n.display_name) || 'Spieler';
       }
       else namenListe[id] = (plan.gaeste && plan.gaeste[id]) || 'Gast';
@@ -1830,13 +1866,15 @@ export function createApi(db, config) {
     const warte = limit.pruefe('oeffentlich:' + ip, 600, 600e3);
     if (warte) throw new HttpFehler(429, 'Bitte etwas langsamer.');
     limit.zaehle('oeffentlich:' + ip, 600, 600e3);
-    const z = db.prepare('SELECT daten, updated_at FROM liga_tabelle WHERE id = 1').get();
+    /* Die Webseite ist die des Gruendungsteams - Ligaspiele anderer Teams
+       tauchen hier nicht auf. */
+    const z = db.prepare('SELECT daten, updated_at FROM liga_tabelle WHERE team_id = ?').get(GRUENDUNGSTEAM);
     let live = null;
     const seit = new Date(Date.now() - 12 * 3600e3).toISOString();
     const endeSeit = new Date(Date.now() - 6 * 3600e3).toISOString();
     const offen = db.prepare(
-      "SELECT * FROM tournaments WHERE (status = 'offen' AND created_at > ?) OR (status = 'beendet' AND ended_at > ?) " +
-      "ORDER BY CASE status WHEN 'offen' THEN 0 ELSE 1 END, created_at DESC").all(seit, endeSeit);
+      "SELECT * FROM tournaments WHERE team_id = ? AND ((status = 'offen' AND created_at > ?) OR (status = 'beendet' AND ended_at > ?)) " +
+      "ORDER BY CASE status WHEN 'offen' THEN 0 ELSE 1 END, created_at DESC").all(GRUENDUNGSTEAM, seit, endeSeit);
     for (const t of offen) {
       let plan;
       try { plan = JSON.parse(t.plan); } catch (e) { continue; }
@@ -1852,13 +1890,13 @@ export function createApi(db, config) {
   async function turnierBeenden(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const t = verlangeTurnier(turnierId(id));
+    const t = verlangeTurnier(turnierId(id), u);
     verlangeTeilnahme(t, u);
     if (t.status === 'offen') {
       db.prepare("UPDATE tournaments SET status = 'beendet', ended_at = ? WHERE id = ?")
         .run(new Date().toISOString(), t.id);
     }
-    sendJson(res, 200, { turnier: turnierAntwort(verlangeTurnier(t.id), 0, u) });
+    sendJson(res, 200, { turnier: turnierAntwort(verlangeTurnier(t.id, u), 0, u) });
   }
 
   /* ---------- Liga-Zusagen ---------- */
@@ -1882,9 +1920,9 @@ export function createApi(db, config) {
     const zeilen = db.prepare(
       'SELECT z.termin_id, z.status, u.id, u.display_name, u.hue' +
       '  FROM liga_zusagen z JOIN users u ON u.id = z.user_id' +
-      ' WHERE (u.test = 0 OR ? = 1)' +
+      ' WHERE z.team_id = ? AND u.team_id = z.team_id AND (u.test = 0 OR ? = 1)' +
       ' ORDER BY z.created_at'
-    ).all(siehtTest(ich));
+    ).all(teamVon(ich), siehtTest(ich));
     const je = {};
     for (const z of zeilen) {
       if (!je[z.termin_id]) je[z.termin_id] = [];
@@ -1901,15 +1939,18 @@ export function createApi(db, config) {
    * je Team gemerkt - beim Rueckspiel und in der naechsten Saison steht sie
    * schon im Dialog. */
   const LIGALEITUNG_MAIL = 'spielbericht@steeldart-muenchen.de';
-  function empfaengerSetzen(schluessel, wert, userId) {
+  function empfaengerSetzen(team, schluessel, wert, userId) {
     db.prepare(
-      'INSERT INTO liga_empfaenger (schluessel, wert, updated_at, updated_by) VALUES (?, ?, ?, ?) ' +
-      'ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
-    ).run(schluessel, wert, new Date().toISOString(), userId);
+      'INSERT INTO liga_empfaenger (team_id, schluessel, wert, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ' +
+      'ON CONFLICT (team_id, schluessel) DO UPDATE SET wert = excluded.wert, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
+    ).run(team, schluessel, wert, new Date().toISOString(), userId);
   }
   /* Unsere Teamcaptains laut Ligaleitung, mit der Adresse des Kontos, das
      so heisst (buergerlicher oder Anzeigename, Gross/Klein egal). */
-  function teamcaptains() {
+  function teamcaptains(teamId) {
+    /* Die Liga-Daten (js/liga-daten.js) sind bis Phase 2 die des
+       Gruendungsteams - andere Teams haben hier noch keine Captains. */
+    if (teamId !== GRUENDUNGSTEAM) return [];
     const lg = config.liga || {};
     const team = lg.liga && lg.liga.team;
     const info = team && lg.teamInfo ? lg.teamInfo[team] : null;
@@ -1918,7 +1959,7 @@ export function createApi(db, config) {
       .sort((a, b) => String(a.info).localeCompare(String(b.info)))
       .slice(0, 2);
     const norm = (s) => String(s || '').replace(/^\*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const konten = db.prepare("SELECT display_name, real_name, email FROM users WHERE status = 'aktiv' AND gast_konto = 0").all();
+    const konten = db.prepare("SELECT display_name, real_name, email FROM users WHERE status = 'aktiv' AND gast_konto = 0 AND team_id = ?").all(teamId);
     return tcs.map((s) => {
       const n = norm(s.name);
       const k = konten.find((u) => norm(u.real_name) === n) || konten.find((u) => norm(u.display_name) === n) || null;
@@ -1957,10 +1998,10 @@ export function createApi(db, config) {
     sendJson(res, 200, r);
   }
 
-  function empfaengerStand() {
-    const tc = teamcaptains();
+  function empfaengerStand(team) {
+    const tc = teamcaptains(team);
     const fest = [tc[0] && tc[0].email ? tc[0].email : '', tc[1] && tc[1].email ? tc[1].email : '', LIGALEITUNG_MAIL];
-    const z = db.prepare('SELECT wert FROM liga_empfaenger WHERE schluessel = ?').get('fest');
+    const z = db.prepare('SELECT wert FROM liga_empfaenger WHERE team_id = ? AND schluessel = ?').get(team, 'fest');
     if (z) {
       try {
         const liste = JSON.parse(z.wert);
@@ -1969,7 +2010,7 @@ export function createApi(db, config) {
       } catch (e) { /* kaputter Eintrag: Voreinstellung */ }
     }
     const gegner = {};
-    for (const g of db.prepare("SELECT schluessel, wert FROM liga_empfaenger WHERE schluessel LIKE 'gegner:%'").all()) {
+    for (const g of db.prepare("SELECT schluessel, wert FROM liga_empfaenger WHERE team_id = ? AND schluessel LIKE 'gegner:%'").all(team)) {
       gegner[g.schluessel.slice(7)] = g.wert;
     }
     return { fest, tc, ligaleitung: LIGALEITUNG_MAIL, gegner };
@@ -1979,10 +2020,10 @@ export function createApi(db, config) {
     /* Gast-Konten verschicken keine Spielberichte und brauchen die
        Adressen der Captains und Gegner nicht: nur die Namen. */
     if (u.gast_konto) {
-      const st = empfaengerStand();
+      const st = empfaengerStand(teamVon(u));
       return sendJson(res, 200, { fest: ['', '', st.ligaleitung], tc: st.tc.map((t) => ({ name: t.name, email: null })), ligaleitung: st.ligaleitung, gegner: {} });
     }
-    sendJson(res, 200, empfaengerStand());
+    sendJson(res, 200, empfaengerStand(teamVon(u)));
   }
   async function ligaEmpfaengerSpeichern(req, res) {
     pruefeHerkunft(req);
@@ -2000,16 +2041,16 @@ export function createApi(db, config) {
       throw new HttpFehler(400, 'Gegner-Adressen: je Team eine gueltige Mailadresse (leer loescht sie).');
     }
     transaktion(db, () => {
-      if (fest) empfaengerSetzen('fest', JSON.stringify(fest.map(putz)), u.id);
+      if (fest) empfaengerSetzen(teamVon(u), 'fest', JSON.stringify(fest.map(putz)), u.id);
       if (gegner) {
         for (const t of Object.keys(gegner)) {
           const a = putz(gegner[t]);
-          if (a) empfaengerSetzen('gegner:' + t.trim(), a, u.id);
-          else db.prepare('DELETE FROM liga_empfaenger WHERE schluessel = ?').run('gegner:' + t.trim());
+          if (a) empfaengerSetzen(teamVon(u), 'gegner:' + t.trim(), a, u.id);
+          else db.prepare('DELETE FROM liga_empfaenger WHERE team_id = ? AND schluessel = ?').run(teamVon(u), 'gegner:' + t.trim());
         }
       }
     });
-    sendJson(res, 200, empfaengerStand());
+    sendJson(res, 200, empfaengerStand(teamVon(u)));
   }
 
   async function ligaZusagen(req, res) {
@@ -2041,9 +2082,9 @@ export function createApi(db, config) {
     }
     if (status) {
       db.prepare(
-        'INSERT INTO liga_zusagen (termin_id, user_id, created_at, status) VALUES (?, ?, ?, ?) ' +
-        'ON CONFLICT (termin_id, user_id) DO UPDATE SET status = excluded.status'
-      ).run(termin, u.id, new Date().toISOString(), status);
+        'INSERT INTO liga_zusagen (termin_id, user_id, created_at, status, team_id) VALUES (?, ?, ?, ?, ?) ' +
+        'ON CONFLICT (termin_id, user_id) DO UPDATE SET status = excluded.status, team_id = excluded.team_id'
+      ).run(termin, u.id, new Date().toISOString(), status, teamVon(u));
     } else {
       db.prepare('DELETE FROM liga_zusagen WHERE termin_id = ? AND user_id = ?').run(termin, u.id);
     }
@@ -2264,7 +2305,7 @@ export function createApi(db, config) {
     /* Je Spieltag und Tag hoechstens zwei Ergebnis- bzw. Anpfiff-Meldungen,
        egal von welchem Konto: einmal echt, einmal Korrektur. */
     const tagesSchluessel = (art === 'ergebnis' || art === 'live')
-      ? 'ereignis:' + art + ':' + termin + ':' + new Date().toISOString().slice(0, 10) : null;
+      ? 'ereignis:' + teamVon(u) + ':' + art + ':' + termin + ':' + new Date().toISOString().slice(0, 10) : null;
     if (tagesSchluessel && limit.pruefe(tagesSchluessel, 2, TAG)) {
       throw new HttpFehler(429, 'Diese Meldung ist fuer den Spieltag heute schon zweimal rausgegangen.');
     }
@@ -2279,8 +2320,8 @@ export function createApi(db, config) {
      Server verwahrt nur den letzten Stand. */
 
   async function ligaTabelleHolen(req, res) {
-    verlangeNutzer(req);
-    const z = db.prepare('SELECT daten, updated_at FROM liga_tabelle WHERE id = 1').get();
+    const u = verlangeNutzer(req);
+    const z = db.prepare('SELECT daten, updated_at FROM liga_tabelle WHERE team_id = ?').get(teamVon(u));
     sendJson(res, 200, z
       ? { tabelle: JSON.parse(z.daten), stand: z.updated_at }
       : { tabelle: null, stand: null });
@@ -2301,9 +2342,9 @@ export function createApi(db, config) {
     const daten = JSON.stringify(body.tabelle || null);
     if (daten.length > 20000) throw new HttpFehler(400, 'Die Tabelle ist zu gross.');
     db.prepare(
-      'INSERT INTO liga_tabelle (id, daten, updated_at, updated_by) VALUES (1, ?, ?, ?) ' +
-      'ON CONFLICT (id) DO UPDATE SET daten = excluded.daten, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
-    ).run(daten, new Date().toISOString(), u.id);
+      'INSERT INTO liga_tabelle (team_id, daten, updated_at, updated_by) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT (team_id) DO UPDATE SET daten = excluded.daten, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
+    ).run(teamVon(u), daten, new Date().toISOString(), u.id);
     sendJson(res, 200, { ok: true });
   }
 
@@ -2318,9 +2359,9 @@ export function createApi(db, config) {
   const KASSE_EIN = ['Mitgliedsbeiträge', 'Startgelder Turniere', 'Spenden', 'Sponsoring', 'Sonstige Einnahmen'];
   const KASSE_AUS = ['Turnierkosten', 'Ausrüstung/Dartpfeile', 'Getränke/Verpflegung', 'Raummiete', 'Verbandsgebühren', 'Sonstige Ausgaben'];
 
-  function kasseKonfig() {
+  function kasseKonfig(team) {
     const k = {};
-    for (const r of db.prepare('SELECT name, wert FROM kasse_konfig').all()) k[r.name] = r.wert;
+    for (const r of db.prepare('SELECT name, wert FROM kasse_konfig WHERE team_id = ?').all(team)) k[r.name] = r.wert;
     return {
       jahr: Number(k.jahr) || new Date().getFullYear(),
       anfangsbestand: Math.trunc(Number(k.anfangsbestand)) || 0,
@@ -2337,11 +2378,12 @@ export function createApi(db, config) {
     /* S1: das Kassenbuch (Saldo, Buchungen, Beitragsstand aller Mitglieder)
        ist Vereinssache - Gast-Konten zahlen keinen Beitrag und sehen es nicht. */
     if (u.gast_konto) throw new HttpFehler(403, 'Mit einem Gast-Konto geht das Kassenbuch nichts an.');
-    const konfig = kasseKonfig();
+    const team = teamVon(u);
+    const konfig = kasseKonfig(team);
     /* Buchungen von oder fuer Testkonten sieht (und zaehlt) nur, wer
        Testkonten sehen darf. */
     const st = siehtTest(u);
-    const OHNE_TEST = ' (? = 1 OR (NOT EXISTS (SELECT 1 FROM users tu WHERE tu.id = k.user_id AND tu.test = 1)' +
+    const OHNE_TEST = ' k.team_id = ? AND (? = 1 OR (NOT EXISTS (SELECT 1 FROM users tu WHERE tu.id = k.user_id AND tu.test = 1)' +
       ' AND NOT EXISTS (SELECT 1 FROM users tm WHERE tm.id = k.mitglied AND tm.test = 1)))';
     const zeilen = db.prepare(
       'SELECT k.id, k.betrag, k.text, k.datum, k.kategorie, k.mitglied, k.created_at, k.user_id,' +
@@ -2350,25 +2392,25 @@ export function createApi(db, config) {
       '  LEFT JOIN users m ON m.id = k.mitglied' +
       ' WHERE' + OHNE_TEST +
       ' ORDER BY k.datum, k.id'
-    ).all(st);
-    const summe = db.prepare('SELECT COALESCE(SUM(betrag), 0) s FROM kasse k WHERE' + OHNE_TEST).get(st).s;
+    ).all(team, st);
+    const summe = db.prepare('SELECT COALESCE(SUM(betrag), 0) s FROM kasse k WHERE' + OHNE_TEST).get(team, st).s;
     /* Gruendungsbeitrag: wer von den aktiven Mitgliedern hat ihn schon
        bezahlt? Summe der Mitgliedsbeitraege je Mitglied. Testkonten
        zaehlen als Mitglieder nicht -- und sehen tut sie ohnehin nur der Tester.
        Gast-Konten zahlen keinen Beitrag und stehen deshalb nicht in der Liste. */
     const bezahlt = new Map();
-    for (const r of db.prepare("SELECT mitglied, SUM(betrag) s, MAX(datum) d FROM kasse WHERE kategorie = 'Mitgliedsbeiträge' AND mitglied IS NOT NULL GROUP BY mitglied").all()) {
+    for (const r of db.prepare("SELECT mitglied, SUM(betrag) s, MAX(datum) d FROM kasse WHERE team_id = ? AND kategorie = 'Mitgliedsbeiträge' AND mitglied IS NOT NULL GROUP BY mitglied").all(team)) {
       bezahlt.set(r.mitglied, { summe: r.s, datum: r.d });
     }
     const mitglieder = db.prepare(
-      "SELECT id, display_name, avatar, hue FROM users WHERE status = 'aktiv' AND test = 0 AND gast_konto = 0 ORDER BY display_name COLLATE NOCASE"
-    ).all().map((m) => ({
+      "SELECT id, display_name, avatar, hue FROM users WHERE status = 'aktiv' AND test = 0 AND gast_konto = 0 AND team_id = ? ORDER BY display_name COLLATE NOCASE"
+    ).all(team).map((m) => ({
       id: m.id, name: m.display_name, avatar: m.avatar, hue: m.hue,
       gezahlt: (bezahlt.get(m.id) || {}).summe || 0,
       am: (bezahlt.get(m.id) || {}).datum || null
     }));
-    const kassenwarte = db.prepare("SELECT display_name FROM users WHERE kassenwart = 1 AND status = 'aktiv' AND (test = 0 OR ? = 1) ORDER BY display_name COLLATE NOCASE")
-      .all(st).map((r) => r.display_name);
+    const kassenwarte = db.prepare("SELECT display_name FROM users WHERE kassenwart = 1 AND status = 'aktiv' AND team_id = ? AND (test = 0 OR ? = 1) ORDER BY display_name COLLATE NOCASE")
+      .all(team, st).map((r) => r.display_name);
     sendJson(res, 200, {
       saldo: konfig.anfangsbestand + summe,
       summe,
@@ -2407,7 +2449,7 @@ export function createApi(db, config) {
     const datum = pruefeDatum(body.datum) || new Date().toISOString().slice(0, 10);
     let mitglied = null;
     if (body.mitglied) {
-      const m = db.prepare("SELECT id, gast_konto FROM users WHERE id = ? AND status = 'aktiv'").get(String(body.mitglied));
+      const m = db.prepare("SELECT id, gast_konto FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(String(body.mitglied), teamVon(u));
       if (!m) throw new HttpFehler(400, 'Dieses Mitglied gibt es nicht.');
       if (m.gast_konto && kategorie === 'Mitgliedsbeiträge') throw new HttpFehler(400, 'Gast-Konten zahlen keinen Mitgliedsbeitrag.');
       /* Den Beitrag eines anderen bucht nur der Kassenwart -- den eigenen jeder. */
@@ -2422,8 +2464,8 @@ export function createApi(db, config) {
     const u = verlangeNutzer(req);
     if (u.gast_konto) throw new HttpFehler(403, 'Mit einem Gast-Konto kannst du nichts in die Kasse buchen.');   // S1
     const b = pruefeBuchung(await leseJson(req), u);
-    db.prepare('INSERT INTO kasse (user_id, betrag, text, datum, kategorie, mitglied, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(u.id, b.betrag, b.text, b.datum, b.kategorie, b.mitglied, new Date().toISOString());
+    db.prepare('INSERT INTO kasse (user_id, betrag, text, datum, kategorie, mitglied, created_at, team_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(u.id, b.betrag, b.text, b.datum, b.kategorie, b.mitglied, new Date().toISOString(), teamVon(u));
     /* Buchung auf das Konto eines anderen: der erfaehrt es (Thema Kasse). */
     if (b.mitglied && b.mitglied !== u.id) mitteilungen.kasseBuchung(b.mitglied, b, u.display_name).catch(() => {});
     return kasseHolen(req, res);
@@ -2434,7 +2476,7 @@ export function createApi(db, config) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
     verlangeKassenwart(u);
-    const z = db.prepare('SELECT id FROM kasse WHERE id = ?').get(Number(id));
+    const z = db.prepare('SELECT id FROM kasse WHERE id = ? AND team_id = ?').get(Number(id), teamVon(u));
     if (!z) throw new HttpFehler(404, 'Diese Buchung gibt es nicht.');
     const b = pruefeBuchung(await leseJson(req), u);
     db.prepare('UPDATE kasse SET betrag = ?, text = ?, datum = ?, kategorie = ?, mitglied = ? WHERE id = ?')
@@ -2446,7 +2488,7 @@ export function createApi(db, config) {
   async function kasseLoeschen(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const z = db.prepare('SELECT id, user_id FROM kasse WHERE id = ?').get(Number(id));
+    const z = db.prepare('SELECT id, user_id FROM kasse WHERE id = ? AND team_id = ?').get(Number(id), teamVon(u));
     if (!z) throw new HttpFehler(404, 'Diese Buchung gibt es nicht.');
     if (z.user_id !== u.id && !u.kassenwart) throw new HttpFehler(403, 'Fremde Buchungen loescht nur der Kassenwart.');
     db.prepare('DELETE FROM kasse WHERE id = ?').run(Number(id));
@@ -2459,7 +2501,9 @@ export function createApi(db, config) {
     const u = verlangeNutzer(req);
     verlangeKassenwart(u);
     const body = await leseJson(req);
-    const setze = db.prepare('INSERT INTO kasse_konfig (name, wert) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET wert = excluded.wert');
+    const team = teamVon(u);
+    const st = db.prepare('INSERT INTO kasse_konfig (team_id, name, wert) VALUES (?, ?, ?) ON CONFLICT(team_id, name) DO UPDATE SET wert = excluded.wert');
+    const setze = { run: (name, wert) => st.run(team, name, wert) };
     if (body.jahr !== undefined) {
       const jahr = Math.trunc(Number(body.jahr));
       if (jahr < 2000 || jahr > 2100) throw new HttpFehler(400, 'Das Kassenjahr ist unbrauchbar.');
@@ -2576,8 +2620,8 @@ export function createApi(db, config) {
   const LIVE_MAX_STATE = 256 * 1024;
   const LIVE_FRIST = 24 * 3600e3;
 
-  function verlangeLive(id) {
-    const g = db.prepare('SELECT * FROM live_games WHERE id = ?').get(id);
+  function verlangeLive(id, u) {
+    const g = db.prepare('SELECT * FROM live_games WHERE id = ? AND team_id = ?').get(id, teamVon(u));
     if (!g) throw new HttpFehler(404, 'Dieses Online-Spiel gibt es nicht.');
     return g;
   }
@@ -2663,6 +2707,7 @@ export function createApi(db, config) {
     // Schon da? Dann war das ein zweiter Versuch (Neuladen, Warteschlange).
     const da = db.prepare('SELECT * FROM live_games WHERE id = ?').get(id);
     if (da) {
+      if (da.team_id !== teamVon(u)) throw new HttpFehler(409, 'Diese Spiel-Kennung ist schon vergeben.');
       verlangeLiveTeilnahme(da, u);
       return sendJson(res, 200, { spiel: liveAntwort(da, 0, u), schonDa: true });
     }
@@ -2672,7 +2717,7 @@ export function createApi(db, config) {
     const mitspieler = Array.isArray(body.players) ? body.players : [];
     const konten = [];
     for (const p of mitspieler) {
-      const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv'").get(String(p));
+      const treffer = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'aktiv' AND team_id = ?").get(String(p), teamVon(u));
       if (treffer && !konten.includes(treffer.id)) konten.push(treffer.id);
     }
     if (!konten.includes(u.id)) konten.push(u.id);
@@ -2689,15 +2734,15 @@ export function createApi(db, config) {
       }
       const s = zaehler(db, 'live_seq');
       db.prepare(
-        'INSERT INTO live_games (id, kind, state, seq, created_by, updated_by, created_at, updated_at, kurz)' +
-          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-      ).run(id, body.kind, state, s, u.id, u.id, jetzt, jetzt, kurzZeile(body.kurz));
+        'INSERT INTO live_games (id, kind, state, seq, created_by, updated_by, created_at, updated_at, kurz, team_id)' +
+          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(id, body.kind, state, s, u.id, u.id, jetzt, jetzt, kurzZeile(body.kurz), teamVon(u));
       const ins = db.prepare('INSERT INTO live_game_players (game_id, user_id) VALUES (?, ?)');
       for (const k of konten) ins.run(id, k);
     });
     kontingentZaehlen(u, 'live');
     for (const [gid, s] of geschlossen) livestrom.melden(gid, s, 'zu');
-    sendJson(res, 201, { spiel: liveAntwort(verlangeLive(id), 0, u) });
+    sendJson(res, 201, { spiel: liveAntwort(verlangeLive(id, u), 0, u) });
   }
 
   /* ---------- Reiter "Online" ----------
@@ -2730,7 +2775,7 @@ export function createApi(db, config) {
       .sort((a, b) => (a.id === u.id) - (b.id === u.id) || String(a.name).localeCompare(String(b.name), 'de'));
     /* Ohne den Spielstand selbst (bis 256 KB je Spiel) - nur Kopf und Kurzzeile. */
     const mitSpielern = db.prepare('SELECT user_id FROM live_game_players WHERE game_id = ?');
-    const spiele = db.prepare("SELECT id, kind, status, seq, created_by, created_at, kurz FROM live_games WHERE status = 'offen' ORDER BY updated_at DESC LIMIT 20").all()
+    const spiele = db.prepare("SELECT id, kind, status, seq, created_by, created_at, kurz FROM live_games WHERE status = 'offen' AND team_id = ? ORDER BY updated_at DESC LIMIT 20").all(teamVon(u))
       .map((g) => {
         const spieler = mitSpielern.all(g.id).map((r) => r.user_id);
         return { id: g.id, kind: g.kind, status: g.status, seq: g.seq, angelegtVon: g.created_by, angelegtVonName: namen.get(g.created_by) || null,
@@ -2739,8 +2784,8 @@ export function createApi(db, config) {
       .filter((g) => g.spieler.every((id) => namen.has(id)) || g.spieler.includes(u.id));
     /* Eine Runde wartet nur, solange der Ersteller da ist (App offen) -
        oder sie ist noch keine 10 Minuten alt. */
-    const lobbys = db.prepare("SELECT l.* FROM online_lobbys l JOIN users us ON us.id = l.created_by WHERE l.status = 'wartet' AND us.status = 'aktiv' AND l.created_at > ? ORDER BY l.created_at DESC LIMIT 20")
-      .all(new Date(jetzt - 6 * 3600e3).toISOString())
+    const lobbys = db.prepare("SELECT l.* FROM online_lobbys l JOIN users us ON us.id = l.created_by WHERE l.status = 'wartet' AND us.status = 'aktiv' AND l.team_id = ? AND l.created_at > ? ORDER BY l.created_at DESC LIMIT 20")
+      .all(teamVon(u), new Date(jetzt - 6 * 3600e3).toISOString())
       .filter((l) => namen.has(l.created_by) && (anwesend.has(l.created_by) || jetzt - Date.parse(l.created_at) < 600e3))
       .map((l) => {
         const anfragen = db.prepare('SELECT user_id, status FROM online_anfragen WHERE ziel = ? ORDER BY created_at').all(l.id)
@@ -2785,13 +2830,13 @@ export function createApi(db, config) {
     transaktion(db, function () {
       /* Eine wartende Runde je Mensch: die alte ist damit zu. */
       db.prepare("UPDATE online_lobbys SET status = 'zu', updated_at = ? WHERE created_by = ? AND status = 'wartet' AND id != ?").run(jetzt, u.id, id);
-      db.prepare('INSERT OR IGNORE INTO online_lobbys (id, kind, einst, created_by, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(id, body.kind, kurzZeile(body.einst), u.id, 'wartet', jetzt, jetzt);
+      db.prepare('INSERT OR IGNORE INTO online_lobbys (id, kind, einst, created_by, status, created_at, updated_at, team_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, body.kind, kurzZeile(body.einst), u.id, 'wartet', jetzt, jetzt, teamVon(u));
     });
     sendJson(res, 201, onlineStand(u));
   }
-  function verlangeLobby(id) {
-    const l = db.prepare('SELECT * FROM online_lobbys WHERE id = ?').get(turnierId(id));
+  function verlangeLobby(id, u) {
+    const l = db.prepare('SELECT * FROM online_lobbys WHERE id = ? AND team_id = ?').get(turnierId(id), teamVon(u));
     if (!l) throw new HttpFehler(404, 'Diese Runde gibt es nicht mehr.');
     return l;
   }
@@ -2799,7 +2844,7 @@ export function createApi(db, config) {
   async function onlineAnfrage(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const l = verlangeLobby(id);
+    const l = verlangeLobby(id, u);
     if (l.status !== 'wartet') throw new HttpFehler(409, 'Diese Runde wartet nicht mehr auf Mitspieler.');
     if (l.created_by === u.id) throw new HttpFehler(400, 'Das ist deine eigene Runde.');
     onlineBremse(u, 'anfrage', 60, 3600e3);
@@ -2817,7 +2862,7 @@ export function createApi(db, config) {
   async function onlineLobbyAendern(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const l = verlangeLobby(id);
+    const l = verlangeLobby(id, u);
     if (l.created_by !== u.id) throw new HttpFehler(403, 'Nur wer die Runde aufgemacht hat, entscheidet.');
     const body = (await leseJson(req, MAX_BODY_KLEIN)) || {};
     const jetzt = new Date().toISOString();
@@ -2847,9 +2892,9 @@ export function createApi(db, config) {
     const zeilen = db
       .prepare(
         "SELECT g.* FROM live_games g JOIN live_game_players p ON p.game_id = g.id" +
-          " WHERE p.user_id = ? AND g.status = 'offen' ORDER BY g.created_at DESC LIMIT 10"
+          " WHERE p.user_id = ? AND g.team_id = ? AND g.status = 'offen' ORDER BY g.created_at DESC LIMIT 10"
       )
-      .all(u.id);
+      .all(u.id, teamVon(u));
     // Ohne Stand: die Liste wird im Setup alle paar Sekunden geholt, der
     // Stand kommt erst beim Mitspielen (GET /api/live/:id).
     sendJson(res, 200, { spiele: zeilen.map((g) => liveAntwort(g, g.seq, u)) });
@@ -2857,7 +2902,7 @@ export function createApi(db, config) {
 
   function liveHolen(req, res, id, url) {
     const u = verlangeNutzer(req);
-    const g = verlangeLive(turnierId(id));
+    const g = verlangeLive(turnierId(id), u);
     verlangeLiveTeilnahme(g, u);
     sendJson(res, 200, { spiel: liveAntwort(g, url.searchParams.get('since'), u) });
   }
@@ -2870,7 +2915,7 @@ export function createApi(db, config) {
    */
   function liveStrom(req, res, id) {
     const u = verlangeNutzer(req);
-    const g = verlangeLive(turnierId(id));
+    const g = verlangeLive(turnierId(id), u);
     verlangeLiveTeilnahme(g, u);
     const schluessel = 'live-strom:' + u.id;
     // Grosszuegig: EventSource verbindet sich nach jedem Funkloch neu, und
@@ -2891,7 +2936,7 @@ export function createApi(db, config) {
   async function liveSchreiben(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const g = verlangeLive(turnierId(id));
+    const g = verlangeLive(turnierId(id), u);
     verlangeLiveTeilnahme(g, u);
     if (g.status !== 'offen') throw new HttpFehler(409, 'Dieses Spiel ist beendet.');
     const body = await leseJson(req, LIVE_MAX_STATE + 16 * 1024);
@@ -2914,7 +2959,7 @@ export function createApi(db, config) {
       if (e !== NICHTS) throw e;
     }
 
-    const frisch = verlangeLive(g.id);
+    const frisch = verlangeLive(g.id, u);
     if (!neu) {
       if (frisch.status !== 'offen') throw new HttpFehler(409, 'Dieses Spiel ist beendet.');
       return liveKonflikt(res, frisch, u);
@@ -2931,7 +2976,7 @@ export function createApi(db, config) {
   async function liveEnde(req, res, id) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    const g = verlangeLive(turnierId(id));
+    const g = verlangeLive(turnierId(id), u);
     verlangeLiveTeilnahme(g, u);
     // Der Schlussstand darf mitkommen -- in einem Rutsch, damit "Speichern"
     // nicht mit dem letzten PUT um die Wette laeuft.
@@ -2962,9 +3007,9 @@ export function createApi(db, config) {
     } catch (e) {
       if (e !== NICHTS) throw e;
     }
-    if (konflikt) return liveKonflikt(res, verlangeLive(g.id), u);
+    if (konflikt) return liveKonflikt(res, verlangeLive(g.id, u), u);
     if (neu) livestrom.melden(g.id, neu, 'zu');
-    sendJson(res, 200, { spiel: liveAntwort(verlangeLive(g.id), 0, u) });
+    sendJson(res, 200, { spiel: liveAntwort(verlangeLive(g.id, u), 0, u) });
   }
 
   /* Vergessene Online-Spiele schliessen sich nach einem Tag von selbst. */

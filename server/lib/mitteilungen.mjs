@@ -89,6 +89,17 @@ export function erstelleMitteilungen(opt) {
   const ersteLiga = ligaDaten();
   const team = (ersteLiga && ersteLiga.liga && ersteLiga.liga.team) || 'Blink 180';
   const soll = (ersteLiga && ersteLiga.liga && ersteLiga.liga.sollSpieler) || 4;
+  /* Mehrere Teams (DRT-134): die Liga-Daten und damit alle Tagesjobs
+     gehoeren dem Gruendungsteam; Ereignisse aus der App gehen an das Team
+     dessen, der sie meldet. */
+  const teamId = opt.team || 'blink180';
+  /* Unterschrift einer Mitteilung: das Gruendungsteam wie in den Liga-Daten,
+     jedes andere mit seinem Namen aus der Tabelle teams. */
+  function teamName(id) {
+    if (!id || id === teamId) return team;
+    const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
+    return (t && t.name) || 'Dart-App';
+  }
 
   const qKanal = db.prepare('SELECT kanal FROM benachrichtigungen WHERE user_id = ? AND thema = ?');
   const qAlle = db.prepare('SELECT thema, kanal FROM benachrichtigungen WHERE user_id = ?');
@@ -99,9 +110,9 @@ export function erstelleMitteilungen(opt) {
   const qSchon = db.prepare('SELECT 1 FROM mitteilung_log WHERE schluessel = ? AND user_id = ?');
   const qLogge = db.prepare('INSERT OR IGNORE INTO mitteilung_log (schluessel, user_id, sent_at) VALUES (?, ?, ?)');
   const qLogWeg = db.prepare('DELETE FROM mitteilung_log WHERE schluessel = ? AND user_id = ?');
-  const qMitglieder = db.prepare("SELECT id, email, display_name, gast_konto FROM users WHERE status = 'aktiv' AND test = 0 ORDER BY created_at");
+  const qMitglieder = db.prepare("SELECT id, email, display_name, gast_konto FROM users WHERE status = 'aktiv' AND test = 0 AND team_id = ? ORDER BY created_at");
   const qZusage = db.prepare('SELECT status FROM liga_zusagen WHERE termin_id = ? AND user_id = ?');
-  const qZugesagt = db.prepare("SELECT u.id, u.email, u.display_name, u.real_name FROM liga_zusagen z JOIN users u ON u.id = z.user_id WHERE z.termin_id = ? AND (z.status IS NULL OR z.status = 'dabei') AND u.test = 0 AND u.gast_konto = 0 AND u.status = 'aktiv' ORDER BY z.created_at");
+  const qZugesagt = db.prepare("SELECT u.id, u.email, u.display_name, u.real_name FROM liga_zusagen z JOIN users u ON u.id = z.user_id WHERE z.termin_id = ? AND z.team_id = ? AND u.team_id = z.team_id AND (z.status IS NULL OR z.status = 'dabei') AND u.test = 0 AND u.gast_konto = 0 AND u.status = 'aktiv' ORDER BY z.created_at");
 
   function kanalVon(userId, themaId) {
     const t = THEMA[themaId];
@@ -193,7 +204,7 @@ export function erstelleMitteilungen(opt) {
   async function anAlle(themaId, inhalt, schluessel, filter) {
     let n = 0;
     filter = filter || {};
-    for (const u of qMitglieder.all()) {
+    for (const u of qMitglieder.all(filter.team || teamId)) {
       if (u.gast_konto && !filter.mitGaesten) continue;
       if (filter.ohne && filter.ohne === u.id) continue;
       if (filter.nur && !filter.nur(u)) continue;
@@ -225,7 +236,7 @@ export function erstelleMitteilungen(opt) {
       const stufe = tage >= 4 && tage <= 7 ? '7' : tage >= 1 && tage <= 2 ? '2' : null;
       if (!stufe) continue;
       const x = terminText(t);
-      const dabei = qZugesagt.all(t.id).length;
+      const dabei = qZugesagt.all(t.id, teamId).length;
       const inhalt = (u) => ({
         betreff: t.nr + '. Spieltag am ' + x.datum + ' gegen ' + x.gegner + ' – bist du dabei?',
         text: 'Hallo ' + u.display_name + ',\n\n' +
@@ -270,7 +281,7 @@ export function erstelleMitteilungen(opt) {
     for (const t of termine()) {
       if (!t.tag || !t.gast || t.verschoben || tageBis(heute, t.tag) !== 1) continue;
       const x = terminText(t);
-      const zu = qZugesagt.all(t.id);
+      const zu = qZugesagt.all(t.id, teamId);
       const namen = zu.map((u) => u.real_name || u.display_name).join(', ') || 'noch niemand';
       for (const u of zu) {
         const inhalt = {
@@ -348,6 +359,8 @@ export function erstelleMitteilungen(opt) {
   const z = (v) => { const x = Math.trunc(Number(v)); return Number.isFinite(x) ? Math.max(0, Math.min(999, x)) : 0; };
 
   async function ereignis(u, art, d) {
+    const anTeam = { team: (u && u.team_id) || teamId };
+    const team = teamName(anTeam.team);
     d = d && typeof d === 'object' ? d : {};
     const termin = /^[a-z0-9-]{2,40}$/.test(String(d.termin || '')) ? String(d.termin) : '';
     const nr = z(d.nr), gegner = s(d.gegner, 60) || 'den Gegner';
@@ -369,7 +382,7 @@ export function erstelleMitteilungen(opt) {
           '\nSpielbericht und Statistik: ' + appUrl + '\n\nViele Grüße\n' + team,
         push: { titel: wie + ': ' + stand, text: 'Einzel ' + z(d.wirS) + ':' + z(d.sieS) + ' · Legs ' + z(d.wirL) + ':' + z(d.sieL) + (s(d.mod, 80) ? ' · MotD ' + s(d.mod, 80) : ''), url: appUrl }
       };
-      return anAlle('ergebnis', inhalt, 'ergebnis:' + termin);
+      return anAlle('ergebnis', inhalt, 'ergebnis:' + termin, anTeam);
     }
     if (art === 'live') {
       if (!termin) throw new Error('Ohne Spieltag kein Anpfiff.');
@@ -379,7 +392,7 @@ export function erstelleMitteilungen(opt) {
         text: 'Hallo zusammen,\n\ngerade geht es los: ' + team + ' gegen ' + gegner + ' (' + wo + ').\n\nLive mitfiebern: ' + link + '\n\nViele Grüße\n' + team,
         push: { titel: 'Anpfiff: ' + team + ' – ' + gegner, text: wo + ' · zum Live-Ticker', url: link }
       };
-      return anAlle('live', inhalt, 'live:' + termin);
+      return anAlle('live', inhalt, 'live:' + termin, anTeam);
     }
     if (art === 'rekord') {
       const was = s(d.art, 40), wert = s(d.wert, 12), name = s(d.name, 40), einheit = s(d.einheit, 12);
@@ -390,7 +403,7 @@ export function erstelleMitteilungen(opt) {
         text: 'Hallo zusammen,\n\nneuer Rekord im Team: ' + zeile + '.\n\nAlle Rekorde: ' + appUrl + ' → Liga → Statistik.\n\nViele Grüße\n' + team,
         push: { titel: 'Neuer Rekord: ' + was, text: wert + (einheit ? ' ' + einheit : '') + ' – ' + name, url: appUrl }
       };
-      return anAlle('rekord', inhalt, 'rekord:' + was.toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':' + wert + ':' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      return anAlle('rekord', inhalt, 'rekord:' + was.toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':' + wert + ':' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), anTeam);
     }
     if (art === 'bericht-offen') {
       /* Nur an den Ausloeser - die vollstaendige Zeile mit E-Mail aus der DB. */
@@ -408,8 +421,9 @@ export function erstelleMitteilungen(opt) {
   /* ---------- Aus der API ---------- */
 
   async function kasseBuchung(mitgliedId, buchung, vonName) {
-    const u = db.prepare('SELECT id, email, display_name FROM users WHERE id = ?').get(mitgliedId);
+    const u = db.prepare('SELECT id, email, display_name, team_id FROM users WHERE id = ?').get(mitgliedId);
     if (!u) return false;
+    const team = teamName(u.team_id);
     const betrag = (buchung.betrag / 100).toFixed(2).replace('.', ',') + ' €';
     return anKonto(u, 'kasse', {
       betreff: 'Kasse: ' + betrag + ' – ' + s(buchung.text, 80),
@@ -429,12 +443,13 @@ export function erstelleMitteilungen(opt) {
   }
 
   async function neuesMitglied(neu) {
+    const team = teamName(neu.team_id);
     const inhalt = {
       betreff: 'Neu im Team: ' + s(neu.display_name, 40),
       text: 'Hallo zusammen,\n\n' + s(neu.display_name, 40) + ' hat die Einladung angenommen und ist jetzt in der Dart-App dabei.\n\nViele Grüße\n' + team,
       push: { titel: 'Neu im Team: ' + s(neu.display_name, 40), text: 'hat die Einladung angenommen', url: appUrl }
     };
-    return anAlle('mitglied', inhalt, 'mitglied:' + neu.id, { ohne: neu.id });
+    return anAlle('mitglied', inhalt, 'mitglied:' + neu.id, { ohne: neu.id, team: neu.team_id || teamId });
   }
 
   /* ---------- Testversand: jedes Thema einmal an ein Konto ---------- */

@@ -30,6 +30,7 @@ const SCHRITTE = [
   { name: 'Einzeldatei bauen', skript: 'build-single.mjs' },
   { name: 'Browser: dart-turnier.html', skript: 'tests/e2e.mjs', env: { TARGET: 'dart-turnier.html' } },
   { name: 'Server-API', skript: 'tests/api.mjs' },
+  { name: 'Mehrere Teams: Migration und Trennung', skript: 'tests/teams.mjs' },
   { name: 'Liga-Webseite (Vorschau)', skript: 'tests/liga-seite.mjs' },
   { name: 'Konto: zwei Geraete', skript: 'tests/konto.mjs' },
   { name: 'Game Day: zwei iPads', skript: 'tests/ligatag.mjs' },
