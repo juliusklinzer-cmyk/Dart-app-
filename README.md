@@ -2395,7 +2395,7 @@ zufällige Tokens in einer Tabelle, das Cookie ist `HttpOnly`, `Secure` und
 ### Logo und Icons
 
 Das App-Icon von **Okki Liga** ist eine schlichte Scheibe: dunkler Grund, dicke
-Ringe weiß, rot, weiß und ein grünes Bull in der Mitte. Schrift steht bewusst
+Ringe weiß, rot, weiß und ein grünes Bull (Entwurf von Julius aus Canva) in der Mitte. Schrift steht bewusst
 keine drin, iOS und Android schreiben den Namen ohnehin unter das Icon. Erzeugt
 wird es mit
 

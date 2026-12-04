@@ -15,11 +15,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FONT = fs.readFileSync(path.join(ROOT, 'fonts', 'anton-400.woff2')).toString('base64');
-const svg = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" fill="#0d0a0b"/>
-<g transform="translate(256 256) scale(${scale}) translate(-256 -256)">
-<circle cx="256" cy="256" r="206" fill="#f2eeee"/><circle cx="256" cy="256" r="160" fill="#0d0a0b"/>
-<circle cx="256" cy="256" r="146" fill="#e5484d"/><circle cx="256" cy="256" r="96" fill="#f2eeee"/>
-<circle cx="256" cy="256" r="66" fill="#1f8a50"/></g></svg>`;
+// Masse 1:1 aus Julius' Canva-Entwurf (1500er Raster, 04.12.2026).
+const svg = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1500" width="512" height="512"><rect width="1500" height="1500" fill="#212421"/>
+<g transform="translate(750 750) scale(${scale}) translate(-750 -750)">
+<circle cx="750" cy="750" r="552.86" fill="#f0ece4"/><circle cx="750" cy="750" r="412.71" fill="#212421"/>
+<circle cx="750" cy="750" r="367.68" fill="#d50c0c"/><circle cx="750" cy="750" r="217.43" fill="#ffffff"/>
+<circle cx="750" cy="750" r="104.21" fill="#256343"/></g></svg>`;
 const b = await chromium.launch(); const p = await b.newPage();
 await p.setContent(`<style>@font-face{font-family:Anton;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'fonts', 'anton-400.woff2')).toString('base64')})}</style><div id=x></div>`);
 const jobs = [['icon-192.webp', 192, 1, 'image/webp'], ['icon-512.webp', 512, 1, 'image/webp'], ['icon-maskable-512.webp', 512, 0.8, 'image/webp'], ['apple-touch-icon.png', 180, 1, 'image/png']];
