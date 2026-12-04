@@ -188,9 +188,32 @@ try {
   check('erster Dart ist sofort gebucht (Rest 441)', (await rest()) === 441, String(await rest()));
   check('…in unter einer Sekunde', Date.now() - t0 < 1000, (Date.now() - t0) + ' ms');
   await wirf('T20'); await wirf('T20');
-  check('drei Darts: 180, Aufnahme gebucht', (await besuche()) === 1 && (await rest()) === 321, (await besuche()) + ' / ' + (await rest()));
+  const gehalten = () => page.evaluate(() => window.__dart.aufnahmeGehalten());
+  check('drei Darts: die Aufnahme bleibt bis zum Ziehen stehen (180 sichtbar, noch nicht gebucht)', (await besuche()) === 0 && (await rest()) === 321 && (await gehalten()) === 'voll',
+    (await besuche()) + ' / ' + (await rest()) + ' / ' + (await gehalten()));
+  check('…im Spielbild: Summe, „Pfeile ziehen“ und Weiter', /180/.test(await page.locator('.lz-ad-halt').textContent()) && /Pfeile ziehen/.test(await page.locator('.lz-ad-halt').textContent()) &&
+    await page.locator('.lz-ad-halt [data-action="end-visit"]').isVisible());
+  /* Autodarts stellt Dart 3 um (T20 -> S20): die App auch, die Aufnahme steht weiter. */
+  boardState = { status: 'Takeout', event: 'Throw detected', throws: ['T20', 'T20', 'S20'] }; await warte(350);
+  check('Korrektur in Autodarts vor dem Ziehen: Dart 3 ist jetzt S20 (Summe 140)', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '60,60,20' && (await besuche()) === 0,
+    await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(',')));
   await ziehe();
-  check('Ziehen nach drei Darts bucht nichts dazu', (await besuche()) === 1);
+  check('Ziehen bucht die stehende Aufnahme (140, Rest 361)', (await besuche()) === 1 && (await rest()) === 361 && !(await gehalten()), (await besuche()) + ' / ' + (await rest()));
+  /* Ohne Ziehen (Meldung verloren): der erste Dart der naechsten Aufnahme bucht die stehende. */
+  await wirf('S20'); await wirf('S20'); await wirf('S20');
+  check('drei Darts stehen (60)', (await gehalten()) === 'voll' && (await besuche()) === 1);
+  boardState = { status: 'Throw', event: '', throws: [] }; await warte(350);   // leer, ohne "Takeout started"
+  check('leere Liste zählt als Ziehen: gebucht (Rest 301)', (await besuche()) === 2 && (await rest()) === 301, (await besuche()) + ' / ' + (await rest()));
+  /* Von Hand weiter: drei Darts, dann "Weiter" im Spielbild. */
+  await wirf('T20'); await wirf('S1'); await wirf('S1');
+  await page.locator('.lz-ad-halt [data-action="end-visit"]').click();
+  await warte(150);
+  check('„Weiter“ bucht die stehende Aufnahme (62, Rest 239)', (await besuche()) === 3 && (await rest()) === 239, (await besuche()) + ' / ' + (await rest()));
+  await ziehe();
+  check('das Ziehen danach bucht nichts dazu', (await besuche()) === 3 && (await rest()) === 239);
+  /* Fuer den Rest des Ablaufs wieder auf 321 wie bisher. */
+  await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.splice(1); l.visits[0].s = 180; l.visits[0].k = [{ m: 3, n: 20 }, { m: 3, n: 20 }, { m: 3, n: 20 }]; D.save(); D.render(); });
+  check('Rest 321', (await rest()) === 321, String(await rest()));
 
   neuesFormat = true;
   await wirf('S20'); await wirf('S1');
@@ -226,11 +249,13 @@ try {
   /* Bust beim ersten Dart: weitere Darts derselben Aufnahme gehoeren zu nichts. */
   const vorBust = await besuche();
   await wirf('T20');
-  check('T20 auf 10 ist Bust, Rest bleibt 10', (await rest()) === 10 && (await besuche()) === vorBust + 1, (await rest()) + ' / ' + (await besuche()));
+  check('T20 auf 10 ist Bust: steht bis zum Ziehen, Rest im Bild bleibt 10', (await gehalten()) === 'bust' && (await besuche()) === vorBust &&
+    /Bust/.test(await page.locator('.lz-ad-halt').textContent()) && (await page.locator('.lz-karte.aktiv .lz-rest').textContent()).trim() === '10',
+    (await gehalten()) + ' / ' + (await besuche()));
   await wirf('S5');
-  check('der nächste Dart derselben Aufnahme wird nicht gebucht', (await rest()) === 10 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0);
+  check('der nächste Dart derselben Aufnahme wird nicht gebucht', (await page.evaluate(() => window.__dart.ui().darts.length)) === 1 && (await besuche()) === vorBust);
   await ziehe();
-  check('Ziehen füllt danach keine fremde Aufnahme auf', (await besuche()) === vorBust + 1);
+  check('Ziehen bucht den Bust (Rest 10)', (await besuche()) === vorBust + 1 && (await rest()) === 10 && !(await gehalten()), (await besuche()) + ' / ' + (await rest()));
   await wirf('D5');
   const ov = await page.evaluate(() => (window.__dart.ui().overlay || {}).type);
   check('D5 checkt: Leg-Dialog offen', ov === 'game-done' || ov === 'leg-done', String(ov));

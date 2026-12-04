@@ -8234,6 +8234,20 @@ body.gross-an .ad-chip { display: none !important; }
 .g-ba { fill: #161616; } .g-bb { fill: #efe4c8; } .g-ra { fill: #d7322e; } .g-rb { fill: #1d8a4a; } .g-rand { fill: #0b0b0b; }
 .g-zl { fill: #f4f1ea; font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 19px; }
 .g-dart { fill: #36b7ee; stroke: #ffffff; stroke-width: 1.5; }
+.g-dart.genau { fill: #ffd23f; stroke: #111111; stroke-width: 2; }
+.g-scheibe-box { position: relative; }
+.g-weiter { position: absolute; right: 0; bottom: 0; color: var(--text); }
+.g-k.g-summe.g-bust { color: #e5484d; }
+.g-live { fill: var(--blau); fill-opacity: 0.4; stroke: var(--blau); stroke-width: 4; stroke-dasharray: 10 6; }
+.g-block-eng { gap: 12px; }
+.g-tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.g-tab thead th { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--leise); text-align: right; padding: 0 0 12px 24px; }
+.g-tab tbody th { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--leise); text-align: left; padding: 10px 0; white-space: nowrap; }
+.g-tab td { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 60px; line-height: 1.1; text-align: right; padding: 4px 0 4px 24px; color: var(--leise); white-space: nowrap; }
+.g-tab td.g-tl { color: var(--blau); }
+.g-tab td.g-th { color: var(--text); }
+.g-tab tbody tr + tr th, .g-tab tbody tr + tr td { border-top: 2px solid var(--linie); }
+.g-leer-text { margin: 24px 0; }
 .g-ziel { fill: none; stroke: #36b7ee; stroke-width: 3; stroke-dasharray: 5 4; }
 .g-training { display: flex; flex-direction: column; gap: 48px; min-width: 0; padding-top: 12px; }
 .g-block { display: flex; flex-direction: column; gap: 28px; }
@@ -10472,6 +10486,12 @@ button.lz-pf { cursor: pointer; }
 .lz-ad-lage.gelb i { background: var(--t-gelb); }
 .lz-ad-scheibe { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .lz-ad-scheibe .g-scheibe { display: block; width: 100%; height: 100%; }
+.lz-ad-scheibe { position: relative; }
+.lz-ad-halt { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 20px; border-radius: 999px; background: var(--t-fl, #171213); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.lz-ad-halt b { font-family: var(--font-display, Anton, sans-serif); font-size: 30px; line-height: 1; color: var(--t-text, #f2eeee); }
+.lz-ad-halt.bust b { color: var(--t-rot, #ff6b6b); }
+.lz-ad-halt span { font-weight: 700; color: var(--t-leise, #9a8f90); }
+.lz-ad-halt button { min-height: 44px; }
 .lz-ad-pfeile .lz-pf { min-height: 72px; }
 .lz-ad-fuss { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
 

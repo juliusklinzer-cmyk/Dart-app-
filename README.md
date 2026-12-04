@@ -1433,11 +1433,27 @@ Scheibe ohnehin.
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach
 Entwurf: Spieler links und rechts (Rest, Aufnahme mit Finish-Weg gestrichelt, letzte
 Aufnahmen, 3-Dart- und Match-Average, Legs), in der Mitte die Scheibe mit den Darts der
-Aufnahme und dem nächsten Ziel; allein im Training rechts „Heute“ gegen alle Trainings
-(Schnitt, Erste 9, Doppelquote, T20-Quote, bestes Leg, Legs) und die letzten 12 Legs.
+Aufnahme und dem nächsten Ziel; allein im Training rechts (seit 04.12.) eine Tabelle
+„Dieses Leg · Heute · Alle“ (Schnitt, Erste 9, Doppelquote, T20-Quote, Darts/Legs/Rekord) und
+zwei Diagramme: „Legs heute“ (Schnitt je Leg, das laufende gestrichelt und live) und „Dieses
+Leg“ (Punkte je Aufnahme, Linie = Schnitt bis dahin). Die Darts der offenen Aufnahme zählen
+überall schon mit, die Werte ändern sich also mit jedem Dart.
 Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie für Korrekturen
 aus, „Großanzeige“ unten rechts holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
+
+**Aufnahme steht bis zum Ziehen (seit 04.12.):** Im X01 mit Autodarts wird die Aufnahme nach
+dem dritten Dart oder einem Bust nicht sofort gebucht: Darts, Summe (bzw. „Bust“, Rest schon
+der von vorher) und „Pfeile ziehen“ bleiben stehen, bis Autodarts das Ziehen meldet. Bis dahin
+lässt sie sich korrigieren (Dart zurück, „Aufnahme korrigieren“); stellt Autodarts selbst einen
+Dart um (`korrektur`), stellt die App ihn mit um und rechnet Bust/Finish neu. Gebucht wird beim
+Ziehen, mit „Weiter“ (im Spielbild und in der Großanzeige) oder spätestens mit dem ersten Dart
+der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. 180 und 60 werden schon
+beim dritten Dart gefeiert. Ein Finish bucht weiter sofort.
+
+**Trefferpunkte (seit 04.12.):** Hat ein Dart eine Position, sitzt sein Punkt auf der Scheibe
+(Spielbild und Großanzeige) genau dort, gelb mit dunklem Rand, auch daneben; Einheit und Achsen
+wie in der Autodarts-Statistik (`adSvgPunkt`). Ohne Position wie bisher in der Feldmitte.
 
 **Positionen (Brücke 1.1.0, seit 29.11.):** Die Brücke gibt zu jedem Dart die Stelle aus
 Autodarts mit (`coords`), die App speichert sie in der Aufnahme (`k[i].ax/ay` als Rohwert,
