@@ -142,7 +142,8 @@ const TYPEN = {
   '.ico': 'image/x-icon',
   '.onnx': 'application/octet-stream',
   '.wasm': 'application/wasm',
-  '.bin': 'application/octet-stream'
+  '.bin': 'application/octet-stream',
+  '.exe': 'application/vnd.microsoft.portable-executable'
 };
 
 /* Was ausgeliefert werden darf. Alles andere im Repo (server/, tests/, .git)
@@ -155,7 +156,9 @@ const ERLAUBT = new Set(['index.html', 'webseite.html', 'manifest.webmanifest', 
 const NUR_ANGEMELDET = new Set(['liga.html', 'css/liga.css', 'js/liga.js', 'js/liga-gesamt-daten.js'].map((p) => path.join(APP_DIR, p)));
 // 'modell': CV-Modelle fuer die Kamera-Erkennung -- laedt nur das iPhone
 // als Linse, deshalb nimmt der Service Worker sie ausdruecklich nicht mit.
-const ERLAUBTE_ORDNER = new Set(['css', 'js', 'icons', 'fonts', 'modell']);
+// 'download': die Autodarts-Bruecke (autodarts-bruecke.exe/.mjs), gebaut im
+// Docker-Image (deploy/Dockerfile, tools/autodarts-bruecke/baue-exe.mjs).
+const ERLAUBTE_ORDNER = new Set(['css', 'js', 'icons', 'fonts', 'modell', 'download']);
 
 function statischerPfad(pfad) {
   /* Die Wurzel ist die oeffentliche Webseite (Spieltage, Tabelle, Live).
@@ -201,8 +204,12 @@ function liefereDatei(req, res, datei) {
     return res.end();
   }
 
+  /* Downloads als Datei speichern, nicht im Browser anzeigen (.mjs waere
+     sonst Text). */
+  const herunterladen = path.basename(path.dirname(datei)) === 'download' && path.dirname(path.dirname(datei)) === APP_DIR;
+  if (herunterladen) res.setHeader('Content-Disposition', 'attachment; filename="' + path.basename(datei).replace(/[^\w.-]/g, '') + '"');
   res.writeHead(200, {
-    'Content-Type': TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream',
+    'Content-Type': herunterladen && path.extname(datei) === '.mjs' ? 'application/octet-stream' : TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream',
     'Content-Length': stat.size,
     ETag: etag,
     // Die App aktualisiert sich ueber den Service Worker. Ein langer Cache

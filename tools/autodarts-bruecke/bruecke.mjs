@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Autodarts-Bruecke fuer Blink 180 (Test, nur fuer Julius' Rechner).
+ * Autodarts-Bruecke fuer die Dart-App (darts.wirtschaftln.de).
  *
  * Liest den lokalen Board Manager von Autodarts (http://127.0.0.1:3180/api/state)
  * in kurzem Takt und gibt jeden erkannten Dart SOFORT als Ereignis weiter -
@@ -19,7 +19,9 @@
  * https://github.com/nixuuu/autodarts-dartcounter-bridge (Version 3.6.2).
  * Der Hinweis gehoert zu jeder Weitergabe dieser Datei.
  *
- * Keine Abhaengigkeiten, Node >= 18:
+ * Keine Abhaengigkeiten, Node >= 18. Fuer Windows gibt es dieselbe Datei als
+ * autodarts-bruecke.exe ohne Node (baue-exe.mjs, Download in der App unter
+ * Einstellungen > Autodarts); nur die EXE kann "Mit Windows starten".
  *   node bruecke.mjs                       Board Manager auf diesem Rechner
  *   node bruecke.mjs --quelle http://192.168.1.50:3180   anderer Rechner/Pi
  *   node bruecke.mjs --demo                ohne Autodarts: Darts tippen (T20, D16, 25, BULL, M, x = ziehen)
@@ -32,11 +34,21 @@
  *   entfernt { seq, aufnahme, nr, label }              Autodarts hat einen Dart (Fehlalarm) zurueckgenommen
  *   ziehen   { seq, aufnahme, anzahl }                  Darts werden gezogen (Aufnahme vorbei)
  *   status   { verbunden, board, fehler }               Verbindung/Board-Zustand hat sich geaendert
+ *
+ * Seit 1.2.0: GET /autostart { moeglich, an }, POST /autostart?an=1|0 schaltet
+ * "Mit Windows starten" (nur die EXE unter Windows, nur von erlaubter Herkunft).
  */
 import http from 'node:http';
 import readline from 'node:readline';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
+/* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
+   Windows beim Anmelden starten kann. */
+const IST_EXE = false;
 
 /* ---------- Argumente ---------- */
 function arg(name, vorgabe) {
@@ -50,9 +62,12 @@ const PORT = Number(arg('port', process.env.AD_PORT || 3190));
 const TAKT = Math.max(40, Number(arg('takt', 80)) || 80);
 const DEMO = !!arg('demo', false);
 const LEISE = !!arg('leise', false);
+const AUTOSTART_LAUF = !!arg('autostart', false);   // von Windows beim Anmelden gestartet
 /* Wer die Ereignisse lesen darf: unsere Seite und lokale Entwicklung. */
 const HERKUNFT = new Set(String(arg('herkunft', 'https://darts.wirtschaftln.de,http://localhost:8080,http://127.0.0.1:8080,http://localhost:3002,http://127.0.0.1:3002'))
   .split(',').map((s) => s.trim()).filter(Boolean));
+/* Die eigene Seite (http://127.0.0.1:PORT/) darf den Autostart umschalten. */
+HERKUNFT.add('http://127.0.0.1:' + PORT); HERKUNFT.add('http://localhost:' + PORT);
 
 const log = (...a) => { if (!LEISE) console.log(new Date().toLocaleTimeString('de-DE'), ...a); };
 
@@ -183,6 +198,55 @@ export function erstelleVerfolger(senden) {
   };
 }
 
+/* ---------- Mit Windows starten (nur die EXE) ----------
+   Eintrag unter HKCU\...\Run, also nur fuer dieses Windows-Konto und ohne
+   Administratorrechte. Gestartet wird eine Kopie in
+   %LOCALAPPDATA%\Programs\Autodarts-Bruecke, damit es nicht bricht, wenn die
+   heruntergeladene Datei geloescht oder verschoben wird. Das Fenster startet
+   minimiert in der Taskleiste. */
+const AUTOSTART_MOEGLICH = IST_EXE && process.platform === 'win32';
+const RUN_SCHLUESSEL = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const RUN_NAME = 'Autodarts-Bruecke';
+function installOrdner() {
+  return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs', 'Autodarts-Bruecke');
+}
+function installDatei() { return path.join(installOrdner(), 'autodarts-bruecke.exe'); }
+function istInstallierte() { return path.resolve(process.execPath).toLowerCase() === path.resolve(installDatei()).toLowerCase(); }
+function reg(args) {
+  return new Promise((fertig) => execFile('reg.exe', args, { windowsHide: true }, (e, aus) => fertig({ ok: !e, aus: String(aus || '') })));
+}
+export function autostartBefehl(datei) {
+  return 'cmd.exe /c start "Autodarts-Bruecke" /min "' + datei + '" --autostart';
+}
+let autostartAn = false;
+async function autostartLesen() {
+  autostartAn = AUTOSTART_MOEGLICH ? (await reg(['query', RUN_SCHLUESSEL, '/v', RUN_NAME])).ok : false;
+  return autostartAn;
+}
+/* Kopie im Programmordner auf diese Fassung bringen (beim Einschalten und
+   wenn eine neuere EXE von Hand gestartet wird). */
+function kopieAktualisieren() {
+  if (istInstallierte()) return;
+  fs.mkdirSync(installOrdner(), { recursive: true });
+  fs.copyFileSync(process.execPath, installDatei());
+}
+async function autostartSetzen(an) {
+  if (!AUTOSTART_MOEGLICH) throw new Error('Geht nur mit autodarts-bruecke.exe unter Windows.');
+  if (!an) {
+    await reg(['delete', RUN_SCHLUESSEL, '/v', RUN_NAME, '/f']);
+  } else {
+    try { kopieAktualisieren(); } catch (e) {
+      throw new Error('Konnte die Brücke nicht nach ' + installOrdner() + ' kopieren (' + (e.code || e.message) + ').');
+    }
+    const r = await reg(['add', RUN_SCHLUESSEL, '/v', RUN_NAME, '/t', 'REG_SZ', '/d', autostartBefehl(installDatei()), '/f']);
+    if (!r.ok) throw new Error('Windows hat den Autostart-Eintrag abgelehnt.');
+  }
+  await autostartLesen();
+  log(autostartAn ? 'Mit Windows starten: an' : 'Mit Windows starten: aus');
+  return autostartAn;
+}
+function autostartInfo() { return { moeglich: AUTOSTART_MOEGLICH, an: autostartAn }; }
+
 /* ---------- Ereignis-Server ---------- */
 const hoerer = new Set();
 let seq = 0;
@@ -207,6 +271,8 @@ function statusSetzen(neu) {
   }
 }
 
+function htmlEsc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
 function cors(req, res) {
   const o = req.headers.origin;
   if (o && HERKUNFT.has(o)) {
@@ -216,7 +282,7 @@ function cors(req, res) {
   /* Chrome/Edge: eine oeffentliche Seite darf an 127.0.0.1 nur, wenn das
      Ziel es ausdruecklich erlaubt (Private/Local Network Access). */
   res.setHeader('Access-Control-Allow-Private-Network', 'true');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 
@@ -231,7 +297,7 @@ const server = http.createServer((req, res) => {
   if (pfad === '/ereignisse') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write('retry: 1000\n');
-    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler }) + '\n\n');
+    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler, autostart: autostartInfo() }) + '\n\n');
     /* Neuverbindung: was seit der zuletzt gesehenen Nummer kam, nachliefern
        (die App verwirft per Laufnummer, was sie schon hat). */
     const seit = Number(req.headers['last-event-id']);
@@ -240,6 +306,23 @@ const server = http.createServer((req, res) => {
     req.on('close', () => hoerer.delete(res));
     return;
   }
+  if (pfad === '/autostart') {
+    const json = (code, daten) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(daten)); };
+    if (req.method === 'GET') { autostartLesen().then(() => json(200, autostartInfo())); return; }
+    if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+    /* Umschalten nur aus der App oder von der eigenen Seite, nie ohne Herkunft. */
+    if (!req.headers.origin) { res.writeHead(403); res.end('Herkunft fehlt'); return; }
+    const q = new URL(req.url, 'http://x').searchParams;
+    req.resume();
+    autostartSetzen(q.get('an') === '1')
+      .then(() => {
+        if (q.get('zurueck') === '1') { res.writeHead(303, { Location: '/' }); res.end(); return; }
+        json(200, autostartInfo());
+      })
+      .catch((e) => json(400, Object.assign(autostartInfo(), { fehler: String(e.message || e) })));
+    return;
+  }
+  if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
   if (pfad === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({ version: VERSION, quelle: DEMO ? 'demo' : QUELLE, hoerer: hoerer.size, ...zustand, letzte }, null, 2));
@@ -249,6 +332,11 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end('<!doctype html><meta charset="utf-8"><title>Autodarts-Brücke</title><body style="font:16px system-ui;background:#111;color:#eee;padding:20px">' +
       '<h1>Autodarts-Brücke ' + VERSION + '</h1><p>Läuft. Die App verbindet sich mit <code>http://127.0.0.1:' + PORT + '/ereignisse</code>.</p>' +
+      '<p>Autodarts: ' + (zustand.verbunden ? 'verbunden' : 'nicht verbunden' + (zustand.fehler ? ' (' + htmlEsc(zustand.fehler) + ')' : '')) + '</p>' +
+      (AUTOSTART_MOEGLICH
+        ? '<form method="post" action="/autostart?an=' + (autostartAn ? '0' : '1') + '&amp;zurueck=1"><p>Mit Windows starten: <b>' + (autostartAn ? 'an' : 'aus') + '</b> ' +
+          '<button style="font:inherit;padding:8px 14px;min-height:44px">' + (autostartAn ? 'Ausschalten' : 'Einschalten') + '</button></p></form>'
+        : '') +
       '<p><a style="color:#f66" href="/status">Status als JSON</a></p></body>');
     return;
   }
@@ -302,11 +390,50 @@ function demo() {
   });
 }
 
+/* ---------- EXE: Fenster, Fehler, einmal nach dem Autostart fragen ---------- */
+function endeMitFehler(text) {
+  console.error(text);
+  /* Per Doppelklick gestartet: das Fenster nicht einfach verschwinden lassen. */
+  if (IST_EXE && !AUTOSTART_LAUF && process.stdin.isTTY) {
+    console.error('Enter drücken zum Schließen.');
+    process.stdin.resume();
+    process.stdin.once('data', () => process.exit(1));
+  } else process.exit(1);
+}
+function gefragtDatei() { return path.join(installOrdner(), 'autostart-gefragt'); }
+async function autostartBeimStart() {
+  await autostartLesen();
+  if (!AUTOSTART_MOEGLICH || DEMO) return;
+  if (autostartAn) {
+    /* Neuere EXE von Hand gestartet: die Kopie fuer den Autostart mitziehen. */
+    try { kopieAktualisieren(); } catch (e) { /* gesperrt: die alte Kopie bleibt */ }
+    if (!AUTOSTART_LAUF) console.log('Startet mit Windows (ändern: in der App unter Einstellungen › Autodarts).');
+    return;
+  }
+  if (AUTOSTART_LAUF || !process.stdin.isTTY || fs.existsSync(gefragtDatei())) return;
+  console.log('\nSoll die Brücke ab jetzt mit Windows starten? Dann musst du sie nie wieder von Hand öffnen.');
+  console.log('J und Enter = ja, N und Enter = nein');
+  const rl = readline.createInterface({ input: process.stdin });
+  rl.once('line', async (zeile) => {
+    rl.close();
+    try { fs.mkdirSync(installOrdner(), { recursive: true }); fs.writeFileSync(gefragtDatei(), new Date().toISOString()); } catch (e) { /* dann eben noch einmal fragen */ }
+    if (/^\s*n/i.test(zeile)) { console.log('Gut, die Brücke startet nur von Hand. Ändern kannst du das in der App unter Einstellungen › Autodarts.'); return; }
+    try { await autostartSetzen(true); console.log('Erledigt: Die Brücke startet ab jetzt mit Windows, klein unten in der Taskleiste.'); } catch (e) { console.log(e.message); }
+  });
+}
+
 /* Tests importieren nur die Funktionen (AD_BRUECKE_NICHT_STARTEN=1). */
 if (process.env.AD_BRUECKE_NICHT_STARTEN !== '1') {
-  server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' ist belegt - läuft die Brücke schon?' : e); process.exit(1); });
+  if (IST_EXE) process.title = 'Autodarts-Brücke';
+  server.on('error', (e) => {
+    if (e.code !== 'EADDRINUSE') return endeMitFehler(String(e));
+    endeMitFehler('Port ' + PORT + ' ist belegt - die Brücke läuft schon' + (AUTOSTART_MOEGLICH ? ' (vielleicht per Autostart, klein unten in der Taskleiste)' : '') + '.\n' +
+      'Für eine neue Fassung das alte Fenster schließen und diese Datei noch einmal starten.');
+  });
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Autodarts-Brücke ' + VERSION + ' auf http://127.0.0.1:' + PORT + (DEMO ? ' (Demo)' : ', Quelle ' + QUELLE));
+    if (IST_EXE && !DEMO) console.log('Dieses Fenster offen lassen, solange gespielt wird.');
     if (DEMO) demo(); else { abfragen(); setInterval(abfragen, TAKT); }
+    autostartBeimStart().catch(() => {});
   });
 }

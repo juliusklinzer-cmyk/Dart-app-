@@ -8366,11 +8366,35 @@
       var kl = x.ok ? 'ok' : i === offen ? 'jetzt' : '';
       return '<li class="' + kl + '"><i aria-hidden="true">' + (x.ok ? '✓' : i + 1) + '</i><span class="ei-zt"><b>' + esc(x.text) + '</b><small>' + esc(x.mehr) + '</small></span></li>';
     }).join('') + '</ol>';
-    var info = '<details class="ei-ad-info" open><summary>Was du brauchst und wie es läuft</summary><ul>' +
-      '<li>Ein Autodarts-Board mit Kameras und Autodarts Desktop auf dem Rechner daneben.</li>' +
-      '<li>Die Autodarts-Brücke auf demselben Rechner. Sie reicht jeden erkannten Dart an die App weiter.</li>' +
+    var info = '<details class="ei-ad-info"' + (st.verbunden ? '' : ' open') + '><summary>Was du brauchst und wie es läuft</summary><ul>' +
+      '<li>Einen Windows- oder Linux-PC an der Scheibe, an dem die Kameras hängen. iPad oder Handy allein reichen nicht, die App läuft dann auf diesem PC.</li>' +
+      '<li>Autodarts Desktop auf diesem PC (von autodarts.io), Kameras kalibriert.</li>' +
+      '<li>Die Autodarts-Brücke auf demselben PC. Sie reicht jeden erkannten Dart an die App weiter. Ohne sie kommt nichts an.</li>' +
       '<li>Ist Autodarts an, zählt jedes Spiel an diesem Gerät über die Kameras. Von Hand wird nur noch korrigiert.</li>' +
       '<li>Werden die Darts gezogen, bevor drei erkannt waren, füllt die App die Aufnahme mit Fehlwürfen auf.</li></ul></details>';
+    /* Die Bruecke zum Herunterladen (der Server baut sie, deploy/Dockerfile):
+       Windows als eine EXE ohne Node.js, Linux als Skript fuer Node. */
+    var dl = function (datei) { return (/^https?:$/.test(location.protocol) ? '' : 'https://darts.wirtschaftln.de') + '/download/' + datei; };
+    var download = st.verbunden && st.autostart ? '' :
+      '<div class="ei-ad-download"><b>Autodarts-Brücke</b>' +
+        '<p>Nötig auf dem PC mit Autodarts Desktop. Ein Programm, nichts zu installieren.</p>' +
+        '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Brücke herunterladen (Windows)</a>' +
+        '<ol><li>Die Datei doppelklicken.</li>' +
+          '<li>Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
+          '<li>Im schwarzen Fenster die Frage „Mit Windows starten?“ mit J beantworten. Dann startet die Brücke ab jetzt von selbst.</li>' +
+          '<li>Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk: Zulassen.</li></ol>' +
+        '<p class="ei-klein">Linux: <a href="' + esc(dl('autodarts-bruecke.mjs')) + '" download>autodarts-bruecke.mjs</a> laden und mit Node.js starten: <code>node autodarts-bruecke.mjs</code></p>' +
+      '</div>';
+    var nichtPc = st.pc || st.an ? '' :
+      '<div class="ei-ad-lage gelb"><i aria-hidden="true"></i><span class="ei-zt"><b>Nur am PC an der Scheibe</b>' +
+        '<small>Autodarts läuft auf einem Windows- oder Linux-PC. Öffne die App dort und richte es da ein. Auf diesem Gerät geht es nicht.</small></span></div>';
+    var au = st.autostart;
+    var autostartZeile = au && au.moeglich
+      ? eiZeile('Mit Windows starten', st.autostartFehler || (au.an ? 'Die Brücke startet nach dem Anmelden von selbst, klein unten in der Taskleiste.' : 'Sonst die Brücke vor jedem Spielabend von Hand starten.'),
+          '<button type="button" class="ei-haken' + (au.an ? ' active' : '') + '" data-action="ei-ad-autostart" aria-pressed="' + au.an + '"><i aria-hidden="true"></i>' + (au.an ? 'an' : 'aus') + '</button>')
+      : st.verbunden && !au && /Windows/.test(navigator.userAgent || '')
+        ? eiZeile('Mit Windows starten', 'Geht mit der neuen Brücke. Fenster der alten schließen und die neue herunterladen.', '')
+        : '';
     var anZeile = eiZeile('Autodarts an diesem Gerät', st.an ? 'Eingeschaltet: jedes Spiel zählt über die Kameras.' : 'Erst wenn alle vier Schritte grün sind, lässt es sich einschalten.',
       '<button type="button" class="ei-knopf' + (st.an ? '' : ' ei-voll') + '" data-action="ei-ad-an"' + (st.an || fertig ? '' : ' disabled') + '>' + (st.an ? 'Ausschalten' : 'Einschalten') + '</button>');
     var adresse = a
@@ -8380,8 +8404,8 @@
       : eiZeile('Adresse der Brücke', 'Nur ändern, wenn die Brücke auf einem anderen Rechner läuft', '<span class="ei-wert">' + esc(String(st.adresse || '').replace(/^https?:\/\//, '')) + '</span>' + eiLink('ei-ad-adresse', 'Ändern'));
     return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
       '<div class="ei-ad">' +
-        '<div class="ei-ad-links">' + status + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + info + anZeile + adresse + '</div>' +
+        '<div class="ei-ad-links">' + nichtPc + (nichtPc ? '' : status) + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
+        '<div class="ei-ad-rechts">' + download + info + anZeile + autostartZeile + adresse + '</div>' +
       '</div>';
   }
 
@@ -24387,6 +24411,11 @@
         if (!adA) break;
         if (adA.an()) adA.ausschalten(); else if (adA.einschaltenFertig) adA.einschaltenFertig();
         render();
+        break;
+      }
+      case 'ei-ad-autostart': {
+        var adS = window.DartAutodarts && window.DartAutodarts.status ? window.DartAutodarts.status() : null;
+        if (adS && adS.autostart && window.DartAutodarts.autostartSetzen) window.DartAutodarts.autostartSetzen(!adS.autostart.an, render);
         break;
       }
       case 'ei-ad-adresse':

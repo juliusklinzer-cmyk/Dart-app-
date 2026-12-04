@@ -3,6 +3,14 @@
 # Kein Build-Schritt, keine npm-Abhaengigkeiten: SQLite steckt seit Node 22.5
 # in der Laufzeit (node:sqlite). Deshalb reicht ein Image ohne Compiler,
 # ohne Python und ohne node_modules -- rund 60 MB statt einiger hundert.
+# Stufe 1: die Autodarts-Bruecke als Windows-EXE ohne Node.js (Node SEA).
+# Holt node.exe derselben Version von nodejs.org (Pruefsumme) und postject
+# von npm - nur beim Bauen, im fertigen Image steckt nur das Ergebnis.
+FROM node:24-alpine AS bruecke
+WORKDIR /bau
+COPY tools/autodarts-bruecke ./tools/autodarts-bruecke
+RUN node tools/autodarts-bruecke/baue-exe.mjs --aus /bau/download && rm -rf /bau/download/.arbeit
+
 FROM node:24-alpine
 
 # tini raeumt Zombie-Prozesse ab und leitet SIGTERM sauber weiter, damit
@@ -19,6 +27,8 @@ COPY css ./css
 COPY js ./js
 COPY icons ./icons
 COPY fonts ./fonts
+# Autodarts-Bruecke zum Herunterladen (/download/autodarts-bruecke.exe)
+COPY --from=bruecke /bau/download ./download
 
 # Die Datenbank liegt im Volume, nicht im Image.
 RUN mkdir -p /data && chown -R node:node /data /app

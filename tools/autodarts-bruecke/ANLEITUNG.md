@@ -1,60 +1,60 @@
-# Autodarts an Blink 180 anschließen (Test, Windows-PC)
+# Autodarts an die Dart-App anschließen (Windows- oder Linux-PC)
 
 Autodarts erkennt die Darts mit den drei Kameras. Die Brücke liest jeden erkannten
 Dart sofort aus und gibt ihn an die App im Browser weiter, die ihn wie einen Tipp
-bucht. Alles läuft auf demselben PC. Das iPad braucht es dafür nicht.
+bucht. Alles läuft auf demselben PC an der Scheibe. iPad oder Handy allein reichen
+nicht, die App läuft dafür im Browser auf diesem PC.
 
 ```
 Kameras ──USB──> Autodarts Desktop ──(127.0.0.1:3180)──> Brücke ──(127.0.0.1:3190)──> App im Browser
 ```
 
-Das MacBook geht nicht: Autodarts Desktop gibt es nur für Windows und Linux.
+Ein Mac geht nicht: Autodarts Desktop gibt es nur für Windows und Linux.
 
 ## Einmal einrichten
 
-1. **Autodarts Desktop** von autodarts.com installieren und starten.
+1. **Autodarts Desktop** von autodarts.io installieren und starten.
    - Steck jede Kamera an einen eigenen USB-Port am PC, nicht alle an einen Hub.
      Windows macht sonst bei mehreren Kameras Ärger.
    - Anmelden, Board anlegen, dann bei „Set up cameras“ die drei „USB Camera“
      zuordnen und „Calibrate“ tippen, bis alle drei Rahmen grün sind.
-2. **Node.js** installieren, die LTS-Version von nodejs.org, mit allen Vorgaben.
-   Danach den PC einmal neu starten. Sonst meldet das Fenster später
-   „node“ ist nicht als Befehl erkannt.
-3. **Den Ordner `tools/autodarts-bruecke`** auf den PC holen.
-   - Über GitHub: „Code › Download ZIP“, dann die ZIP mit Rechtsklick › „Alle
-     extrahieren“ entpacken und im entpackten Ordner `tools\autodarts-bruecke`
-     öffnen. Direkt aus der ZIP heraus starten die Dateien nicht richtig.
-   - Oder per USB-Stick.
-   - Im Ordner liegen `bruecke.mjs`, `start-windows.bat`, `start-demo-windows.bat`
-     und die Lizenzdatei.
-   - Warnt Windows beim ersten Doppelklick („Der Computer wurde durch Windows
-     geschützt“), wähle „Weitere Informationen“ › „Trotzdem ausführen“.
+2. **Die App** in Chrome oder Edge auf diesem PC öffnen (`https://darts.wirtschaftln.de/index.html`),
+   anmelden, Einstellungen › **Autodarts**.
+3. Dort **„Brücke herunterladen (Windows)“** tippen und die Datei
+   `autodarts-bruecke.exe` doppelklicken. Node.js braucht es nicht.
+   - Warnt Windows („Der Computer wurde durch Windows geschützt“), wähle
+     „Weitere Informationen“ › „Trotzdem ausführen“. Die Datei ist nicht signiert.
+   - Im schwarzen Fenster fragt die Brücke einmal: „Soll die Brücke ab jetzt mit
+     Windows starten?“ Mit **J** und Enter startet sie ab jetzt nach dem Anmelden von
+     selbst, klein unten in der Taskleiste. Umschalten geht später in der App
+     (Einstellungen › Autodarts › „Mit Windows starten“).
+   - Linux: In der App `autodarts-bruecke.mjs` laden und mit Node.js (ab 18) starten:
+     `node autodarts-bruecke.mjs`.
+   - Für Entwickler: `bruecke.mjs` aus diesem Ordner mit `node bruecke.mjs` oder
+     `start-windows.bat` geht weiter. Die EXE baut `node baue-exe.mjs`.
 
 ## Auf eine neue Version bringen
 
 Seit **1.1.0** (29.11.2026) schickt die Brücke zu jedem Dart auch die Stelle, an der er
 steckt. Daraus rechnet die App die Autodarts-Statistik (Heatmap, Abstand, Streuung,
 Tendenz) und setzt im Dartvergleich die Darts an ihre echte Stelle. Zum Aktualisieren das
-Fenster der Brücke schließen, `bruecke.mjs` durch die neue Datei ersetzen (wie beim
-Einrichten, Schritt 3) und wieder `start-windows.bat` starten. Steht im Fenster 1.1.0,
-passt es. Die alte Brücke zählt weiter, nur ohne Stellen.
+Fenster der Brücke schließen, die neue `autodarts-bruecke.exe` aus der App laden und
+doppelklicken (läuft der Autostart, zieht sie die Kopie dafür gleich mit). Steht im
+Fenster 1.2.0, passt es. Die alte Brücke zählt weiter, nur ohne Stellen.
 
 ## Jedes Mal
 
 1. Autodarts Desktop starten und dort die Erkennung starten.
-2. Doppelklick auf **`start-windows.bat`**. Im schwarzen Fenster steht dann:
-   - `Autodarts-Brücke 1.1.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
+2. Startet die Brücke nicht mit Windows: Doppelklick auf **`autodarts-bruecke.exe`**.
+   Im schwarzen Fenster steht dann:
+   - `Autodarts-Brücke 1.2.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
    - wenige Augenblicke später `Board Manager verbunden`
    - danach bei jedem Wurf eine Zeile wie `dart T20 (1. Dart)`
 
    Lass das Fenster offen.
-3. In **Chrome oder Edge** die App öffnen und wie immer anmelden. Beim ersten Mal
-   diese Adresse aufrufen:
-   `https://darts.wirtschaftln.de/index.html?autodarts=an`
-   Der Zusatz schaltet den Anschluss nur in diesem Browser frei. Für alle anderen
-   bleibt die App, wie sie ist.
-4. Im Startbild unten bei den Einstellungen steht **„Autodarts › Einrichten“**. Antippen:
-   Eine Karte zeigt vier Schritte (Brücke läuft, Autodarts verbunden, Erkennung läuft
+3. In **Chrome oder Edge** die App öffnen und wie immer anmelden.
+4. Einstellungen › **Autodarts** (oder im Startbild bei „Eingabe“ Autodarts wählen)
+   zeigt vier Schritte (Brücke läuft, Autodarts verbunden, Erkennung läuft
    und ist kalibriert, Testwurf erkannt). Sind alle grün, **„Einschalten“** tippen.
    - Der Browser fragt beim ersten Mal, ob die Seite auf Geräte im lokalen
      Netzwerk bzw. auf Apps auf diesem Gerät zugreifen darf. Wähle **Zulassen**.
@@ -95,7 +95,7 @@ In der App erscheinen die Darts genauso wie später von den Kameras.
 
 | Anzeige | Bedeutung | Was tun |
 |---|---|---|
-| rot „Brücke nicht erreichbar“ | das schwarze Fenster läuft nicht | `start-windows.bat` starten |
+| rot „Brücke nicht erreichbar“ | das schwarze Fenster läuft nicht | `autodarts-bruecke.exe` starten |
 | gelb „Autodarts nicht verbunden“ | Autodarts Desktop läuft nicht | Autodarts starten |
 | gelb „Erkennung gestoppt“ | die Erkennung ist aus | in Autodarts die Erkennung starten |
 | gelb „Pfeile ziehen“ | Autodarts wartet auf das Ziehen | Darts ziehen |
@@ -103,7 +103,7 @@ In der App erscheinen die Darts genauso wie später von den Kameras.
 
 Hakt etwas, tippe `http://127.0.0.1:3190/status` in die Adresszeile des Browsers.
 Dort stehen die letzten Ereignisse als Text. Kopier den Inhalt und schick ihn an
-Claude, also hier in den Chat.
+den, der die App betreut.
 
 Die Adresse der Brücke in der Karte bleibt `http://127.0.0.1:3190`. Andere Adressen
 lässt die App aus Sicherheitsgründen nicht zu.

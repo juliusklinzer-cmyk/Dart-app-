@@ -1444,6 +1444,27 @@ Autodarts mit (`coords`), die App speichert sie in der Aufnahme (`k[i].ax/ay` al
 `z` = Ziel); der Server lässt sie gefiltert durch. Genutzt von der Autodarts-Statistik
 (siehe Statistik) und dem Dartvergleich. Ältere Brücken zählen weiter, nur ohne Stellen.
 
+**Ohne Hilfe einrichten (Brücke 1.2.0, seit 04.12.):** Die Brücke gibt es als eine Datei
+`autodarts-bruecke.exe` für Windows, ohne Node.js und ohne ZIP. Einstellungen › Autodarts zeigt,
+solange keine Brücke 1.2.0 verbunden ist, den Kasten „Autodarts-Brücke“ mit dem Knopf
+„Brücke herunterladen (Windows)“ (`/download/autodarts-bruecke.exe`), vier kurzen Schritten
+(doppelklicken, Windows-Warnung „Trotzdem ausführen“, „Mit Windows starten?“ mit J, Zugriff
+zulassen) und für Linux `autodarts-bruecke.mjs` zum Start mit Node. „Was du brauchst“ sagt, dass
+ein Windows- oder Linux-PC an der Scheibe nötig ist. Am iPad, iPhone oder Mac sucht die
+Einrichtung nicht nach der Brücke und zeigt gelb „Nur am PC an der Scheibe“ (DRT-115).
+- **Mit Windows starten:** Die EXE fragt beim ersten Start im Fenster einmal nach. Ja: sie kopiert
+  sich nach `%LOCALAPPDATA%\Programs\Autodarts-Bruecke` und trägt sich unter
+  `HKCU\…\CurrentVersion\Run` ein (ohne Adminrechte, startet minimiert). Umschalten auch in
+  Einstellungen › Autodarts (Zeile „Mit Windows starten“, erscheint nur mit der EXE) und auf
+  `http://127.0.0.1:3190/`. Schnittstelle: `GET /autostart` → `{ moeglich, an }`,
+  `POST /autostart?an=1|0` nur mit erlaubter Herkunft. Eine von Hand gestartete neuere EXE zieht
+  die Kopie für den Autostart mit.
+- **Bauen:** `node tools/autodarts-bruecke/baue-exe.mjs` (Node SEA: `bruecke.mjs` wird zu
+  CommonJS, node.exe derselben Node-Version von nodejs.org mit Prüfsumme, Signatur entfernt,
+  postject). Läuft als eigene Stufe in `deploy/Dockerfile`; der Server liefert den Ordner
+  `download/` als Download aus, der Service Worker lässt ihn aus. Die EXE ist nicht signiert,
+  deshalb die Windows-Warnung beim ersten Start.
+
 **Einrichten (seit 26.11., seit 29.11. für alle):** Im Startbild ist Autodarts eine Eingabe neben Standard und Gemischt (siehe Spielmodi); früher nur freigeschaltet (`?autodarts=an`) stand im Startbild bei den
 Einstellungen „Autodarts › Einrichten“. Die Karte prüft vier Schritte: Brücke läuft,
 Autodarts verbunden, Erkennung läuft, Testwurf erkannt (beim Einrichten wird nichts

@@ -55,6 +55,23 @@ console.log('\nBrücke: Verfolger');
   check('ein vierter "Dart" wird nicht gebucht', ev.filter((x) => x === 'dart:T20').length === 3, ev.join(' '));
 }
 
+console.log('\nBrücke als EXE (baue-exe.mjs)');
+{
+  const vm = await import('node:vm');
+  const E = await import('../tools/autodarts-bruecke/baue-exe.mjs');
+  const cjs = E.zuCommonJs(fs.readFileSync(path.join(ROOT, 'tools/autodarts-bruecke/bruecke.mjs'), 'utf8'));
+  let syntaxOk = true;
+  try { new vm.Script(cjs); } catch (e) { syntaxOk = String(e); }
+  check('bruecke.mjs lässt sich in CommonJS umschreiben (SEA startet nur CommonJS)', syntaxOk === true && /require\('node:http'\)/.test(cjs) && !/^\s*(import|export)\s/m.test(cjs), String(syntaxOk));
+  check('die EXE weiß, dass sie eine EXE ist (Autostart möglich)', /^const IST_EXE = true;/m.test(cjs));
+  check('Autostart-Befehl startet die Kopie minimiert', B.autostartBefehl('C:\\X\\autodarts-bruecke.exe') === 'cmd.exe /c start "Autodarts-Bruecke" /min "C:\\X\\autodarts-bruecke.exe" --autostart');
+  /* Kleinste PE-Datei mit Signatur am Ende: Eintrag weg, Zertifikat abgeschnitten. */
+  const pe = Buffer.alloc(0x200 + 16); pe.writeUInt32LE(0x80, 0x3c); pe.write('PE\0\0', 0x80, 'latin1'); pe.writeUInt16LE(0x20b, 0x80 + 24);
+  const eintrag = 0x80 + 24 + 112 + 32; pe.writeUInt32LE(0x200, eintrag); pe.writeUInt32LE(16, eintrag + 4);
+  const ohne = E.signaturEntfernen(Buffer.from(pe));
+  check('Signatur der node.exe wird entfernt', ohne.length === 0x200 && ohne.readUInt32LE(eintrag) === 0 && ohne.readUInt32LE(eintrag + 4) === 0);
+}
+
 /* ---------- 2. Nachgebauter Board Manager ---------- */
 let boardState = { status: 'Throw', event: '', throws: [] };
 let neuesFormat = false;
@@ -93,6 +110,17 @@ let brLog = '';
 bruecke.stdout.on('data', (d) => { brLog += d; }); bruecke.stderr.on('data', (d) => { brLog += d; });
 for (let i = 0; i < 50 && !/auf http/.test(brLog); i++) await warte(100);
 check('Brücke startet', /auf http/.test(brLog), brLog);
+{
+  const u = `http://127.0.0.1:${BR_PORT}/autostart`;
+  const g = await (await fetch(u)).json();
+  check('GET /autostart: ohne EXE nicht möglich', g.moeglich === false && g.an === false, JSON.stringify(g));
+  const ohneHerkunft = await fetch(u + '?an=1', { method: 'POST' });
+  const fremd = await fetch(u + '?an=1', { method: 'POST', headers: { Origin: 'https://boese.example' } });
+  check('POST /autostart nur mit erlaubter Herkunft', ohneHerkunft.status === 403 && fremd.status === 403, ohneHerkunft.status + ' ' + fremd.status);
+  const erlaubt = await fetch(u + '?an=1', { method: 'POST', headers: { Origin: HERKUNFT } });
+  const e = await erlaubt.json();
+  check('POST /autostart aus der App: ohne EXE eine klare Meldung, nichts geändert', erlaubt.status === 400 && e.an === false && /autodarts-bruecke\.exe/.test(e.fehler), JSON.stringify(e));
+}
 
 const preinstalled = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
 const browser = await chromium.launch(fs.existsSync(preinstalled) ? { executablePath: preinstalled } : {});
@@ -126,6 +154,8 @@ try {
     (await page.locator('#screen-einst .ei-ad-schritte li.ok').count()) === 3 && await page.locator('#screen-einst [data-action="ei-ad-an"]').isDisabled());
   await wirf('S1');
   await page.waitForFunction(() => document.querySelectorAll('#screen-einst .ei-ad-schritte li.ok').length === 4, null, { timeout: 5000 }).catch(() => {});
+  check('Brücke verbunden (1.2.0): kein Download-Kasten mehr, keine Autostart-Zeile ohne EXE',
+    !(await page.locator('#screen-einst .ei-ad-download').count()) && !(await page.locator('#screen-einst [data-action="ei-ad-autostart"]').count()));
   check('Testwurf erkannt, nichts gebucht', (await page.locator('#screen-einst .ei-ad-schritte li.ok').count()) === 4 && (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 0);
   await ziehe();
   await tippe('#screen-einst [data-action="ei-ad-an"]');
@@ -328,6 +358,21 @@ try {
     return txt;
   });
   check('Autodarts-Statistik: Abstand, Streuung, Tendenz aus den Positionen (zu tief, links)', stat.includes('heatmap') && stat.includes('abstand') && stat.includes('zu tief, links') && stat.includes('60 darts'), stat.slice(0, 400));
+  /* Am iPad: kein Suchen nach der Bruecke, der Hinweis auf den PC, der Download steht da. */
+  {
+    const ipad = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const ip = await ipad.newPage();
+    await ip.goto(HERKUNFT + '/index.html');
+    await ip.waitForFunction(() => window.__dart && window.__dart.state() && window.DartAutodarts);
+    await ip.evaluate(() => { window.__dart.ui().einstBereich = 'autodarts'; window.__dart.setScreen('einst'); });
+    await warte(600);
+    const t = (await ip.locator('#screen-einst').innerText()).replace(/\s+/g, ' ');
+    check('iPad: Hinweis „Nur am PC an der Scheibe“, keine Verbindung zur Brücke', t.includes('Nur am PC an der Scheibe') && !(await ip.evaluate(() => window.DartAutodarts.zustand().verbunden)), t.slice(0, 300));
+    const href = await ip.locator('#screen-einst .ei-ad-download a.ei-knopf').getAttribute('href').catch(() => '');
+    check('Download der Brücke: /download/autodarts-bruecke.exe', href === '/download/autodarts-bruecke.exe', href);
+    check('Was du brauchst: Windows- oder Linux-PC, iPad allein reicht nicht', t.includes('Windows- oder Linux-PC') && t.includes('iPad oder Handy allein reichen nicht'));
+    await ipad.close();
+  }
   check('keine Konsolenfehler außer der toten Verbindung', errors.filter((e) => !/EventSource|ERR_CONNECTION|net::/.test(e)).length === 0, errors.join(' | '));
 } catch (e) {
   failures++;
