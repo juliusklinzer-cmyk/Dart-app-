@@ -43,7 +43,41 @@ export function createApi(db, config) {
     return (u && u.team_id) || GRUENDUNGSTEAM;
   }
   function teamZeile(id) {
-    return db.prepare('SELECT id, name, sdm_name, status FROM teams WHERE id = ?').get(id) || null;
+    return db.prepare('SELECT id, name, kurzname, sdm_name, status, logo, farbe, lokal, adresse, training, mail_name, updated_at, rollen_uebernommen FROM teams WHERE id = ?').get(id) || null;
+  }
+
+  /* ---------- Rollen (DRT-135) ----------
+   * Eine feste Rolle je Konto statt Namensabgleich: admin (stellt das Team
+   * ein, vergibt Rollen), captain (Liga-Daten holen, steht als TC im
+   * Spielbericht), mitglied. Gast ist users.gast_konto, Kassenwart
+   * users.kassenwart - je Eigenschaft genau eine Spalte. users.admin ist der
+   * Betreiber der App: darf in seinem Team alles, was ein Admin darf. */
+  const ROLLEN = ['admin', 'captain', 'mitglied'];
+  function rolleVon(u) {
+    if (!u) return null;
+    if (u.gast_konto) return 'gast';
+    if (u.admin) return 'admin';
+    return ROLLEN.indexOf(u.rolle) >= 0 ? u.rolle : 'mitglied';
+  }
+  function istTeamAdmin(u) { return !!u && !u.gast_konto && rolleVon(u) === 'admin'; }
+
+  /* Einmal je Team: die Captains aus dem alten Namensabgleich (TC-1/TC-2
+     laut Ligaleitung <-> Kontoname) als feste Rolle uebernehmen. Danach
+     zaehlt nur noch die Rolle - wer seinen Namen aendert, wird kein TC. */
+  function rollenUebernehmen() {
+    for (const t of db.prepare('SELECT id FROM teams WHERE rollen_uebernommen = 0').all()) {
+      const alt = captainsLautLiga(t.id);
+      if (!alt) continue;
+      for (const k of alt) {
+        if (!k.id) console.warn('[rollen] ' + k.name + ' ist laut Ligaleitung TC, hat aber kein Konto mit diesem Namen - Rolle Captain in Einstellungen > Team vergeben.');
+      }
+      transaktion(db, () => {
+        for (const k of alt) {
+          if (k.id) db.prepare("UPDATE users SET rolle = 'captain' WHERE id = ? AND rolle = 'mitglied' AND gast_konto = 0").run(k.id);
+        }
+        db.prepare('UPDATE teams SET rollen_uebernommen = 1 WHERE id = ?').run(t.id);
+      });
+    }
   }
 
   /* ---------- kleine Bausteine ---------- */
@@ -69,24 +103,27 @@ export function createApi(db, config) {
   function eigenesProfil(u) {
     /* M19: users.mail_erinnerung ist seit Migration 018 nur noch eine alte
        Spalte - was gilt, steht je Thema in `benachrichtigungen`
-       (GET /api/mitteilungen). Hier deshalb kein mailErinnerung mehr. */
+       (GET /api/mitteilungen). Hier deshalb kein mailErinnerung mehr.
+       admin = Admin des eigenen Teams (Rolle), betreiber = users.admin. */
     return { id: u.id, name: u.display_name, email: u.email, avatar: u.avatar, hue: u.hue, dbl: u.dbl, voll: u.real_name || null, finish: finishAus(u), kuerzel: u.kuerzel || null, wurfhand: u.wurfhand || null, seit: u.created_at, kassenwart: u.kassenwart ? true : false, gastKonto: u.gast_konto ? true : false,
-      admin: u.admin ? true : false, ligaPflege: darfLigaPflege(u), team: teamAus(teamVon(u)) };
+      admin: istTeamAdmin(u), betreiber: u.admin ? true : false, rolle: rolleVon(u), ligaPflege: darfLigaPflege(u), team: teamAus(teamVon(u)) };
   }
+  /* Das Team, wie jedes Mitglied es sieht. Das Logo selbst (bis 200 KB)
+     holt die App einmal ueber GET /api/team und merkt es sich bis zum
+     naechsten "stand". */
   function teamAus(id) {
     const t = teamZeile(id);
-    return t ? { id: t.id, name: t.name } : { id, name: null };
+    if (!t) return { id, name: null };
+    return { id: t.id, name: t.name, kurzname: t.kurzname || t.name, sdmName: t.sdm_name || t.name, farbe: t.farbe || null,
+      lokal: t.lokal || null, training: t.training || null, logo: !!t.logo || t.id === GRUENDUNGSTEAM, stand: t.updated_at || t.id };
   }
-  /* Liga-Daten pflegen (Knopf an der Liga-Tabelle): der Admin (users.admin,
-     Migration 022) und unsere Teamcaptains laut Ligaleitung (TC-1/TC-2,
-     ueber das Konto mit diesem Namen). Gast-Konten nie. */
+  /* Liga-Daten pflegen (Knopf an der Liga-Tabelle): Admins und Captains
+     des Teams (feste Rolle, DRT-135). Gast-Konten nie. */
   function darfLigaPflege(u) {
     if (!u || u.gast_konto) return false;
-    if (u.admin) return true;
-    const mail = String(u.email || '').toLowerCase();
-    return !!mail && teamcaptains(teamVon(u)).some((t) => !!t.email && String(t.email).toLowerCase() === mail);
+    const r = rolleVon(u);
+    return r === 'admin' || r === 'captain';
   }
-
   function uid(praefix) {
     return praefix + randomBytes(9).toString('base64url');
   }
@@ -1945,26 +1982,33 @@ export function createApi(db, config) {
       'ON CONFLICT (team_id, schluessel) DO UPDATE SET wert = excluded.wert, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
     ).run(team, schluessel, wert, new Date().toISOString(), userId);
   }
-  /* Unsere Teamcaptains laut Ligaleitung, mit der Adresse des Kontos, das
-     so heisst (buergerlicher oder Anzeigename, Gross/Klein egal). */
-  function teamcaptains(teamId) {
-    /* Die Liga-Daten (js/liga-daten.js) sind bis Phase 2 die des
-       Gruendungsteams - andere Teams haben hier noch keine Captains. */
+  /* Die Captains laut Ligaleitung (TC-1/TC-2) mit dem Konto, das so heisst
+     (buergerlicher oder Anzeigename, Gross/Klein egal). Nur noch fuer die
+     einmalige Uebernahme in die feste Rolle (rollenUebernehmen). Die
+     Liga-Daten (js/liga-daten.js) sind bis Phase 3 die des Gruendungsteams. */
+  function captainsLautLiga(teamId) {
     if (teamId !== GRUENDUNGSTEAM) return [];
     const lg = config.liga || {};
     const team = lg.liga && lg.liga.team;
     const info = team && lg.teamInfo ? lg.teamInfo[team] : null;
-    const tcs = ((info && info.spieler) || [])
+    if (!info) return null;   // Liga-Daten fehlen: spaeter noch einmal versuchen
+    const tcs = (info.spieler || [])
       .filter((s) => /^TC/i.test(String(s.info || '')))
       .sort((a, b) => String(a.info).localeCompare(String(b.info)))
       .slice(0, 2);
     const norm = (s) => String(s || '').replace(/^\*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const konten = db.prepare("SELECT display_name, real_name, email FROM users WHERE status = 'aktiv' AND gast_konto = 0 AND team_id = ?").all(teamId);
+    const konten = db.prepare("SELECT id, display_name, real_name, email FROM users WHERE status = 'aktiv' AND gast_konto = 0 AND team_id = ?").all(teamId);
     return tcs.map((s) => {
       const n = norm(s.name);
       const k = konten.find((u) => norm(u.real_name) === n) || konten.find((u) => norm(u.display_name) === n) || null;
-      return { name: String(s.name || '').replace(/^\*/, '').trim(), email: k ? k.email : null };
+      return { id: k ? k.id : null, name: String(s.name || '').replace(/^\*/, '').trim(), email: k ? k.email : null };
     });
+  }
+  /* Unsere Teamcaptains: Konten mit der Rolle captain (DRT-135), die zwei
+     ersten nach Name. Sie stehen als feste Empfaenger im Spielbericht. */
+  function teamcaptains(teamId) {
+    return db.prepare("SELECT display_name, real_name, email FROM users WHERE team_id = ? AND rolle = 'captain' AND status = 'aktiv' AND gast_konto = 0 AND test = 0 ORDER BY COALESCE(real_name, display_name) COLLATE NOCASE LIMIT 2")
+      .all(teamId).map((k) => ({ name: k.real_name || k.display_name, email: k.email }));
   }
   /* ---------- Liga-Daten jetzt holen (Julius, 28.11.) ----------
    * Der Server holt die Ergebnisse der Ligaleitung ohnehin stuendlich (eigene
@@ -2100,7 +2144,8 @@ export function createApi(db, config) {
   }
 
   /* Der unterschriebene Spielbericht als PDF an Ligaleitung und Gegner -
-     vom Server, Absender blink180@, Kopie ins eigene Postfach. Die
+     vom Server, Absender die Liga-Adresse mit dem Namen des Teams, Kopie ins
+     eigene Postfach. Die
      Gegner-Adresse tippt der Kapitaen am Spieltag ein; eine Erlaubtliste
      (Audit S3) hat Julius am 08.11. ausdruecklich abgelehnt - der Versand
      muss ohne Freigabe an anderer Stelle gehen. Schutz bleibt: Login,
@@ -2128,11 +2173,16 @@ export function createApi(db, config) {
       anhaenge.push({ name, typ: 'application/pdf', inhalt });
     }
     limit.zaehle('bericht-mail:' + u.id, 10, 3600e3);
+    /* Absender: die feste Adresse des Servers mit dem Namen des Teams
+       (Einstellungen > Team, DRT-135). */
+    const t = teamZeile(teamVon(u)) || {};
+    const vonName = t.mail_name || t.name || null;
+    const von = vonName ? vonName + ' <' + adresse(m.absender.liga).adresse + '>' : m.absender.liga;
     await m.sende({
-      von: 'liga', an, cc: [m.absender.liga], betreff, text, anhaenge, kicker: 'Spielbericht',
-      fuss: 'Gesendet aus der Dart-App von Blink 180. Antworten gehen an ' + adresse(m.absender.liga).adresse + '.'
+      von: 'liga', vonName, an, cc: [m.absender.liga], betreff, text, anhaenge, kicker: 'Spielbericht',
+      fuss: 'Gesendet aus der Dart-App' + (t.name ? ' von ' + t.name : '') + '. Antworten gehen an ' + adresse(m.absender.liga).adresse + '.'
     });
-    sendJson(res, 200, { gesendet: true, von: m.absender.liga });
+    sendJson(res, 200, { gesendet: true, von });
   }
 
   /* Eine Testmail an die eigene Adresse: zeigt, ob Brevo, Absender und
@@ -3047,6 +3097,110 @@ export function createApi(db, config) {
     sendJson(res, 200, daten);
   }
 
+  /* ---------- Team-Einstellungen und Rollen (DRT-135) ----------
+   * Name, Kurzname, Logo, Farbe, Lokal, Training, SDM-Name und Absender der
+   * Spielberichte stehen je Team in `teams` (Migration 026). Ansehen darf
+   * jedes Mitglied, aendern nur ein Admin des Teams. */
+  const LOGO_MAX = 300000;
+  function teamVoll(id, u) {
+    const t = teamZeile(id);
+    if (!t) throw new HttpFehler(404, 'Dieses Team gibt es nicht.');
+    return Object.assign(teamAus(id), {
+      logoBild: t.logo || null, adresse: t.adresse || null, mailName: t.mail_name || t.name,
+      /* Was wirklich gespeichert ist (leer = Voreinstellung), fuer das Formular. */
+      roh: { kurzname: t.kurzname || '', sdmName: t.sdm_name || '', mailName: t.mail_name || '' },
+      darfAendern: istTeamAdmin(u)
+    });
+  }
+  async function teamHolen(req, res) {
+    const u = verlangeNutzer(req);
+    sendJson(res, 200, { team: teamVoll(teamVon(u), u) });
+  }
+  async function teamAendern(req, res) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    if (!istTeamAdmin(u)) throw new HttpFehler(403, 'Das Team stellt nur ein Admin des Teams ein.');
+    const body = await leseJson(req, 512 * 1024);
+    const t = teamZeile(teamVon(u));
+    const text = (wert, min, max, feld, leerErlaubt) => {
+      if (wert === undefined) return undefined;
+      const v = String(wert == null ? '' : wert).replace(/[\u0000-\u001f<>]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!v && leerErlaubt) return null;
+      if (v.length < min || v.length > max) throw new HttpFehler(400, feld + ': ' + min + ' bis ' + max + ' Zeichen.');
+      return v;
+    };
+    const neu = {
+      name: text(body.name, 2, 40, 'Teamname', false),
+      kurzname: text(body.kurzname, 2, 16, 'Kurzname', true),
+      sdm_name: text(body.sdmName, 2, 60, 'Name bei der Ligaleitung', true),
+      lokal: text(body.lokal, 2, 60, 'Spiellokal', true),
+      adresse: text(body.adresse, 5, 120, 'Adresse', true),
+      training: text(body.training, 2, 30, 'Name des Trainings', true),
+      mail_name: text(body.mailName, 2, 40, 'Absendername', true)
+    };
+    if (body.farbe !== undefined) {
+      const f = body.farbe == null || body.farbe === '' ? null : String(body.farbe).toLowerCase();
+      if (f !== null && !/^#[0-9a-f]{6}$/.test(f)) throw new HttpFehler(400, 'Farbe bitte als #rrggbb.');
+      neu.farbe = f;
+    }
+    if (body.logo !== undefined) {
+      if (body.logo == null || body.logo === '') neu.logo = null;
+      else {
+        const l = String(body.logo);
+        if (l.length > LOGO_MAX) throw new HttpFehler(400, 'Das Logo ist zu groß (höchstens etwa 200 KB).');
+        if (!AVATAR_MUSTER.test(l)) throw new HttpFehler(400, 'Das Logo hat ein unerwartetes Format (PNG, JPEG oder WebP).');
+        neu.logo = l;
+      }
+    }
+    const felder = Object.keys(neu).filter((k) => neu[k] !== undefined);
+    if (!felder.length) throw new HttpFehler(400, 'Nichts zu ändern.');
+    db.prepare('UPDATE teams SET ' + felder.map((k) => k + ' = ?').join(', ') + ', updated_at = ? WHERE id = ?')
+      .run(...felder.map((k) => neu[k]), new Date().toISOString(), t.id);
+    sendJson(res, 200, { team: teamVoll(t.id, u) });
+  }
+
+  /* Alle Konten des Teams mit Rolle - fuer Einstellungen > Team > Rollen.
+     Mitglieder sehen die Liste, nur Admins aendern sie. Ohne E-Mails. */
+  function mitgliederListe(teamId, u) {
+    /* Gast-Konten sehen wie im Kader keine buergerlichen Namen. */
+    const voll = !u.gast_konto;
+    return db.prepare("SELECT id, display_name, real_name, avatar, hue, rolle, admin, kassenwart, gast_konto, test FROM users WHERE status = 'aktiv' AND team_id = ? AND (test = 0 OR ? = 1) ORDER BY display_name COLLATE NOCASE")
+      .all(teamId, siehtTest(u)).map((k) => ({ id: k.id, name: k.display_name, voll: voll ? k.real_name || null : null, avatar: k.avatar, hue: k.hue,
+        rolle: rolleVon(k), kassenwart: !!k.kassenwart, betreiber: !!k.admin, test: !!k.test }));
+  }
+  async function teamMitglieder(req, res) {
+    const u = verlangeNutzer(req);
+    sendJson(res, 200, { mitglieder: mitgliederListe(teamVon(u), u), darfAendern: istTeamAdmin(u) });
+  }
+  async function teamRolleSetzen(req, res, id) {
+    pruefeHerkunft(req);
+    const u = verlangeNutzer(req);
+    if (!istTeamAdmin(u)) throw new HttpFehler(403, 'Rollen vergibt nur ein Admin des Teams.');
+    const k = db.prepare("SELECT id, rolle, admin, gast_konto, kassenwart FROM users WHERE id = ? AND team_id = ? AND status = 'aktiv'").get(String(id), teamVon(u));
+    if (!k) throw new HttpFehler(404, 'Dieses Konto gibt es im Team nicht.');
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const rolle = body.rolle === undefined ? null : String(body.rolle);
+    if (rolle !== null && ['admin', 'captain', 'mitglied', 'gast'].indexOf(rolle) < 0) throw new HttpFehler(400, 'Unbekannte Rolle.');
+    if (k.admin && rolle !== null && rolle !== 'admin') throw new HttpFehler(400, 'Der Betreiber der App bleibt Admin seines Teams.');
+    const kasse = body.kassenwart === undefined ? null : !!body.kassenwart;
+    transaktion(db, () => {
+      if (rolle !== null) {
+        db.prepare('UPDATE users SET rolle = ?, gast_konto = ? WHERE id = ?')
+          .run(rolle === 'gast' ? 'mitglied' : rolle, rolle === 'gast' ? 1 : 0, k.id);
+        if (rolle === 'gast') db.prepare('UPDATE users SET kassenwart = 0 WHERE id = ?').run(k.id);
+      }
+      if (kasse !== null) {
+        const gast = rolle === null ? !!k.gast_konto : rolle === 'gast';
+        if (kasse && gast) throw new HttpFehler(400, 'Ein Gast führt keine Kasse.');
+        db.prepare('UPDATE users SET kassenwart = ? WHERE id = ?').run(kasse ? 1 : 0, k.id);
+      }
+      /* Ein Team ohne Admin kann sich nicht mehr selbst einstellen. */
+      const admins = db.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ? AND status = 'aktiv' AND gast_konto = 0 AND (rolle = 'admin' OR admin = 1)").get(teamVon(u)).n;
+      if (!admins) throw new HttpFehler(400, 'Das Team braucht mindestens einen Admin.');
+    });
+    sendJson(res, 200, { mitglieder: mitgliederListe(teamVon(u), u), darfAendern: true });
+  }
+
   /* ---------- Verteiler ---------- */
 
   const TID = '([A-Za-z0-9_-]{4,64})';
@@ -3072,6 +3226,11 @@ export function createApi(db, config) {
     ['POST', /^\/api\/games$/, spielHochladen],
     ['GET', /^\/api\/games$/, spieleHolen],
     ['DELETE', /^\/api\/games\/([A-Za-z0-9_-]{4,64})$/, spielLoeschen],
+
+    ['GET', /^\/api\/team$/, teamHolen],
+    ['PATCH', /^\/api\/team$/, teamAendern],
+    ['GET', /^\/api\/team\/mitglieder$/, teamMitglieder],
+    ['PUT', /^\/api\/team\/mitglieder\/([A-Za-z0-9_-]{4,64})$/, teamRolleSetzen],
 
     ['GET', /^\/api\/liga\/zusagen$/, ligaZusagen],
     ['GET', /^\/api\/liga\/empfaenger$/, ligaEmpfaengerHolen],
@@ -3163,6 +3322,10 @@ export function createApi(db, config) {
     if (pfadPasst) return sendFehler(res, 405, 'Diese Methode ist hier nicht vorgesehen.');
     sendFehler(res, 404, 'Diesen Weg gibt es nicht.');
   }
+  rollenUebernehmen();
+  /* Kamen die Liga-Daten erst nach dem Start (stuendlicher Abgleich), holt
+     main.mjs die einmalige Uebernahme danach nach. */
+  handleApi.rollenUebernehmen = rollenUebernehmen;
   handleApi.aufraeumen = liveAufraeumen;
   handleApi.nutzer = nutzer;   // fuer die nur Angemeldeten gezeigten Seiten (main.mjs)
   handleApi.erinnerungen = (heute) => mitteilungen.jobs(heute);

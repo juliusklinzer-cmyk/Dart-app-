@@ -105,6 +105,19 @@
     });
   }
 
+  /* Einstellungen › Team (DRT-135): nach dem Speichern von Team oder Rollen
+     den eigenen Stand frisch holen - Teamname, Logo-Stand und die eigene
+     Rolle stehen im Profil. */
+  function auffrischen() {
+    if (!nutzer) return Promise.resolve(null);
+    return ruf('GET', '/api/me').then(function (daten) {
+      if (!daten || !daten.nutzer || !nutzer || daten.nutzer.id !== nutzer.id) return null;
+      nutzer = daten.nutzer;
+      merkeServer(nutzer);
+      return nutzer;
+    });
+  }
+
   function sichereProfil() {
     if (!nutzer) return Promise.resolve();
     var p = D.profile(nutzer.id);
@@ -887,6 +900,7 @@
       aktion: aktion,
       ruf: ruf,
       nutzer: function () { return nutzer; },
+      auffrischen: auffrischen,
       roster: function () { return roster; },
       holeRoster: holeRoster,
       darfBearbeiten: darfBearbeiten,

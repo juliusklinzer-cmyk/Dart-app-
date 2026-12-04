@@ -143,7 +143,7 @@ export function htmlBrief(b) {
   const knopf = knopfUrl ?
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;"><tr><td bgcolor="' + FARBEN.akzent + '" style="border-radius:999px;' + flaeche(FARBEN.akzent) + '">' +
     '<a href="' + escapeHtml(knopfUrl) + '" style="display:inline-block;padding:13px 24px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:700;letter-spacing:.02em;color:#ffffff;text-decoration:none;border-radius:999px;">' + escapeHtml(b.knopf.text || 'Zur Dart-App') + ' &rarr;</a></td></tr></table>' : '';
-  const fuss = b.fuss == null ? 'Diese Mail kommt aus der Dart-App von Blink 180. Welche Mitteilungen du bekommst, stellst du in der App ein: Profil &rarr; Konto &rarr; Benachrichtigungen.' : escapeHtml(b.fuss);
+  const fuss = b.fuss == null ? 'Diese Mail kommt aus der Dart-App deines Teams. Welche Mitteilungen du bekommst, stellst du in der App ein: Profil &rarr; Konto &rarr; Benachrichtigungen.' : escapeHtml(b.fuss);
   /* Der Schein: erst die sichere Flaeche, dann der Verlauf obendrauf - ein
      Client, der radial-gradient nicht kennt, verwirft nur die zweite Zeile. */
   const schein = flaeche(FARBEN.karte) +
@@ -340,7 +340,13 @@ export function erstelleMailer(cfg) {
           titel (Ueberschrift, sonst Betreff), kicker, knopf: { text, url }, vorschau, fuss, html (fertig oder false = nur Text),
           mitteilung (true = automatische Rundmail der Mitteilungszentrale, bekommt die Listen-Kopfzeilen) } */
   async function sende(m) {
-    const von = absender[m.von] || absender.app;
+    let von = absender[m.von] || absender.app;
+    /* Eigener Anzeigename (Team-Einstellungen, DRT-135), Adresse bleibt die
+       feste des Absenders - nur Zeichen, die im Kopf nichts anrichten. */
+    if (m.vonName) {
+      const n = String(m.vonName).replace(/[\u0000-\u001f"<>\\,;:@]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (n) von = n + ' <' + adresse(von).adresse + '>';
+    }
     const html = m.html === undefined ? htmlBrief({ titel: m.titel || m.betreff, kicker: m.kicker, text: m.text, knopf: m.knopf, vorschau: m.vorschau, fuss: m.fuss, logoUrl: logoUrl, appUrl: appUrl }) : m.html;
     /* Nur Eintraege mit brauchbarer Adresse - dieselbe Liste geht in den
        Umschlag (RCPT TO) und in die Kopfzeilen, mit Anzeigename. */

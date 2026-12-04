@@ -99,6 +99,7 @@ function ligaAbgleichEinmal() {
     if (r.geaendert) {
       ligaPfad = (ligaDateiWaehlen(APP_DIR, DATEN_DIR) || {}).pfad || ligaPfad;
       config.liga = ladeLigaDaten(APP_DIR, DATEN_DIR) || config.liga;
+      handleApi.rollenUebernehmen();
       console.log('[liga] neue Ergebnisse der Ligaleitung: ' + r.zusammenfassung);
       erinnern();
     }

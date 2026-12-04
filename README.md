@@ -385,7 +385,7 @@ dich auf diesem Gerät), die Ligaspiel-Voreinstellungen für neue Game Days an d
 Gerät (`S.settings.ligaVor`: Legs, Finish-Anzeigen, Live mit/ohne Namen,
 Mitschreiben) und – für wen die Kasse führt – Kassenjahr und Anfangsbestand (im
 Reiter Kasse). Vereinsheim, Training, Rollen und Spielbericht stehen zum Nachsehen da
-(mit Schloss): Rollen für Admin und TCs gibt es auf dem Server noch nicht.
+(mit Schloss); ändern lassen sie sich seit 04.12. in Einstellungen › Team (Admin).
 
 Der Reiter **Liga** (Entwurf „Liga · Spielplan“, Oktober 2026) trägt denselben
 Kopf wie überall: der des Setups (Marke, Navigation als Text-Reiter), darunter
@@ -688,7 +688,7 @@ Der Spielplan sind die **16 Einzel in vier Durchgängen, exakt in der
 Reihenfolge des Spielberichtsbogens** (`LIGA_EINZEL`); jede Begegnung steht
 als **H1 Name – G1 Name** da, und im Liga-Kontext erscheint der
 **bürgerliche Name** aus dem Profil statt des Spitznamens (die SWO will keine
-Künstlernamen). Jedes Einzel trägt seine Scheibe (S1/S2); je zwei Einzel laufen parallel, und jeder Spieler beider Teams spielt genau 2× an S1 und 2× an S2. Ist der Abend durch, wird der **Spielbericht am iPad unterschrieben**: „Unterschreiben“ öffnet nacheinander je einen Dialog für TC Heim und TC Gast (mit dem Finger, „Nochmal“ löscht; er geht nur über seine Knöpfe zu), danach die Mailadressen: fünf Zeilen mit Rolle, davon drei fest – unsere beiden Teamcaptains (TC-1/TC-2 laut Ligaleitung, Adresse vom Konto mit diesem Namen) und die Ligaleitung (Udo Kern, spielbericht@steeldart-muenchen.de) –, dazu der TC des Gegners, dessen Adresse die App je Team behält (Rückspiel, nächste Saison), und eine freie Zeile; alles ist änderbar, angemeldet kommt die Liste vom Server (`GET/PUT /api/liga/empfaenger`, Tabelle `liga_empfaenger`) und ist auf allen Geräten dieselbe, sonst gilt, was dieses Gerät zuletzt verschickt hat (die Mail geht an alle eingetragenen Adressen und in Kopie an unser Postfach). „Senden“ macht aus dem Bogen – genau wie er auf dem Bildschirm steht, mit allen Handkorrekturen und Unterschriften – ein zweiseitiges A4-PDF und öffnet das Teilen-Menü; die Adressen sind dann schon kopiert und werden in der Mail nur eingefügt. Ohne Teilen-Menü (Computer) wird das PDF heruntergeladen und die Mail mit Empfängern geöffnet. Ist auf dem Server der **Mailversand** eingerichtet (siehe „Mails aus der App“), schickt „Senden“ die Mail mit dem PDF direkt vom Server: Absender blink180@wirtschaftln.de, Kopie ins Blink-Postfach, ohne Teilen-Menü; schlägt das fehl, bleibt der Dialog offen und bietet das Teilen-Menü an. Im **Spielbericht** zeigt jede Einzel-Zeile die echte Bogennummer der Spieler: Wer eingewechselt wurde, steht dort als H5–H8 bzw. G5–G8. Bis zur Unterschrift ist jedes Feld anpassbar (auch die Einzel-Bezeichnung), Nachmeldungen und Proteste werden per Tipp auf „ja“ oder „nein“ angekreuzt. Sobald **beide TCs unterschrieben** haben, ist der Bericht **final**: kein Feld lässt sich mehr ändern, oben steht nur noch „Versenden“. **Abschluss:** Nach dem letzten Einzel wird das Ligaspiel nicht beendet. Es kommen zuerst die **Ergebnisse** mit den Highlights beider Teams (jedes Finish ab 100 und jedes gewonnene Leg bis 21 Darts je Spieler, nicht nur das beste; der Bogen wächst bei mehr als sieben Zeilen) und je einem **Man of the Match** (bis November 2026 „Man of the Day“, die Regel ist dieselbe: meiste gewonnene Einzel, dann Leg-Differenz, dann Average; bei Gleichstand geteilt), dann geht es zum Spielbericht. Erst wenn der unterschrieben und verschickt ist (oder „Abschließen ohne Senden“), ist das Ligaspiel abgeschlossen und die App kehrt ins Menü zurück: Es wandert ins Archiv, im Spielplan steht der Spieltag als „Abgeschlossen“ mit Endstand, Ergebnissen und Bericht und lässt sich nicht noch einmal starten. Bis dahin bleibt es komplett offen; auch der Spiel-Tab archiviert es nicht still. Ein Spieltag mit archiviertem, aber noch nicht abgeschlossenem Ligaspiel zeigt „Bericht offen“. Im **geteilten Ligaspiel an zwei iPads** geht der Spielerwechsel als geänderter Spielplan an den Server; das andere iPad übernimmt ihn beim nächsten Abgleich, ein dort laufendes oder fertiges Einzel bleibt unberührt. Fertige Einzel, deren Ergebnis wegen eines Funklochs nicht beim Server ankam, reicht die App bei jedem Abgleich nach. **Nachmeldungen** gehen über „Spieler nachmelden“ im Ligaspiel (oder den Knopf auf Seite 2 des Berichts): Team, Nachname, Vorname, U18 ja/nein und w/m/d, danach unterschreibt die Person mit dem Finger. Sie steht dann mit Unterschrift auf Seite 2, „Nachmeldungen: ja“ ist angekreuzt, und sie gehört zum Team (H5–H8 bzw. G5–G8), einsetzbar über „Spieler wechseln“. Jedes Einzel
+Künstlernamen). Jedes Einzel trägt seine Scheibe (S1/S2); je zwei Einzel laufen parallel, und jeder Spieler beider Teams spielt genau 2× an S1 und 2× an S2. Ist der Abend durch, wird der **Spielbericht am iPad unterschrieben**: „Unterschreiben“ öffnet nacheinander je einen Dialog für TC Heim und TC Gast (mit dem Finger, „Nochmal“ löscht; er geht nur über seine Knöpfe zu), danach die Mailadressen: fünf Zeilen mit Rolle, davon drei fest – unsere beiden Captains (Rolle am Konto, Einstellungen › Team › Rollen) und die Ligaleitung (Udo Kern, spielbericht@steeldart-muenchen.de) –, dazu der TC des Gegners, dessen Adresse die App je Team behält (Rückspiel, nächste Saison), und eine freie Zeile; alles ist änderbar, angemeldet kommt die Liste vom Server (`GET/PUT /api/liga/empfaenger`, Tabelle `liga_empfaenger`) und ist auf allen Geräten dieselbe, sonst gilt, was dieses Gerät zuletzt verschickt hat (die Mail geht an alle eingetragenen Adressen und in Kopie an unser Postfach). „Senden“ macht aus dem Bogen – genau wie er auf dem Bildschirm steht, mit allen Handkorrekturen und Unterschriften – ein zweiseitiges A4-PDF und öffnet das Teilen-Menü; die Adressen sind dann schon kopiert und werden in der Mail nur eingefügt. Ohne Teilen-Menü (Computer) wird das PDF heruntergeladen und die Mail mit Empfängern geöffnet. Ist auf dem Server der **Mailversand** eingerichtet (siehe „Mails aus der App“), schickt „Senden“ die Mail mit dem PDF direkt vom Server: Absender die Liga-Adresse des Servers mit dem Absendernamen des Teams (Einstellungen › Team), Kopie in dieses Postfach, ohne Teilen-Menü; schlägt das fehl, bleibt der Dialog offen und bietet das Teilen-Menü an. Im **Spielbericht** zeigt jede Einzel-Zeile die echte Bogennummer der Spieler: Wer eingewechselt wurde, steht dort als H5–H8 bzw. G5–G8. Bis zur Unterschrift ist jedes Feld anpassbar (auch die Einzel-Bezeichnung), Nachmeldungen und Proteste werden per Tipp auf „ja“ oder „nein“ angekreuzt. Sobald **beide TCs unterschrieben** haben, ist der Bericht **final**: kein Feld lässt sich mehr ändern, oben steht nur noch „Versenden“. **Abschluss:** Nach dem letzten Einzel wird das Ligaspiel nicht beendet. Es kommen zuerst die **Ergebnisse** mit den Highlights beider Teams (jedes Finish ab 100 und jedes gewonnene Leg bis 21 Darts je Spieler, nicht nur das beste; der Bogen wächst bei mehr als sieben Zeilen) und je einem **Man of the Match** (bis November 2026 „Man of the Day“, die Regel ist dieselbe: meiste gewonnene Einzel, dann Leg-Differenz, dann Average; bei Gleichstand geteilt), dann geht es zum Spielbericht. Erst wenn der unterschrieben und verschickt ist (oder „Abschließen ohne Senden“), ist das Ligaspiel abgeschlossen und die App kehrt ins Menü zurück: Es wandert ins Archiv, im Spielplan steht der Spieltag als „Abgeschlossen“ mit Endstand, Ergebnissen und Bericht und lässt sich nicht noch einmal starten. Bis dahin bleibt es komplett offen; auch der Spiel-Tab archiviert es nicht still. Ein Spieltag mit archiviertem, aber noch nicht abgeschlossenem Ligaspiel zeigt „Bericht offen“. Im **geteilten Ligaspiel an zwei iPads** geht der Spielerwechsel als geänderter Spielplan an den Server; das andere iPad übernimmt ihn beim nächsten Abgleich, ein dort laufendes oder fertiges Einzel bleibt unberührt. Fertige Einzel, deren Ergebnis wegen eines Funklochs nicht beim Server ankam, reicht die App bei jedem Abgleich nach. **Nachmeldungen** gehen über „Spieler nachmelden“ im Ligaspiel (oder den Knopf auf Seite 2 des Berichts): Team, Nachname, Vorname, U18 ja/nein und w/m/d, danach unterschreibt die Person mit dem Finger. Sie steht dann mit Unterschrift auf Seite 2, „Nachmeldungen: ja“ ist angekreuzt, und sie gehört zum Team (H5–H8 bzw. G5–G8), einsetzbar über „Spieler wechseln“. Jedes Einzel
 **beginnt mit dem Ausbullen** (SWO Punkt 8, Fassung Oktober 2026): der
 Gewinner wirft Leg 1 an, danach wechselt der Anwurf. Im Übungs-Ligaspiel gegen
 Bots wirft der eigene Spieler ohne Ausbullen an. Die Übersicht zeigt den **Team-Stand** – groß die **Punkte
@@ -1686,9 +1686,16 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
 - **Autodarts:** Zustand oben (z. B. „Erkennung gestoppt“), die vier Schritte mit
   Haken, „Was du brauchst und wie es läuft“, Einschalten (erst wenn alles grün ist)
   und die Adresse der Brücke. Solange der Bereich offen ist, sucht die App die Brücke.
-- **Team:** die Liga-Einstellungen untereinander (Vereinsheim, Training, Team und
-  Rollen, Ligaspiel-Voreinstellungen, Spielbericht, Kasse). Das Zahnrad in der Liga
-  führt hierher.
+- **Team** (seit 04.12.2026, DRT-135): oben **Team** mit Logo (PNG, JPEG oder WebP,
+  die App verkleinert auf 256 px), Farbe (für das Logo aus Anfangsbuchstaben, solange
+  kein Bild da ist), Teamname, Kurzname (Kopfzeilen, sonst der Name), Name bei der
+  Ligaleitung, Absender der Spielberichte, Spiellokal, Adresse und Name des Trainings.
+  Ein **Admin** des Teams ändert das und speichert unten („Speichern“/„Verwerfen“),
+  alle anderen sehen es als Zeilen. Darunter **Rollen**: jedes Konto des Teams mit
+  Admin · Captain · Mitglied · Gast und dem Haken **Kasse** (Kassenwart, kommt zu jeder
+  Rolle außer Gast dazu); nur ein Admin ändert sie, der letzte Admin kann sich nicht
+  herabstufen. Danach wie bisher Ligaspiel-Voreinstellungen, Spielbericht und Kasse.
+  Das Zahnrad in der Liga führt hierher.
 - **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
   „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
@@ -2263,9 +2270,36 @@ schlicht nicht (404).
   `node server/scripts/team-anlegen.mjs <kennung> "<Name>"`, das erste Konto mit
   `konto-anlegen.mjs <e-mail> <name> <passwort> <kennung>`. Danach lädt das Team
   selbst ein: ein Einladungs-Link bringt immer ins Team dessen, der ihn erzeugt hat.
+- **Team-Einstellungen** (Phase 2, Migration `026_team_einstellungen.sql`): `teams`
+  trägt Kurzname, Logo (data:-URL wie Avatare, höchstens ~200 KB, kein SVG), Farbe
+  (#rrggbb), Lokal, Adresse, Training und Absendername. `GET /api/team` (jedes
+  Mitglied, mit Logo), `PATCH /api/team` (nur Admin des Teams; leer = Voreinstellung).
+  `/api/me` liefert das Team ohne Bild, dazu `stand`; die App holt das Logo einmal und
+  merkt es sich (`localStorage` `darts.teamLogo`) bis zum nächsten Stand. Das Logo
+  steht als CSS-Variable `--team-logo` hinter jedem `.blink-logo`; ohne Bild zeichnet
+  die App ein Logo aus den Anfangsbuchstaben in der Teamfarbe, das Gründungsteam
+  behält ohne eigenes Bild das Logo der App. Die Wortmarke in den Kopfzeilen ist der
+  Kurzname (letztes Wort rot), Training, Lokal, Kalender, Einladungen, Sicherung und
+  der Absender der Spielbericht-Mail („<Absendername> <Liga-Adresse>“) kommen aus dem
+  Team. Ohne Server (Einzeldatei, abgemeldet) gilt das Gründungsteam.
+- **Rollen** (ersetzt den Namensabgleich, DRT-102): `users.rolle` = `admin`,
+  `captain` oder `mitglied`; Gast bleibt `users.gast_konto`, Kassenwart
+  `users.kassenwart`. `users.admin` heißt jetzt **Betreiber** (darf in seinem Team
+  alles, bleibt Admin). Liga-Daten holen dürfen Admins und Captains; die zwei
+  Captains (nach Name) stehen als feste Empfänger im Spielbericht. `GET
+  /api/team/mitglieder` (ohne E-Mails), `PUT /api/team/mitglieder/:id` mit
+  `{ rolle, kassenwart }` (nur Admin). Beim ersten Start nach Migration 026 übernimmt
+  der Server einmalig, wer laut Ligaleitung TC-1/TC-2 ist und ein Konto mit diesem
+  Namen hat, als Captain (`teams.rollen_uebernommen`); danach zählt nur noch die Rolle.
+  Das erste Konto eines neuen Teams (`konto-anlegen.mjs`) wird dessen Admin.
+- **Neutraler App-Name:** außen (Titel, Home-Bildschirm, Push ohne Titel) steht der
+  Platzhalter „Dart App“ (`APP_NAME` in `js/app.js`, `manifest.webmanifest`,
+  `index.html`, `sw.js`, `build-single.mjs`), bis der Name feststeht; das Icon ist
+  noch das von Blink 180.
 - Noch fest auf Blink 180 und erst in den nächsten Schritten je Team (BACKLOG
-  DRT-135 bis DRT-137): Name, Logo und Farben der Oberfläche, Spielplan und
-  Liga-Daten, Mail-Absender, Rollen, die teamübergreifende Liga mit Freigabe.
+  DRT-136/137): Spielplan und Liga-Daten (`js/liga-daten.js`), die öffentliche
+  Webseite und der Live-Ticker, die Erinnerungs-Jobs, die teamübergreifende Liga mit
+  Freigabe.
 - **Sicherung vor jeder Migration:** findet der Server beim Start eine noch nicht
   angewandte Migration in einer schon benutzten Datenbank, schreibt er vorher per
   `VACUUM INTO` eine Kopie nach `backups/vor-<migration>-<zeit>.db` neben die

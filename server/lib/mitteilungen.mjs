@@ -93,12 +93,13 @@ export function erstelleMitteilungen(opt) {
      gehoeren dem Gruendungsteam; Ereignisse aus der App gehen an das Team
      dessen, der sie meldet. */
   const teamId = opt.team || 'blink180';
-  /* Unterschrift einer Mitteilung: das Gruendungsteam wie in den Liga-Daten,
-     jedes andere mit seinem Namen aus der Tabelle teams. */
+  /* Unterschrift einer Mitteilung: der Name aus Einstellungen > Team
+     (Tabelle teams, DRT-135); fuer das Gruendungsteam ohne Eintrag der
+     Name aus den Liga-Daten. */
   function teamName(id) {
-    if (!id || id === teamId) return team;
-    const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
-    return (t && t.name) || 'Dart-App';
+    const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id || teamId);
+    if (t && t.name) return t.name;
+    return !id || id === teamId ? team : 'Dart-App';
   }
 
   const qKanal = db.prepare('SELECT kanal FROM benachrichtigungen WHERE user_id = ? AND thema = ?');

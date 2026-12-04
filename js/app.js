@@ -4484,7 +4484,7 @@
      die App bedienbar: eine Leiste sagt Bescheid, der Fehler landet trotzdem
      in der Konsole (und in den Tests). */
   function render() {
-    try { stPalette(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
+    try { stPalette(); teamLookAnwenden(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
     catch (e) {
       var bar = $('render-fehler');
       if (!bar) {
@@ -6581,7 +6581,7 @@
       }).join('') + '</div>' +
       (o.laedt ? '<p class="la-notiz">Hole die gemerkten Adressen vom Server …</p>' : '') +
       '<p class="la-notiz">' + laSvg('info', 15) + '<span>' + (server
-        ? 'Der Server schickt die Mail mit dem PDF von <b>blink180@wirtschaftln.de</b>, eine Kopie geht ins Blink-Postfach.'
+        ? 'Der Server schickt die Mail mit dem PDF im Namen von <b>' + esc(meinTeam().name) + '</b>, eine Kopie geht ins Postfach der App.'
         : 'Beim Senden öffnet sich das Teilen-Menü mit dem PDF. Dort <b>Mail</b> wählen. Die Adressen sind dann schon kopiert: ins Feld „An“ tippen und <b>Einfügen</b>.') + '</span></p>' +
       '<div class="la-dlg-fuss"><span class="la-links spalte">' +
         (server ? '<button type="button" class="la-leise-knopf mit-symbol" data-action="bericht-senden-teilen">' + laSvg('teilen', 16) + 'Stattdessen über das Teilen-Menü</button>' : '') +
@@ -8332,7 +8332,7 @@
     var roh;
     try { roh = localStorage.getItem(STORAGE_KEY) || JSON.stringify(S); } catch (e) { roh = JSON.stringify(S); }
     var h = new Date();
-    var name = 'blink180-sicherung-' + h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0') + '.json';
+    var name = meinTeam().id + '-sicherung-' + h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0') + '.json';
     try {
       var url = URL.createObjectURL(new Blob([roh], { type: 'application/json' }));
       var a = document.createElement('a');
@@ -8409,16 +8409,162 @@
       '</div>';
   }
 
-  /* ---------- Team: die Liga-Einstellungen untereinander ---------- */
+  /* ---------- Team: Einstellungen, Rollen, Liga-Vorgaben ----------
+     Mehrere Teams, Phase 2 (DRT-135): Name, Kurzname, Logo, Farbe, Lokal,
+     Training, SDM-Name und Absender der Spielberichte kommen vom Server
+     (GET/PATCH /api/team), die Rollen aus GET/PUT /api/team/mitglieder.
+     Aendern darf nur ein Admin des Teams; alle anderen sehen dasselbe. */
+  var teamDaten = null;   // { team, mitglieder, darfAendern, zeit } oder { fehler, zeit }
+  var teamLaedt = false;
+  function teamDatenLaden(frisch) {
+    var k = window.DartKonto;
+    if (!k || !k.nutzer || !k.nutzer() || teamLaedt) return;
+    if (!frisch && teamDaten && Date.now() - teamDaten.zeit < 60000) return;
+    teamLaedt = true;
+    Promise.all([k.ruf('GET', '/api/team'), k.ruf('GET', '/api/team/mitglieder')]).then(function (r) {
+      teamLaedt = false;
+      teamDaten = { team: r[0].team, mitglieder: r[1].mitglieder || [], darfAendern: !!r[1].darfAendern, zeit: Date.now() };
+      teamLogoMerken(r[0].team);
+      render();
+    }, function (e) {
+      teamLaedt = false;
+      teamDaten = { fehler: (e && e.message) || 'Das Team ließ sich nicht laden.', zeit: Date.now() };
+      render();
+    });
+  }
+  function teamLogoMerken(t) {
+    if (!t) return;
+    teamLogoMem = { id: t.id, stand: String(t.stand || ''), bild: t.logoBild || null };
+    try { localStorage.setItem(TEAM_LOGO_KEY, JSON.stringify(teamLogoMem)); } catch (e) { /* voll: dann nur fuer diese Sitzung */ }
+    teamLookStand = null;
+  }
+  /* [Feld, Titel, Hilfe, hoechstens Zeichen - wie der Server] */
+  var TEAM_FELDER = [['name', 'Teamname', 'So heißt das Team in der App', 40], ['kurzname', 'Kurzname', 'Für Kopfzeilen, sonst der Teamname', 16],
+    ['sdmName', 'Name bei der Ligaleitung', 'Wie auf steeldart-muenchen.de, sonst der Teamname', 60], ['mailName', 'Absender der Spielberichte', 'Name vor der Adresse der App, sonst der Teamname', 40],
+    ['lokal', 'Spiellokal', 'Heimspiele und Training', 60], ['adresse', 'Adresse', 'Für die Route in Maps', 120],
+    ['training', 'Name des Trainings', 'z. B. DiensDarts', 30]];
+  /* Leere Felder bleiben leer (= Voreinstellung), damit Absender und
+     SDM-Name nach einer Umbenennung mitwandern. */
+  function teamEntwurf(t) {
+    var roh = t.roh || {};
+    var d = { logo: undefined, farbe: t.farbe || '' };
+    TEAM_FELDER.forEach(function (f) { d[f[0]] = f[0] in roh ? roh[f[0]] || '' : t[f[0]] || ''; });
+    d.basis = JSON.stringify(d);
+    return d;
+  }
+  function teamEntwurfGeaendert() {
+    var d = UI.teamEdit;
+    if (!d) return false;
+    var b = Object.assign({}, d); delete b.basis; delete b.fehler; delete b.sendet;
+    return d.logo !== undefined || JSON.stringify(Object.assign({}, b, { logo: undefined })) !== d.basis;
+  }
+  var ROLLEN_NAMEN = [['admin', 'Admin'], ['captain', 'Captain'], ['mitglied', 'Mitglied'], ['gast', 'Gast']];
+  function rolleText(r) { return ({ admin: 'Admin', captain: 'Captain', mitglied: 'Mitglied', gast: 'Gast' })[r] || 'Mitglied'; }
+
+  function einstTeamEinstellungenHtml() {
+    var td = teamDaten;
+    if (!td) return '<div class="ei-abschnitt"><p class="ei-klein">Lädt …</p></div>';
+    if (td.fehler) return '<div class="ei-abschnitt"><p class="ei-fehler">' + esc(td.fehler) + '</p><button type="button" class="ei-knopf" data-action="tm-neu-laden">Nochmal laden</button></div>';
+    var t = td.team, darf = td.darfAendern;
+    if (darf && (!UI.teamEdit || (!teamEntwurfGeaendert() && !UI.teamEdit.fehler && UI.teamEdit.basis !== teamEntwurf(t).basis))) UI.teamEdit = teamEntwurf(t);
+    var d = darf ? UI.teamEdit : null;
+    var logoNeu = d && d.logo !== undefined;
+    /* Vorschau: neues Bild, ohne Bild das Kuerzel-Logo, sonst das jetzige. */
+    var vorschau = logoNeu ? (d.logo || teamKuerzelLogo({ kurz: d.kurzname || d.name || t.name, farbe: d.farbe })) : null;
+    var logoStil = vorschau ? ' style="background-image:url(&quot;' + vorschau + '&quot;)"' : '';
+    var logo = '<span class="blink-logo ei-team-logo" role="img" aria-label="Logo ' + esc(t.name) + '"' + logoStil + '></span>';
+    var kopf = '<div class="ei-abschnitt"><b class="ei-ab-titel">' + leIcon('team', 18) + 'Team</b><span class="ei-unter">' +
+      (darf ? 'Name, Logo und Lokal deines Teams. Gilt für alle im Team, auch für Mails und Kalender.' : 'Nur ein Admin des Teams ändert das.') + '</span>';
+    if (!darf) {
+      return kopf + '<div class="ei-team">' + logo + '<div class="le-zeilen">' + TEAM_FELDER.map(function (f) {
+        return '<div class="le-zeile"><span class="le-zeile-text"><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></span><span class="le-wert"><span>' + esc(t[f[0]] || '–') + '</span></span></div>';
+      }).join('') + '</div></div></div>';
+    }
+    var feld = function (f) {
+      return '<label class="ei-feld"><span>' + esc(f[1]) + '</span><input class="ei-input" type="text" maxlength="' + f[3] + '" data-role="tm-' + f[0] + '" value="' + esc(d[f[0]] || '') + '" placeholder="' + esc(f[0] === 'kurzname' || f[0] === 'mailName' || f[0] === 'sdmName' ? t.name : '') + '"></label>';
+    };
+    var geaendert = teamEntwurfGeaendert();
+    return kopf +
+      '<div class="ei-team">' +
+        '<div class="ei-team-links">' + logo +
+          '<div class="ei-knoepfe"><label class="ei-knopf ei-datei">Logo wählen<input type="file" accept="image/png,image/jpeg,image/webp" data-role="tm-logo-datei"></label>' +
+          '<button type="button" class="ei-knopf" data-action="tm-logo-weg"' + (logoNeu ? (d.logo ? '' : ' disabled') : (t.logoBild ? '' : ' disabled')) + '>Entfernen</button></div>' +
+          '<label class="ei-feld ei-team-farbe"><span>Farbe</span><input class="ei-input" type="color" data-role="tm-farbe" value="' + esc(/^#[0-9a-f]{6}$/i.test(d.farbe) ? d.farbe : '#e5484d') + '"></label>' +
+          '<span class="ei-klein">Farbe für das Logo aus den Anfangsbuchstaben, solange kein Bild da ist.</span>' +
+        '</div>' +
+        '<div class="ei-raster">' + TEAM_FELDER.map(feld).join('') + '</div>' +
+      '</div>' +
+      '<div class="ei-speichern' + (geaendert || d.fehler ? ' sichtbar' : '') + '" id="tm-speichern">' +
+        '<span>' + (d.fehler ? '<span class="ei-fehler">' + esc(d.fehler) + '</span>' : '<span class="ei-klein">Noch nicht gespeichert</span>') + '</span>' +
+        '<button type="button" class="ei-knopf" data-action="tm-verwerfen">Verwerfen</button>' +
+        '<button type="button" class="ei-knopf ei-voll" data-action="tm-speichern"' + (d.sendet ? ' disabled' : '') + '>' + (d.sendet ? 'Speichert …' : 'Speichern') + '</button>' +
+      '</div></div>';
+  }
+
+  function einstRollenHtml() {
+    var td = teamDaten;
+    if (!td || td.fehler) return '';
+    var darf = td.darfAendern;
+    var ich = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
+    return '<div class="ei-abschnitt"><b class="ei-ab-titel">' + leIcon('team', 18) + 'Rollen</b>' +
+      '<span class="ei-unter">Admin stellt das Team ein und vergibt Rollen. Captains holen die Liga-Daten und bekommen den Spielbericht. Gäste sehen zu und spielen Training mit. Kassenwart kommt zu jeder Rolle dazu.</span>' +
+      (UI.teamRolleFehler ? '<p class="ei-fehler">' + esc(UI.teamRolleFehler) + '</p>' : '') +
+      '<div class="ei-rollen">' + td.mitglieder.map(function (m) {
+        var name = esc(m.name) + (m.voll && m.voll !== m.name ? ' <small>' + esc(m.voll) + '</small>' : '') + (ich && m.id === ich.id ? ' <small>(du)</small>' : '');
+        var rechts;
+        if (darf) {
+          rechts = '<div class="ei-seg ei-rollen-wahl" role="group" aria-label="Rolle von ' + esc(m.name) + '">' + ROLLEN_NAMEN.map(function (r) {
+            var an = r[0] === m.rolle, fest = m.betreiber && r[0] !== 'admin';
+            return '<button type="button" class="' + (an ? 'active' : '') + '" data-action="tm-rolle" data-id="' + esc(m.id) + '" data-value="' + r[0] + '" aria-pressed="' + an + '"' + (fest ? ' disabled' : '') + '>' + r[1] + '</button>';
+          }).join('') + '</div>' +
+          '<button type="button" class="ei-haken' + (m.kassenwart ? ' active' : '') + '" data-action="tm-kasse" data-id="' + esc(m.id) + '" aria-pressed="' + m.kassenwart + '"' + (m.rolle === 'gast' ? ' disabled' : '') + '><i aria-hidden="true"></i>Kasse</button>';
+        } else {
+          rechts = '<span class="le-wert"><span>' + rolleText(m.rolle) + (m.kassenwart ? ' · Kasse' : '') + '</span></span>';
+        }
+        return '<div class="ei-rolle-zeile">' + avatarHTML(m, 'sm') + '<span class="ei-zt"><b>' + name + '</b></span>' + rechts + '</div>';
+      }).join('') + '</div></div>';
+  }
+
   function einstTeamHtml() {
     var t = ligaEinstTeile();
-    return einstKopf('Team', 'Vereinsheim, Training, Rollen und was für Ligaspiele gilt.') +
-      '<div class="ei-rolle">' + leIcon('team', 16) + '<span class="ei-zt"><b>' + esc(t.rolle) + '</b><small>Admin und TCs stellen hier alles für die Liga ein. Alle anderen sehen die Einstellungen und wählen ihre Vorgaben.</small></span></div>' +
-      ['heim', 'training', 'team', 'spiel', 'bericht', 'kasse'].map(function (k) {
+    var online = !!(window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer());
+    if (online) teamDatenLaden(false);
+    return einstKopf('Team', 'Name, Logo, Rollen und was für Ligaspiele gilt.') +
+      '<div class="ei-rolle">' + leIcon('team', 16) + '<span class="ei-zt"><b>' + esc(t.rolle) + '</b><small>Ein Admin stellt das Team und die Rollen ein. Alle anderen sehen die Einstellungen und wählen ihre Vorgaben.</small></span></div>' +
+      (online ? einstTeamEinstellungenHtml() + einstRollenHtml() : '') +
+      /* Ohne Konto (Einzeldatei, abgemeldet) wie bisher Vereinsheim, Training
+         und Team des Gruendungsteams zum Nachsehen. */
+      (online ? ['spiel', 'bericht', 'kasse'] : ['heim', 'training', 'team', 'spiel', 'bericht', 'kasse']).map(function (k) {
         var b = t.B[k];
         return '<div class="ei-abschnitt"><b class="ei-ab-titel">' + leIcon(k, 18) + esc(b[0]) + '</b><span class="ei-unter">' + esc(b[1]) + '</span>' +
           t.heimHtml(k) + '<div class="le-zeilen">' + b[2].map(t.zeileHtml).join('') + '</div></div>';
       }).join('');
+  }
+
+  /* Ein Logo auf hoechstens 256 px bringen, Seitenverhaeltnis bleibt,
+     Rand durchsichtig (WebP, sonst PNG; zu gross: JPEG). */
+  function teamLogoLesen(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var g = 256, c = document.createElement('canvas');
+        c.width = g; c.height = g;
+        var f = Math.min(g / img.width, g / img.height), w = img.width * f, h = img.height * f;
+        c.getContext('2d').drawImage(img, (g - w) / 2, (g - h) / 2, w, h);
+        var url = null;
+        try {
+          url = c.toDataURL('image/webp', 0.9);
+          if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/png');
+          if (url.length > 280000) url = c.toDataURL('image/jpeg', 0.85);
+        } catch (e) { url = null; }
+        cb(url && AVATAR_OK.test(url) ? url : null);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { cb(null); };
+    reader.readAsDataURL(file);
   }
 
   /* ---------- Spiel: Finish und die Vorgaben dieses Geraets ---------- */
@@ -8580,7 +8726,7 @@
     if (wahl !== 'autodarts' && UI.einstAusAutodarts && window.DartAutodarts && window.DartAutodarts.einrichtung) { UI.einstAusAutodarts = false; window.DartAutodarts.einrichtung(false); }
     var ich = eigeneKontoId() ? profile(eigeneKontoId()) : null;
     var nutzer = DK && DK.nutzer ? DK.nutzer() : null;
-    var rolle = nutzer ? (nutzer.gastKonto ? 'Gast-Konto' : nutzer.admin ? 'Admin' : nutzer.ligaPflege ? 'Teamcaptain' : 'Mitglied') : '';
+    var rolle = nutzer ? (nutzer.gastKonto ? 'Gast-Konto' : nutzer.admin ? 'Admin' : nutzer.ligaPflege ? 'Captain' : 'Mitglied') + (nutzer.team && nutzer.team.name ? ' · ' + nutzer.team.name : '') : '';
     var karte = wahl === 'profil' ? einstProfilHtml() : wahl === 'konto' ? einstKontoHtml() : wahl === 'autodarts' ? einstAutodartsHtml()
       : wahl === 'team' ? einstTeamHtml() : wahl === 'spiel' ? einstSpielHtml() : wahl === 'push' ? einstPushHtml() : einstDarstHtml();
     var html = '<nav class="ei-nav" aria-label="Einstellungen">' +
@@ -12450,6 +12596,20 @@
     if (k) vglDart(k[0], k[1]);
   });
   document.addEventListener('pointercancel', vglLupeWeg);
+  /* Einstellungen › Team: ein neues Logo waehlen (DRT-135). */
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute || el.getAttribute('data-role') !== 'tm-logo-datei' || !UI.teamEdit) return;
+    var datei = el.files && el.files[0];
+    el.value = '';
+    if (!datei) return;
+    teamLogoLesen(datei, function (url) {
+      if (!UI.teamEdit) return;
+      if (!url) UI.teamEdit.fehler = 'Das Bild ließ sich nicht lesen (PNG, JPEG oder WebP).';
+      else { UI.teamEdit.logo = url; UI.teamEdit.fehler = ''; }
+      render();
+    });
+  });
   document.addEventListener('change', function (ev) {
     var el = ev.target;
     if (!el || !el.getAttribute || el.getAttribute('data-role') !== 'vgl-name' || !UI.profile) return;
@@ -12494,9 +12654,82 @@
     'Voodoo Darters': ['#4a2368', '#c9f24a', 'VD'],
     'd`Haberer 2': ['#7d4a1e', '#f5e6c8', 'HAB']
   };
+  /* ---------- Team-Look (Mehrere Teams, Phase 2, DRT-135) ----------
+     Aussen traegt die App einen neutralen Namen (APP_NAME), innen Name,
+     Kurzname, Logo und Farbe des eigenen Teams aus Einstellungen › Team.
+     Ohne Anmeldung (oder offline ohne gemerkten Stand) gilt das Team der
+     Liga-Daten, also das Gruendungsteam. */
+  var APP_NAME = 'Dart App';   // Platzhalter, bis der neutrale Name feststeht
+  function meinTeam() {
+    var n = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
+    var t = n && n.team && n.team.name ? n.team : null;
+    var name = t ? t.name : LIGA.team;
+    /* Ohne Server (Einzeldatei, abgemeldet): das Gruendungsteam der Liga-Daten. */
+    var ti = t ? null : ((window.LIGA_DATEN && window.LIGA_DATEN.teamInfo) || {})[LIGA.team] || {};
+    return {
+      id: t ? t.id : 'blink180', name: name, kurz: (t && t.kurzname) || name, sdm: (t && t.sdmName) || name,
+      farbe: (t && t.farbe) || null, lokal: t ? (t.lokal || null) : (ti.lokal || null), training: t ? (t.training || 'Training') : 'DiensDarts',
+      logo: t ? !!t.logo : true, stand: t ? String(t.stand || '') : ''
+    };
+  }
+  /* Ein Logo aus den Anfangsbuchstaben, fuer Teams ohne eigenes Bild. Nur
+     A-Z/0-9 im Text, die Farbe ist #rrggbb vom Server - beides harmlos in
+     einer data:-URL. */
+  function teamKuerzelLogo(t) {
+    var w = String(t.kurz || t.name).replace(/[^A-Za-zÄÖÜäöü0-9 ]/g, ' ').split(' ').filter(Boolean);
+    var kz = (w.length === 1 ? w[0].slice(0, 3) : w.slice(0, 3).map(function (x) { return x[0]; }).join('')).toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '') || '?';
+    var farbe = /^#[0-9a-f]{6}$/i.test(t.farbe || '') ? t.farbe : '#3a3a3a';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="60" fill="' + farbe + '"/>' +
+      '<text x="60" y="60" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="' + (kz.length > 2 ? 34 : 44) + '" fill="#fff">' + kz + '</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  /* Das Logo liegt einmal im Speicher (teamLogoMem) und fuer den naechsten
+     Start in localStorage. Gelesen wird localStorage nur einmal, nicht bei
+     jedem render(). Ein anderer Stand als im Profil holt das Logo hoechstens
+     einmal je Stand neu (Kritik 04.12.: sonst Abrufschleife, wenn das Profil
+     auf diesem Geraet noch den alten Stand traegt). */
+  var TEAM_LOGO_KEY = 'darts.teamLogo';
+  var teamLookStand = null, teamLogoHolt = false, teamLogoMem, teamLogoVersucht = {};
+  function teamLogoGemerkt(t) {
+    if (teamLogoMem === undefined) {
+      try { teamLogoMem = JSON.parse(localStorage.getItem(TEAM_LOGO_KEY) || 'null'); } catch (e) { teamLogoMem = null; }
+    }
+    return teamLogoMem && teamLogoMem.id === t.id ? teamLogoMem : null;
+  }
+  function teamLookAnwenden() {
+    var t = meinTeam();
+    var g = t.logo ? teamLogoGemerkt(t) : null;
+    var schluessel = t.id + '|' + t.stand + '|' + t.logo + '|' + (g ? g.stand : '-');
+    if (schluessel === teamLookStand) return;
+    teamLookStand = schluessel;
+    var root = document.documentElement;
+    var bild = !t.logo ? teamKuerzelLogo(t) : g && g.bild ? g.bild : null;
+    /* Nur geprueftes: data:image/(png|jpeg|webp);base64 vom Server oder das
+       eigene SVG oben - beides ohne Anfuehrungszeichen. */
+    if (bild && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$|^data:image\/svg\+xml;charset=utf-8,[^"'()\\]+$/.test(bild)) root.style.setProperty('--team-logo', 'url("' + bild + '")');
+    else root.style.removeProperty('--team-logo');
+    document.title = APP_NAME + (t.name ? ' · ' + t.name : '');
+    /* Die Wortmarke in den Kopfzeilen: Kurzname, das letzte Wort rot
+       ("Blink 180" wie bisher). */
+    var w = String(t.kurz || t.name).trim().split(/\s+/), rot = w.length > 1 ? w.pop() : '';
+    var wortHtml = esc(w.join(' ')) + (rot ? ' <span class="rot">' + esc(rot) + '</span>' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('.marke .wort'), function (el) { if (el.innerHTML !== wortHtml) el.innerHTML = wortHtml; });
+    /* Logo noch nicht da oder neuer Stand: einmal je Stand vom Server holen. */
+    var versuch = t.id + '|' + t.stand;
+    if (t.logo && (!g || g.stand !== t.stand) && !teamLogoVersucht[versuch] && !teamLogoHolt && window.DartKonto && window.DartKonto.ruf && window.DartKonto.nutzer()) {
+      teamLogoHolt = true; teamLogoVersucht[versuch] = true;
+      window.DartKonto.ruf('GET', '/api/team').then(function (d) {
+        teamLogoHolt = false;
+        if (!d || !d.team) return;
+        teamLogoMerken(d.team);
+        render();
+      }, function () { teamLogoHolt = false; });
+    }
+  }
+
   function teamLogoHtml(name, klasse) {
     var k = 'lg-teamlogo' + (klasse ? ' ' + klasse : '');
-    if (name === LIGA.team) return '<span class="' + k + ' blink-logo" role="img" aria-label="Logo ' + esc(name) + '"></span>';
+    if (name === meinTeam().sdm) return '<span class="' + k + ' blink-logo" role="img" aria-label="Logo ' + esc(name) + '"></span>';
     var a = TEAM_ABZEICHEN[name];
     if (!a) {
       var kz = String(name).replace(/[`'’]/g, ' ').replace(/[^A-Za-zÄÖÜäöü0-9 ]/g, '').split(' ').filter(function (w) { return w && !/^\d+$/.test(w); });
@@ -12899,14 +13132,15 @@
     var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     var e = new Date(d.getTime()); e.setDate(e.getDate() + 1);
     var ende = e.getFullYear() + String(e.getMonth() + 1).padStart(2, '0') + String(e.getDate()).padStart(2, '0');
-    var zeilen = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Blink 180//Dart Turnier//DE', 'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT', 'UID:blink180-' + trainingsTerminId(d) + '@darts.wirtschaftln.de',
+    var mt = meinTeam();
+    var zeilen = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + APP_NAME + '//Dart Turnier//DE', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT', 'UID:' + mt.id + '-' + trainingsTerminId(d) + '@darts.wirtschaftln.de',
       'DTSTAMP:' + iso.replace(/-/g, '') + 'T000000Z', 'DTSTART;VALUE=DATE:' + iso.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + ende,
-      'SUMMARY:' + icsText('DiensDarts – Training Blink 180'), 'LOCATION:' + icsText('Bar Sehnsucht'), 'END:VEVENT', 'END:VCALENDAR'];
+      'SUMMARY:' + icsText(mt.training + ' – Training ' + mt.name), 'LOCATION:' + icsText(mt.lokal || ''), 'END:VEVENT', 'END:VCALENDAR'];
     var blob = new Blob([zeilen.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'blink180-diensdarts.ics';
+    a.href = url; a.download = meinTeam().id + '-training.ics';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
   }
@@ -12976,15 +13210,18 @@
           '<button type="button" class="lg-wort leise' + (meine === 'absage' ? ' an' : '') + '" data-action="training-zusage" data-tid="' + esc(tid) + '" data-status="absage">KANN NICHT</button></div>';
       }
     } else {
-      antwort = '<p class="lg-text">Dienstags ist Dart-Training in der Bar Sehnsucht. Zum Abstimmen bitte anmelden.</p>';
+      antwort = '<p class="lg-text">Dienstags ist Dart-Training' + (meinTeam().lokal ? ' in der ' + esc(meinTeam().lokal) : '') + '. Zum Abstimmen bitte anmelden.</p>';
     }
+    /* Name des Trainings und Lokal aus Einstellungen › Team (DRT-135); das
+       Bild der Bar Sehnsucht nur, wenn das Lokal sie ist. */
+    var ddT = meinTeam(), ddLokal = ddT.lokal || '';
     $('dienstdarts-karte').innerHTML =
       '<div class="lg-karte-kopf lg-zwischen"><span class="lg-etikett">' + (wahlI === 0 ? 'Nächstes Training' : 'Training') + ' · ' + wann + '</span>' +
         '<button type="button" class="lg-rund" data-action="training-ical" data-tid="' + esc(tid) + '" aria-label="In den Kalender" title="In den Kalender">' + LG_KALENDER + '</button></div>' +
-      '<div class="dd-kopf lg-dd-kopf"><div class="sehnsucht-logo" role="img" aria-label="Logo Bar Sehnsucht"></div>' +
-        '<div class="lg-dd-titel"><span class="lg-dd-name">DiensDarts</span>' +
+      '<div class="dd-kopf lg-dd-kopf">' + (ddLokal === 'Bar Sehnsucht' ? '<div class="sehnsucht-logo" role="img" aria-label="Logo Bar Sehnsucht"></div>' : '<span class="blink-logo dd-teamlogo" role="img" aria-label="Logo ' + esc(ddT.name) + '"></span>') +
+        '<div class="lg-dd-titel"><span class="lg-dd-name">' + esc(ddT.training) + '</span>' +
           '<span class="lg-dd-datum">' + TAG_K[d.getDay()] + ' ' + d.getDate() + '. ' + MONATE_K[d.getMonth()] + '</span>' +
-          '<a class="lg-dd-ort" href="https://maps.apple.com/?q=' + encodeURIComponent('Bar Sehnsucht München') + '" target="_blank" rel="noopener" aria-label="Route zur Bar Sehnsucht">' + LG_PIN_ROT + '<b>Bar Sehnsucht</b><span>· jeden Dienstag</span></a>' +
+          (ddLokal ? '<a class="lg-dd-ort" href="https://maps.apple.com/?q=' + encodeURIComponent(ddLokal + ' München') + '" target="_blank" rel="noopener" aria-label="Route zu ' + esc(ddLokal) + '">' + LG_PIN_ROT + '<b>' + esc(ddLokal) + '</b><span>· jeden Dienstag</span></a>' : '<span class="lg-dd-ort"><span>jeden Dienstag</span></span>') +
         '</div></div>' +
       '<div class="lg-linie"></div>' +
       '<div class="lg-auf"><b>' + dabei.length + ' kommen</b></div>' +
@@ -13272,7 +13509,16 @@
     var wart = !!(kasseDaten && kasseDaten.kassenwart);
     var gast = ichBinGastKonto();
     var ti = (window.LIGA_DATEN.teamInfo || {})[LIGA.team] || {};
-    var tc = function (n) { var x = (ti.spieler || []).filter(function (s) { return s.info === n; })[0]; return x ? String(x.name).replace(/^\*/, '') : '–'; };
+    var mt = meinTeam();
+    if (online) teamDatenLaden(false);
+    /* Captains: feste Rolle am Konto (DRT-135); ohne Anmeldung die Namen
+       laut Ligaleitung. */
+    var caps = teamDaten && teamDaten.mitglieder ? teamDaten.mitglieder.filter(function (m) { return m.rolle === 'captain' && !m.test; }).map(function (m) { return m.voll || m.name; })
+      .sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); }) : null;
+    var tc = function (n) {
+      if (caps) return caps[n === 'TC-1' ? 0 : 1] || '–';
+      var x = (ti.spieler || []).filter(function (s) { return s.info === n; })[0]; return x ? String(x.name).replace(/^\*/, '') : '–';
+    };
     var vor = ligaVorgaben();
     var konfig = kasseDaten && kasseDaten.konfig ? kasseDaten.konfig : null;
     /* Zeilen: [titel, text, wert] oder [titel, text, [[wert, name], ...], aktuell, aktion] */
@@ -13281,14 +13527,14 @@
     var darfVor = !gast;
     var B = {
       heim: ['Vereinsheim', 'Unser Lokal für Heimspiele und das Training. Logo und Bild stehen im Spielplan, beim Training und im Game Day.', []],
-      training: ['Training', 'DiensDarts, unser Dienstags-Training im Vereinsheim.', [
-        vz('Name', 'So heißt das Training in der App', 'DiensDarts'),
+      training: ['Training', mt.training + ', unser Dienstags-Training im Vereinsheim.', [
+        vz('Name', 'So heißt das Training in der App', mt.training),
         wz('tag', 'Trainingstag', 'Jede Woche', [['di', 'Dienstag'], ['mi', 'Mittwoch'], ['do', 'Donnerstag']], 'di', false),
-        vz('Ort', 'Kommt aus dem Vereinsheim', ti.lokal || 'Bar Sehnsucht'),
+        vz('Ort', 'Kommt aus dem Vereinsheim', mt.lokal || ti.lokal || '–'),
         wz('liga', 'Ligaspiel am Trainingstag', 'Dann fällt das Training aus', [['aus', 'kein Training'], ['an', 'trotzdem']], 'aus', false),
         wz('kal', 'Im Kalender', 'Wie der Eintrag im Kalender landet', [['tag', 'ganztägig'], ['zeit', 'mit Uhrzeit']], 'tag', false)]],
-      team: ['Team und Rollen', 'Wer was darf. TC-1 und TC-2 stehen so auch bei der Ligaleitung.', [
-        vz('Team', 'SDM 4er Liga ' + LIGA_EIGENE_NR + ' · ' + LIGA.saison, LIGA.team),
+      team: ['Team und Rollen', 'Wer was darf. Rollen vergibt ein Admin in Einstellungen › Team.', [
+        vz('Team', 'SDM 4er Liga ' + LIGA_EIGENE_NR + ' · ' + LIGA.saison, mt.name),
         vz('TC-1', 'Teamcaptain, unterschreibt den Bogen', tc('TC-1')),
         vz('TC-2', 'Teamcaptain, Vertretung', tc('TC-2')),
         vz('Kasse führt', 'Verwaltet Buchungen und Beiträge', ((kasseDaten && kasseDaten.kassenwarte) || []).join(', ') || '–')]],
@@ -13299,7 +13545,7 @@
         wz('mit', 'Mitschreiben', 'Nur Ergebnisse, wenn der Gegner selbst zählt', [['app', 'in der App'], ['erg', 'nur Ergebnisse']], vor.nurErgebnis ? 'erg' : 'app', darfVor)]],
       bericht: ['Spielbericht', 'Wohin der Bogen nach den Unterschriften geht.', [
         vz('Ligaleitung', 'laut Bogen V5.2', LIGALEITUNG_MAIL),
-        vz('TC-1 und TC-2', 'Adresse vom jeweiligen Konto', tc('TC-1') + ', ' + tc('TC-2')),
+        vz('Captains', 'Adresse vom jeweiligen Konto', tc('TC-1') + ', ' + tc('TC-2')),
         vz('Weitere Adressen', 'Merkt sich die App beim Versand', 'beim Versand wählbar')]],
       kasse: ['Kasse', 'Grundwerte fürs Kassenbuch. Buchungen selbst stehen im Reiter Kasse.', [
         vz('Kassenjahr', 'Beginnt mit dem Anfangsbestand', konfig ? String(konfig.jahr) : '–', wart ? 'kasse' : ''),
@@ -13323,13 +13569,13 @@
     var heimHtml = function (wahl) { return wahl === 'heim'
       ? '<div class="le-heim"><div class="le-bilder"><span class="lg-klein-titel">Logo</span><div class="sehnsucht-logo le-logo" role="img" aria-label="Logo ' + esc(ti.lokal || 'Vereinsheim') + '"></div>' +
           '<span class="lg-klein-titel">Bild vom Lokal</span><div class="le-bild-leer">' + leIcon('heim', 22) + '<span>noch kein Bild</span></div></div>' +
-          '<div class="le-felder"><div class="le-feld"><span class="lg-klein-titel">Name</span><b>' + esc(ti.lokal || 'Bar Sehnsucht') + '</b></div>' +
+          '<div class="le-felder"><div class="le-feld"><span class="lg-klein-titel">Name</span><b>' + esc(mt.lokal || ti.lokal || '–') + '</b></div>' +
           '<div class="le-feld"><span class="lg-klein-titel">Adresse</span><b>' + esc(ti.adresse || '') + '</b></div>' +
           '<span class="lg-text lg-mit-icon">' + LG_PIN_ROT + 'Die Route in Maps kommt aus der Adresse.</span>' +
-          '<span class="lg-text">Logo, Bild und Adresse ändern kommt später.</span></div></div>'
+          '<span class="lg-text">Lokal und Adresse ändert ein Admin in Einstellungen › Team.</span></div></div>'
       : ''; };
     var ichK = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
-    var rolle = gast ? 'Gast-Konto, nur ansehen' : ichK && ichK.admin ? 'Admin' : ichK && ichK.ligaPflege ? 'Teamcaptain' : wart ? 'Du führst die Kasse' : online ? 'Mitglied' : 'Nicht angemeldet';
+    var rolle = gast ? 'Gast-Konto, nur ansehen' : ichK && ichK.admin ? 'Admin' : ichK && ichK.ligaPflege ? 'Captain' : wart ? 'Du führst die Kasse' : online ? 'Mitglied' : 'Nicht angemeldet';
     return { B: B, zeileHtml: zeileHtml, heimHtml: heimHtml, rolle: rolle, darfVor: darfVor, wart: wart };
   }
   function renderLigaEinstellungen() {
@@ -13663,8 +13909,8 @@
     if (tab !== 'plan' || UI.ligaEinst || UI.ligaTeamSeite) lgWisch.id = null;
     var ligaNr = (LIGA.liga && String(LIGA.liga).match(/\d+/)) ? String(LIGA.liga).match(/\d+/)[0] : '5';
     $('liga-sub').textContent = {
-      training: 'DiensDarts · jeden Dienstag in der Sehnsucht',
-      kasse: 'Vereinskasse ' + LIGA.team,
+      training: meinTeam().training + ' · jeden Dienstag' + (meinTeam().lokal ? ' · ' + meinTeam().lokal : ''),
+      kasse: 'Vereinskasse ' + meinTeam().name,
       regeln: 'SWO Oktober 2026 · DDV-Regeln'
     }[tab] || 'SDM 4er Liga ' + ligaNr + ' · ' + LIGA.saison;
     /* Die Kasse ist Vereinssache: Gast-Konten bekommen sie vom Server nicht
@@ -14271,7 +14517,7 @@
   }
 
   function ligaKalender(nurId) {
-    var zeilen = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Blink 180//Dart Turnier//DE', 'CALSCALE:GREGORIAN'];
+    var zeilen = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + APP_NAME + '//Dart Turnier//DE', 'CALSCALE:GREGORIAN'];
     var nummer = null;
     LIGA.termine.forEach(function (t) {
       if (!t.tag) return;
@@ -14282,7 +14528,7 @@
       var ende = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
       zeilen.push(
         'BEGIN:VEVENT',
-        'UID:blink180-' + t.id + '@darts.wirtschaftln.de',
+        'UID:' + meinTeam().id + '-' + t.id + '@darts.wirtschaftln.de',
         'DTSTAMP:' + t.tag.replace(/-/g, '') + 'T000000Z',
         'DTSTART;VALUE=DATE:' + t.tag.replace(/-/g, ''),
         'DTEND;VALUE=DATE:' + ende,
@@ -14296,7 +14542,7 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = nummer ? 'blink180-spieltag-' + nummer + '.ics' : 'blink180-spielplan.ics';
+    a.download = nummer ? meinTeam().id + '-spieltag-' + nummer + '.ics' : meinTeam().id + '-spielplan.ics';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -15986,7 +16232,7 @@
       ? '<main class="g-haupt g-solo">' + spieler(m.p[0]) + mitte + grossTraining(m.p[0], m) + '</main>'
       : '<main class="g-haupt">' + spieler(m.p[0]) + mitte + spieler(m.p[1]) + '</main>';
     return '<div class="g-buehne' + (hell ? ' hell' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
-      '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">BLINK 180</span><span class="g-spiel">' + esc(kopf) + '</span>' +
+      '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">' + esc(meinTeam().kurz.toUpperCase()) + '</span><span class="g-spiel">' + esc(kopf) + '</span>' +
         '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></header>' +
       inhalt + '</div>';
   }
@@ -18214,7 +18460,7 @@
           '<div><div class="b-titel">TC Heim:</div><div class="b-unterschrift" contenteditable></div></div>' +
           '<div><div class="b-titel">TC Gast:</div><div class="b-unterschrift" contenteditable></div></div>' +
         '</div>' +
-        '<div class="b-fuss">nach SDM-Spielbericht-4er-V5.2 · Blink-180-App · Seite 1/2</div>' +
+        '<div class="b-fuss">nach SDM-Spielbericht-4er-V5.2 · ' + esc(APP_NAME) + ' · Seite 1/2</div>' +
       '</div>' +
 
       /* Seite 2: Nachmeldungen und Proteste, als Leerformular. */
@@ -19063,7 +19309,7 @@
       render();
     };
     /* Mit eingerichtetem Mailversand schickt der Server die Mail samt PDF
-       von blink180@ - ohne Teilen-Menue, mit Kopie ins Blink-Postfach. Geht
+       im Namen des Teams - ohne Teilen-Menue, mit Kopie ins Postfach. Geht
        das schief, bleibt der Dialog offen und bietet das Teilen-Menue an. */
     if (!o.ohneServer && window.DartKonto && window.DartKonto.nutzer() && window.DartKonto.mailBereit && window.DartKonto.mailBereit()) {
       o.sendet = true; o.fehler = ''; render();
@@ -19072,7 +19318,7 @@
         var b64 = String(leser.result || '').split(',')[1] || '';
         window.DartKonto.ruf('POST', '/api/liga/bericht-mail', { an: adressen, betreff: betreff, text: text, pdf: b64, name: name }).then(function (d) {
           o.sendet = false;
-          fertig('Die Mail mit dem PDF ist raus, Absender ' + (d && d.von ? d.von : 'blink180@wirtschaftln.de') + ', Kopie im Blink-Postfach.');
+          fertig('Die Mail mit dem PDF ist raus, Absender ' + (d && d.von ? d.von : meinTeam().name) + ', Kopie im Postfach der App.');
         }, function (e) {   // nur der Versand selbst: ein Fehler danach heisst nicht "nicht geschickt"
           o.sendet = false;
           o.ohneServer = true;
@@ -20848,7 +21094,7 @@
         wir: wir, sie: sie,
         heimSpieler: uHeimListe, gastSpieler: uGastListe,
         posH: uHeimListe.slice(0, 4), posG: uGastListe.slice(0, 4),
-        ort: 'Bar Sehnsucht', tag: '',
+        ort: meinTeam().lokal || '', tag: '',
         finish: !!d.finish, zeitVon: Date.now(), zeitBis: null
       }
     };
@@ -23363,9 +23609,10 @@
         var et = UI.overlay && UI.overlay.type === 'profile' ? einladungAktuell(UI.overlay) : null;
         if (!et) break;
         var etOv = UI.overlay;
-        var etText = (UI.overlay.einladungArt === 'mitglied' ? 'Einladung zu Blink 180' : 'Einladung zu Blink 180 als Gast') + ': ' + et.link;
+        var etTeam = meinTeam().name;
+        var etText = 'Einladung zu ' + etTeam + (UI.overlay.einladungArt === 'mitglied' ? '' : ' als Gast') + ': ' + et.link;
         if (navigator.share) {
-          navigator.share({ title: 'Blink 180', text: etText, url: et.link }).catch(function () {});
+          navigator.share({ title: etTeam, text: etText, url: et.link }).catch(function () {});
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(et.link).then(function () {
             if (UI.overlay === etOv) { etOv.einladungMeldung = 'Link kopiert.'; render(); }
@@ -24431,6 +24678,56 @@
         UI.ligaEinst = null;
         render();
         break;
+      /* Einstellungen › Team (DRT-135) */
+      case 'tm-neu-laden':
+        teamDaten = null; teamDatenLaden(true); render();
+        break;
+      case 'tm-logo-weg':
+        if (UI.teamEdit) { UI.teamEdit.logo = null; UI.teamEdit.fehler = ''; render(); }
+        break;
+      case 'tm-verwerfen':
+        UI.teamEdit = null; render();
+        break;
+      case 'tm-speichern': {
+        var tmD = UI.teamEdit;
+        if (!tmD || tmD.sendet || !window.DartKonto) break;
+        /* Nur Geaendertes schicken: zwei Admins an zwei Geraeten
+           ueberschreiben sich so nicht gegenseitig andere Felder. */
+        var tmBody = {}, tmBasis = JSON.parse(tmD.basis);
+        TEAM_FELDER.forEach(function (f) { var v = String(tmD[f[0]] || '').trim(); if (v !== String(tmBasis[f[0]] || '').trim()) tmBody[f[0]] = v; });
+        if ('name' in tmBody && !tmBody.name) { tmD.fehler = 'Der Teamname darf nicht leer sein.'; render(); break; }
+        if ((tmD.farbe || '') !== (tmBasis.farbe || '')) tmBody.farbe = tmD.farbe || '';
+        if (tmD.logo !== undefined) tmBody.logo = tmD.logo;
+        tmD.sendet = true; tmD.fehler = ''; render();
+        window.DartKonto.ruf('PATCH', '/api/team', tmBody).then(function (d) {
+          UI.teamEdit = null;
+          if (teamDaten && d && d.team) { teamDaten.team = d.team; teamLogoMerken(d.team); }
+          return window.DartKonto.auffrischen();
+        }).then(function () { render(); }, function (e) {
+          if (UI.teamEdit) { UI.teamEdit.sendet = false; UI.teamEdit.fehler = (e && e.message) || 'Speichern hat nicht geklappt.'; }
+          render();
+        });
+        break;
+      }
+      case 'tm-rolle':
+      case 'tm-kasse': {
+        var trId = el.getAttribute('data-id');
+        var trM = teamDaten && teamDaten.mitglieder ? teamDaten.mitglieder.filter(function (m) { return m.id === trId; })[0] : null;
+        if (!trM || !window.DartKonto) break;
+        var trBody = action === 'tm-rolle' ? { rolle: el.getAttribute('data-value') } : { kassenwart: !trM.kassenwart };
+        if (action === 'tm-rolle' && trBody.rolle === trM.rolle) break;
+        UI.teamRolleFehler = '';
+        window.DartKonto.ruf('PUT', '/api/team/mitglieder/' + encodeURIComponent(trId), trBody).then(function (d) {
+          if (teamDaten && d) { teamDaten.mitglieder = d.mitglieder || teamDaten.mitglieder; teamDaten.darfAendern = !!d.darfAendern; }
+          var ichR = window.DartKonto.nutzer();
+          /* Die eigene Rolle geaendert (z. B. Admin abgegeben): Rechte neu holen. */
+          return ichR && ichR.id === trId ? window.DartKonto.auffrischen().then(function () { teamDatenLaden(true); }) : null;
+        }).then(function () { render(); }, function (e) {
+          UI.teamRolleFehler = (e && e.message) || 'Die Rolle ließ sich nicht ändern.';
+          render();
+        });
+        break;
+      }
       case 'liga-einst-bereich':
         UI.ligaEinst = el.getAttribute('data-value') || 'darst';
         render();
@@ -26292,6 +26589,12 @@
     if (eiRole === 'ei-mail-neu' && UI.einstMail) UI.einstMail.email = ev.target.value;
     if (eiRole === 'ei-mail-pass' && UI.einstMail) UI.einstMail.pass = ev.target.value;
     if (eiRole === 'ei-ad-adresse' && UI.einstAdresse) UI.einstAdresse.wert = ev.target.value;
+    /* Einstellungen › Team: Entwurf festhalten, nur die Speichern-Leiste zeigen. */
+    if (eiRole && eiRole.indexOf('tm-') === 0 && eiRole !== 'tm-logo-datei' && UI.teamEdit) {
+      UI.teamEdit[eiRole.slice(3)] = ev.target.value;
+      var tmLeiste = $('tm-speichern');
+      if (tmLeiste) tmLeiste.classList.toggle('sichtbar', teamEntwurfGeaendert() || !!UI.teamEdit.fehler);
+    }
     if (UI.profilEdit && !UI.overlay) {
       var peRole = ev.target.getAttribute('data-role');
       if (peRole === 'profile-name') UI.profilEdit.name = ev.target.value;

@@ -1,7 +1,7 @@
 {
-  "name": "Blink 180 – Dart Turnier",
-  "short_name": "Blink 180",
-  "description": "Dartturnier der Mannschaft Blink 180: 501 Double Out, Cricket und Round the World mit Finish-Vorschlägen, Ranglisten und geteilter Statistik.",
+  "name": "Dart App",
+  "short_name": "Dart App",
+  "description": "Die App fürs Dartteam: Training, Liga, Kasse und Turniere, 501 Double Out, Cricket und Round the World mit Finish-Vorschlägen, Ranglisten und geteilter Statistik.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

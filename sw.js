@@ -6,7 +6,7 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v257';
+var CACHE = 'dart-turnier-v258';
 var ASSETS = [
   './',
   './index.html',
@@ -141,8 +141,8 @@ self.addEventListener('fetch', function (e) {
    (zwei Kassenbuchungen) bleiben beide stehen. */
 self.addEventListener('push', function (e) {
   var d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Blink 180', text: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titel || 'Blink 180', {
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Dart App', text: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titel || 'Dart App', {
     body: d.text || '', icon: './icons/icon-192.webp', badge: './icons/icon-192.webp',
     tag: d.tag || undefined, data: { url: d.url || './' }
   }));

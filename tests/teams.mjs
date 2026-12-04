@@ -8,6 +8,9 @@
  * dem Server-Code und prueft: Sicherung geschrieben, nichts verloren, alles
  * gehoert Blink 180, Fremdschluessel und Integritaet in Ordnung.
  *
+ * Dazu Migration 026 (Phase 2, DRT-135): Team-Einstellungen und feste Rollen,
+ * einmalige Uebernahme der Captains aus dem alten Namensabgleich.
+ *
  * Teil 2 startet den Server mit zwei Teams und prueft fuer jeden Bereich, dass
  * ein Konto nur sein eigenes Team sieht und nichts im anderen aendern kann.
  */
@@ -19,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../server/lib/password.mjs';
 import { openDb } from '../server/lib/db.mjs';
+import { createApi } from '../server/api.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = Number(process.env.TEST_PORT) || 3197;
@@ -112,6 +116,22 @@ function migrationAlterStand(tmp) {
   gleich(db.prepare("SELECT deleted_at FROM games WHERE id = 'g2'").get().deleted_at, '2026-11-30T20:00:00.000Z', 'Grabsteine bleiben Grabsteine');
   gleich(db.prepare('PRAGMA foreign_key_check').all().length, 0, 'keine verletzten Fremdschluessel');
   gleich(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok', 'Integritaetspruefung ok');
+  /* Migration 026 (DRT-135): Einstellungen fuer Blink 180, Rollen. */
+  const t026 = db.prepare("SELECT name, kurzname, lokal, training, mail_name, rollen_uebernommen FROM teams WHERE id = 'blink180'").get();
+  gleich([t026.kurzname, t026.lokal, t026.training, t026.mail_name, t026.rollen_uebernommen], ['Blink 180', 'Bar Sehnsucht', 'DiensDarts', 'Blink 180', 0], '026: Blink 180 bekommt Kurzname, Lokal, Training und Absender wie bisher fest im Code');
+  gleich(db.prepare("SELECT rolle FROM users WHERE id = 'u_julius'").get().rolle, 'admin', '026: der bisherige Admin hat die Rolle admin');
+  gleich(db.prepare("SELECT rolle FROM users WHERE id = 'u_tobi'").get().rolle, 'mitglied', '026: alle anderen sind Mitglied');
+  /* Einmalige Uebernahme der Captains (TC-1/TC-2 laut Ligaleitung). */
+  db.prepare("UPDATE users SET real_name = 'Michael Schmeiß' WHERE id = 'u_tobi'").run();
+  const ligaFake = { liga: { team: 'Blink 180' }, teamInfo: { 'Blink 180': { spieler: [{ name: 'Michael Schmeiß', info: 'TC-1' }, { name: 'Niemand Hier', info: 'TC-2' }] } } };
+  createApi(db, { liga: null, mitteilungen: { jobs() {} } });
+  gleich(db.prepare("SELECT rollen_uebernommen FROM teams WHERE id = 'blink180'").get().rollen_uebernommen, 0, 'ohne Liga-Daten wird die Uebernahme verschoben');
+  createApi(db, { liga: ligaFake, mitteilungen: { jobs() {} } });
+  gleich(db.prepare("SELECT rolle FROM users WHERE id = 'u_tobi'").get().rolle, 'captain', 'wer wie TC-1 heisst, wird beim ersten Start einmalig Captain');
+  gleich(db.prepare("SELECT rollen_uebernommen FROM teams WHERE id = 'blink180'").get().rollen_uebernommen, 1, 'und das Team ist als uebernommen markiert');
+  db.prepare("UPDATE users SET rolle = 'mitglied' WHERE id = 'u_tobi'").run();
+  createApi(db, { liga: ligaFake, mitteilungen: { jobs() {} } });
+  gleich(db.prepare("SELECT rolle FROM users WHERE id = 'u_tobi'").get().rolle, 'mitglied', 'danach zaehlt nur noch die Rolle, nicht der Name (DRT-102)');
   /* Neue Zeilen ohne Team (Skripte) landen beim Gruendungsteam, nicht im Nichts. */
   db.prepare("INSERT INTO users (id, email, display_name, password_hash, hue, status, created_at) VALUES ('u_neu', 'neu@example.de', 'Neu', 'x', 0, 'aktiv', 'jetzt')").run();
   gleich(db.prepare("SELECT team_id FROM users WHERE id = 'u_neu'").get().team_id, 'blink180', 'ein Konto ohne Team-Angabe gehoert zu Blink 180');
@@ -124,6 +144,35 @@ function migrationAlterStand(tmp) {
   const neuOrdner = path.join(tmp, 'neu');
   openDb(path.join(neuOrdner, 'neu.db')).close();
   ok(!fs.existsSync(path.join(neuOrdner, 'backups')), 'eine neue, leere Datenbank wird ohne Sicherung angelegt');
+}
+
+/* Migration 026 an einem Stand mit Pilot-Team ohne Betreiber: das aelteste
+   aktive Konto (kein Gast) wird Admin, sonst koennte dort niemand etwas
+   einstellen. */
+function migration026PilotOhneAdmin(tmp) {
+  console.log('\nMigration 026: Pilot-Team aus Phase 1 bekommt einen Admin');
+  const datei = path.join(tmp, 'pilot026.db');
+  const alt = new DatabaseSync(datei);
+  alt.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  const dir = path.join(ROOT, 'server', 'migrations');
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
+    if (f >= '026') break;
+    alt.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    alt.prepare('INSERT INTO migrations (name, applied_at) VALUES (?, ?)').run(f, '2026-12-03T00:00:00Z');
+  }
+  alt.exec("INSERT INTO teams (id, name, sdm_name, status, created_at) VALUES ('pilot', 'Pilot Darts', 'Pilot Darts 1', 'aktiv', 'x')");
+  const u = alt.prepare("INSERT INTO users (id, email, display_name, password_hash, hue, status, created_at, team_id, gast_konto, admin) VALUES (?, ?, ?, 'x', 1, 'aktiv', ?, ?, ?, ?)");
+  u.run('u_gast', 'g@p.de', 'Gast', '2026-12-01', 'pilot', 1, 0);
+  u.run('u_erst', 'e@p.de', 'Erste', '2026-12-02', 'pilot', 0, 0);
+  u.run('u_zweit', 'z@p.de', 'Zweite', '2026-12-03', 'pilot', 0, 0);
+  u.run('u_betr', 'b@b.de', 'Betreiber', '2026-12-01', 'blink180', 0, 1);
+  u.run('u_blink', 'm@b.de', 'Mitglied', '2026-11-01', 'blink180', 0, 0);
+  alt.close();
+  const db = openDb(datei);
+  const rolle = (id) => db.prepare('SELECT rolle FROM users WHERE id = ?').get(id).rolle;
+  gleich([rolle('u_gast'), rolle('u_erst'), rolle('u_zweit')], ['mitglied', 'admin', 'mitglied'], 'Pilot: das aelteste Konto ohne Gast wird Admin, sonst niemand');
+  gleich([rolle('u_betr'), rolle('u_blink')], ['admin', 'mitglied'], 'Blink 180: nur der Betreiber, kein zusaetzlicher Admin');
+  db.close();
 }
 
 /* ---------- Teil 2: zwei Teams am Server ---------- */
@@ -162,7 +211,7 @@ async function zweiTeams(tmp) {
   const vor = openDb(dbDatei);
   vor.prepare("INSERT INTO teams (id, name, sdm_name, status, created_at) VALUES ('pilot', 'Pilot Darts', 'Pilot Darts 1', 'aktiv', 'jetzt')").run();
   vor.prepare("INSERT INTO teams (id, name, sdm_name, status, created_at) VALUES ('wartet', 'Noch nicht frei', NULL, 'wartet', 'jetzt')").run();
-  vor.prepare("INSERT INTO users (id, email, display_name, password_hash, hue, status, created_at, team_id, kassenwart) VALUES ('u_paula', 'paula@pilot.de', 'Paula', ?, 145, 'aktiv', 'jetzt', 'pilot', 1)")
+  vor.prepare("INSERT INTO users (id, email, display_name, password_hash, hue, status, created_at, team_id, kassenwart, rolle) VALUES ('u_paula', 'paula@pilot.de', 'Paula', ?, 145, 'aktiv', 'jetzt', 'pilot', 1, 'admin')")
     .run(hashPassword('pilotabend2026'));
   vor.prepare("INSERT INTO users (id, email, display_name, password_hash, hue, status, created_at, team_id) VALUES ('u_wanda', 'wanda@wartet.de', 'Wanda', ?, 145, 'aktiv', 'jetzt', 'wartet')")
     .run(hashPassword('wartetabend2026'));
@@ -181,13 +230,13 @@ async function zweiTeams(tmp) {
     console.log('\nKonten und Teams');
     let r = await a1.ruf('POST', '/api/register', { invite: CODE, email: 'julius@example.de', name: 'Julius', password: 'turnierabend2026' });
     gleich(r.status, 201, 'Blink 180: Julius registriert sich mit dem Einladungscode');
-    gleich(r.daten.nutzer.team, { id: 'blink180', name: 'Blink 180' }, 'und gehoert damit zu Blink 180');
+    gleich([r.daten.nutzer.team.id, r.daten.nutzer.team.name], ['blink180', 'Blink 180'], 'und gehoert damit zu Blink 180');
     const A1 = r.daten.nutzer.id;
     r = await a2.ruf('POST', '/api/register', { invite: CODE, email: 'tobi@example.de', name: 'Tobi', password: 'turnierabend2026' });
     const A2 = r.daten.nutzer.id;
     r = await b1.ruf('POST', '/api/login', { email: 'paula@pilot.de', password: 'pilotabend2026' });
     gleich(r.status, 200, 'Pilot: Paula (per Skript angelegt) meldet sich an');
-    gleich(r.daten.nutzer.team, { id: 'pilot', name: 'Pilot Darts' }, 'und gehoert zu Pilot Darts');
+    gleich([r.daten.nutzer.team.id, r.daten.nutzer.team.name], ['pilot', 'Pilot Darts'], 'und gehoert zu Pilot Darts');
     const B1 = r.daten.nutzer.id;
     r = await b1.ruf('POST', '/api/einladungen', { art: 'mitglied' });
     gleich(r.status, 201, 'Paula erzeugt einen Einladungs-Link');
@@ -273,6 +322,62 @@ async function zweiTeams(tmp) {
     ok(r.daten.fest[0] !== 'tc@pilot.de' && !r.daten.gegner['Voodoo Darters'], 'Empfaenger von Pilot tauchen bei Blink 180 nicht auf');
     gleich((await b2.ruf('GET', '/api/liga/empfaenger')).daten.fest[0], 'tc@pilot.de', 'bei Pilot schon');
 
+    console.log('\nTeam-Einstellungen und Rollen (DRT-135)');
+    r = await b1.ruf('GET', '/api/team');
+    gleich([r.status, r.daten.team.name, r.daten.team.darfAendern], [200, 'Pilot Darts', true], 'Paula (Admin) sieht die Einstellungen ihres Teams und darf aendern');
+    r = await b2.ruf('GET', '/api/team');
+    gleich([r.daten.team.name, r.daten.team.darfAendern], ['Pilot Darts', false], 'Pit sieht sie, darf aber nicht aendern');
+    gleich((await b2.ruf('PATCH', '/api/team', { name: 'Pits Team' })).status, 403, 'ein Mitglied kann das Team nicht umbenennen');
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    r = await b1.ruf('PATCH', '/api/team', { name: 'Pilot Darts', kurzname: 'Pilot', farbe: '#1F7D4D', lokal: 'Pilot-Bar', training: 'MittwochsDarts', mailName: 'Pilot Darts München', logo: png });
+    gleich(r.status, 200, 'Paula stellt Kurzname, Farbe, Lokal, Training, Absender und Logo ein');
+    gleich([r.daten.team.kurzname, r.daten.team.farbe, r.daten.team.lokal, r.daten.team.training, r.daten.team.mailName, r.daten.team.logoBild], ['Pilot', '#1f7d4d', 'Pilot-Bar', 'MittwochsDarts', 'Pilot Darts München', png], 'alles kommt so zurueck (Farbe klein)');
+    gleich((await b2.ruf('GET', '/api/me')).daten.nutzer.team.kurzname, 'Pilot', 'Pit bekommt den Kurznamen mit seinem Profil');
+    gleich((await b1.ruf('PATCH', '/api/team', { logo: 'data:image/svg+xml;base64,PHN2Zz4=' })).status, 400, 'ein SVG-Logo wird abgewiesen (Skript im Bild)');
+    gleich((await b1.ruf('PATCH', '/api/team', { farbe: 'red' })).status, 400, 'eine Farbe ausser #rrggbb wird abgewiesen');
+    gleich((await b1.ruf('PATCH', '/api/team', { name: 'X' })).status, 400, 'ein Name unter 2 Zeichen wird abgewiesen');
+    r = await b1.ruf('PATCH', '/api/team', { kurzname: '', logo: null });
+    gleich([r.daten.team.kurzname, r.daten.team.logoBild], ['Pilot Darts', null], 'leer heisst Voreinstellung (Kurzname = Name, kein Logo)');
+    r = await a1.ruf('GET', '/api/team');
+    gleich([r.daten.team.name, r.daten.team.lokal, r.daten.team.logo], ['Blink 180', 'Bar Sehnsucht', true], 'Blink 180 bleibt unberuehrt (Logo der App als Voreinstellung)');
+    gleich((await a1.ruf('PATCH', '/api/team', { name: 'Kaperung' })).status, 403, 'Julius ist bei Blink 180 nur Mitglied und darf nicht aendern');
+
+    r = await b2.ruf('GET', '/api/team/mitglieder');
+    gleich(r.daten.mitglieder.map((m) => m.name + ':' + m.rolle), ['Paula:admin', 'Pit:mitglied'], 'die Rollenliste zeigt nur das eigene Team');
+    ok(!JSON.stringify(r.daten).includes('@'), 'ohne E-Mail-Adressen');
+    gleich((await b2.ruf('PUT', '/api/team/mitglieder/' + B2, { rolle: 'admin' })).status, 403, 'Pit kann sich nicht selbst zum Admin machen');
+    gleich((await b1.ruf('PUT', '/api/team/mitglieder/' + A1, { rolle: 'captain' })).status, 404, 'Paula kann keine Rolle bei Blink 180 vergeben');
+    gleich((await b1.ruf('PUT', '/api/team/mitglieder/' + B2, { rolle: 'boss' })).status, 400, 'eine unbekannte Rolle wird abgewiesen');
+    gleich((await b1.ruf('PUT', '/api/team/mitglieder/' + B1, { rolle: 'mitglied' })).status, 400, 'die letzte Admin kann sich nicht selbst herabstufen');
+    r = await b1.ruf('PUT', '/api/team/mitglieder/' + B2, { rolle: 'captain' });
+    gleich(r.status, 200, 'Paula macht Pit zum Captain');
+    r = await b2.ruf('GET', '/api/me');
+    gleich([r.daten.nutzer.rolle, r.daten.nutzer.ligaPflege, r.daten.nutzer.admin], ['captain', true, false], 'Pit ist Captain: darf die Liga-Daten holen, ist aber kein Admin');
+    gleich(((await b1.ruf('GET', '/api/liga/empfaenger')).daten.tc || []).map((t) => t.name), ['Pit'], 'und steht als TC im Spielbericht');
+    await b1.ruf('PATCH', '/api/me', { voll: 'Paula Pilot' });
+    r = await b1.ruf('PUT', '/api/team/mitglieder/' + B2, { rolle: 'gast' });
+    gleich((await b2.ruf('GET', '/api/me')).daten.nutzer.gastKonto, true, 'als Gast ist Pit ein Gast-Konto');
+    gleich((await b2.ruf('GET', '/api/team/mitglieder')).daten.mitglieder.map((m) => m.voll), [null, null], 'ein Gast sieht in der Rollenliste keine buergerlichen Namen');
+    gleich((await b1.ruf('GET', '/api/team/mitglieder')).daten.mitglieder.find((m) => m.id === B1).voll, 'Paula Pilot', 'ein Mitglied schon');
+    gleich((await b1.ruf('PUT', '/api/team/mitglieder/' + B2, { kassenwart: true })).status, 400, 'ein Gast fuehrt keine Kasse');
+    r = await b1.ruf('PUT', '/api/team/mitglieder/' + B2, { rolle: 'mitglied', kassenwart: true });
+    gleich(r.daten.mitglieder.find((m) => m.id === B2), Object.assign({}, r.daten.mitglieder.find((m) => m.id === B2), { rolle: 'mitglied', kassenwart: true }), 'zurueck zum Mitglied und Kassenwart dazu');
+    gleich((await b2.ruf('GET', '/api/kasse')).daten.kassenwart, true, 'Pit fuehrt jetzt die Kasse');
+    {
+      const d2 = new DatabaseSync(dbDatei);
+      d2.exec("UPDATE users SET admin = 1, rolle = 'admin' WHERE id = 'u_paula'");
+      d2.exec("UPDATE users SET rolle = 'admin' WHERE id = '" + B2 + "'");
+      d2.close();
+    }
+    gleich((await b2.ruf('PUT', '/api/team/mitglieder/' + B1, { rolle: 'mitglied' })).status, 400, 'der Betreiber der App bleibt Admin seines Teams');
+    gleich((await b2.ruf('PUT', '/api/team/mitglieder/' + B1, { rolle: 'gast' })).status, 400, 'und wird kein Gast');
+    {
+      const d2 = new DatabaseSync(dbDatei);
+      d2.exec("UPDATE users SET admin = 0 WHERE id = 'u_paula'");
+      d2.exec("UPDATE users SET rolle = 'mitglied' WHERE id = '" + B2 + "'");
+      d2.close();
+    }
+
     console.log('\nOnline-Spiele und Reiter Online');
     const stand = (id, p) => ({ id, kind: 'quick', p, legs: [], started: false });
     gleich((await a1.ruf('POST', '/api/live', { id: 'live-a1', kind: 'quick', state: stand('live-a1', [A1, A2]), players: [A1, A2] })).status, 201, 'Blink 180 startet ein Online-Spiel');
@@ -306,6 +411,7 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-teams-'));
   try {
     migrationAlterStand(tmp);
+    migration026PilotOhneAdmin(tmp);
     await zweiTeams(tmp);
   } finally {
     try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* Wegwerf-Ordner, unter Windows evtl. noch gesperrt */ }
