@@ -171,6 +171,18 @@ check('1 Tag vorher: Stufe 2 schon erledigt, nichts mehr', n === 0);
 const ohneMailer = createApi(db, { secureCookies: false, mailer: { bereit: false }, liga: liga });
 check('ohne eingerichteten Mailer passiert nichts', (await ohneMailer.mitteilungen.zusageErinnerung(tagMinus(st04.tag, 7))) === 0);
 db.close();
+
+/* Absendername des Teams (Einstellungen > Team, DRT-135): Adresse bleibt die
+   feste, aus dem Namen fliegt alles, was im Kopf etwas anrichten koennte. */
+const vonDatei = path.join(tmp, 'von.jsonl');
+const mVon = erstelleMailer({ ausgabe: vonDatei, absenderLiga: 'Blink 180 <blink180@wirtschaftln.de>' });
+await mVon.sende({ von: 'liga', vonName: 'Böse "Mannschaft"\r\nBcc: x@y.de <a@b.de>', an: ['tc@beispiel.de'], betreff: 'Test', text: 'x' });
+await mVon.sende({ von: 'liga', vonName: 'Pilot Darts München', an: ['tc@beispiel.de'], betreff: 'Test', text: 'x' });
+const vons = fs.readFileSync(vonDatei, 'utf8').trim().split('\n').map((z) => JSON.parse(z).von);
+check('Absendername ohne Zeilenumbruch, Anfuehrungszeichen und spitze Klammern, Adresse bleibt', vons[0] === 'Böse Mannschaft Bcc x y.de a b.de <blink180@wirtschaftln.de>', vons[0]);
+check('ein normaler Teamname steht unveraendert vor der Adresse', vons[1] === 'Pilot Darts München <blink180@wirtschaftln.de>', vons[1]);
+const mimeVon = mimeBauen({ von: vons[0], an: ['a@b.de'], betreff: 'x', text: 'x', id: 'i' });
+check('und im Kopf gibt es keine zweite Zeile Bcc', !/\r\nBcc:/i.test(mimeVon));
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* egal */ }
 
 console.log(fehler ? '\n' + fehler + ' Fehler' : '\nAlle Mail-Tests bestanden');

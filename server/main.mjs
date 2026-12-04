@@ -99,6 +99,7 @@ function ligaAbgleichEinmal() {
     if (r.geaendert) {
       ligaPfad = (ligaDateiWaehlen(APP_DIR, DATEN_DIR) || {}).pfad || ligaPfad;
       config.liga = ladeLigaDaten(APP_DIR, DATEN_DIR) || config.liga;
+      handleApi.rollenUebernehmen();
       console.log('[liga] neue Ergebnisse der Ligaleitung: ' + r.zusammenfassung);
       erinnern();
     }
@@ -292,6 +293,29 @@ const server = http.createServer(function (req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405);
     return res.end();
+  }
+
+  /* Manifest je Team (DRT-135): /manifest.webmanifest?team=<kennung> mit dem
+     hochgeladenen Logo als Icon; ohne Logo das feste Okki-Icon. Die App setzt
+     den Link, sobald sie das Team kennt. */
+  if (url.pathname === '/manifest.webmanifest' && url.searchParams.get('team')) {
+    const team = url.searchParams.get('team');
+    const logo = /^[a-z0-9-]{3,30}$/.test(team) ? handleApi.teamLogoBild(team) : null;
+    if (logo) {
+      let m;
+      try { m = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'manifest.webmanifest'), 'utf8')); } catch (e) { m = null; }
+      if (m) {
+        const src = '/api/teams/' + team + '/logo?v=' + encodeURIComponent(logo.stand);
+        m.start_url = '/index.html';
+        m.scope = '/';
+        m.icons = [
+          { src, sizes: '512x512', type: logo.typ, purpose: 'any' },
+          { src, sizes: '192x192', type: logo.typ, purpose: 'any' }
+        ];
+        res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(JSON.stringify(m));
+      }
+    }
   }
 
   const datei = statischerPfad(url.pathname);

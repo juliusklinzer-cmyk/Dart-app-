@@ -43,7 +43,7 @@ THEMEN.forEach(function (t) { THEMA[t.id] = t; });
 const KNOPF = {
   zusage: 'Jetzt abstimmen', training: 'Zur Umfrage', 'spieltag-morgen': 'Zum Spieltag', ergebnis: 'Spielbericht und Statistik',
   tabelle: 'Zur Tabelle', rekord: 'Alle Rekorde', live: 'Zum Live-Ticker', kasse: 'Zum Kassenbuch', 'bericht-offen': 'Spielbericht senden',
-  konto: 'Zur Dart-App', mitglied: 'Zur Dart-App'
+  konto: 'Okki Liga öffnen', mitglied: 'Okki Liga öffnen'
 };
 
 const WT = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
@@ -93,12 +93,13 @@ export function erstelleMitteilungen(opt) {
      gehoeren dem Gruendungsteam; Ereignisse aus der App gehen an das Team
      dessen, der sie meldet. */
   const teamId = opt.team || 'blink180';
-  /* Unterschrift einer Mitteilung: das Gruendungsteam wie in den Liga-Daten,
-     jedes andere mit seinem Namen aus der Tabelle teams. */
+  /* Unterschrift einer Mitteilung: der Name aus Einstellungen > Team
+     (Tabelle teams, DRT-135); fuer das Gruendungsteam ohne Eintrag der
+     Name aus den Liga-Daten. */
   function teamName(id) {
-    if (!id || id === teamId) return team;
-    const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
-    return (t && t.name) || 'Dart-App';
+    const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id || teamId);
+    if (t && t.name) return t.name;
+    return !id || id === teamId ? team : 'Okki Liga';
   }
 
   const qKanal = db.prepare('SELECT kanal FROM benachrichtigungen WHERE user_id = ? AND thema = ?');
@@ -168,7 +169,7 @@ export function erstelleMitteilungen(opt) {
         await mailer.sende({
           von: t.von, an: [u.email], betreff: inhalt.betreff, text: inhalt.text, anhaenge: inhalt.anhaenge,
           titel: String(inhalt.betreff).replace(/^\[Test\]\s*/, ''), kicker: (erzwinge ? 'Beispiel · ' : '') + t.titel,
-          knopf: { text: KNOPF[themaId] || 'Zur Dart-App', url: (inhalt.push && inhalt.push.url) || appUrl },
+          knopf: { text: KNOPF[themaId] || 'Okki Liga öffnen', url: (inhalt.push && inhalt.push.url) || appUrl },
           vorschau: inhalt.push ? inhalt.push.text : '',
           mitteilung: true
         });
@@ -434,8 +435,8 @@ export function erstelleMitteilungen(opt) {
 
   async function konto(u, was) {
     const texte = {
-      passwort: { betreff: 'Dein Passwort wurde geändert', text: 'Hallo ' + u.display_name + ',\n\ndas Passwort deines Dart-App-Kontos wurde gerade geändert; andere Geräte sind abgemeldet.\n\nWarst du das nicht, antworte sofort auf diese Mail.\n\nDart-App' },
-      anmeldung: { betreff: 'Neue Anmeldung in der Dart-App', text: 'Hallo ' + u.display_name + ',\n\ndein Konto wurde gerade nach längerer Pause wieder angemeldet.\n\nWarst du das nicht, ändere dein Passwort in der App (Profil → Konto) und antworte auf diese Mail.\n\nDart-App' }
+      passwort: { betreff: 'Dein Passwort wurde geändert', text: 'Hallo ' + u.display_name + ',\n\ndas Passwort deines Okki-Liga-Kontos wurde gerade geändert; andere Geräte sind abgemeldet.\n\nWarst du das nicht, antworte sofort auf diese Mail.\n\nOkki Liga' },
+      anmeldung: { betreff: 'Neue Anmeldung bei Okki Liga', text: 'Hallo ' + u.display_name + ',\n\ndein Konto wurde gerade nach längerer Pause wieder angemeldet.\n\nWarst du das nicht, ändere dein Passwort in der App (Profil → Konto) und antworte auf diese Mail.\n\nOkki Liga' }
     };
     const t = texte[was];
     if (!t) return false;
@@ -446,7 +447,7 @@ export function erstelleMitteilungen(opt) {
     const team = teamName(neu.team_id);
     const inhalt = {
       betreff: 'Neu im Team: ' + s(neu.display_name, 40),
-      text: 'Hallo zusammen,\n\n' + s(neu.display_name, 40) + ' hat die Einladung angenommen und ist jetzt in der Dart-App dabei.\n\nViele Grüße\n' + team,
+      text: 'Hallo zusammen,\n\n' + s(neu.display_name, 40) + ' hat die Einladung angenommen und ist jetzt bei Okki Liga dabei.\n\nViele Grüße\n' + team,
       push: { titel: 'Neu im Team: ' + s(neu.display_name, 40), text: 'hat die Einladung angenommen', url: appUrl }
     };
     return anAlle('mitglied', inhalt, 'mitglied:' + neu.id, { ohne: neu.id, team: neu.team_id || teamId });
@@ -466,8 +467,8 @@ export function erstelleMitteilungen(opt) {
       ['live', { betreff: '[Test] Anpfiff: ' + team + ' gegen ' + x.gegner, text: 'Hallo zusammen,\n\ngerade geht es los: ' + team + ' gegen ' + x.gegner + ' (' + x.wo + ').\n\nLive mitfiebern: ' + appUrl + '/live.html\n\nViele Grüße\n' + team, push: { titel: '[Test] Anpfiff: ' + team + ' – ' + x.gegner, text: x.wo + ' · zum Live-Ticker', url: appUrl } }],
       ['kasse', { betreff: '[Test] Kasse: 20,00 € – Mitgliedsbeitrag', text: 'Hallo ' + u.display_name + ',\n\nder Kassenwart hat auf dein Konto gebucht: 20,00 € – Mitgliedsbeitrag (Mitgliedsbeiträge).\n\nViele Grüße\n' + team, push: { titel: '[Test] Kasse: 20,00 €', text: 'Mitgliedsbeitrag · vom Kassenwart', url: appUrl } }],
       ['bericht-offen', { betreff: '[Test] Spielbericht 3. Spieltag noch nicht verschickt', text: 'Hallo ' + u.display_name + ',\n\ndas Ligaspiel ist abgeschlossen, der Spielbericht aber noch nicht verschickt. Bitte an die Ligaleitung schicken.\n\nViele Grüße\n' + team, push: { titel: '[Test] Spielbericht noch nicht verschickt', text: 'Bitte an die Ligaleitung schicken', url: appUrl } }],
-      ['konto', { betreff: '[Test] Dein Passwort wurde geändert', text: 'Hallo ' + u.display_name + ',\n\nso sieht der Sicherheitshinweis aus, wenn dein Passwort geändert wurde oder du dich nach langer Pause anmeldest.\n\nDart-App' }],
-      ['mitglied', { betreff: '[Test] Neu im Team: Max Mustermann', text: 'Hallo zusammen,\n\nMax Mustermann hat die Einladung angenommen und ist jetzt in der Dart-App dabei.\n\nViele Grüße\n' + team, push: { titel: '[Test] Neu im Team: Max Mustermann', text: 'hat die Einladung angenommen', url: appUrl } }]
+      ['konto', { betreff: '[Test] Dein Passwort wurde geändert', text: 'Hallo ' + u.display_name + ',\n\nso sieht der Sicherheitshinweis aus, wenn dein Passwort geändert wurde oder du dich nach langer Pause anmeldest.\n\nOkki Liga' }],
+      ['mitglied', { betreff: '[Test] Neu im Team: Max Mustermann', text: 'Hallo zusammen,\n\nMax Mustermann hat die Einladung angenommen und ist jetzt bei Okki Liga dabei.\n\nViele Grüße\n' + team, push: { titel: '[Test] Neu im Team: Max Mustermann', text: 'hat die Einladung angenommen', url: appUrl } }]
     ];
     let n = 0;
     for (const [thema, inhalt] of beispiele) {

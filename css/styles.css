@@ -1449,10 +1449,12 @@ button, input, select, textarea { font-family: inherit; }
 /* ---------- Logo in den Kopfzeilen ---------- */
 
 /* Als Hintergrundbild, nicht als <img>: so steht die Datei im
-   Einzeldatei-Bündel genau einmal statt bei jedem Vorkommen erneut. */
+   Einzeldatei-Bündel genau einmal statt bei jedem Vorkommen erneut.
+   Das Logo des eigenen Teams (Einstellungen › Team, DRT-135) setzt die App
+   als --team-logo; ohne steht das Logo des Gründungsteams da. */
 .blink-logo {
   display: inline-block; flex: none;
-  background: url('../icons/icon-192.webp') center / cover no-repeat;
+  background: var(--team-logo, url('../icons/blink180.webp')) center / cover no-repeat;
   border-radius: 50%;
   border: 2px solid var(--line);
   box-shadow: 0 0 20px var(--schein-stark);
@@ -5479,6 +5481,8 @@ body #stats-rang.log #board-log { display: block; }
 /* Training: DiensDarts links, Uebungsspiel rechts. */
 #dienstdarts-karte .dd-kopf { display: flex; align-items: center; gap: 14px; }
 #dienstdarts-karte .sehnsucht-logo { flex: none; width: 72px; height: 72px; margin: 0; border-radius: 14px; }
+/* Anderes Lokal als die Sehnsucht: das Logo des Teams (DRT-135). */
+#dienstdarts-karte .dd-teamlogo { width: 72px; height: 72px; }
 #dienstdarts-karte .dd-titel-block { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 #dienstdarts-karte .dd-name { font-family: var(--font-display); font-size: clamp(26px, 7vw, 40px); letter-spacing: 0.03em; text-transform: uppercase; line-height: 1; }
 #dienstdarts-karte .dd-datum { font-family: var(--font-cond); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; }
@@ -5704,7 +5708,7 @@ body #stats-rang.log #board-log { display: block; }
   .liga-links, .liga-rechts { gap: clamp(8px, 1.4vh, 16px); }
   #screen-liga .card { padding: clamp(10px, 1.8vh, 20px); }
   /* Training */
-  #dienstdarts-karte .sehnsucht-logo { width: clamp(64px, 15vh, 160px); height: clamp(64px, 15vh, 160px); }
+  #dienstdarts-karte .sehnsucht-logo, #dienstdarts-karte .dd-teamlogo { width: clamp(64px, 15vh, 160px); height: clamp(64px, 15vh, 160px); }
   #dienstdarts-karte .dd-name { font-size: clamp(26px, 7vh, 76px); }
   #dienstdarts-karte .dd-datum { font-size: clamp(16px, 3.6vh, 38px); }
   #dienstdarts-karte .dd-antworten .btn { height: clamp(44px, 7.4vh, 76px); font-size: clamp(14px, 2.6vh, 28px); }
@@ -11087,6 +11091,24 @@ html[data-hell="1"] #screen-einst { --s-sel: inset 0 0 0 1.5px #151011; }
 .ei-pr-rechts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ei-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .ei-raster.ei-raster-name { grid-template-columns: minmax(0, 1fr) 110px; }
+/* Team (Einstellungen › Team, DRT-135): links Logo und Farbe, rechts die
+   Felder; darunter die Rollen je Mitglied. */
+.ei-team { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 30px; padding-top: 6px; }
+.ei-team > .le-zeilen { min-width: 0; }
+.ei-team-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ei-team .ei-team-logo { width: 120px; height: 120px; box-shadow: none; }
+#screen-einst .ei-team-farbe .ei-input[type="color"] { width: 96px; padding: 6px; cursor: pointer; }
+:is(#screen-einst, .tn-einst) .ei-datei { position: relative; overflow: hidden; }
+.ei-datei input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.ei-rollen { display: flex; flex-direction: column; }
+.ei-rolle-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 0; border-top: 1px solid var(--t-linie); }
+.ei-rolle-zeile:first-child { border-top: 0; }
+.ei-rolle-zeile .ei-zt small { font-weight: 400; color: var(--t-leise); }
+.ei-rollen-wahl { flex-wrap: wrap; }
+@media (max-width: 699px) {
+  .ei-team { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ei-rolle-zeile .ei-zt { flex-basis: calc(100% - 52px); }
+}
 .ei-speichern { display: none; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--t-linie); }
 .ei-speichern.sichtbar { display: flex; }
 .ei-speichern > :first-child { flex: 1 1 auto; }

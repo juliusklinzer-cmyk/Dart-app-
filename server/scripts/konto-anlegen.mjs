@@ -37,9 +37,12 @@ if (!db.prepare('SELECT 1 FROM teams WHERE id = ?').get(team)) {
   process.exit(1);
 }
 const id = 'u_' + randomBytes(9).toString('base64url');
+/* Das erste Konto eines Teams wird sein Admin (DRT-135): es stellt in der
+   App Name, Logo und Rollen ein und laedt die anderen ein. */
+const erstes = !db.prepare("SELECT 1 FROM users WHERE team_id = ? AND status = 'aktiv' AND gast_konto = 0").get(team);
 db.prepare(
-  'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, team_id)' +
-  " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?)"
-).run(id, mail, String(name).trim(), hashPassword(passwort), Math.floor(Math.random() * 360), new Date().toISOString(), team);
-console.log('Konto angelegt: ' + mail + ' (' + name + ', ' + id + ', Team ' + team + ')');
+  'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, team_id, rolle)' +
+  " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?, ?)"
+).run(id, mail, String(name).trim(), hashPassword(passwort), Math.floor(Math.random() * 360), new Date().toISOString(), team, erstes ? 'admin' : 'mitglied');
+console.log('Konto angelegt: ' + mail + ' (' + name + ', ' + id + ', Team ' + team + (erstes ? ', Admin des Teams' : '') + ')');
 db.close();

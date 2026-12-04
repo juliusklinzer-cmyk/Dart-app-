@@ -6,7 +6,7 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v258';
+var CACHE = 'dart-turnier-v261';
 var ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ var ASSETS = [
   './icons/icon-512.webp',
   './icons/icon-maskable-512.webp',
   './icons/apple-touch-icon.png',
+  './icons/blink180.webp',
   './icons/1860.webp',
   './fonts/anton-400.woff2',
   './fonts/barlow-condensed-600.woff2',
@@ -92,6 +93,13 @@ self.addEventListener('fetch', function (e) {
      saehe sie am geteilten iPad auch der Naechste nach dem Abmelden. */
   if (/^\/(liga\.html|css\/liga\.css|js\/liga\.js|js\/liga-gesamt-daten\.js)$/.test(pfad)) return;
 
+  /* Manifest je Team (?team=..., mit dem Mannschaftslogo als Icon): immer
+     vom Server, nie aus dem Cache - offline gibt es dann eben das feste. */
+  if (pfad.indexOf('manifest.webmanifest') >= 0 && url.search) {
+    e.respondWith(fetch(e.request).catch(function () { return caches.match(url.origin + url.pathname); }));
+    return;
+  }
+
   var navigation = e.request.mode === 'navigate';
   /* Abfrage-Teil nie im Cache-Schluessel: ?passwort=<Token> aus der Mail
      soll nicht im Cache liegen bleiben, ?autodarts=an soll die gemerkte
@@ -141,8 +149,8 @@ self.addEventListener('fetch', function (e) {
    (zwei Kassenbuchungen) bleiben beide stehen. */
 self.addEventListener('push', function (e) {
   var d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Blink 180', text: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titel || 'Blink 180', {
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Okki Liga', text: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titel || 'Okki Liga', {
     body: d.text || '', icon: './icons/icon-192.webp', badge: './icons/icon-192.webp',
     tag: d.tag || undefined, data: { url: d.url || './' }
   }));

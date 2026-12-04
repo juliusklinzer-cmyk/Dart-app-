@@ -326,7 +326,7 @@ async function main() {
       check('App-Icon wird ausgeliefert', iconAntwort.ok === true);
       check('mit richtigem Inhaltstyp', iconAntwort.typ === 'image/webp', String(iconAntwort.typ));
       const manifest = await julius.page.evaluate(async () => (await fetch('manifest.webmanifest')).json());
-      check('Manifest trägt den Mannschaftsnamen', manifest.short_name === 'Blink 180', manifest.short_name);
+      check('Manifest trägt den App-Namen Okki Liga (Julius 04.12.)', manifest.short_name === 'Okki Liga', manifest.short_name);
       check('Manifest hat ein maskable-Icon',
         manifest.icons.some((i) => i.purpose === 'maskable'));
 

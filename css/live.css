@@ -61,7 +61,7 @@ body[data-layout="tv"] .zur-app { display: none; }
 
 /* ---------- Bausteine ---------- */
 .logo { display: inline-block; flex: none; border-radius: 50%; }
-.logo.blink { background: url('../icons/icon-192.webp') center / cover no-repeat; }
+.logo.blink { background: url('../icons/blink180.webp') center / cover no-repeat; }
 .live-schild { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; flex: none; border-radius: 6px;
   background: var(--live-fl); box-shadow: var(--live-rand); color: var(--live-farbe);
   font-family: var(--eng); font-weight: 700; font-size: 17px; letter-spacing: 1.5px; white-space: nowrap; }

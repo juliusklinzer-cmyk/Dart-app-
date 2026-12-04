@@ -466,22 +466,31 @@ async function main() {
     gleich(r.status, 400, 'mehr als fuenf Adressen werden abgewiesen');
     r = await julius.ruf('POST', '/api/mail/probe', {});
     gleich(r.status, 503, 'Testmail: ohne eingerichteten Versand 503');
-    /* Feste Empfaenger des Spielberichts (Julius, 11.11.): beide TCs laut
-       Ligaleitung (Adresse vom Konto mit dem Namen), die Ligaleitung, dazu
-       je Gegner die Adresse des TC - fuer alle Geraete dieselbe Liste. */
+    /* Feste Empfaenger des Spielberichts (Julius, 11.11.): beide Captains
+       (seit DRT-135 die feste Rolle am Konto, nicht mehr der Name laut
+       Ligaleitung), die Ligaleitung, dazu je Gegner die Adresse des TC -
+       fuer alle Geraete dieselbe Liste. */
     r = await julius.ruf('GET', '/api/liga/empfaenger');
     gleich(r.status, 200, 'Empfaenger: abrufbar');
     gleich(r.daten.fest.length, 3, 'drei feste Zeilen');
     gleich(r.daten.fest[2], 'spielbericht@steeldart-muenchen.de', 'die dritte ist die Ligaleitung');
-    gleich((r.daten.tc || []).map((t) => t.name).join('/'), 'Michael Schmeiß/Tobias Thomas', 'die TCs kommen aus den Daten der Ligaleitung (TC-1, TC-2)');
-    gleich(r.daten.fest[0] + r.daten.fest[1], '', 'ohne Konto mit dem TC-Namen bleiben die Zeilen leer');
+    gleich((r.daten.tc || []).length, 0, 'ohne Konto mit der Rolle Captain gibt es keine TCs');
+    gleich(r.daten.fest[0] + r.daten.fest[1], '', 'und die Zeilen bleiben leer');
     r = await tobi.ruf('PATCH', '/api/me', { voll: 'Tobias Thomas' });
     gleich(r.status, 200, 'Tobi traegt seinen buergerlichen Namen ein');
     r = await julius.ruf('GET', '/api/liga/empfaenger');
-    gleich(r.daten.fest[1], 'tobi@example.de', 'Tobis Konto heisst wie TC-2: seine Adresse steht in Zeile 2');
-    r = await julius.ruf('PUT', '/api/liga/empfaenger', { fest: ['Kapitaen@Blink.de', '', ''], gegner: { DCO: 'TC@dco.de' } });
+    gleich(r.daten.fest[0], '', 'der Name wie TC-2 bei der Ligaleitung allein macht niemanden zum Captain (DRT-102)');
+    {
+      const direkt = new DatabaseSync(dbDatei);
+      direkt.exec("UPDATE users SET rolle = 'captain' WHERE email = 'tobi@example.de'");
+      direkt.close();
+    }
+    r = await julius.ruf('GET', '/api/liga/empfaenger');
+    gleich((r.daten.tc || []).map((t) => t.name).join('/'), 'Tobias Thomas', 'mit der Rolle Captain steht Tobi als TC da (buergerlicher Name)');
+    gleich(r.daten.fest[0], 'tobi@example.de', 'und seine Adresse in Zeile 1');
+    r = await julius.ruf('PUT', '/api/liga/empfaenger', { fest: ['', 'Kapitaen@Blink.de', ''], gegner: { DCO: 'TC@dco.de' } });
     gleich(r.status, 200, 'Empfaenger lassen sich speichern');
-    gleich(r.daten.fest.join('|'), 'kapitaen@blink.de|tobi@example.de|spielbericht@steeldart-muenchen.de', 'gespeicherte Adresse vorn, leere Zeilen behalten die Voreinstellung');
+    gleich(r.daten.fest.join('|'), 'tobi@example.de|kapitaen@blink.de|spielbericht@steeldart-muenchen.de', 'gespeicherte Adresse in Zeile 2, leere Zeilen behalten die Voreinstellung');
     gleich(r.daten.gegner.DCO, 'tc@dco.de', 'die Gegner-Adresse ist je Team gemerkt (kleingeschrieben)');
     r = await julius.ruf('PUT', '/api/liga/empfaenger', { fest: ['kein-at', '', ''] });
     gleich(r.status, 400, 'eine kaputte Adresse wird abgewiesen');
@@ -1116,7 +1125,7 @@ async function main() {
     r = await julius.ruf('POST', '/api/liga/aktualisieren', {});
     gleich(r.status, 403, 'und der Server lehnt den Abruf ab');
     r = await tobi.ruf('GET', '/api/me');
-    ok(r.daten.nutzer.ligaPflege === true && r.daten.nutzer.admin === false, 'Tobias Thomas ist TC-2 laut Ligaleitung: er darf');
+    ok(r.daten.nutzer.ligaPflege === true && r.daten.nutzer.admin === false, 'Tobi hat die Rolle Captain: er darf');
     r = await tobi.rufOhneHeader('POST', '/api/liga/aktualisieren', {});
     gleich(r.status, 403, 'nur aus der App');
     r = await tobi.ruf('POST', '/api/liga/aktualisieren', {});

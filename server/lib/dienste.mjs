@@ -19,7 +19,7 @@ export function erstelleDienste(env, appDir, datenDir) {
     user: env.BREVO_SMTP_USER || '',
     key: env.BREVO_SMTP_KEY || '',
     absenderLiga: env.DARTS_MAIL_LIGA || 'Blink 180 <blink180@wirtschaftln.de>',
-    absenderApp: env.DARTS_MAIL_APP || 'Dart-App <dart@wirtschaftln.de>',
+    absenderApp: env.DARTS_MAIL_APP || 'Okki Liga <dart@wirtschaftln.de>',
     appUrl: appUrl,
     /* Nur Tests und lokales Probieren: Mails in eine Datei statt zu Brevo. */
     ausgabe: env.DARTS_MAIL_AUSGABE || ''
