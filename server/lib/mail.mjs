@@ -5,7 +5,7 @@
  *
  * Zwei Absender, je nach Anlass (deploy/env.example):
  *   liga  Blink 180 <blink180@wirtschaftln.de>  Spielberichte, Erinnerungen
- *   app   Dart-App  <dart@wirtschaftln.de>      alles Allgemeine
+ *   app   Okki Liga <dart@wirtschaftln.de>      alles Allgemeine
  * Die Domain wirtschaftln.de ist bei Brevo authentifiziert (SPF/DKIM), die
  * Postfaecher liegen bei Microsoft - Antworten landen also dort.
  *
@@ -142,7 +142,7 @@ export function htmlBrief(b) {
   const knopfUrl = b.knopf ? (/^https?:\/\//i.test(String(b.knopf.url || '').trim()) ? String(b.knopf.url).trim() : (b.appUrl || '')) : '';
   const knopf = knopfUrl ?
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;"><tr><td bgcolor="' + FARBEN.akzent + '" style="border-radius:999px;' + flaeche(FARBEN.akzent) + '">' +
-    '<a href="' + escapeHtml(knopfUrl) + '" style="display:inline-block;padding:13px 24px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:700;letter-spacing:.02em;color:#ffffff;text-decoration:none;border-radius:999px;">' + escapeHtml(b.knopf.text || 'Zur Dart-App') + ' &rarr;</a></td></tr></table>' : '';
+    '<a href="' + escapeHtml(knopfUrl) + '" style="display:inline-block;padding:13px 24px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:700;letter-spacing:.02em;color:#ffffff;text-decoration:none;border-radius:999px;">' + escapeHtml(b.knopf.text || 'Okki Liga öffnen') + ' &rarr;</a></td></tr></table>' : '';
   const fuss = b.fuss == null ? 'Diese Mail kommt aus Okki Liga, der App deines Teams. Welche Mitteilungen du bekommst, stellst du in der App ein: Profil &rarr; Konto &rarr; Benachrichtigungen.' : escapeHtml(b.fuss);
   /* Der Schein: erst die sichere Flaeche, dann der Verlauf obendrauf - ein
      Client, der radial-gradient nicht kennt, verwirft nur die zweite Zeile. */
@@ -165,7 +165,7 @@ export function htmlBrief(b) {
     '<tr><td style="padding:22px 24px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
     (logo ? '<td width="48" valign="middle">' + logo + '</td>' : '') +
     '<td valign="middle" style="padding-left:' + (logo ? 12 : 0) + 'px;font-family:' + TITELSCHRIFT + ';font-size:18px;line-height:1.1;letter-spacing:.08em;text-transform:uppercase;color:' + FARBEN.text + ';">Blink <span style="color:' + FARBEN.akzent + ';">180</span>' +
-    '<br><span style="font-family:' + SCHRIFT + ';font-size:12px;font-weight:700;letter-spacing:.14em;color:' + FARBEN.muted + ';">Dart-App</span></td></tr></table></td></tr>' +
+    '<br><span style="font-family:' + SCHRIFT + ';font-size:12px;font-weight:700;letter-spacing:.14em;color:' + FARBEN.muted + ';">Okki Liga</span></td></tr></table></td></tr>' +
     '<tr><td style="padding:26px 24px 14px;">' +
     (b.kicker ? '<p style="margin:0 0 8px;font-family:' + SCHRIFT + ';font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:' + FARBEN.akzent + ';">' + escapeHtml(b.kicker) + '</p>' : '') +
     '<h1 style="margin:0 0 18px;font-family:' + TITELSCHRIFT + ';font-size:26px;line-height:1.15;font-weight:400;letter-spacing:.01em;color:' + FARBEN.text + ';">' + escapeHtml(b.titel) + '</h1>' +
@@ -330,7 +330,7 @@ export function erstelleMailer(cfg) {
   const bereit = !!(cfg.user && cfg.key) || !!cfg.ausgabe;
   const absender = {
     liga: cfg.absenderLiga || 'Blink 180 <blink180@wirtschaftln.de>',
-    app: cfg.absenderApp || 'Dart-App <dart@wirtschaftln.de>'
+    app: cfg.absenderApp || 'Okki Liga <dart@wirtschaftln.de>'
   };
   const appUrl = String(cfg.appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '');
   const logoUrl = cfg.logoUrl === undefined ? appUrl + '/icons/apple-touch-icon.png' : cfg.logoUrl;

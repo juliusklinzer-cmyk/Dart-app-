@@ -572,10 +572,10 @@ export function createApi(db, config) {
       .run(name, avatar, hue, dbl, voll, finish, kuerzel, wurfhand, email, u.id);
     if (email !== alteAdresse && config.mailer && config.mailer.bereit) {
       config.mailer.sende({
-        von: 'app', an: [alteAdresse], betreff: 'Deine E-Mail-Adresse in der Dart-App wurde geändert', kicker: 'Konto und Sicherheit',
-        knopf: { text: 'Zur Dart-App', url: config.appUrl || 'https://darts.wirtschaftln.de' },
-        text: 'Hallo ' + u.display_name + ',\n\ndeine E-Mail-Adresse in der Dart-App wurde auf ' + email + ' geändert. ' +
-          'Warst du das nicht, melde dich bei Julius.\n\nDart-App'
+        von: 'app', an: [alteAdresse], betreff: 'Deine E-Mail-Adresse bei Okki Liga wurde geändert', kicker: 'Konto und Sicherheit',
+        knopf: { text: 'Okki Liga öffnen', url: config.appUrl || 'https://darts.wirtschaftln.de' },
+        text: 'Hallo ' + u.display_name + ',\n\ndeine E-Mail-Adresse bei Okki Liga wurde auf ' + email + ' geändert. ' +
+          'Warst du das nicht, melde dich bei Julius.\n\nOkki Liga'
       }).catch((e) => console.error('[mail] Hinweis E-Mail-Wechsel an ' + maskiere(alteAdresse) + ' fehlgeschlagen: ' + (e && e.message)));
     }
     /* M19: `mailErinnerung` aus aelteren App-Staenden wird ignoriert - die
@@ -674,11 +674,11 @@ export function createApi(db, config) {
         .run(resetHash(token), u.id, new Date(jetzt).toISOString(), new Date(jetzt + RESET_GUELTIG_MS).toISOString());
       const link = String(config.appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/index.html?passwort=' + encodeURIComponent(token);
       config.mailer.sende({
-        von: 'app', an: [u.email], betreff: 'Neues Passwort für die Dart-App', kicker: 'Konto und Sicherheit',
+        von: 'app', an: [u.email], betreff: 'Neues Passwort für Okki Liga', kicker: 'Konto und Sicherheit',
         knopf: { text: 'Neues Passwort setzen', url: link },
-        text: 'Hallo ' + u.display_name + ',\n\njemand hat für dein Konto in der Dart-App ein neues Passwort angefordert. ' +
+        text: 'Hallo ' + u.display_name + ',\n\njemand hat für dein Konto bei Okki Liga ein neues Passwort angefordert. ' +
           'Mit diesem Link setzt du eines – er gilt eine Stunde und nur einmal:\n\n' + link + '\n\n' +
-          'Warst du das nicht, ignoriere diese Mail einfach – dein Passwort bleibt, wie es ist.\n\nDart-App'
+          'Warst du das nicht, ignoriere diese Mail einfach – dein Passwort bleibt, wie es ist.\n\nOkki Liga'
       }).catch((e) => console.error('[mail] Passwort-Link an ' + maskiere(u.email) + ' fehlgeschlagen: ' + (e && e.message)));
     }
     /* Immer dieselbe Antwort - ob es die Adresse gibt, bleibt Sache des Kontos. */
@@ -2195,11 +2195,11 @@ export function createApi(db, config) {
     if (warte) throw new HttpFehler(429, 'Drei Testmails pro Stunde reichen. Bitte in ' + Math.ceil(warte / 60) + ' Minuten nochmal.');
     limit.zaehle('mail-probe:' + u.id, 3, 3600e3);
     await m.sende({
-      von: 'app', an: [u.email], betreff: 'Testmail aus der Dart-App', kicker: 'Testmail',
-      knopf: { text: 'Zur Dart-App', url: config.appUrl || 'https://darts.wirtschaftln.de' },
-      text: 'Hallo ' + u.display_name + ',\n\ndiese Mail kommt aus der Dart-App (' + (config.appUrl || 'https://darts.wirtschaftln.de') + '). ' +
+      von: 'app', an: [u.email], betreff: 'Testmail von Okki Liga', kicker: 'Testmail',
+      knopf: { text: 'Okki Liga öffnen', url: config.appUrl || 'https://darts.wirtschaftln.de' },
+      text: 'Hallo ' + u.display_name + ',\n\ndiese Mail kommt von Okki Liga (' + (config.appUrl || 'https://darts.wirtschaftln.de') + '). ' +
         'Wenn du sie liest, passt alles: Brevo, Absender und dein Postfach.\n\n' +
-        'Spielberichte und Erinnerungen vor dem Spieltag kommen von ' + m.absender.liga + ', alles Allgemeine von ' + m.absender.app + '.\n\nViele Grüße\nDart-App'
+        'Spielberichte und Erinnerungen vor dem Spieltag kommen von ' + m.absender.liga + ', alles Allgemeine von ' + m.absender.app + '.\n\nViele Grüße\nOkki Liga'
     });
     sendJson(res, 200, { gesendet: true, von: m.absender.app, an: u.email });
   }
@@ -2335,7 +2335,7 @@ export function createApi(db, config) {
       try { ziel = new URL(String(d.link)); } catch (e) { ziel = null; }
       const app = new URL(config.appUrl || 'https://darts.wirtschaftln.de');
       if (!ziel || ziel.origin !== app.origin || String(d.link).length > 200) {
-        throw new HttpFehler(400, 'Der Link muss zur Dart-App führen.');
+        throw new HttpFehler(400, 'Der Link muss zu Okki Liga führen.');
       }
     }
     if (art === 'rekord' && !REKORD_ARTEN.has(String(d.art))) throw new HttpFehler(400, 'Unbekannte Rekordart.');

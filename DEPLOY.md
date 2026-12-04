@@ -216,7 +216,7 @@ nur der Einladungs-Hash und – für Mail und Push – die Brevo- und VAPID-Zeil
 | `DARTS_GAST_INVITE_HASH` | leer | zweiter Code für Gast-Konten (kein Ligaspieler). Leer = keine Gast-Registrierung per Code; Einladungs-Links aus der App gehen trotzdem. |
 | `BREVO_SMTP_USER`, `BREVO_SMTP_KEY` | leer | Brevo-SMTP-Zugang. Ohne beide verschickt die App keine Mails. |
 | `DARTS_MAIL_LIGA` | `Blink 180 <blink180@wirtschaftln.de>` | Absender für Spielberichte und Spieltag-Erinnerungen. |
-| `DARTS_MAIL_APP` | `Dart-App <dart@wirtschaftln.de>` | Absender für alles Allgemeine; die Adresse ist auch der VAPID-Kontakt. |
+| `DARTS_MAIL_APP` | `Okki Liga <dart@wirtschaftln.de>` | Absender für alles Allgemeine (Anzeigename seit 04.12.2026 „Okki Liga“; steht in der .env des Servers ein eigener Wert, gilt der); die Adresse ist auch der VAPID-Kontakt. |
 | `DARTS_APP_URL` | `https://darts.wirtschaftln.de` | Adresse der App in Mails und Push (Links, Logo). |
 | `DARTS_VAPID_PUBLIC`, `DARTS_VAPID_PRIVATE` | leer | Schlüsselpaar für Web Push aus `node server/scripts/vapid.mjs`. Ohne beide keine Push-Mitteilungen; ein neues Paar heißt: alle Geräte schalten Push neu ein. |
 | `DARTS_KAMERA=1` | aus | schaltet das Kamera-Relay (Projekt Linse) ein – die Routen brauchen keine Anmeldung und bleiben aus, solange `js/kamera.js` nicht geladen wird. |
