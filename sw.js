@@ -6,7 +6,7 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v256';
+var CACHE = 'dart-turnier-v257';
 var ASSETS = [
   './',
   './index.html',
@@ -84,6 +84,9 @@ self.addEventListener('fetch', function (e) {
   /* Die CV-Modelle (mehrere MB, nur fuers iPhone als Linse) gehoeren nicht
      in den Offline-Cache jedes iPads – und die Erkennung selbst auch nicht. */
   if (pfad.indexOf('/modell/') === 0 || pfad.indexOf('linse-cv.js') >= 0) return;
+  /* Die Autodarts-Bruecke zum Herunterladen (80 MB, aendert sich mit jedem
+     Deploy) gehoert nie in den Offline-Cache. */
+  if (pfad.indexOf('/download/') === 0) return;
 
   /* Seiten nur fuer Angemeldete (Liga-Vorschau) nie in den Cache: sonst
      saehe sie am geteilten iPad auch der Naechste nach dem Abmelden. */

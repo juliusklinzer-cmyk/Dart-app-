@@ -25,3 +25,7 @@ Dart App Rebranding/
 
 # Screenshots der Audit-Läufe (die Audit-Ordner selbst sind ohnehin unversioniert)
 audit-*/screenshots/
+
+# Autodarts-Bruecke als EXE (tools/autodarts-bruecke/baue-exe.mjs) - wird im Docker-Image gebaut
+build/bruecke/
+download/

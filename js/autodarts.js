@@ -42,6 +42,13 @@
   var panelAuf = false;
   var einstAuf = false;      // Einstellungen › Autodarts offen (app.js)
   var einstStand = '';       // zuletzt an app.js gemeldeter Stand
+  var autostart = null;      // { moeglich, an } von der Bruecke (ab 1.2.0), sonst null
+  var autostartFehler = '';
+  /* Autodarts Desktop gibt es nur fuer Windows und Linux. Am iPad, iPhone
+     oder Mac sucht die Einrichtung deshalb gar nicht erst nach der Bruecke
+     (DRT-115), sie sagt nur, dass es den PC an der Scheibe braucht. */
+  var UA = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  var PC = /Windows NT|Linux|CrOS/.test(UA) && !/Android|iPhone|iPad/.test(UA);
 
   /* geprueft: an diesem Geraet kam schon einmal ein erkannter Dart an
      (Testwurf beim Einrichten) - erst dann laesst es sich einschalten. */
@@ -72,6 +79,7 @@
     strom.addEventListener('hallo', function (e) {
       var d = json(e); if (!d) return;
       brueckeVersion = d.version || '';
+      autostart = d.autostart && typeof d.autostart === 'object' ? { moeglich: !!d.autostart.moeglich, an: !!d.autostart.an } : null;
       /* Die Bruecke wurde neu gestartet: ihre Laufnummern beginnen bei 0. */
       if (typeof d.seq === 'number' && d.seq < letzteSeq) letzteSeq = d.seq;
       board = { verbunden: !!d.verbunden, board: d.board || '', fehler: d.fehler || '' };
@@ -253,7 +261,7 @@
   function schritte() {
     var b = (board.board || '').toLowerCase();
     return [
-      { ok: verbunden, text: 'Brücke läuft', mehr: 'start-windows.bat im Ordner Autodarts-Bruecke starten.' },
+      { ok: verbunden, text: 'Brücke läuft', mehr: 'Autodarts-Brücke herunterladen und doppelklicken. Das schwarze Fenster offen lassen.' },
       { ok: verbunden && board.verbunden, text: 'Autodarts Desktop verbunden', mehr: 'Autodarts Desktop starten.' },
       { ok: verbunden && board.verbunden && /throw|takeout/.test(b), text: 'Erkennung läuft und ist kalibriert', mehr: 'In Autodarts kalibrieren (alle drei Rahmen grün) und die Erkennung starten.' },
       { ok: cfg.geprueft, text: 'Testwurf erkannt', mehr: 'Einen Dart werfen. Er wird beim Einrichten nicht gebucht.' }
@@ -272,7 +280,7 @@
     /* Einstellungen › Autodarts zeigt die Schritte selbst: bei jeder
        Aenderung neu zeichnen lassen. */
     if (einstAuf && window.__dart && window.__dart.render) {
-      var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length]);
+      var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length, autostart && autostart.moeglich, autostart && autostart.an]);
       if (sig !== einstStand && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) { einstStand = sig; window.__dart.render(); }
     }
     if (window.__dart && window.__dart.state && window.__dart.state().screen === 'setup' && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
@@ -335,14 +343,27 @@
     /* Fuer Einstellungen › Autodarts (app.js): Stand, Verbindung waehrend
        die Seite offen ist, Einschalten wenn alles gruen, Adresse. */
     status: function () {
-      return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, lage: lage(), schritte: schritte(), adresse: cfg.adresse, version: brueckeVersion, verlauf: verlauf.slice(-6).filter(function (x) { return x !== '|'; }) };
+      return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, lage: lage(), schritte: schritte(), adresse: cfg.adresse, version: brueckeVersion,
+        pc: PC, autostart: verbunden ? autostart : null, autostartFehler: autostartFehler, verlauf: verlauf.slice(-6).filter(function (x) { return x !== '|'; }) };
+    },
+    /* "Mit Windows starten" schaltet die Bruecke selbst (nur ihre EXE). */
+    autostartSetzen: function (an, fertig) {
+      autostartFehler = '';
+      fetch(cfg.adresse.replace(/\/+$/, '') + '/autostart?an=' + (an ? '1' : '0'), { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && typeof d.an === 'boolean') autostart = { moeglich: !!d.moeglich, an: d.an };
+          if (d && d.fehler) autostartFehler = String(d.fehler);
+        })
+        .catch(function () { autostartFehler = 'Die Brücke hat nicht geantwortet.'; })
+        .then(function () { if (fertig) fertig(); });
     },
     einrichtung: function (auf) {
       if (einstAuf === !!auf) return;
       einstAuf = !!auf; einstStand = '';
       /* Erst nach dem laufenden Zeichnen verbinden - sonst zeichnete die
          App mitten in sich selbst noch einmal (Kritik 29.11.). */
-      if (einstAuf) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
+      if (einstAuf && (PC || cfg.an)) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
       else if (!cfg.an && !panelAuf) trennen();
     },
     einschaltenFertig: function () {
