@@ -308,7 +308,7 @@ async function main() {
     migrationAlterStand(tmp);
     await zweiTeams(tmp);
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* Wegwerf-Ordner, unter Windows evtl. noch gesperrt */ }
   }
   console.log(fehler ? '\n' + fehler + ' von ' + geprueft + ' Pruefungen fehlgeschlagen' : '\nAlle ' + geprueft + ' Pruefungen bestanden');
   process.exit(fehler ? 1 : 0);
