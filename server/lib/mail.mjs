@@ -143,7 +143,7 @@ export function htmlBrief(b) {
   const knopf = knopfUrl ?
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;"><tr><td bgcolor="' + FARBEN.akzent + '" style="border-radius:999px;' + flaeche(FARBEN.akzent) + '">' +
     '<a href="' + escapeHtml(knopfUrl) + '" style="display:inline-block;padding:13px 24px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:700;letter-spacing:.02em;color:#ffffff;text-decoration:none;border-radius:999px;">' + escapeHtml(b.knopf.text || 'Zur Dart-App') + ' &rarr;</a></td></tr></table>' : '';
-  const fuss = b.fuss == null ? 'Diese Mail kommt aus der Dart-App deines Teams. Welche Mitteilungen du bekommst, stellst du in der App ein: Profil &rarr; Konto &rarr; Benachrichtigungen.' : escapeHtml(b.fuss);
+  const fuss = b.fuss == null ? 'Diese Mail kommt aus Okki Liga, der App deines Teams. Welche Mitteilungen du bekommst, stellst du in der App ein: Profil &rarr; Konto &rarr; Benachrichtigungen.' : escapeHtml(b.fuss);
   /* Der Schein: erst die sichere Flaeche, dann der Verlauf obendrauf - ein
      Client, der radial-gradient nicht kennt, verwirft nur die zweite Zeile. */
   const schein = flaeche(FARBEN.karte) +

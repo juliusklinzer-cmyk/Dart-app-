@@ -81,7 +81,7 @@ for (const zeile of kopfZeilen) {
   kopf.push(zeile);
 }
 const head = kopf.join('\n').trim();
-const titel = (html.match(/<title>[^<]*<\/title>/) || ['<title>Spider LG</title>'])[0];
+const titel = (html.match(/<title>[^<]*<\/title>/) || ['<title>Okki Liga</title>'])[0];
 const viewport = (html.match(/<meta name="viewport"[^>]*>/) || [''])[0];
 
 const fragment = [

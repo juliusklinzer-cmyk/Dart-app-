@@ -12659,7 +12659,7 @@
      Kurzname, Logo und Farbe des eigenen Teams aus Einstellungen › Team.
      Ohne Anmeldung (oder offline ohne gemerkten Stand) gilt das Team der
      Liga-Daten, also das Gruendungsteam. */
-  var APP_NAME = 'Spider LG';   // neutraler Name der App (Julius 04.12.2026)
+  var APP_NAME = 'Okki Liga';   // neutraler Name der App (Julius 04.12.2026)
   function meinTeam() {
     var n = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
     var t = n && n.team && n.team.name ? n.team : null;

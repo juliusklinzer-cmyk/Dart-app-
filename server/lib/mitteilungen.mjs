@@ -99,7 +99,7 @@ export function erstelleMitteilungen(opt) {
   function teamName(id) {
     const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id || teamId);
     if (t && t.name) return t.name;
-    return !id || id === teamId ? team : 'Dart-App';
+    return !id || id === teamId ? team : 'Okki Liga';
   }
 
   const qKanal = db.prepare('SELECT kanal FROM benachrichtigungen WHERE user_id = ? AND thema = ?');

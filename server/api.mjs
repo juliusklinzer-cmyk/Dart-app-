@@ -2180,7 +2180,7 @@ export function createApi(db, config) {
     const von = vonName ? vonName + ' <' + adresse(m.absender.liga).adresse + '>' : m.absender.liga;
     await m.sende({
       von: 'liga', vonName, an, cc: [m.absender.liga], betreff, text, anhaenge, kicker: 'Spielbericht',
-      fuss: 'Gesendet aus der Dart-App' + (t.name ? ' von ' + t.name : '') + '. Antworten gehen an ' + adresse(m.absender.liga).adresse + '.'
+      fuss: 'Gesendet mit Okki Liga' + (t.name ? ' von ' + t.name : '') + '. Antworten gehen an ' + adresse(m.absender.liga).adresse + '.'
     });
     sendJson(res, 200, { gesendet: true, von });
   }
