@@ -706,7 +706,11 @@ Tritt eine Position nicht an (nur drei gemeldet), wertet ein Tipp auf die
 Punkten nach Staffel – in der persönlichen Statistik und Rangliste zählt das
 Einzel gar nicht (kein Wurf, kein Sieg, keine Niederlage). Über **„ändern"**
 lässt sich die Wertung zurücknehmen; im geteilten Spiel wandert sie sofort
-auf das andere Gerät und ist dort nicht mehr rückholbar.
+auf das andere Gerät und ist dort nicht mehr rückholbar. Haben **beide TCs den
+Spielbericht unterschrieben**, ist das Ligaspiel festgeschrieben: keine Wertung
+(kampflos, w.o.), kein eingetragenes Ergebnis, kein Spielerwechsel und kein
+„Zurück“ über den letzten Checkout lässt sich mehr ändern, und ein späteres
+Ergebnis vom anderen iPad übernimmt dieses Gerät nicht mehr (Dezember 2026).
 
 **Nur Ergebnisse** (Oktober 2026): Zählt der Gegner mit seinem eigenen System,
 wird beim Start unter **Mitschreiben** „nur Ergebnisse“ gewählt. Dann trägt
@@ -832,7 +836,11 @@ Ligaspiels tragen die Tokens `--t-*` und folgen der Darstellung hell/dunkel
   ein offenes. Den Knopf gibt es nur, solange ein Einzel offen und der Bericht noch
   nicht von beiden TCs unterschrieben ist. „Was ist passiert?“ ist Pflicht und steht im Spielbericht auf Seite 2
   unter „Proteste und Anmerkungen“ (unter einer schon korrigierten Zeile), „Proteste: ja“
-  ist angekreuzt; im geteilten Spiel reist der Grund mit dem Plan zum anderen iPad. Danach geht es
+  ist angekreuzt; im geteilten Spiel reist der Grund mit dem Plan zum anderen iPad. Ein so
+  gewertetes Einzel bietet beim Antippen „Wertung zurücknehmen“ (nur dieses Einzel) und
+  „Vorzeitiges Ende zurücknehmen“ (alle so gewerteten Einzel wieder offen). Ist keins davon
+  mehr kampflos, verschwindet der Grund aus dem Bericht (auch aus einer von Hand korrigierten
+  Zeile) und „Proteste“ steht wieder wie vorher (Dezember 2026). Danach geht es
   **direkt zum Spielbericht**; abgeschlossen ist das Ligaspiel wie immer erst mit
   Unterschriften und Versand. „Offene Einzel entfallen“ und „verwerfen“ gibt es im
   Ligaspiel nicht mehr; das Übungsspiel kennt sie weiter (entfallen: die gespielten

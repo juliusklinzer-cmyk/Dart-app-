@@ -17952,6 +17952,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
            Zuruecknehmen wieder geoeffnet und korrigiert sie gerade. Dann
            kommt das neue Ergebnis beim naechsten Checkout ohnehin hoch. */
         if (m.korrektur && !m.done && Date.now() - m.korrektur < 15 * 60 * 1000) return neu;
+        /* Hier ist der Bogen schon von beiden TCs unterschrieben: ein spaeteres
+           Ergebnis vom anderen iPad (dort fehlen die Unterschriften, die
+           Ruecknahme ging noch) aendert ihn nicht mehr (DRT-082). */
+        if (m.done && S.tour.liga && berichtIstFinal(S.tour.liga) && m.at !== p.result.at) return neu;
         /* Ein hier fertiges, noch nicht beim Server angekommenes Ergebnis
            (gemeldet false/fehlt) gewinnt, bis es oben ist oder der Server
            es ausdruecklich ablehnt ('abgelehnt') - sonst ueberschriebe der
@@ -19329,6 +19333,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Ein nur als Ergebnis eingetragenes Einzel hat keine Aufnahme, die
        sich zuruecknehmen liesse - es wird ueber "aendern" korrigiert. */
     if (m.ergebnis || m.kampflos || m.aufgabe) { UI.overlay = null; render(); return; }
+    /* Unterschriebener Spielbericht: auch der letzte Checkout bleibt stehen. */
+    if (m.done && ligaBogenFest()) {
+      UI.overlay = { type: 'hinweis', titel: 'Bericht ist final', text: BOGEN_FEST_TEXT };
+      render(); return;
+    }
     while (m.legs.length && m.legs[m.legs.length - 1].visits.length === 0) m.legs.pop();
     if (!m.legs.length) {
       /* Noch nichts geworfen: Zurueck fuehrt wieder ins Ausbullen - ein
@@ -22709,10 +22718,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var nr = S.matches.indexOf(m) + 1;
     var etikett = '<span class="la-etikett mit-symbol">' + laSvg('fahne', 22) + 'EINZEL ' + nr + ' · DURCHGANG ' + esc(String(m.round || 1)) + (m.scheibe ? ' · SCHEIBE ' + esc(String(m.scheibe).slice(1)) : '') + '</span>';
     if (m.kampflos) {
+      var kzFest = ligaBogenFest();
+      var kzZu = !(geteiltesTurnier() || S.tour.beendet || kzFest);
+      /* Vom vorzeitigen Ende gewertet: zuruecknehmen geht einzeln oder fuer
+         alle so gewerteten Einzel samt Grund im Bericht. */
+      var kzVorz = S.matches.filter(function (x) { return x.kampflos && x.vorzeitig; }).length;
       return etikett + '<h3 class="la-dlg-titel gross">KAMPFLOS GEWERTET</h3>' +
-        '<p class="la-dlg-text leise">' + esc(ligaName(m.winner)) + ' hat dieses Einzel kampflos gewonnen.' +
-          (geteiltesTurnier() ? ' Im geteilten Spiel lässt sich die Wertung nicht zurücknehmen – das andere Gerät hat sie bereits übernommen.' : '') + '</p>' +
-        '<div class="la-dlg-fuss">' + (geteiltesTurnier() ? '' : laNeben('liga-kampflos-zurueck', 'Wertung zurücknehmen')) + '<span class="la-luft"></span>' + laHaupt('ov-cancel', 'SCHLIESSEN') + '</div>';
+        '<p class="la-dlg-text leise">' + esc(ligaName(m.winner)) + ' hat dieses Einzel kampflos gewonnen' + (m.vorzeitig ? ' (Ligaspiel vorzeitig beendet).' : '.') +
+          (kzFest ? ' ' + BOGEN_FEST_TEXT
+            : geteiltesTurnier() ? ' Im geteilten Spiel lässt sich die Wertung nicht zurücknehmen – das andere Gerät hat sie bereits übernommen.' : '') + '</p>' +
+        '<div class="la-dlg-fuss">' + (kzZu ? laNeben('liga-kampflos-zurueck', 'Wertung zurücknehmen') : '') +
+          (kzZu && m.vorzeitig && kzVorz > 1 ? laNeben('liga-vorzeitig-zurueck', 'Vorzeitiges Ende zurücknehmen') : '') +
+          '<span class="la-luft"></span>' + laHaupt('ov-cancel', 'SCHLIESSEN') + '</div>';
     }
     var fehlt = m.p.indexOf(o.fehlt) >= 0 ? o.fehlt : null;
     var lsd = ligaStandDaten();
@@ -22753,7 +22770,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return '<span class="la-etikett mit-symbol">' + laSvg('fahne', 22) + 'EINZEL ' + nr + '</span>' +
         '<h3 class="la-dlg-titel gross">ABGEBROCHEN · W.O.</h3>' +
         '<p class="la-dlg-text leise">' + esc(ligaName(m.aufgabe)) + ' hat abgebrochen, ' + esc(ligaName(m.winner)) + ' gewinnt ' + ligaLegs(m, m.winner) + ' : ' + ligaLegs(m, m.aufgabe) + ' w.o.' +
-          (geteiltesTurnier() ? ' Im geteilten Spiel lässt sich die Wertung nicht zurücknehmen – das andere Gerät hat sie bereits übernommen.' : '') + '</p>' +
+          (ligaBogenFest() ? ' ' + BOGEN_FEST_TEXT : geteiltesTurnier() ? ' Im geteilten Spiel lässt sich die Wertung nicht zurücknehmen – das andere Gerät hat sie bereits übernommen.' : '') + '</p>' +
         '<div class="la-dlg-fuss">' + (geteiltesTurnier() || S.tour.beendet || berichtIstFinal(S.tour.liga) ? '' : laNeben('liga-aufgabe-zurueck', 'Wertung zurücknehmen')) + '<span class="la-luft"></span>' + laHaupt('ov-cancel', 'SCHLIESSEN') + '</div>';
     }
     var geht = m.p.indexOf(o.geht) >= 0 ? o.geht : null;
@@ -22850,7 +22867,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!m) return false;
     var nr = S.matches.indexOf(m) + 1, win = legsToWin();
     var jetzt = m.ergebnis && m.done ? legsWon(m, m.p[0]) + ':' + legsWon(m, m.p[1]) : null;
-    var fest = !!(m.done && geteiltesTurnier());
+    var bogenFest = ligaBogenFest();
+    var fest = !!(m.done && (geteiltesTurnier() || bogenFest));
     if (o.wahl === undefined) o.wahl = jetzt;
     if (!o.hl) {
       o.hl = {};
@@ -22878,7 +22896,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div class="la-paarung"><span><span class="la-pos' + (h.ein ? ' ein' : '') + '">' + h.t + '</span><b>' + esc(ligaName(m.p[0])) + '</b></span>' +
         '<span class="la-leise">gegen</span>' +
         '<span class="r"><b>' + esc(ligaName(m.p[1])) + '</b><span class="la-pos' + (g.ein ? ' ein' : '') + '">' + g.t + '</span></span></div>' +
-      (fest
+      (bogenFest
+        ? '<p class="la-dlg-text leise">' + BOGEN_FEST_TEXT + '</p>'
+        : fest
         ? '<p class="la-dlg-text leise">Im geteilten Spiel lässt sich ein eingetragenes Ergebnis nicht mehr ändern – das andere Gerät hat es bereits übernommen. Highlights lassen sich hier noch ergänzen (nur auf diesem iPad).</p>'
         : '<p class="la-dlg-text leise klein">Legs Heim : Gast, wie auf dem Bogen. Ohne Würfe, also ohne Average.</p>' +
           '<div class="la-varianten n' + varianten.length + '">' + varianten.map(function (v) {
@@ -22886,11 +22906,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
             return '<button type="button" class="la-variante' + (an ? ' an' : '') + '" data-action="la-erg-wahl" data-h="' + v[0] + '" data-g="' + v[1] + '" aria-pressed="' + an + '">' +
               '<b>' + v[0] + ' : ' + v[1] + '</b><small>' + esc(ligaName(v[0] > v[1] ? m.p[0] : m.p[1])) + '</small></button>';
           }).join('') + '</div>') +
+      (bogenFest ? '' :
       '<span class="la-etikett">HIGHLIGHTS FÜR DEN SPIELBERICHT <span class="la-leise">freiwillig</span></span>' +
-      '<div class="la-hl-boxen">' + box(m.p[0]) + box(m.p[1]) + '</div>' +
+      '<div class="la-hl-boxen">' + box(m.p[0]) + box(m.p[1]) + '</div>') +
       laFehler(o) +
+      (bogenFest ? '<div class="la-dlg-fuss"><span class="la-luft"></span>' + laHaupt('ov-cancel', 'SCHLIESSEN') + '</div>' :
       '<div class="la-dlg-fuss">' + (jetzt && !fest ? laNeben('liga-ergebnis-zurueck', 'Ergebnis zurücknehmen') : '') + '<span class="la-luft"></span>' +
-        laNeben('ov-cancel', 'Abbrechen') + laHaupt('la-erg-speichern', 'SPEICHERN', ' data-id="' + esc(m.id) + '"') + '</div>';
+        laNeben('ov-cancel', 'Abbrechen') + laHaupt('la-erg-speichern', 'SPEICHERN', ' data-id="' + esc(m.id) + '"') + '</div>');
   };
 
   /* Liste 6a/6b: nachmelden, Foto freiwillig (wie das Profilbild). */
@@ -23138,7 +23160,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var o = UI.overlay;
     if (!o || o.type !== 'liga-ergebnis') return;
     var m = matchById(o.id);
-    if (!m || !(S.tour && S.tour.liga) || m.void) return;
+    if (!m || !(S.tour && S.tour.liga) || m.void || ligaBogenFest()) return;
     var fest = !!(m.done && geteiltesTurnier());
     var t = /^(\d+):(\d+)$/.exec(o.wahl || '');
     if (!fest && !t) { o.fehler = 'Bitte zuerst den Leg-Stand antippen.'; render(); return; }
@@ -23193,7 +23215,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (m.belegtVon && laEinzelZustand(m) !== 'haengt') return;
       delete m.belegtVon; delete m.belegtSeit;
       if (S.current === m.id) S.current = null;
-      m.done = true; m.kampflos = true;
+      m.done = true; m.kampflos = true; m.vorzeitig = true;
       m.winner = seite === 'heim' ? m.p[0] : m.p[1];
       m.at = Date.now(); m.legs = [];
       if (geteiltesTurnier() && window.DartSync && window.DartSync.turnier) window.DartSync.turnier.ergebnis(m);
@@ -23205,7 +23227,47 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       lg.protest = (lg.protest ? lg.protest + '\n' : '') + zeile;
       lg.protestNeu = zeile;
       if (!lg.berichtKreuze) lg.berichtKreuze = {};
+      /* Fuer "Wertung zuruecknehmen": was vorher angekreuzt war. */
+      if (lg.vorzeitigKreuz === undefined) lg.vorzeitigKreuz = lg.berichtKreuze.proteste || 'nein';
       lg.berichtKreuze.proteste = 'ja';
+    }
+    berichtStand = null;
+  }
+
+  /* Kampflos gewertete Einzel wieder oeffnen. Bleibt danach kein Einzel des
+     vorzeitigen Endes mehr kampflos, verschwindet dessen Grund aus dem
+     Bericht (Protest-Text, auch eine von Hand korrigierte Fassung) und das
+     Kreuz bei "Proteste" steht wieder wie vorher (DRT-098). */
+  var VORZEITIG_ZEILE = /^Vorzeitig beendet, offene Einzel kampflos für (Heim|Gast): /;
+  function laKampflosZuruecknehmen(liste) {
+    var lg = S.tour && S.tour.liga;
+    if (!lg) return;
+    var markiert = S.matches.some(function (m) { return m.vorzeitig; });
+    liste.forEach(function (m) {
+      m.done = false; m.kampflos = false; m.winner = null; m.at = null;
+      delete m.vorzeitig;
+    });
+    if (lg.zeitBis && nextOpenMatch()) lg.zeitBis = null;
+    var nochVorzeitig = S.matches.some(function (m) { return m.kampflos && m.vorzeitig; });
+    /* Alte Staende ohne Markierung: dann zaehlt jedes kampflose Einzel. */
+    var alt = !markiert && S.matches.some(function (m) { return m.kampflos; });
+    if (nochVorzeitig || alt) return;
+    var ohne = function (text) {
+      return String(text || '').split('\n').filter(function (z) { return !VORZEITIG_ZEILE.test(z.trim()); }).join('\n').trim();
+    };
+    var vorher = lg.protest || '';
+    lg.protest = ohne(vorher);
+    if (lg.protestNeu && VORZEITIG_ZEILE.test(String(lg.protestNeu))) delete lg.protestNeu;
+    /* Von Hand korrigierte Protest-Zeile im Bogen (Index des Feldes): dort
+       steht die Zeile auch. */
+    var k = lg.berichtKorrekturen;
+    if (k) Object.keys(k).forEach(function (i) {
+      if (typeof k[i] === 'string' && k[i].split('\n').some(function (z) { return VORZEITIG_ZEILE.test(z.trim()); })) k[i] = ohne(k[i]);
+    });
+    if (vorher !== lg.protest || lg.vorzeitigKreuz !== undefined) {
+      if (!lg.berichtKreuze) lg.berichtKreuze = {};
+      if (!lg.protest) lg.berichtKreuze.proteste = lg.vorzeitigKreuz && lg.vorzeitigKreuz !== 'ja' ? lg.vorzeitigKreuz : 'nein';
+      delete lg.vorzeitigKreuz;
     }
     berichtStand = null;
   }
@@ -34836,6 +34898,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function berichtIstFinal(lg) {
     return !!(lg && lg.unterschriften && lg.unterschriften.heim && lg.unterschriften.gast);
   }
+  /* Laufendes Ligaspiel mit unterschriebenem Bogen: kein Einzel, keine
+     Wertung und kein Wechsel aendert sich mehr. */
+  function ligaBogenFest() {
+    return !!(S.tour && S.tour.liga && berichtIstFinal(S.tour.liga));
+  }
+  var BOGEN_FEST_TEXT = 'Beide Teamcaptains haben den Spielbericht unterschrieben – Ergebnisse und Wertungen lassen sich nicht mehr ändern.';
   function berichtFinalisieren() {
     var q = ligaBerichtQuelle();
     var final = !!(q && berichtIstFinal(q.liga));
@@ -41933,7 +42001,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'liga-kampflos-wer': {
         var kwM = matchById(UI.overlay && UI.overlay.id);
-        if (!kwM || kwM.legs.some(function (l) { return l.visits.length > 0; })) break;
+        if (!kwM || kwM.done || ligaBogenFest() || kwM.legs.some(function (l) { return l.visits.length > 0; })) break;
         var nichtDa = el.getAttribute('data-wer');
         kwM.done = true;
         kwM.kampflos = true;
@@ -41954,12 +42022,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'liga-kampflos-zurueck': {
         var kzM = matchById(UI.overlay && UI.overlay.id);
-        if (!kzM || !kzM.kampflos || geteiltesTurnier()) break;
-        kzM.done = false;
-        kzM.kampflos = false;
-        kzM.winner = null;
-        kzM.at = null;
-        if (S.tour.liga && S.tour.liga.zeitBis && nextOpenMatch()) S.tour.liga.zeitBis = null;
+        if (!kzM || !kzM.kampflos || geteiltesTurnier() || !S.tour || S.tour.beendet || ligaBogenFest()) break;
+        laKampflosZuruecknehmen([kzM]);
+        UI.overlay = null;
+        save(); render();
+        break;
+      }
+      /* Das ganze vorzeitige Ende zuruecknehmen: alle dabei kampflos
+         gewerteten Einzel wieder offen, der Grund verschwindet aus dem Bogen. */
+      case 'liga-vorzeitig-zurueck': {
+        if (geteiltesTurnier() || !S.tour || !S.tour.liga || S.tour.beendet || ligaBogenFest()) break;
+        laKampflosZuruecknehmen(S.matches.filter(function (x) { return x.kampflos && x.vorzeitig && x.done; }));
         UI.overlay = null;
         save(); render();
         break;
@@ -41969,6 +42042,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'liga-ergebnis': {
         var leM0 = matchById(el.getAttribute('data-id'));
         if (!leM0 || !(S.tour && S.tour.liga) || leM0.void || leM0.belegtVon) break;
+        /* Unterschrieben: nur noch ansehen, und das nur bei einem eingetragenen Ergebnis. */
+        if (ligaBogenFest() && !(leM0.ergebnis && leM0.done)) break;
         /* Ein hier angefangenes Einzel wird zu Ende gespielt, nicht ueberschrieben. */
         if (!leM0.ergebnis && (leM0.kampflos || leM0.legs.some(function (l) { return l.visits.length > 0; }))) break;
         UI.overlay = { type: 'liga-ergebnis', id: leM0.id };
@@ -41977,7 +42052,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'liga-ergebnis-setzen': {
         var lsM = matchById(el.getAttribute('data-id'));
-        if (!lsM || !(S.tour && S.tour.liga) || lsM.void) break;
+        if (!lsM || !(S.tour && S.tour.liga) || lsM.void || ligaBogenFest()) break;
         if (!lsM.ergebnis && (lsM.kampflos || lsM.legs.some(function (l) { return l.visits.length > 0; }))) break;
         if (lsM.done && geteiltesTurnier()) break;
         var lsH = Number(el.getAttribute('data-h')), lsG = Number(el.getAttribute('data-g'));
@@ -41996,7 +42071,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'liga-ergebnis-zurueck': {
         var lzM = matchById(UI.overlay && UI.overlay.id);
-        if (!lzM || !lzM.ergebnis || geteiltesTurnier()) break;
+        if (!lzM || !lzM.ergebnis || geteiltesTurnier() || ligaBogenFest()) break;
         lzM.done = false;
         lzM.ergebnis = false;
         lzM.winner = null;
@@ -42101,7 +42176,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'liga-aufgabe-ok': {
         var aoM = matchById(UI.overlay && UI.overlay.id);
         var aoWer = el.getAttribute('data-wer');
-        if (!aoM || aoM.done || aoM.p.indexOf(aoWer) < 0 || !S.tour || !S.tour.liga) break;
+        if (!aoM || aoM.done || aoM.p.indexOf(aoWer) < 0 || !S.tour || !S.tour.liga || ligaBogenFest()) break;
         var aoAngefangen = aoM.legs.some(function (l) { return l.visits.length > 0; });
         aoM.done = true;
         aoM.winner = aoM.p[0] === aoWer ? aoM.p[1] : aoM.p[0];
@@ -42199,6 +42274,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'liga-wechsel-ok': {
         var lo = UI.overlay;
         if (!lo || lo.type !== 'liga-wechsel-zu') break;
+        if (ligaBogenFest()) { lo.fehler = BOGEN_FEST_TEXT; render(); break; }
         var loLg = S.tour.liga;
         var neuId, loNeuAngelegt = false;
         var loTyp = wechselTyp(lo, loLg);

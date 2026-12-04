@@ -4991,6 +4991,63 @@ check('eine fruehere Protest-Korrektur bleibt, der Grund steht darunter', await 
   const t = document.querySelector('#bericht-blatt .b-protest').textContent;
   return t.indexOf('Beginn verspaetet wegen Stau') === 0 && t.includes('Testabbruch');
 }));
+/* Wertung zuruecknehmen nach vorzeitigem Ende (DRT-098): erst bleibt der
+   Grund, solange noch ein so gewertetes Einzel steht; das ganze vorzeitige
+   Ende zurueck nimmt Grund und Kreuz aus dem Bericht. */
+{
+  const vz = await page.evaluate(() => window.__dart.state().matches.filter((m) => m.kampflos && m.vorzeitig).map((m) => m.id));
+  check('das vorzeitige Ende markiert seine kampflosen Einzel', vz.length > 1, String(vz.length));
+  await page.evaluate((id) => { const D = window.__dart; D.setScreen('tournament'); D.ui().overlay = { type: 'liga-kampflos', id }; D.render(); }, vz[0]);
+  check('ein vorzeitig gewertetes Einzel bietet beide Ruecknahmen',
+    (await page.locator('#overlay-card [data-action="liga-kampflos-zurueck"]').count()) === 1 &&
+    (await page.locator('#overlay-card [data-action="liga-vorzeitig-zurueck"]').count()) === 1);
+  await page.locator('#overlay-card [data-action="liga-kampflos-zurueck"]').click();
+  check('ein Einzel zurueck: offen, der Grund bleibt fuer die anderen', await page.evaluate((id) => {
+    const S = window.__dart.state(), lg = S.tour.liga, m = S.matches.find((x) => x.id === id);
+    return !m.done && !m.kampflos && lg.protest.includes('Testabbruch') && lg.berichtKreuze.proteste === 'ja';
+  }, vz[0]));
+  await page.evaluate((id) => { const D = window.__dart; D.ui().overlay = { type: 'liga-kampflos', id }; D.render(); }, vz[1]);
+  await page.locator('#overlay-card [data-action="liga-vorzeitig-zurueck"]').click();
+  check('vorzeitiges Ende zurueck: alle Einzel offen, Grund und Kreuz weg, die alte Korrektur bleibt', await page.evaluate((ids) => {
+    const S = window.__dart.state(), lg = S.tour.liga;
+    const korr = Object.values(lg.berichtKorrekturen || {});
+    return ids.every((id) => { const m = S.matches.find((x) => x.id === id); return !m.done && !m.kampflos && !m.vorzeitig; }) &&
+      !String(lg.protest || '').includes('Testabbruch') && lg.berichtKreuze.proteste === 'nein' && !lg.zeitBis &&
+      korr.includes('Beginn verspaetet wegen Stau') && !korr.some((k) => String(k).includes('Testabbruch'));
+  }, vz));
+  await page.evaluate(() => window.__dart.setScreen('bericht'));
+  check('im Bogen: kein Grund mehr, "Proteste: nein" angekreuzt', !(await text('#bericht-blatt .b-protest')).includes('Testabbruch') &&
+    (await text('#bericht-blatt .b-protest')).includes('Beginn verspaetet') &&
+    (await text('#bericht-blatt td[data-feld="proteste"]')).replace(/\s+/g, ' ').includes('nein X'));
+  /* Wieder vorzeitig beenden - fuer den Rest der Gruppe. */
+  await page.evaluate(() => { const D = window.__dart; D.setScreen('tournament');
+    D.ui().overlay = { type: 'confirm-reset', art: 'gast', grund: 'Testabbruch: Gegner musste nach Einzel 1 gehen.' }; D.render(); });
+  await page.locator('#overlay-card [data-action="ov-reset"]').click();
+  check('erneut beendet: alles gewertet, Grund wieder einmal im Bogen', await page.evaluate(() => {
+    const S = window.__dart.state(), lg = S.tour.liga;
+    return S.screen === 'bericht' && S.matches.every((m) => m.done) && lg.protest.split('Testabbruch').length === 2 && lg.berichtKreuze.proteste === 'ja';
+  }));
+}
+/* Unterschrieben (DRT-082/Lese-Thread 3.12.): keine Wertung, kein Ergebnis
+   und kein Abgleich vom anderen iPad aendert den Bogen mehr. */
+{
+  const fest = await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), lg = S.tour.liga;
+    lg.unterschriften = { heim: 'x', gast: 'x' };
+    const m = S.matches.find((x) => x.kampflos);
+    D.setScreen('tournament');
+    D.ui().overlay = { type: 'liga-kampflos', id: m.id }; D.render();
+    const knopf = !!document.querySelector('#overlay-card [data-action="liga-kampflos-zurueck"], #overlay-card [data-action="liga-vorzeitig-zurueck"]');
+    const hinweis = document.getElementById('overlay-card').textContent.includes('unterschrieben');
+    D.action('liga-kampflos-zurueck', {});
+    D.action('liga-vorzeitig-zurueck', {});
+    const bleibt = m.done && m.kampflos && S.matches.every((x) => x.done);
+    D.ui().overlay = null;
+    delete lg.unterschriften; D.render();
+    return { knopf, hinweis, bleibt };
+  });
+  check('unterschrieben: kampflos laesst sich nicht mehr zuruecknehmen', !fest.knopf && fest.hinweis && fest.bleibt, JSON.stringify(fest));
+}
 check('alles gespielt: „Vorzeitig beenden“ gibt es nicht mehr', await page.evaluate(() => {
   const D = window.__dart; D.setScreen('tournament');
   D.ui().overlay = { type: 'liga-einst' }; D.render();

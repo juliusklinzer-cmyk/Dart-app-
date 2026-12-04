@@ -1761,6 +1761,27 @@ async function main() {
       });
       check('ein von beiden TCs unterschriebener Bogen nimmt keine Nachmeldung mehr an', finalStand === 1, String(finalStand));
 
+      /* Ebenso kein spaeteres Ergebnis vom anderen iPad: dort fehlen die
+         Unterschriften, die Ruecknahme des letzten Einzels ging noch (DRT-082). */
+      const finalErgebnis = await julius.page.evaluate(() => {
+        const D = window.__dart, S = D.state(), lg = S.tour.liga;
+        const i = S.matches.findIndex((x) => x.p.length === 2 && !x.void);
+        const vorher = JSON.parse(JSON.stringify(S.matches[i]));
+        const m = S.matches[i];
+        m.legs = [{ starter: m.p[0], visits: [], winner: m.p[0] }, { starter: m.p[1], visits: [], winner: m.p[0] }];
+        m.done = true; m.winner = m.p[0]; m.at = Date.now() - 60000; m.gemeldet = true;
+        const fremd = JSON.parse(JSON.stringify(m));
+        fremd.winner = m.p[1]; fremd.at = Date.now(); fremd.legs.forEach((l) => { l.winner = m.p[1]; });
+        lg.unterschriften = { heim: 'x', gast: 'x' };
+        D.uebernehmeTurnier({ id: S.tour.sid, plan: { matches: [], players: S.tour.players.slice(), planStand: S.tour.planStand || 0 },
+          partien: [{ matchId: m.id, result: fremd }] });
+        const bleibt = S.matches[i].winner === S.matches[i].p[0];
+        delete lg.unterschriften;
+        S.matches[i] = vorher; D.save();
+        return bleibt;
+      });
+      check('ein von beiden TCs unterschriebener Bogen nimmt kein spaeteres Ergebnis vom anderen iPad an', finalErgebnis);
+
       /* Funkloch beim Checkout: Tobis Einzel ist bei ihm fertig, das Ergebnis
          kam aber nie beim Server an. Der naechste Abgleich reicht es nach. */
       await tobi.page.evaluate((id) => {
