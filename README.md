@@ -2292,9 +2292,9 @@ schlicht nicht (404).
   der Server einmalig, wer laut Ligaleitung TC-1/TC-2 ist und ein Konto mit diesem
   Namen hat, als Captain (`teams.rollen_uebernommen`); danach zählt nur noch die Rolle.
   Das erste Konto eines neuen Teams (`konto-anlegen.mjs`) wird dessen Admin.
-- **Neutraler App-Name:** außen (Titel, Home-Bildschirm, Push ohne Titel) steht der
-  Platzhalter „Dart App“ (`APP_NAME` in `js/app.js`, `manifest.webmanifest`,
-  `index.html`, `sw.js`, `build-single.mjs`), bis der Name feststeht; das Icon ist
+- **Neutraler App-Name:** außen (Titel, Home-Bildschirm, Push ohne Titel) heißt die
+  App **Spider LG** (Julius 04.12.2026; `APP_NAME` in `js/app.js`,
+  `manifest.webmanifest`, `index.html`, `sw.js`, `build-single.mjs`); das Icon ist
   noch das von Blink 180.
 - Noch fest auf Blink 180 und erst in den nächsten Schritten je Team (BACKLOG
   DRT-136/137): Spielplan und Liga-Daten (`js/liga-daten.js`), die öffentliche

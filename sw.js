@@ -141,8 +141,8 @@ self.addEventListener('fetch', function (e) {
    (zwei Kassenbuchungen) bleiben beide stehen. */
 self.addEventListener('push', function (e) {
   var d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Dart App', text: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titel || 'Dart App', {
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titel: 'Spider LG', text: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titel || 'Spider LG', {
     body: d.text || '', icon: './icons/icon-192.webp', badge: './icons/icon-192.webp',
     tag: d.tag || undefined, data: { url: d.url || './' }
   }));

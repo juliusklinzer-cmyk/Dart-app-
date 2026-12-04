@@ -1,6 +1,6 @@
 {
-  "name": "Dart App",
-  "short_name": "Dart App",
+  "name": "Spider LG",
+  "short_name": "Spider LG",
   "description": "Die App fürs Dartteam: Training, Liga, Kasse und Turniere, 501 Double Out, Cricket und Round the World mit Finish-Vorschlägen, Ranglisten und geteilter Statistik.",
   "start_url": "./index.html",
   "scope": "./",

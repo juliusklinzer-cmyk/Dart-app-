@@ -2,7 +2,7 @@
 
 ## In Arbeit
 
-- [ ] DRT-135 Mehrere Teams, Phase 2: Team-Einstellungen (Name, Kurzname, Logo, Farbe, Lokal, Adresse, Training, SDM-Name, Absender der Spielberichte) in `teams` und in Einstellungen › Team für Admins; feste Rollen Admin, Captain, Mitglied, Gast, Kassenwart statt Namensabgleich (ersetzt DRT-102, Captains einmalig übernommen); neutraler App-Name als Platzhalter „Dart App“ – wartet auf den Namen von Julius (Vorschläge 04.12.: Doppelaus, Teamabend, Dartwerk), danach Name und neues Icon tauschen. Offen danach: öffentliche Webseite und Live-Ticker bleiben Blink 180, Spielplan/Liga-Daten je Team erst mit DRT-136 · von:Julius · am:2026-12-03
+- [ ] DRT-135 Mehrere Teams, Phase 2: Team-Einstellungen (Name, Kurzname, Logo, Farbe, Lokal, Adresse, Training, SDM-Name, Absender der Spielberichte) in `teams` und in Einstellungen › Team für Admins; feste Rollen Admin, Captain, Mitglied, Gast, Kassenwart statt Namensabgleich (ersetzt DRT-102, Captains einmalig übernommen); neutraler App-Name „Spider LG“ (Julius 04.12.); offen: neues Icon passend zum Namen. Offen danach: öffentliche Webseite und Live-Ticker bleiben Blink 180, Spielplan/Liga-Daten je Team erst mit DRT-136 · von:Julius · am:2026-12-03
 
 
 ## Wartet auf Julius
