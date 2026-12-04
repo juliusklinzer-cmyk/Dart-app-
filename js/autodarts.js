@@ -114,7 +114,9 @@
     });
     strom.addEventListener('korrektur', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
-      hinweis('Autodarts hat Dart ' + d.nr + ' auf ' + d.label + ' korrigiert – bitte prüfen.');
+      if (!cfg.an) return;
+      schlange.push({ typ: 'korrektur', a: d.aufnahme, nr: d.nr, m: Number(d.m), n: Number(d.n), label: d.label, at: Date.now() });
+      abarbeiten();
     });
     strom.addEventListener('unbekannt', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
@@ -165,6 +167,16 @@
         if (gebunden) bindung = null;
         continue;
       }
+      if (x.typ === 'korrektur') {
+        /* Autodarts hat einen Dart der Aufnahme umgestellt: steht sie noch
+           (laeuft oder wartet aufs Ziehen), stellt die App ihn mit um. */
+        schlange.shift();
+        if (gebunden && bindung.schluessel === schluessel && D.dartKorrigieren && D.dartKorrigieren(x.nr, x.m, x.n)) {
+          hinweis('Autodarts hat Dart ' + x.nr + ' auf ' + x.label + ' korrigiert – in der App auch.');
+          if (D.aufnahmeSchluessel() !== schluessel) bindung.schluessel = schluessel + '#vorbei';
+        } else hinweis('Autodarts hat Dart ' + x.nr + ' auf ' + x.label + ' korrigiert – bitte prüfen.');
+        continue;
+      }
       if (x.typ === 'entfernt') {
         schlange.shift();
         if (gebunden && bindung.schluessel === schluessel && D.offeneAufnahme() === x.nr) {
@@ -174,6 +186,16 @@
         continue;
       }
       /* Dart */
+      /* Steht in X01 noch die letzte Aufnahme (drei Darts oder Bust, nicht
+         gezogen)? Ein weiterer Dart derselben Aufnahme der Bruecke (nach
+         einem Bust weitergeworfen) zaehlt nicht; der erste Dart einer neuen
+         bucht sie (das Ziehen kam nicht an) und gilt dann dem Naechsten. */
+      if (D.aufnahmeGehalten && D.aufnahmeGehalten()) {
+        if (gebunden) { schlange.shift(); hinweis('Aufnahme ist schon vorbei – ' + x.label + ' nicht gebucht.'); continue; }
+        D.aufnahmeAuffuellen();
+        bindung = null;
+        continue;
+      }
       if (D.offeneAufnahme() < 0 || !schluessel) { schlange.shift(); hinweis('Kein Spiel am Wurf – ' + x.label + ' nicht gebucht.'); continue; }
       if (gebunden && bindung.schluessel !== schluessel) {
         schlange.shift();

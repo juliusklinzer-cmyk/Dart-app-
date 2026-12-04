@@ -2420,7 +2420,9 @@
        lenkt ab. Am Game Day oder im Zahnrad laesst es sich je Spiel
        einschalten (Julius 29.11.); das entscheidet feiernAn. */
     // Höher geht es mit drei Darts nicht.
-    if (!isBust && score === MAX_VISIT) feiere180(pid);
+    var schonGefeiert = UI.schonGefeiert; UI.schonGefeiert = false;
+    if (schonGefeiert) { /* Autodarts: beim dritten Dart gefeiert */ }
+    else if (!isBust && score === MAX_VISIT) feiere180(pid);
     // Die 60 gehört dem Löwen – bei jeder geworfenen 60 (siehe feiere60).
     else if (!isBust && score === FEIER_60) feiere60(pid);
 
@@ -2668,6 +2670,33 @@
     } catch (e) { /* lieber T20 als kein Dart */ }
     return 'T20';
   }
+  /* Autodarts (Julius 04.12.): nach dem dritten Dart (oder einem Bust)
+     bleibt die Aufnahme stehen, bis die Pfeile gezogen sind - wie bei
+     Autodarts selbst. So sieht man Darts und Summe noch und kann einen
+     falsch erkannten Dart korrigieren. Gebucht wird beim Ziehen, mit
+     "Weiter" oder spaetestens mit dem ersten Dart der naechsten Aufnahme.
+     '' = nichts steht, 'voll' = drei Darts, 'bust' = ueberworfen. */
+  function x01Gehalten() {
+    if (!UI.darts.length || S.screen !== 'game' || !autodartsAn()) return '';
+    var m = currentMatch();
+    if (!m || m.done) return '';
+    var leg = activeLeg(m);
+    if (!leg) return '';
+    var after = remainingIn(leg, activePlayer(leg, m)) - sum(UI.darts, function (d) { return d.v; });
+    var letzter = UI.darts[UI.darts.length - 1];
+    if (after < 0 || after === 1 || (after === 0 && letzter.m !== 2)) return 'bust';
+    if (after === 0) return '';
+    return UI.darts.length >= 3 ? 'voll' : '';
+  }
+  /* Die stehende Aufnahme buchen (Ziehen, "Weiter", naechster Dart).
+     Gefeiert wurde schon beim dritten Dart. */
+  function gehalteneBuchen() {
+    var art = x01Gehalten();
+    if (!art) return false;
+    UI.schonGefeiert = true;
+    commitVisit(sum(UI.darts, function (d) { return d.v; }), 3, false, art === 'bust', UI.darts);
+    return true;
+  }
   function pushDart(mult, num, pos) {
     UI.error = '';
     var m = currentMatch();
@@ -2676,6 +2705,12 @@
       UI.error = spielerName(liveAmWurf(liveSpiel())) + ' trägt gerade selbst ein – warte, bis die Aufnahme gebucht ist.';
       render();
       return false;
+    }
+    /* Steht noch die letzte Aufnahme (Autodarts, nicht gezogen): erst sie
+       buchen, dann zaehlt dieser Dart fuer den Naechsten. */
+    if (gehalteneBuchen()) {
+      m = currentMatch();
+      if (!m || m.done) return false;
     }
     UI.dartsFremd = false;   // ab jetzt ist es meine Aufnahme
     var leg = activeLeg(m);
@@ -2702,12 +2737,20 @@
     if (after < 0 || after === 1 || (after === 0 && mult !== 2)) {
       /* Ein Bust beendet die Aufnahme: sie zaehlt immer drei Darts - genau
          wie bei der Punkte-Eingabe, sonst haengen Average und Bestes Leg
-         vom Eingabeweg ab. */
+         vom Eingabeweg ab. Mit Autodarts bleibt sie bis zum Ziehen stehen. */
+      if (autodartsAn()) { save(); render(); return true; }
       commitVisit(total, 3, false, true, UI.darts);
       return true;
     }
     if (after === 0) { commitVisit(total, thrown, true, false, UI.darts); return true; }
-    if (thrown === 3) { commitVisit(total, 3, false, false, UI.darts); return true; }
+    if (thrown === 3) {
+      if (autodartsAn()) {
+        if (total === MAX_VISIT) feiere180(pid);
+        else if (total === FEIER_60) feiere60(pid);
+        save(); render(); return true;
+      }
+      commitVisit(total, 3, false, false, UI.darts); return true;
+    }
     save();            // uebersteht einen Neustart; schickt den Dart sofort zum anderen Tablet
     render();
     return true;
@@ -9748,6 +9791,31 @@
     out.forEach(function (d) { d.x = d.ax * k.s * k.fx; d.y = d.ay * k.s * k.fy; });
     return out;
   }
+  /* Ein Dart mit Rohposition (ax, ay) als Punkt auf der Scheibe in mm,
+     SVG-Achsen (20 oben, y nach unten). Einheit und Achsen wie in der
+     Autodarts-Statistik: der Abgleich ueber alle bisherigen Darts, sonst
+     die erste Deutung, bei der die Position im gemeldeten Feld liegt. Passt
+     keine (oder kein Abgleich bei einem Fehlwurf): null, dann Feldmitte. */
+  var adSvgCache = { key: '', p: null }, adKalibAm = 0;
+  function adSvgPunkt(d) {
+    if (!d || typeof d.ax !== 'number' || typeof d.ay !== 'number' || !isFinite(d.ax) || !isFinite(d.ay)) return null;
+    var key = d.ax + ',' + d.ay + ',' + d.m + ',' + d.n + ',' + (adKalibCache.k ? adKalibCache.key : '');
+    if (adSvgCache.key === key) return adSvgCache.p;
+    var k = adKalibCache.k && adKalibCache.k.treffer >= 10 ? adKalibCache.k : null;
+    var kandidaten = k ? [k] : [];
+    [170, 1, 10, 225].forEach(function (sk) { [1, -1].forEach(function (fx) { [1, -1].forEach(function (fy) { kandidaten.push({ s: sk, fx: fx, fy: fy }); }); }); });
+    var p = null;
+    for (var i = 0; i < kandidaten.length && !p; i++) {
+      var c = kandidaten[i], x = d.ax * c.s * c.fx, y = d.ay * c.s * c.fy, f = adFeld(x, y);
+      /* Abgeglichen: die Position gilt, wie sie ist (auch daneben). Sonst
+         nur, wenn sie das gemeldete Feld trifft. */
+      if (c === k || (d.n !== 0 && f.n === d.n && f.m === d.m)) p = [x, -y];
+    }
+    /* Weiter als der Scheibenrand: an den Rand der Zeichnung. */
+    if (p) { var r = Math.sqrt(p[0] * p[0] + p[1] * p[1]); if (r > 200) { p = [p[0] * 200 / r, p[1] * 200 / r]; } }
+    adSvgCache = { key: key, p: p };
+    return p;
+  }
   function adName(d) { return d.n === 0 ? 'Miss' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : (d.m === 3 ? 'T' : d.m === 2 ? 'D' : 'S') + d.n; }
   function adMittel(liste, f) { return liste.length ? liste.reduce(function (a, d) { return a + f(d); }, 0) / liste.length : null; }
   function stAutodartsKarte(p) {
@@ -15370,12 +15438,17 @@
       '<div class="num-grid lz-ziffern lz-ed" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
   }
   /* Autodarts (Entwurf ZaehlenAutodarts): Lage, Scheibe, die drei Pfeile. */
-  function lzAutodartsHtml(route) {
+  function lzAutodartsHtml(route, gehalten, summe) {
     var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
     var text = lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text || 'Autodarts';
+    /* Steht die Aufnahme bis zum Ziehen: Summe (oder Bust) gross, dazu
+       "Weiter", falls das Ziehen nicht ankommt. */
+    var halt = gehalten ? '<div class="lz-ad-halt' + (gehalten === 'bust' ? ' bust' : '') + '" role="status">' +
+      '<b>' + (gehalten === 'bust' ? 'Bust' : summe) + '</b><span>Pfeile ziehen</span>' +
+      '<button type="button" class="lz-text" data-action="end-visit">Weiter</button></div>' : '';
     return '<div class="lz-eingabe lz-ad">' +
       '<div class="lz-ad-kopf"><span class="lz-ad-lage ' + esc(lage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(text) + '</span></div>' +
-      '<div class="lz-ad-scheibe">' + grossScheibe(UI.darts, route && UI.darts.length < 3 ? route[0] : null) + '</div>' +
+      '<div class="lz-ad-scheibe">' + grossScheibe(UI.darts, route && UI.darts.length < 3 ? route[0] : null) + halt + '</div>' +
       lzPfeileHtml(route, 'lz-ad-pfeile') +
       '<div class="lz-ad-fuss"><span class="lz-leise">Falsch erkannt? Dann von Hand.</span>' +
         '<button type="button" class="lz-text" data-action="ad-korrigieren">Aufnahme korrigieren</button></div></div>';
@@ -15519,7 +15592,11 @@
        und die Karten zeigen den Stand statt der Dartzahl. */
     var qSt = schnell && (mehrereLegs(m) || m.session) ? satzStand(m) : null;
 
-    var pendingSum = sum(UI.darts, function (d) { return d.v; });
+    /* Autodarts: steht die Aufnahme bis zum Ziehen (x01Gehalten), zeigt
+       ein Bust schon den Rest von vorher - genau so wird er gebucht. */
+    var gehaltenArt = x01Gehalten();
+    var aufnahmeSumme = sum(UI.darts, function (d) { return d.v; });
+    var pendingSum = gehaltenArt === 'bust' ? 0 : aufnahmeSumme;
     var restActive = remainingIn(leg, active) - pendingSum;
     var mode = effectiveMode(restActive);
     /* Der Kamera-Modus zeigt die Einzel-Darts-Ansicht: die vom iPhone
@@ -15529,7 +15606,7 @@
     var fern = anzeige === 'turnier';
     var dartsLeft = anzeige === 'darts' || UI.darts.length ? 3 - UI.darts.length : 3;
     var lage = x01Lage(m, leg, active);
-    var route = ohneFinish ? null : Checkout.suggest(restActive, dartsLeft, lieblingsDoppel(active, lage));
+    var route = ohneFinish || gehaltenArt ? null : Checkout.suggest(restActive, dartsLeft, lieblingsDoppel(active, lage));
     var danach = spielerDanach(m, active);
 
     /* Kopf: Spiel und Stand. In der Fernsteuerung ab drei Spielern steht
@@ -15831,7 +15908,7 @@
          nicht T20 D4) - wie im alten Spielbild (felderHTML). Kein Finish
          mehr: der Stellwurf (Pfeile und Karte). */
       var routeLz = route, stellLz = null;
-      if (anzeige === 'darts' && !ohneFinish && !m.done && UI.darts.length < 3) {
+      if (anzeige === 'darts' && !ohneFinish && !m.done && UI.darts.length < 3 && !gehaltenArt) {
         var plDbl = lieblingsDoppel(active, lage);
         var plan = UI.darts.length ? planFuer(remainingIn(leg, active), 3, plDbl) : null;
         var planGilt = !!plan && plan.darts.length > UI.darts.length && UI.darts.every(function (d, i) {
@@ -15918,9 +15995,9 @@
           /* Autodarts (Entwurf ZaehlenAutodarts): die Scheibe mit den Darts
              der Aufnahme statt des Tastenfelds; von Hand korrigieren ueber
              "Aufnahme korrigieren" (bis zur naechsten Aufnahme). */
-          eingabe = lzAutodartsHtml(routeLz);
+          eingabe = lzAutodartsHtml(routeLz, gehaltenArt, aufnahmeSumme);
         } else if (anzeige === 'darts') {
-          eingabe = lzEinzelDartsHtml(routeLz, pendingSum, stellLz);
+          eingabe = lzEinzelDartsHtml(routeLz, gehaltenArt === 'bust' ? 'Bust' : aufnahmeSumme, stellLz);
         } else {
           var qRest = m.done ? 0 : remainingIn(leg, active);
           var tasten = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-key="' + n + '">' + n + '</button>'; }).join('') +
@@ -16274,27 +16351,30 @@
     var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
     var lageFarbe = lage.farbe === 'gruen' ? c.blau : lage.farbe === 'gelb' ? c.gelb : c.rot;
     var lageText = lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text;
+    var gehalten = x01Gehalten();
     var spieler = function (pid) {
       var dran = pid === active && !m.done;
       var darts = dran ? UI.darts : [];
       var offen = dran ? sum(darts, function (d) { return d.v; }) : 0;
-      var rest = remainingIn(leg, pid) - offen;
+      /* Bust steht bis zum Ziehen: der Rest ist schon der von vorher. */
+      var rest = remainingIn(leg, pid) - (dran && gehalten === 'bust' ? 0 : offen);
       var ohneFinish = m.kind !== 'quick' && S.tour && S.tour.liga && !S.tour.liga.finish;
-      var weg = dran && !ohneFinish && rest >= 2 && rest <= 170 ? Checkout.suggest(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
+      var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? Checkout.suggest(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
       var kacheln = [];
       for (var i = 0; i < 3; i++) {
         if (darts[i]) kacheln.push('<span class="g-k">' + esc(dartLabel(darts[i])) + '</span>');
         else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg">' + esc(weg[i - darts.length]) + '</span>');
         else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + '"></span>');
       }
-      kacheln.push('<span class="g-k g-summe">' + (darts.length ? offen : '') + '</span>');
+      kacheln.push('<span class="g-k g-summe' + (dran && gehalten === 'bust' ? ' g-bust' : '') + '">' + (darts.length ? (dran && gehalten === 'bust' ? 'BUST' : offen) : '') + '</span>');
       var eigene = (leg.visits || []).filter(function (v) { return v.p === pid; }).slice(-6).reverse();
       var verlauf = eigene.map(function (v, i) {
         return '<span class="' + (i === 0 ? 'g-neu' : '') + (wieBust(v) ? ' g-bust' : '') + '">' + (wieBust(v) ? (v.s ? v.s : '0') : v.s) + '</span>';
       }).join('');
       var lw = grossLegWerte(leg, pid);
       var st = collectStats([{ matches: [m], start: start }], [pid])[pid]; finalize(st);
-      var unter = solo ? 'Dart ' + Math.min(3, darts.length + 1) + ' von 3 · Darts im Leg ' + (lw.darts + darts.length)
+      var unter = dran && gehalten ? 'Pfeile ziehen' + (solo ? ' · Darts im Leg ' + (lw.darts + 3) : '')
+        : solo ? 'Dart ' + Math.min(3, darts.length + 1) + ' von 3 · Darts im Leg ' + (lw.darts + darts.length)
         : dran ? 'Am Wurf' + (leg.starter === pid ? ' · warf Leg ' + legNr + ' an' : '') : m.done ? (m.winner === pid ? 'Gewinnt' : '') : 'Wartet';
       return '<section class="g-spieler' + (dran || solo ? ' g-dran' : '') + '" aria-label="' + esc(ligaName(pid)) + '">' +
         '<div class="g-oben"><div class="g-wer"><span class="g-name">' + esc(grossName(pid)) + '</span><span class="g-unter">' + esc(unter) + '</span></div>' +
@@ -16309,10 +16389,11 @@
     var wegAktiv = null;
     if (active && !m.done) {
       var restA = remainingIn(leg, active) - sum(UI.darts, function (d) { return d.v; });
-      if (restA >= 2 && restA <= 170 && UI.darts.length < 3) wegAktiv = Checkout.suggest(restA, 3 - UI.darts.length, lieblingsDoppel(active, x01Lage(m, leg, active)));
+      if (!gehalten && restA >= 2 && restA <= 170 && UI.darts.length < 3) wegAktiv = Checkout.suggest(restA, 3 - UI.darts.length, lieblingsDoppel(active, x01Lage(m, leg, active)));
     }
     var mitte = '<div class="g-scheibe-box"><span class="g-status" role="status"><i style="background:' + lageFarbe + '"></i>' + esc(lageText) + '</span>' +
-      grossScheibe(treffer, wegAktiv && wegAktiv[0]) + '</div>';
+      grossScheibe(treffer, wegAktiv && wegAktiv[0]) +
+      (gehalten ? '<button type="button" class="g-knopf g-weiter" data-action="end-visit">Weiter</button>' : '') + '</div>';
     var inhalt = solo
       ? '<main class="g-haupt g-solo">' + spieler(m.p[0]) + mitte + grossTraining(m.p[0], m) + '</main>'
       : '<main class="g-haupt">' + spieler(m.p[0]) + mitte + spieler(m.p[1]) + '</main>';
@@ -16349,11 +16430,21 @@
       if (i < 0) return null;
       return grossPunkt(mult === 3 ? 103 : mult === 2 ? 166 : 135, i * 18);
     };
+    /* Mit Position (Autodarts, Bruecke ab 1.1.0) sitzt der Punkt genau
+       dort, wo der Dart steckt - auch daneben; sonst in der Feldmitte. */
+    if ((!adKalibCache.k || (adKalibCache.k.treffer < 10 && Date.now() - adKalibAm > 60000)) && darts.some(function (d) { return typeof d.ax === 'number'; })) {
+      /* Einheit und Achsen aus den bisherigen Autodarts-Darts - einmal,
+         solange es noch zu wenige sind hoechstens jede Minute neu. */
+      adKalibAm = Date.now();
+      var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
+      if (kl) adDartsVon(activePlayer(kl, km));
+    }
     var punkte = darts.map(function (d, i) {
-      var p = d.n ? ort(d.m, d.n) : null;
+      var genau = adSvgPunkt(d);
+      var p = genau ? [genau[0].toFixed(1), genau[1].toFixed(1)] : d.n ? ort(d.m, d.n) : null;
       if (!p) return '';
-      p = p.split(' ');
-      return '<circle class="g-dart" cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>';
+      if (!genau) p = p.split(' ');
+      return '<circle class="g-dart' + (genau ? ' genau' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (genau ? 6 : 5) + '"/>';
     }).join('');
     var zielHtml = '';
     var zm = /^([TD]?)(\d+|Bull|BULL|DB)$/.exec(String(ziel || ''));
@@ -16365,8 +16456,11 @@
     var text = darts.length ? 'Scheibe mit den Darts dieser Aufnahme: ' + darts.map(dartLabel).join(', ') : 'Scheibe, noch kein Dart in dieser Aufnahme';
     return '<svg class="g-scheibe" role="img" aria-label="' + esc(text) + '" viewBox="-206 -206 412 412">' + grossScheibeGrund + zielHtml + punkte + '</svg>';
   }
-  /* Rechts im Training: heute gegen alle bisherigen Trainings (allein
-     gespielte Schnelle X01). */
+  /* Rechts im Training (Julius 04.12.): die Zahlen des laufenden Legs, von
+     heute und aller Trainings nebeneinander, darunter zwei Diagramme - die
+     Legs von heute (das laufende waechst mit jedem Dart mit) und die
+     Aufnahmen dieses Legs mit dem Schnitt als Linie. Die Darts der
+     offenen Aufnahme zaehlen ueberall schon mit. */
   function grossTraining(pid, m) {
     var heute = heuteISO();
     var alle = [], heutige = [];
@@ -16375,21 +16469,23 @@
       alle.push({ matches: h.matches, start: (h.settings && h.settings.start) || 501 });
       if (isoTag(h.at) === heute) heutige.push({ matches: h.matches, start: (h.settings && h.settings.start) || 501 });
     });
-    var jetzt = { matches: [m], start: matchStart(m) };
+    /* Das laufende Spiel mit der offenen Aufnahme als vorlaeufige Aufnahme. */
+    var leg = activeLeg(m);
+    var offenLeg = leg && !leg.winner ? leg : null;
+    var legLive = offenLeg || leg || null;
+    if (offenLeg && UI.darts.length && !m.done && activePlayer(offenLeg, m) === pid) {
+      var halt = x01Gehalten();
+      var summe = sum(UI.darts, function (d) { return d.v; });
+      var vorl = halt === 'bust' ? { p: pid, s: 0, d: 3, b: true, c: false, o: summe, k: UI.darts, offen: true }
+        : { p: pid, s: summe, d: UI.darts.length, b: false, c: false, o: 0, k: UI.darts, offen: true };
+      legLive = Object.assign({}, offenLeg, { visits: offenLeg.visits.concat([vorl]) });
+    }
+    var mLive = Object.assign({}, m, { legs: m.legs.map(function (l) { return l === offenLeg ? legLive : l; }) });
+    var jetzt = { matches: [mLive], start: matchStart(m) };
     var stH = collectStats(heutige.concat([jetzt]), [pid])[pid]; finalize(stH);
     var stA = collectStats(alle.concat([jetzt]), [pid])[pid]; finalize(stA);
-    /* Legs (fertige, 501er) in zeitlicher Folge fuer das Diagramm. */
-    var legs = [];
-    alle.concat([jetzt]).forEach(function (l) {
-      l.matches.forEach(function (mm) {
-        (mm.legs || []).forEach(function (lg) {
-          if (!lg.winner) return;
-          var w = grossLegWerte(lg, pid);
-          if (w.darts) legs.push({ avg: w.avg, darts: w.darts, heute: l === jetzt || heutige.indexOf(l) >= 0 });
-        });
-      });
-    });
-    var t20 = function (lists) {
+    var stL = legLive ? finalize(collectStats([{ matches: [{ p: m.p, legs: [legLive] }], start: matchStart(m) }], [pid])[pid]) : null;
+    var t20 = function (lists, min) {
       var tr = 0, n = 0;
       lists.forEach(function (l) { l.matches.forEach(function (mm) { (mm.legs || []).forEach(function (lg) {
         var r = l.start || 501;
@@ -16399,52 +16495,76 @@
           if (!v.b) r -= v.s || 0;
         });
       }); }); });
-      return n >= 9 ? tr / n * 100 : NaN;
+      return n >= min ? tr / n * 100 : NaN;
     };
-    var t20H = t20(heutige.concat([jetzt])), t20A = t20(alle.concat([jetzt]));
-    var diff = function (a, b, prozent) {
-      if (!isFinite(a) || !isFinite(b)) return '';
-      var d = a - b;
-      return '<span class="g-diff' + (d < 0 ? ' minus' : '') + '">' + (d >= 0 ? '+' : '−') + grossKomma(Math.abs(d), prozent ? 0 : 1) + (prozent ? ' %' : '') + '</span>';
-    };
-    var heuteLegs = legs.filter(function (l) { return l.heute; });
-    var kachel = function (titel, wert, neben) {
-      return '<div class="g-wert"><span class="g-titel">' + titel + '</span><div><b>' + wert + '</b>' + (neben || '') + '</div></div>';
-    };
-    var html = '<div class="g-training"><div class="g-block"><div class="g-zeile"><span class="g-ueber">HEUTE</span><span class="g-hinweis">Vergleich mit allen Trainings</span></div>' +
-      '<div class="g-werte">' +
-        kachel('SCHNITT', stH.darts ? grossKomma(stH.avg) : '–', stH.darts ? diff(stH.avg, stA.avg) : '') +
-        kachel('ERSTE 9', stH.first9Darts ? grossKomma(stH.first9) : '–', stH.first9Darts ? diff(stH.first9, stA.first9) : '') +
-        kachel('DOPPELQUOTE', stH.doubleAttempts ? grossKomma(stH.doubleQuote, 0) + ' %' : '–', stH.doubleAttempts && stA.doubleAttempts ? diff(stH.doubleQuote, stA.doubleQuote, true) : '') +
-        kachel('T20 QUOTE', isFinite(t20H) ? grossKomma(t20H, 0) + ' %' : '–', diff(t20H, t20A, true)) +
-        kachel('BESTES LEG', stH.bestLeg ? stH.bestLeg + ' Darts' : '–', stA.bestLeg ? '<span class="g-diff leise">Rekord ' + stA.bestLeg + '</span>' : '') +
-        kachel('LEGS', String(heuteLegs.length), heuteLegs.length ? '<span class="g-diff leise">Ø ' + Math.round(sum(heuteLegs, function (l) { return l.darts; }) / heuteLegs.length) + ' Darts</span>' : '') +
-      '</div></div>';
-    var letzte = legs.slice(-12);
-    if (letzte.length) {
-      var max = Math.max.apply(null, letzte.map(function (l) { return l.avg; }).concat([stA.avg || 0])) * 1.15 || 1;
-      var breit = 1000 / 12, y = function (v) { return (300 - v / max * 280).toFixed(1); };
-      var linie = letzte.map(function (l, i) {
-        var von = Math.max(0, i - 2), teil = letzte.slice(von, i + 1);
-        return (i * breit + breit / 2).toFixed(1) + ',' + y(sum(teil, function (x) { return x.avg; }) / teil.length);
-      }).join(' ');
-      var ersterHeute = -1;
-      letzte.forEach(function (l, i) { if (l.heute && ersterHeute < 0) ersterHeute = i; });
-      var balken = letzte.map(function (l, i) {
-        var x = i * breit + breit * 0.22, hoehe = 300 - Number(y(l.avg));
-        return '<rect x="' + x.toFixed(1) + '" y="' + y(l.avg) + '" width="' + (breit * 0.56).toFixed(1) + '" height="' + hoehe.toFixed(1) + '" rx="8" class="' + (l.heute ? 'g-heute' : 'g-frueher') + '"/>' +
-          (l.heute ? '<text x="' + (i * breit + breit / 2).toFixed(1) + '" y="' + (Number(y(l.avg)) - 12) + '" text-anchor="middle" class="g-bw">' + grossKomma(l.avg) + '</text>' : '');
+    var t20L = legLive ? t20([{ matches: [{ legs: [legLive] }], start: matchStart(m) }], 1) : NaN;
+    var t20H = t20(heutige.concat([jetzt]), 9), t20A = t20(alle.concat([jetzt]), 9);
+    /* Fertige Legs von heute (alle Startwerte) und das laufende. */
+    var legsHeute = [];
+    heutige.concat([jetzt]).forEach(function (l) {
+      l.matches.forEach(function (mm) {
+        (mm.legs || []).forEach(function (lg) {
+          if (!lg.winner) return;
+          var w = grossLegWerte(lg, pid);
+          if (w.darts) legsHeute.push({ avg: w.avg, darts: w.darts, offen: false });
+        });
+      });
+    });
+    var wL = legLive ? grossLegWerte(legLive, pid) : null;
+    if (offenLeg && wL && wL.darts) legsHeute.push({ avg: wL.avg, darts: wL.darts, offen: true });
+
+    var z = function (x, n) { return isFinite(x) ? grossKomma(x, n) : '–'; };
+    var reihen = [
+      ['SCHNITT', stL && stL.darts ? z(stL.avg) : '–', stH.darts ? z(stH.avg) : '–', stA.darts ? z(stA.avg) : '–'],
+      ['ERSTE 9', stL && stL.first9Darts ? z(stL.first9) : '–', stH.first9Darts ? z(stH.first9) : '–', stA.first9Darts ? z(stA.first9) : '–'],
+      ['DOPPELQUOTE', stL && stL.doubleAttempts ? z(stL.doubleQuote, 0) + ' %' : '–', stH.doubleAttempts ? z(stH.doubleQuote, 0) + ' %' : '–', stA.doubleAttempts ? z(stA.doubleQuote, 0) + ' %' : '–'],
+      ['T20 QUOTE', isFinite(t20L) ? z(t20L, 0) + ' %' : '–', isFinite(t20H) ? z(t20H, 0) + ' %' : '–', isFinite(t20A) ? z(t20A, 0) + ' %' : '–'],
+      ['DARTS', wL && wL.darts ? String(wL.darts) : '–', plural(legsHeute.filter(function (l) { return !l.offen; }).length, 'Leg', 'Legs'), stA.bestLeg ? 'Rekord ' + stA.bestLeg : '–']
+    ];
+    var tabelle = '<table class="g-tab"><thead><tr><th></th><th>DIESES LEG</th><th>HEUTE</th><th>ALLE</th></tr></thead><tbody>' +
+      reihen.map(function (r) {
+        return '<tr><th>' + r[0] + '</th><td class="g-tl">' + r[1] + '</td><td class="g-th">' + r[2] + '</td><td>' + r[3] + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    var html = '<div class="g-training"><div class="g-block">' + tabelle + '</div>';
+
+    /* Saeulen 0..max mit Wert darueber, optional eine Linie und eine Marke. */
+    var saeulen = function (werte, max, opt) {
+      var n = Math.max(werte.length, opt.min || 1), breit = 1000 / n;
+      var y = function (v) { return (opt.h - 40 - Math.min(v, max) / max * (opt.h - 80)).toFixed(1); };
+      var unten = opt.h - 40;
+      var s = werte.map(function (w, i) {
+        var x = i * breit + breit * 0.18, oben = Number(y(w.v));
+        return '<rect x="' + x.toFixed(1) + '" y="' + oben.toFixed(1) + '" width="' + (breit * 0.64).toFixed(1) + '" height="' + Math.max(0, unten - oben).toFixed(1) + '" rx="8" class="' + w.cls + '"/>' +
+          '<text x="' + (i * breit + breit / 2).toFixed(1) + '" y="' + (oben - 10).toFixed(1) + '" text-anchor="middle" class="g-bw">' + w.text + '</text>' +
+          (w.unten ? '<text x="' + (i * breit + breit / 2).toFixed(1) + '" y="' + (opt.h - 6) + '" text-anchor="middle" class="g-st">' + w.unten + '</text>' : '');
       }).join('');
-      var sechs = legs.slice(-6), davor = legs.slice(-12, -6);
-      var mittel = function (l) { return l.length ? sum(l, function (x) { return x.avg; }) / l.length : NaN; };
-      html += '<div class="g-block"><div class="g-zeile"><span class="g-ueber">LETZTE ' + letzte.length + ' LEGS</span><span class="g-hinweis">Linie: Schnitt über 3 Legs</span></div>' +
-        '<svg class="g-diagramm" viewBox="0 0 1000 360" role="img" aria-label="Schnitt der letzten ' + letzte.length + ' Legs">' + balken +
-          '<polyline points="' + linie + '" class="g-linie"/>' +
-          (stA.darts ? '<line x1="0" x2="1000" y1="' + y(stA.avg) + '" y2="' + y(stA.avg) + '" class="g-schnitt"/><text x="1000" y="' + (Number(y(stA.avg)) + 30) + '" text-anchor="end" class="g-st">Ø aller Zeiten ' + grossKomma(stA.avg) + '</text>' : '') +
-          '<line x1="0" x2="1000" y1="300" y2="300" class="g-achse"/>' +
-          (ersterHeute >= 0 ? '<text x="' + (ersterHeute * breit).toFixed(1) + '" y="340" class="g-st">heute</text>' : '') + '</svg>' +
-        (davor.length ? '<div class="g-vergleich"><span>Letzte 6 Legs <b>' + grossKomma(mittel(sechs)) + '</b></span><span>Davor <b>' + grossKomma(mittel(davor)) + '</b></span>' + diff(mittel(sechs), mittel(davor)) + '</div>' : '') +
-        '</div>';
+      if (opt.linie && opt.linie.length > 1) s += '<polyline points="' + opt.linie.map(function (v, i) { return (i * breit + breit / 2).toFixed(1) + ',' + y(v); }).join(' ') + '" class="g-linie"/>';
+      if (opt.marke) s += '<line x1="0" x2="1000" y1="' + y(opt.marke.v) + '" y2="' + y(opt.marke.v) + '" class="g-schnitt"/><text x="1000" y="' + (Number(y(opt.marke.v)) - 10) + '" text-anchor="end" class="g-st">' + opt.marke.text + '</text>';
+      return '<svg class="g-diagramm" viewBox="0 0 1000 ' + opt.h + '" role="img" aria-label="' + esc(opt.label) + '">' + s +
+        '<line x1="0" x2="1000" y1="' + unten + '" y2="' + unten + '" class="g-achse"/></svg>';
+    };
+
+    /* 1) Legs von heute: das laufende Leg (hell) aendert sich mit jedem Dart. */
+    var legsZeigen = legsHeute.slice(-10);
+    var nr0 = legsHeute.length - legsZeigen.length;
+    if (legsZeigen.length) {
+      var maxL = Math.max(60, Math.max.apply(null, legsZeigen.map(function (l) { return l.avg; }).concat([stA.avg || 0])) * 1.12);
+      html += '<div class="g-block g-block-eng"><div class="g-zeile"><span class="g-ueber">LEGS HEUTE</span><span class="g-hinweis">Schnitt je Leg, das laufende live</span></div>' +
+        saeulen(legsZeigen.map(function (l, i) { return { v: l.avg, text: z(l.avg), cls: l.offen ? 'g-live' : 'g-heute', unten: l.offen ? 'jetzt' : 'Leg ' + (nr0 + i + 1) }; }), maxL,
+          { h: 250, min: 6, label: 'Schnitt je Leg heute', marke: stA.darts ? { v: stA.avg, text: 'Ø alle ' + z(stA.avg) } : null }) + '</div>';
+    }
+    /* 2) Aufnahmen dieses Legs, die offene waechst mit; Linie = Schnitt bis dahin. */
+    if (legLive) {
+      var eig = legLive.visits.filter(function (v) { return v.p === pid; });
+      var pts = 0, ds = 0, schnitt = [];
+      var werte = eig.map(function (v) {
+        pts += v.b ? 0 : v.s; ds += v.d || 0; schnitt.push(ds ? pts / ds * 3 : 0);
+        return { v: v.b ? 0 : v.s, text: v.b ? 'B' : String(v.s), cls: v.offen ? 'g-live' : 'g-heute' };
+      }).slice(-12);
+      schnitt = schnitt.slice(-12);
+      html += '<div class="g-block g-block-eng"><div class="g-zeile"><span class="g-ueber">DIESES LEG</span><span class="g-hinweis">Punkte je Aufnahme · Linie: Schnitt</span></div>' +
+        (werte.length ? saeulen(werte, 180, { h: 250, min: 8, label: 'Punkte je Aufnahme in diesem Leg', linie: schnitt })
+          : '<p class="g-hinweis g-leer-text">Noch keine Aufnahme in diesem Leg.</p>') + '</div>';
     }
     return html + '</div>';
   }
@@ -25512,6 +25632,8 @@
         var em = currentMatch();
         if (!em || em.done) return;
         pomp();
+        /* Autodarts: die stehende Aufnahme (drei Darts oder Bust) weiter. */
+        if (gehalteneBuchen()) break;
         // Fehlende Darts als Fehlwürfe ergänzen, dann normal verbuchen.
         while (UI.darts.length < 3) UI.darts.push({ m: 1, n: 0, v: 0 });
         var total = sum(UI.darts, function (d) { return d.v; });
@@ -26442,7 +26564,10 @@
   }
   function aufnahmeAuffuellen() {
     var n = offeneAufnahme();
-    if (n <= 0 || n >= 3 || UI.overlay) return false;
+    if (UI.overlay) return false;
+    /* Gezogen nach dem dritten Dart oder einem Bust: jetzt buchen. */
+    if (S.screen === 'game' && !vglAutodartsAktiv() && x01Gehalten()) return gehalteneBuchen();
+    if (n <= 0 || n >= 3) return false;
     if (vglAutodartsAktiv()) {
       /* Gezogen vor dem dritten Dart: der Rest ging daneben (ohne Stelle). */
       var schl = aufnahmeSchluessel();
@@ -26450,6 +26575,30 @@
       return true;
     }
     handleAction(AUFNAHME_ENDE[S.screen], null);
+    return true;
+  }
+
+  /* Autodarts hat Dart nr der laufenden (oder stehenden) Aufnahme auf ein
+     anderes Feld korrigiert: in X01 die Darts ab nr neu buchen, damit Bust
+     und Finish neu gelten. Andere Spielarten: nur der Hinweis (false). */
+  function dartKorrigieren(nr, mult, num) {
+    if (S.screen !== 'game' || vglAutodartsAktiv() || UI.overlay) return false;
+    var m = currentMatch();
+    if (!m || m.done || nr < 1 || nr > UI.darts.length) return false;
+    mult = Number(mult); num = Number(num);
+    if (!(num === 25 || (num >= 0 && num <= 20 && num % 1 === 0)) || !(mult >= 1 && mult <= 3)) return false;
+    if (num === 25 && mult > 2) mult = 2;
+    if (num === 0) mult = 1;
+    var rest = UI.darts.splice(nr - 1);
+    rest[0] = { m: mult, n: num, v: mult * num };   // die alte Position passt nicht mehr
+    var schl = aufnahmeSchluessel();
+    for (var i = 0; i < rest.length; i++) {
+      /* Steht die Aufnahme schon (Bust), gehoeren spaetere Darts zu nichts. */
+      if (x01Gehalten() || aufnahmeSchluessel() !== schl) break;
+      var d = rest[i];
+      pushDart(d.m, d.n, typeof d.ax === 'number' ? { ax: d.ax, ay: d.ay } : null);
+    }
+    save(); render();
     return true;
   }
 
@@ -28010,6 +28159,7 @@
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,
