@@ -1454,7 +1454,7 @@ button, input, select, textarea { font-family: inherit; }
    als --team-logo; ohne steht das Logo des Gründungsteams da. */
 .blink-logo {
   display: inline-block; flex: none;
-  background: var(--team-logo, url('../icons/icon-192.webp')) center / cover no-repeat;
+  background: var(--team-logo, url('../icons/blink180.webp')) center / cover no-repeat;
   border-radius: 50%;
   border: 2px solid var(--line);
   box-shadow: 0 0 20px var(--schein-stark);

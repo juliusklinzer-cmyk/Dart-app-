@@ -1,5 +1,7 @@
 /*
- * App-Icons aus dem Mannschaftslogo erzeugen.
+ * Alte Icons aus dem Mannschaftslogo von Blink 180 (bis 04.12.2026 App-Icon).
+ * ACHTUNG: ueberschreibt die Icons von Okki Liga - die macht jetzt
+ * tools/okki-icons.mjs. Das Blink-Logo liegt als icons/blink180.webp.
  *
  *   node tools/make-icons.mjs
  *

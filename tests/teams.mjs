@@ -333,6 +333,18 @@ async function zweiTeams(tmp) {
     gleich(r.status, 200, 'Paula stellt Kurzname, Farbe, Lokal, Training, Absender und Logo ein');
     gleich([r.daten.team.kurzname, r.daten.team.farbe, r.daten.team.lokal, r.daten.team.training, r.daten.team.mailName, r.daten.team.logoBild], ['Pilot', '#1f7d4d', 'Pilot-Bar', 'MittwochsDarts', 'Pilot Darts München', png], 'alles kommt so zurueck (Farbe klein)');
     gleich((await b2.ruf('GET', '/api/me')).daten.nutzer.team.kurzname, 'Pilot', 'Pit bekommt den Kurznamen mit seinem Profil');
+    {
+      /* Mannschaftslogo als App-Icon (Julius 04.12.): Logo ohne Anmeldung
+         abrufbar, Manifest je Team mit dem Logo als Icon. */
+      let a = await fetch(BASIS + '/api/teams/pilot/logo');
+      gleich([a.status, a.headers.get('content-type')], [200, 'image/png'], 'das Logo von Pilot gibt es als Bild, auch ohne Anmeldung (iOS holt das Icon ohne Cookie)');
+      gleich((await fetch(BASIS + '/api/teams/blink180/logo')).status, 404, 'ohne hochgeladenes Logo: 404, die App nimmt das Okki-Icon');
+      a = await (await fetch(BASIS + '/manifest.webmanifest?team=pilot')).json();
+      ok(a.icons.length === 2 && a.icons.every((i) => i.src.indexOf('/api/teams/pilot/logo') === 0 && i.type === 'image/png') && a.name === 'Okki Liga', 'das Manifest je Team traegt das Logo als Icon und bleibt Okki Liga');
+      a = await (await fetch(BASIS + '/manifest.webmanifest?team=blink180')).json();
+      ok(a.icons.some((i) => i.src === 'icons/icon-512.webp'), 'ohne Logo bleibt es beim festen Okki-Icon');
+      gleich((await fetch(BASIS + '/manifest.webmanifest?team=../etc')).status, 200, 'eine kaputte Kennung bekommt einfach das feste Manifest');
+    }
     gleich((await b1.ruf('PATCH', '/api/team', { logo: 'data:image/svg+xml;base64,PHN2Zz4=' })).status, 400, 'ein SVG-Logo wird abgewiesen (Skript im Bild)');
     gleich((await b1.ruf('PATCH', '/api/team', { farbe: 'red' })).status, 400, 'eine Farbe ausser #rrggbb wird abgewiesen');
     gleich((await b1.ruf('PATCH', '/api/team', { name: 'X' })).status, 400, 'ein Name unter 2 Zeichen wird abgewiesen');

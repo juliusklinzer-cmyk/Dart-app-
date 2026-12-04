@@ -25069,14 +25069,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }).join('');
   }
 
-  /* Ein Logo auf hoechstens 256 px bringen, Seitenverhaeltnis bleibt,
+  /* Ein Logo auf 512 px bringen (auch App-Icon), Seitenverhaeltnis bleibt,
      Rand durchsichtig (WebP, sonst PNG; zu gross: JPEG). */
   function teamLogoLesen(file, cb) {
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
       img.onload = function () {
-        var g = 256, c = document.createElement('canvas');
+        var g = 512, c = document.createElement('canvas');
         c.width = g; c.height = g;
         var f = Math.min(g / img.width, g / img.height), w = img.width * f, h = img.height * f;
         c.getContext('2d').drawImage(img, (g - w) / 2, (g - h) / 2, w, h);
@@ -25085,6 +25085,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           url = c.toDataURL('image/webp', 0.9);
           if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/png');
           if (url.length > 280000) url = c.toDataURL('image/jpeg', 0.85);
+          if (url.length > 280000) url = c.toDataURL('image/jpeg', 0.7);
         } catch (e) { url = null; }
         cb(url && AVATAR_OK.test(url) ? url : null);
       };
@@ -29224,6 +29225,27 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     return teamLogoMem && teamLogoMem.id === t.id ? teamLogoMem : null;
   }
+  /* App-Icon (Julius 04.12.2026): Standard ist das Okki-Icon; hat das Team
+     ein eigenes Mannschaftslogo hochgeladen, wird es das Icon - fuer iOS ueber
+     apple-touch-icon (gilt beim naechsten "Zum Home-Bildschirm"), fuer
+     Android/Chrome ueber ein Manifest je Team. Nur mit Server (http/https). */
+  var ICON_STANDARD = null;
+  function teamIconSetzen(t, g) {
+    if (!/^https?:$/.test(location.protocol) || !document.querySelector) return;
+    var touch = document.querySelector('link[rel="apple-touch-icon"]');
+    var icon = document.querySelector('link[rel="icon"]');
+    var mani = document.querySelector('link[rel="manifest"]');
+    if (!ICON_STANDARD) ICON_STANDARD = { touch: touch && touch.getAttribute('href'), icon: icon && icon.getAttribute('href'), iconTyp: icon && icon.getAttribute('type'), mani: mani && mani.getAttribute('href') };
+    var eigenes = !!(g && g.bild && /^data:image\/(png|jpeg|webp);base64,/.test(g.bild) && /^[a-z0-9-]{3,30}$/.test(t.id));
+    var v = eigenes ? '?v=' + encodeURIComponent(g.stand || '') : '';
+    var bild = eigenes ? '/api/teams/' + t.id + '/logo' + v : null;
+    if (touch) touch.setAttribute('href', eigenes ? bild : ICON_STANDARD.touch);
+    if (icon) {
+      icon.setAttribute('href', eigenes ? bild : ICON_STANDARD.icon);
+      if (eigenes) icon.removeAttribute('type'); else if (ICON_STANDARD.iconTyp) icon.setAttribute('type', ICON_STANDARD.iconTyp);
+    }
+    if (mani) mani.setAttribute('href', eigenes ? 'manifest.webmanifest?team=' + t.id + '&v=' + encodeURIComponent(g.stand || '') : ICON_STANDARD.mani);
+  }
   function teamLookAnwenden() {
     var t = meinTeam();
     var g = t.logo ? teamLogoGemerkt(t) : null;
@@ -29237,6 +29259,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (bild && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$|^data:image\/svg\+xml;charset=utf-8,[^"'()\\]+$/.test(bild)) root.style.setProperty('--team-logo', 'url("' + bild + '")');
     else root.style.removeProperty('--team-logo');
     document.title = APP_NAME + (t.name ? ' · ' + t.name : '');
+    teamIconSetzen(t, g);
     /* Die Wortmarke in den Kopfzeilen: Kurzname, das letzte Wort rot
        ("Blink 180" wie bisher). */
     var w = String(t.kurz || t.name).trim().split(/\s+/), rot = w.length > 1 ? w.pop() : '';

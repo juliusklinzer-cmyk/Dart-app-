@@ -2371,7 +2371,8 @@ Ausbullen und die Dialoge nach Leg und Spiel behalten ihre eigene Pfeil-Wahl.
 | `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Installation als App |
 | `icons/` | App-Icons aus dem Mannschaftslogo (WebP, dazu ein PNG für iOS) |
 | `assets/blink180.jpeg` | das Logo im Original – Quelle für die Icons |
-| `tools/make-icons.mjs` | erzeugt `icons/` neu, falls sich das Logo ändert |
+| `tools/okki-icons.mjs` | erzeugt die Okki-Liga-App-Icons in `icons/` |
+| `tools/make-icons.mjs` | rechnet das alte Blink-180-Logo (überschreibt die Okki-Icons) |
 | `build-single.mjs` | baut `dart-turnier.html` – alles in einer Datei (`npm run build`) |
 | `tests/e2e.mjs` | Browser-Tests des kompletten Turnierablaufs (auch gegen das Einzeldatei-Bündel mit `TARGET=dart-turnier.html`) |
 | `tests/api.mjs`, `tests/konto.mjs` | Tests der Kontoschicht: Server allein bzw. zwei Browser gegen den echten Server |
@@ -2393,19 +2394,33 @@ zufällige Tokens in einer Tabelle, das Cookie ist `HttpOnly`, `Secure` und
 
 ### Logo und Icons
 
-Das Mannschaftslogo steht als App-Icon auf dem Home-Bildschirm und über dem Login.
-Neues Logo nach `assets/blink180.jpeg` legen, dann:
+Das App-Icon von **Okki Liga** ist eine schlichte Scheibe: dunkler Grund, dicke
+Ringe weiß, rot, weiß und ein grünes Bull in der Mitte. Schrift steht bewusst
+keine drin, iOS und Android schreiben den Namen ohnehin unter das Icon. Erzeugt
+wird es mit
 
 ```bash
-node tools/make-icons.mjs      # danach CACHE in sw.js hochzählen!
+node tools/okki-icons.mjs      # danach CACHE in sw.js hochzählen!
 ```
 
-Gerechnet wird im Chromium, den Playwright für die Tests ohnehin mitbringt – das
-Projekt braucht also weiterhin keine Bildbibliothek. Erzeugt werden 192er und 512er
-in WebP, eine `maskable`-Fassung (auf 76 % verkleinert, weil Android das Icon in eine
-eigene Form schneidet und nur der innere Kreis sicher ist) und ein 180er PNG für iOS,
-das kein WebP liest. WebP statt PNG, weil das verrauschte Artwork verlustfrei rund
-900 KB wiegt und alles davon im Offline-Cache landet – so sind es 250 KB.
+Heraus kommen `icons/icon-192.webp`, `icon-512.webp`, eine `maskable`-Fassung
+(auf 80 % verkleinert, weil Android das Icon in eine eigene Form schneidet) und
+`apple-touch-icon.png` (180 px, iOS liest kein WebP). Gerechnet wird im Chromium,
+den Playwright ohnehin mitbringt.
+
+**Mannschaftslogo als App-Icon:** Lädt ein Team in Einstellungen › Team ein Logo
+hoch (wird auf 512 px verkleinert), wird es für die Mitglieder dieses Teams zum
+App-Icon. Die App setzt dann `apple-touch-icon` und `icon` auf
+`/api/teams/<id>/logo?v=<stand>` (öffentlich, 5 Minuten Cache) und das Manifest auf
+`manifest.webmanifest?team=<id>`, das der Server mit dem Logo als Icon ausliefert
+(der Service Worker holt Manifeste mit Query immer erst aus dem Netz). Ohne Logo
+bleibt das Okki-Icon. Wirksam wird das Icon erst, wenn man die App neu zum
+Home-Bildschirm hinzufügt.
+
+Das alte Blink-180-Logo liegt als `icons/blink180.webp` (Kopfzeile, Live-Seite,
+Webseite) und `icons/blink180-touch.png`. `tools/make-icons.mjs` rechnet es aus
+`assets/blink180.jpeg` und überschreibt dabei die Okki-Icons, also danach
+`tools/okki-icons.mjs` wieder laufen lassen.
 
 ### Anstrich
 

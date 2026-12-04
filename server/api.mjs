@@ -3201,6 +3201,22 @@ export function createApi(db, config) {
     sendJson(res, 200, { mitglieder: mitgliederListe(teamVon(u), u), darfAendern: true });
   }
 
+  /* Das Logo eines Teams als Bild (DRT-135, Julius 04.12.: ist ein
+     Mannschaftslogo hochgeladen, wird es das App-Icon dieses Teams). Ohne
+     Anmeldung abrufbar, weil iOS das Icon beim "Zum Home-Bildschirm" ohne
+     Cookie holt; ein Logo ist ohnehin kein Geheimnis. */
+  function teamLogoBild(id) {
+    const z = db.prepare('SELECT logo, updated_at FROM teams WHERE id = ?').get(String(id || ''));
+    const m = z && z.logo ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(z.logo) : null;
+    return m ? { typ: m[1], daten: Buffer.from(m[2], 'base64'), stand: z.updated_at || '' } : null;
+  }
+  async function teamLogoAusliefern(req, res, id) {
+    const b = teamLogoBild(id);
+    if (!b) throw new HttpFehler(404, 'Dieses Team hat kein eigenes Logo.');
+    res.writeHead(200, { 'Content-Type': b.typ, 'Content-Length': b.daten.length, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+    res.end(req.method === 'HEAD' ? undefined : b.daten);
+  }
+
   /* ---------- Verteiler ---------- */
 
   const TID = '([A-Za-z0-9_-]{4,64})';
@@ -3230,6 +3246,7 @@ export function createApi(db, config) {
     ['GET', /^\/api\/team$/, teamHolen],
     ['PATCH', /^\/api\/team$/, teamAendern],
     ['GET', /^\/api\/team\/mitglieder$/, teamMitglieder],
+    ['GET', /^\/api\/teams\/([a-z0-9-]{3,30})\/logo$/, teamLogoAusliefern],
     ['PUT', /^\/api\/team\/mitglieder\/([A-Za-z0-9_-]{4,64})$/, teamRolleSetzen],
 
     ['GET', /^\/api\/liga\/zusagen$/, ligaZusagen],
@@ -3326,6 +3343,7 @@ export function createApi(db, config) {
   /* Kamen die Liga-Daten erst nach dem Start (stuendlicher Abgleich), holt
      main.mjs die einmalige Uebernahme danach nach. */
   handleApi.rollenUebernehmen = rollenUebernehmen;
+  handleApi.teamLogoBild = teamLogoBild;   // fuer das Manifest je Team (main.mjs)
   handleApi.aufraeumen = liveAufraeumen;
   handleApi.nutzer = nutzer;   // fuer die nur Angemeldeten gezeigten Seiten (main.mjs)
   handleApi.erinnerungen = (heute) => mitteilungen.jobs(heute);
