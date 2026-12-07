@@ -1773,15 +1773,27 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
 - **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
   „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
-  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur**
-  (Julius 03.12.2026): Standard ist der Ziffernblock; jede Funktion (Ziffern 0–9, OK,
-  Löschen, Rest, Überworfen, Wechsel, Wurfliste, Teamstand, Zurück) lässt sich mit
+  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur an
+  diesem Gerät** (Julius 03.12., seit 07.12.2026 je Gerät): Standard ist der Ziffernblock;
+  jede Funktion (Ziffern 0–9, OK, Löschen, Rest, Überworfen, Wechsel, Wurfliste,
+  Teamstand, Zurück/Menü, Weiter wie Tab, Hoch, Runter, Links, Rechts) lässt sich mit
   „Neu belegen“ und einem Druck auf die gewünschte Taste umlegen. Gespeichert wird am
-  Profil (`p.tasten`, Funktion → `KeyboardEvent.code`, nur auf diesem Gerät), unter
-  „Belegung von“ wählt man, wessen Belegung an diesem Gerät gilt (ohne Wahl das eigene
-  Konto). Eine Taste hat genau eine Funktion, nicht belegte behalten ihre Standardtaste,
-  „Zurücksetzen“ stellt alles auf den Ziffernblock zurück. Die App übersetzt die eigene
-  Taste vor allen anderen Tasten-Lauschern in die Standardtaste.
+  Gerät (`S.settings.tasten`, Funktion → `KeyboardEvent.code`), denn jedes Gerät hat sein
+  eigenes Eingabegerät. Eine frühere Belegung am Profil (`p.tasten`, Stand 03.12.) wird
+  beim ersten Aufruf übernommen; „Von Profil übernehmen“ holt sie auch später. Eine Taste
+  hat genau eine Funktion, nicht belegte behalten ihre Standardtaste; verdrängt eine neue
+  Taste die Standardtaste einer anderen Funktion (z. B. Hoch auf Block 8 nimmt Ziffer 8 die
+  Taste), sagt die App das. „Zurücksetzen“ stellt alles auf den Ziffernblock zurück. Die
+  App übersetzt die eigene Taste vor allen anderen Tasten-Lauschern in die Standardtaste.
+- **Bedienung per Tastatur** (überall, Julius 07.12.2026): Tab/Shift+Tab und die Pfeile
+  wählen, Enter drückt, Esc schließt Dialoge und führt zurück; der gewählte Knopf ist
+  immer sichtbar markiert. Im Spielbild öffnet Esc das Menü (•••), der Fokus steht dort
+  auf „Weiterspielen“, nie gleich auf „Spiel verlassen“; Tab bleibt im Menü. In Cricket,
+  Round the World, Finisher, Kaiwen und Hunter wandern die Pfeile durch das Tastenfeld,
+  Enter bucht, und die Markierung bleibt danach am selben Feld. Beim Ausbullen zeigt das
+  erste Enter die Markierung, das zweite startet. Ein nachgebautes Tab (Ziffernblock „/“
+  oder eine eigene Weiter-Taste) wandert wie ein echtes. Im X01-Spielbild bleiben Tab
+  (Eingabe wechseln) und Ziffern der Eingabe vorbehalten.
 - **Mitteilungen:** Push auf diesem Gerät ein- oder ausschalten, je Thema Push + Mail,
   nur Push oder aus.
 - **Darstellung:** automatisch, hell oder dunkel (gilt für Spiel starten, Liga,
