@@ -851,7 +851,7 @@ async function main() {
     r = await fremd.ruf('GET', '/api/oeffentlich/liga');
     gleich(r.status, 200, 'die oeffentliche Liga-Auskunft geht ohne Konto');
     ok(r.daten.live === null, 'ein Turnier ohne Liga zaehlt nicht als Ligaspiel');
-    r = await julius.ruf('POST', '/api/tournaments', { id: 'ligapub1', plan: { start: 501, bestOf: 3, players: [julius_id, tobi_id], matches: [{ id: 'l1', round: 1, p: [julius_id, tobi_id], posPaar: [0, 0], scheibe: 'S1' }], liga: { terminId: 'st02', nr: 2, gegner: 'Dart Artists Germering II', heim: false, ort: 'Cobblers Irish Pub', tag: '2026-10-23' } }, players: [tobi_id] });
+    r = await julius.ruf('POST', '/api/tournaments', { id: 'ligapub1', plan: { start: 501, bestOf: 3, players: [julius_id, tobi_id], matches: [{ id: 'lpub0001', round: 1, p: [julius_id, tobi_id], posPaar: [0, 0], scheibe: 'S1' }], liga: { terminId: 'st02', nr: 2, gegner: 'Dart Artists Germering II', heim: false, ort: 'Cobblers Irish Pub', tag: '2026-10-23' } }, players: [tobi_id] });
     gleich(r.status, 201, 'ein geteiltes Ligaspiel wird angelegt');
     r = await fremd.ruf('GET', '/api/oeffentlich/liga');
     ok(r.daten.live && /^[A-Za-z0-9_-]{12,}$/.test(String(r.daten.live.zuschauer)) && r.daten.live.nr === 2 && r.daten.live.status === 'offen',
@@ -859,6 +859,14 @@ async function main() {
     ok(!('wir' in (r.daten.live || {})) && !('plan' in (r.daten.live || {})), 'ohne Aufstellung oder Plan, nur der Schluessel');
     r = await fremd.ruf('GET', '/api/zuschauer/' + r.daten.live.zuschauer);
     gleich(r.status, 200, 'und der Schluessel fuehrt zum Live-Ticker');
+    /* Alle Einzel gespielt, Bericht noch offen: das Turnier bleibt offen,
+       aber "Ligaspiel läuft" darf nirgends mehr stehen (Julius, 07.12.). */
+    r = await julius.ruf('PUT', '/api/tournaments/ligapub1/matches/lpub0001', {
+      result: { id: 'lpub0001', p: [julius_id, tobi_id], winner: julius_id, legs: [{ winner: julius_id, visits: [] }], done: true }
+    });
+    gleich(r.status, 200, 'das einzige Einzel des Ligaspiels ist gespielt');
+    r = await fremd.ruf('GET', '/api/oeffentlich/liga');
+    ok(r.daten.live && r.daten.live.status === 'beendet', 'alles gespielt, Bericht offen: die Auskunft meldet Endstand statt laufend', JSON.stringify(r.daten.live));
     r = await julius.ruf('POST', '/api/tournaments/ligapub1/ende');
     gleich(r.status, 200, 'das Ligaspiel wird beendet');
     r = await fremd.ruf('GET', '/api/oeffentlich/liga');

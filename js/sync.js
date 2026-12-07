@@ -534,7 +534,20 @@
   function turnierEnde() {
     var t = D.state().tour;
     if (!t || !t.geteilt || !t.sid) return Promise.resolve();
-    return turnierRuf('POST', '/' + t.sid + '/ende').catch(function () {});
+    return turnierEndeId(t.sid);
+  }
+  function turnierEndeId(sid) {
+    return turnierRuf('POST', '/' + sid + '/ende').catch(function (e) {
+      /* Kein Netz oder Server weg: merken und spaeter nachreichen
+         (offeneEndenSenden in app.js). Sonst blieb das Turnier auf dem
+         Server offen und bei allen stand "Ligaspiel läuft". Eine Absage
+         (4xx) heisst: schon zu oder nicht unseres - nichts nachreichen. */
+      if (e && e.status >= 400 && e.status < 500) return;
+      var st = D.state();
+      if (!Array.isArray(st.offeneEnden)) st.offeneEnden = [];
+      if (!st.offeneEnden.some(function (x) { return x.typ === 'turnier' && x.sid === sid; })) st.offeneEnden.push({ typ: 'turnier', sid: sid });
+      D.save();
+    });
   }
 
   /* Nur takten, solange man auch hinschaut: im Turnierbildschirm. Wie beim
@@ -944,7 +957,7 @@
         ende: turnierEnde,
         /* Ein Turnier per Kennung schliessen, das lokal schon weg ist
            (12-Stunden-Grenze beim App-Start). */
-        endeId: function (sid) { return turnierRuf('POST', '/' + sid + '/ende').catch(function () {}); },
+        endeId: turnierEndeId,
         /* Geaenderten Plan schicken (Spielerwechsel im geteilten Ligaspiel). */
         planAendern: function (plan, basis) {
           var t = D.state().tour;
