@@ -9427,6 +9427,57 @@ await page.evaluate((alt) => {
 }, lzAlt);
 });
 
+await gruppe('Qualitaetscheck 07.12.: Light-Mode-Menue, Hunter-Treffer, Kaiwen hochkant', async () => {
+  const vpQc = page.viewportSize();
+  const hellAlt = await page.evaluate(() => window.__dart.state().settings.hell);
+  const starte = async (modus) => {
+    await page.evaluate(() => { const D = window.__dart; D.ui().overlay = null; D.ui().menu = false; D.state().game = null; D.state().current = null; D.setScreen('setup'); });
+    await page.locator(`[data-action="set-mode"][data-value="${modus}"]`).click();
+    await reduceLineupToTwo();
+    await page.locator('[data-action="start-game"]').click();
+    await page.waitForTimeout(200);
+    await bullOffGo();
+    await page.waitForTimeout(200);
+  };
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.evaluate(() => { const D = window.__dart; D.state().settings.hell = 1; D.state().settings.dartModeFrom = 170; D.save(); });
+  /* X01-Menue hell: der gewaehlte Wert "Einzel-Darts ab Rest" ist nur ein Ring, keine dunkle Flaeche. */
+  await starte('quick');
+  await page.locator('.screen.active [data-action="game-menu"]:visible').first().click();
+  await page.waitForTimeout(200);
+  const gmFarbe = await page.evaluate(() => { const b = document.querySelector('#game-menu-eingabe .gm-ein-seg button.active[data-value="170"]'); if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, fg: cs.color, hell: document.documentElement.dataset.hell }; });
+  check('X01-Menue hell: gewaehlte Grenze ohne dunkle Flaeche, Schrift dunkel', !!gmFarbe && gmFarbe.hell === '1' && gmFarbe.bg === 'rgba(0, 0, 0, 0)' && gmFarbe.fg !== 'rgb(255, 255, 255)', JSON.stringify(gmFarbe));
+  await page.locator('#game-menu-overlay [data-action="game-menu-zu"]').click();
+  /* Hunter: Darts mit Autodarts-Position stehen als Punkte auf der Scheibe, Darts ohne Position nicht. */
+  await starte('hunter');
+  await page.evaluate(() => { const D = window.__dart, g = D.state().game;
+    g.throws.push({ n: 20, m: 1, ax: 0, ay: 0.7 }, { n: 20, m: 3, ax: 0.02, ay: 0.61 }, { n: 5, m: 1 }); D.save(); D.render(); });
+  await page.waitForTimeout(200);
+  const huPunkte = await page.evaluate(() => [...document.querySelectorAll('#hu-darts .hu-dart')].map((c) => ({ x: +c.getAttribute('cx'), y: +c.getAttribute('cy') })));
+  const huR = (p) => Math.sqrt(p.x * p.x + p.y * p.y);
+  check('Hunter: zwei Autodarts-Treffer als Punkte, der Dart ohne Position nicht', huPunkte.length === 2, JSON.stringify(huPunkte));
+  check('Hunter: S20 im aeusseren Single-Ring (64-81), T20 im Triple-Ring (58-64), beide oben', huPunkte.length === 2 && huR(huPunkte[0]) > 64 && huR(huPunkte[0]) < 81 && huR(huPunkte[1]) >= 58 && huR(huPunkte[1]) <= 64 && huPunkte.every((p) => p.y < 0 && Math.abs(p.x) < 12), JSON.stringify(huPunkte));
+  check('Hunter: nach dem dritten Dart bleibt die Aufnahme gedimmt stehen', await page.evaluate(() => document.getElementById('hu-darts').classList.contains('vorher')));
+  /* Kaiwen hochkant (iPhone, iPad): Schnelltasten mind. 44 px, keine Ziffer ragt ueber ihre Taste. */
+  await starte('kaiwen');
+  for (const vp of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(250);
+    const kwBefund = await page.evaluate(() => {
+      const fehler = [];
+      document.querySelectorAll('#kw-quick button, #kw-pad-total .kw-keys button').forEach((b) => {
+        const r = b.getBoundingClientRect();
+        if (r.height < 44) fehler.push(b.textContent + ' nur ' + Math.round(r.height) + ' px hoch');
+        if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) fehler.push(b.textContent + ' ragt ueber die Taste');
+      });
+      return fehler;
+    });
+    check(`Kaiwen ${vp.width}x${vp.height}: Tasten ab 44 px, Schrift passt`, kwBefund.length === 0, kwBefund.slice(0, 4).join('; '));
+  }
+  await page.setViewportSize(vpQc);
+  await page.evaluate((h) => { const D = window.__dart; D.ui().overlay = null; D.ui().menu = false; D.state().game = null; D.state().current = null; D.state().settings.hell = h; D.save(); D.setScreen('setup'); }, hellAlt);
+});
+
 await gruppe('Fehlerfreiheit', async () => {
 check('keine JS-Fehler', errors.length === 0, errors.join(' | '));
 

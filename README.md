@@ -1464,6 +1464,9 @@ Fehlversuch lässt die Zahl kurz rot leuchten, daneben −1.
 Finisher, Kaiwen und Hunter speichern zu jedem Autodarts-Dart die Position (`ax`, `ay`) wie das
 X01; die Scheibe zeigt den Dart dort, wo er steckt (Fehlwürfe mit Position daneben), statt in
 der Feldmitte. Den Abgleich von Einheit und Achsen liefern die X01-Darts der Mitspieler.
+Im Hunter stehen die Darts der laufenden Aufnahme als gelbe Punkte auf der Spielscheibe, nach
+dem dritten bleibt die Aufnahme gedimmt stehen bis zum nächsten Dart; die Hunter-Scheibe ist
+gezeichnet statt maßstäblich, der Abstand zur Mitte wird deshalb je Ring umgerechnet.
 
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach
