@@ -260,6 +260,9 @@ try {
   const ov = await page.evaluate(() => (window.__dart.ui().overlay || {}).type);
   check('D5 checkt: Leg-Dialog offen', ov === 'game-done' || ov === 'leg-done', String(ov));
   check('das Leg ist mit D5 gewonnen', await page.evaluate(() => { const l = window.__dart.currentMatch().legs[0]; const v = l.visits[l.visits.length - 1]; return v.c === true && v.d === 1; }));
+  /* Session mit Autodarts (Julius 07.12.): der Knopf zaehlt 30 s herunter. */
+  const uhr = await page.evaluate(() => { const k = document.querySelector('#overlay [data-action="ov-next-leg"] .leg-auto-uhr'); return k ? Number(k.textContent) : -1; });
+  check('Session mit Autodarts: im Knopf läuft die Uhr ab 30', uhr >= 28 && uhr <= 30, String(uhr));
   await ziehe();
   /* Bei offenem Leg-Dialog geworfen: wartet, nach "Weiter" im neuen Leg gebucht. */
   await wirf('T20'); await wirf('S19');
@@ -268,6 +271,17 @@ try {
   await warte(700);
   const leg2 = await page.evaluate(() => { const m = window.__dart.currentMatch(); return [m.legs.length, window.__dart.ui().darts.map((d) => d.v).join(',')]; });
   check('nach dem Dialog stehen beide im neuen Leg', leg2[0] === 2 && leg2[1] === '60,19', JSON.stringify(leg2));
+  await ziehe();
+  /* Ohne Tipp: nach Ablauf der Uhr startet das naechste Leg von selbst
+     (hier auf gut eine Sekunde verkuerzt). */
+  await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.push({ p: l.visits[0].p, s: 382, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
+  await wirf('D20');
+  const ov2 = await page.evaluate(() => { const o = window.__dart.ui().overlay; if (o) o.autoBis = Date.now() + 1200; return o && o.type; });
+  check('Leg 2 gecheckt: Dialog offen', ov2 === 'leg-done', String(ov2));
+  await warte(400);
+  check('…die Uhr zeigt die verbleibenden Sekunden', (await page.locator('#overlay .leg-auto-uhr').textContent()).trim() === '1');
+  await warte(1200);
+  check('nach Ablauf ist der Dialog zu, Leg 3 läuft', await page.evaluate(() => !window.__dart.ui().overlay && window.__dart.currentMatch().legs.length === 3));
   await ziehe();
   check('kein Fehler bis hier', errors.length === 0, errors.join(' | '));
 
@@ -383,6 +397,32 @@ try {
     return txt;
   });
   check('Autodarts-Statistik: Abstand, Streuung, Tendenz aus den Positionen (zu tief, links)', stat.includes('heatmap') && stat.includes('abstand') && stat.includes('zu tief, links') && stat.includes('60 darts'), stat.slice(0, 400));
+  /* Kaiwen mit Autodarts (Julius 07.12.): die Zahl zaehlt herunter, die
+     Aufnahme hat ihre Punkte, die Statistik rechnet, Treffer sitzen genau. */
+  const kw = await page.evaluate(async () => {
+    const D = window.__dart, S = D.state(), pid = D.activeProfiles()[0].id;
+    const anVorher = window.DartAutodarts.an;
+    window.DartAutodarts.an = () => true;
+    S.game = { kind: 'kaiwen', id: 'kwad', players: [pid], versuche: [{ zahl: 120, visits: [], offen: [] }], at0: Date.now() };
+    D.setScreen('kaiwen');
+    const txt = (sel) => (document.querySelector(sel) || {}).textContent || '';
+    D.spielDart(3, 20, { ax: 0.0118, ay: -0.6 });
+    const nach1 = { rest: txt('#kw-ziel .kw3-rest'), summe: txt('.kw3-summe b'), genau: document.querySelectorAll('#kw-pad-darts .g-dart.genau').length, d: JSON.parse(JSON.stringify(S.game.versuche[0].offen[0])) };
+    D.spielDart(1, 20, null); D.spielDart(2, 20, null);
+    const vis = S.game.versuche[0].visits[0];
+    const nach3 = { zahl: txt('#kw-ziel .kw3-zahl b'), rest: txt('#kw-ziel .kw3-rest'), summe: txt('.kw3-summe'), vorher: !!document.querySelector('.kw3-pfeile.vorher'), stat: txt('.kw3-stat'), k0: vis && vis.k[0] };
+    /* Cricket: der Dart behaelt seine Stelle */
+    S.game = { kind: 'cricket', id: 'ckad', players: [pid], throws: [], scoring: true, at0: Date.now() };
+    D.setScreen('cricket');
+    D.spielDart(3, 20, { ax: 0.0118, ay: -0.6 });
+    const ck = { t: JSON.parse(JSON.stringify(S.game.throws[0])), genau: document.querySelectorAll('.ck-ad-scheibe .g-dart.genau').length };
+    S.game = null; window.DartAutodarts.an = anVorher; D.setScreen('setup');
+    return { nach1, nach3, ck };
+  });
+  check('Kaiwen: nach T20 steht gross 60 (zaehlt herunter), die Aufnahme zeigt 60, der Dart sitzt genau', kw.nach1.rest === '60' && kw.nach1.summe === '60' && kw.nach1.genau === 1 && kw.nach1.d.ax === 0.0118 && kw.nach1.d.z === 'T20', JSON.stringify(kw.nach1));
+  check('Kaiwen: Check 120 → Zahl 130, letzte Aufnahme gedimmt mit 120, Check-Quote 100 %', kw.nach3.zahl === '130' && kw.nach3.rest === '130' && kw.nach3.summe.startsWith('120') && kw.nach3.vorher && /Check-Quote\s*100/.test(kw.nach3.stat) && /Ziel getroffen\s*100/.test(kw.nach3.stat), JSON.stringify(kw.nach3));
+  check('Kaiwen: die gebuchte Aufnahme behaelt Ziel und Position', kw.nach3.k0 && kw.nach3.k0.z === 'T20' && kw.nach3.k0.ax === 0.0118, JSON.stringify(kw.nach3.k0));
+  check('Cricket: der Autodarts-Dart behaelt seine Position und sitzt auf der Scheibe genau', kw.ck.t.ax === 0.0118 && kw.ck.genau === 1, JSON.stringify(kw.ck));
   /* Am iPad: kein Suchen nach der Bruecke, der Hinweis auf den PC, der Download steht da. */
   {
     const ipad = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });

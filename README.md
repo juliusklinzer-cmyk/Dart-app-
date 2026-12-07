@@ -119,7 +119,9 @@ ohne Leg-Ziel. Ist ein Leg ausgemacht, läuft das nächste sofort; der Dialog da
 zeigt kurz das Leg („Leg 3 in 15 Darts“) und die **Session-Zahlen über alle Legs**
 (Legs, Ø, bestes Leg, 180er, höchstes Finish, Darts, höchste Aufnahme, First 9) und
 bleibt stehen, bis er weggetippt wird – „Weiter“, „Eingabe rückgängig“ oder
-„Session beenden“. Beendet wird die Session jederzeit im Spielmenü
+„Session beenden“. **Mit Autodarts** (seit 07.12.) zählt im Knopf „Nächstes Leg“ eine
+Uhr 30 Sekunden herunter, danach geht es von selbst weiter; ein Tipp auf den Knopf
+startet sofort, „Eingabe rückgängig“ hält die Uhr an. Beendet wird die Session jederzeit im Spielmenü
 (•••, **Session beenden**): die fertigen Legs kommen wie ein Übungsspiel ins Archiv
 („X01 · Session“, ohne Sieger – ein Solo zählt wie bisher nicht als Sieg, wohl aber
 in Average und Rekorde), ein angefangenes Leg fällt weg, danach steht die Auswertung.
@@ -1436,6 +1438,23 @@ drei Spalten.
 rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei
 Pfeile und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten). Hunter zeigt die
 Scheibe ohnehin.
+
+**Kaiwen mit Autodarts (seit 07.12., 43 Zoll):** In der Karte steht groß und mittig die Zahl,
+die noch zu werfen ist; sie zählt mit jedem Dart herunter (einen eigenen „Rest“ gibt es dort
+nicht mehr). Darunter die drei Aufnahmen als 3er-Blöcke mit Namen. Oben links der
+Rundenzähler, oben rechts die Zahl des Versuchs (mit +10/−1). Rechts in der Karte die
+Statistik dieses Spiels: Check-Quote (mit Ø Darts je Check und Serie), „Ziel getroffen“ (Dart
+genau auf dem Feld des angezeigten Wegs, dazu „richtige Zahl“ in beliebigem Ring) und
+Doppel-Quote des Werfers sowie die Kurve „Zahl je Runde“ (grün gecheckt, rot verfehlt); sie
+ersetzt dort die Verlauf-Chips. Dafür merkt sich jeder Einzeldart sein Ziel (`z`, wie im X01).
+Unter der Scheibe stehen neben den drei Pfeilen die Punkte der Aufnahme; vor dem ersten Dart
+der nächsten Aufnahme bleibt die letzte gedimmt stehen („Zuletzt“). Solo steht der PB nur
+noch oben rechts, nicht mehr zusätzlich beim Spieler.
+
+**Treffer an der echten Stelle in allen Spielen (seit 07.12.):** Cricket, Round the World,
+Finisher, Kaiwen und Hunter speichern zu jedem Autodarts-Dart die Position (`ax`, `ay`) wie das
+X01; die Scheibe zeigt den Dart dort, wo er steckt (Fehlwürfe mit Position daneben), statt in
+der Feldmitte. Den Abgleich von Einheit und Achsen liefern die X01-Darts der Mitspieler.
 
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach

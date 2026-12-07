@@ -7092,7 +7092,7 @@ await gruppe('Kaiwen: Team-Checkout, Regeln, Rekord und PB', async () => {
   check('nach zwei Aufnahmen immer noch derselbe am Wurf', ks.werfer === kA && ks.dartsVersuch === 6);
   await kwKey('0'); ks = await kst();
   check('Solo-Fehlversuch: 119, wieder derselbe', ks.zahl === 119 && ks.werfer === kA);
-  check('PB Solo ist getrennt vom Team-PB', (await page.evaluate((id) => window.__dart.kaiwenPB(id, true), kA)) === 120 && (await text('#kw-team')).includes('PB Solo'));
+  check('PB Solo ist getrennt vom Team-PB', (await page.evaluate((id) => window.__dart.kaiwenPB(id, true), kA)) === 120 && (await text('#kw-rekord')).includes('PB Solo') && !(await text('#kw-team')).includes('PB'));
   await page.locator('.kw-pad-kopf [data-action="game-menu"]').click();
   await page.locator('[data-action="kw-ende"]').click();
   await page.locator('#summary-actions [data-action="finish-game"]').click();
@@ -8401,6 +8401,7 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
     (await page.locator('#overlay-card [data-action="undo"]').count()) === 1 &&
     (await page.locator('#overlay-card [data-action="session-ende"]').count()) === 1 &&
     !(await textKlein('#overlay-card')).includes('nochmal'));
+  check('ohne Autodarts laeuft keine Uhr im Knopf', (await page.locator('#overlay-card .leg-auto-uhr').count()) === 0);
   await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
   check('Kopf zaehlt "Leg 2", die Karte "Legs 1"', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 2') &&
     await page.evaluate(() => { const w = document.querySelector('#lz-spiel .lz-karte .lz-wert'); return w.querySelector('span').textContent === 'Legs' && w.querySelector('b').textContent === '1'; }));

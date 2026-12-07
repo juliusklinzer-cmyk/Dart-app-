@@ -2462,6 +2462,8 @@
       } else {
         /* Ist damit ein ganzer Satz zu, sagt der Dialog das auch. */
         UI.overlay = { type: 'leg-done', pid: pid, satz: st.satzZu };
+        /* Session mit Autodarts: das naechste Leg startet nach 30 s von selbst. */
+        if (autodartsAn() && m.session) UI.overlay.autoBis = Date.now() + LEG_AUTO_MS;
       }
       /* Das letzte Einzel des Ligaspiels stempelt die Endzeit für den
          Spielberichtsbogen. */
@@ -3452,13 +3454,13 @@
     return true;
   }
 
-  function cricketDart(mult, num) {
+  function cricketDart(mult, num, pos) {
     var g = S.game;
     if (!g || g.done || settling()) return false;
     pomp();
     // Bull: 25 zählt eine Marke, Doppel-Bull zwei.
     var m = num === 25 ? (mult === 2 ? 2 : 1) : mult;
-    g.throws.push({ n: num, m: num === 0 ? 0 : m });
+    g.throws.push(mitPos({ n: num, m: num === 0 ? 0 : m }, pos));
     UI.mult = 1;   // wie im 501-Modus: nach jedem Dart zurück auf Single
     var st = cricketState(g);
     if (st.winner) { g.done = true; g.winner = st.winner; g.at = Date.now(); UI.overlay = { type: 'game-done', pid: st.winner }; }
@@ -3570,14 +3572,14 @@
     return st;
   }
 
-  function rtwDart(mult, num) {
+  function rtwDart(mult, num, pos) {
     var g = S.game;
     if (!g || g.done || settling()) return false;
     // Im Stechen wird nicht mehr eingetragen, sondern entschieden.
     if (rtwState(g).stechen) return false;
     pomp();
     var m = num === 25 ? (mult === 2 ? 2 : 1) : mult;
-    g.throws.push({ n: num, m: num === 0 ? 0 : m });
+    g.throws.push(mitPos({ n: num, m: num === 0 ? 0 : m }, pos));
     UI.mult = 1;
     var st = rtwState(g);
     if (st.winner) { g.done = true; g.winner = st.winner; g.at = Date.now(); UI.overlay = { type: 'game-done', pid: st.winner }; }
@@ -3724,13 +3726,13 @@
     return st;
   }
 
-  function finisherDart(mult, num) {
+  function finisherDart(mult, num, pos) {
     var g = S.game;
     if (!g || g.kind !== 'finisher' || g.done || settling()) return false;
     var rd = finisherRunde(g);
     if (rd.stechen) return false;    // erst das Stechen entscheiden
     pomp();
-    rd.throws.push({ n: num, m: num === 0 ? 0 : mult });
+    rd.throws.push(mitPos({ n: num, m: num === 0 ? 0 : mult }, pos));
     UI.mult = 1;
     pruefeFinisherRunde(g);
     save(); render();
@@ -9816,6 +9818,17 @@
     adSvgCache = { key: key, p: p };
     return p;
   }
+  /* Die Rohposition eines Autodarts-Darts an einen gespeicherten Wurf
+     haengen (alle Spielarten), damit die Scheibe ihn an der echten Stelle
+     zeigt und nicht in der Feldmitte (Julius 07.12.). */
+  function mitPos(d, pos) {
+    if (pos && typeof pos.ax === 'number' && typeof pos.ay === 'number' && isFinite(pos.ax) && isFinite(pos.ay)) {
+      d.ax = Math.round(pos.ax * 10000) / 10000; d.ay = Math.round(pos.ay * 10000) / 10000;
+    }
+    return d;
+  }
+  /* Auf der Scheibe stehen Treffer, und Fehlwuerfe mit Position (daneben). */
+  function adSichtbar(d) { return !!d && (!!d.n || typeof d.ax === 'number'); }
   function adName(d) { return d.n === 0 ? 'Miss' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : (d.m === 3 ? 'T' : d.m === 2 ? 'D' : 'S') + d.n; }
   function adMittel(liste, f) { return liste.length ? liste.reduce(function (a, d) { return a + f(d); }, 0) / liste.length : null; }
   function stAutodartsKarte(p) {
@@ -15173,7 +15186,7 @@
     var dritteText = dritte === 'to-tournament' ? 'Zur Übersicht' : dritte === 'session-ende' ? 'Session beenden' : dritte === 'spiel-ende' ? 'Spiel beenden' : '';
     var knoepfe = (dritte ? '<button type="button" class="' + kl(2, 'lz-text') + '" data-action="' + dritte + '">' + dritteText + '</button>' : '') +
       '<button type="button" class="' + kl(1, 'lz-text') + '" data-action="undo">Eingabe rückgängig</button>' +
-      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + '</button>';
+      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + legAutoUhr(o) + '</button>';
     var marke = liga ? 'Einzel ' + nr + ' · Leg ' + legNr
       : !schnell ? 'Turnier · Spiel ' + nr + ' · Leg ' + legNr
       : m.session ? 'Session · Leg ' + legNr : 'Schnelles Spiel · Leg ' + legNr;
@@ -16437,7 +16450,13 @@
          solange es noch zu wenige sind hoechstens jede Minute neu. */
       adKalibAm = Date.now();
       var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
-      if (kl) adDartsVon(activePlayer(kl, km));
+      /* Cricket, RTW, Finisher, Kaiwen: der Abgleich aus den X01-Darts der
+         Mitspieler (dieselbe Scheibe), der erste mit genug Darts gilt. */
+      var kpids = kl ? [activePlayer(kl, km)] : S.game && S.game.players ? S.game.players : [];
+      for (var kpi = 0; kpi < kpids.length; kpi++) {
+        adDartsVon(kpids[kpi]);
+        if (adKalibCache.k && adKalibCache.k.treffer >= 10) break;
+      }
     }
     var punkte = darts.map(function (d, i) {
       var genau = adSvgPunkt(d);
@@ -16570,6 +16589,27 @@
   }
   /* Autodarts an diesem Geraet eingeschaltet (js/autodarts.js): dann zaehlen
      die Kameras, und das Spielbild zeigt die Einzel-Darts (Julius, 26.11.). */
+  /* Session mit Autodarts (Julius 07.12.): nach dem Leg zaehlt der Knopf
+     "Nächstes Leg" 30 Sekunden herunter, dann geht es von selbst weiter.
+     Ein Tipp auf den Knopf startet sofort, "Eingabe rückgängig" schliesst
+     den Dialog und damit auch die Uhr. Ohne Autodarts oder ausserhalb der Session
+     bleibt der Dialog stehen, bis er weggetippt wird (Julius 09.11.). */
+  var LEG_AUTO_MS = 30000;
+  function legAutoRest(o) {
+    if (!o || o.type !== 'leg-done' || !o.autoBis) return -1;
+    return Math.max(0, Math.ceil((o.autoBis - Date.now()) / 1000));
+  }
+  function legAutoUhr(o) {
+    var r = legAutoRest(o);
+    return r < 0 ? '' : ' <span class="leg-auto-uhr" aria-hidden="true">' + r + '</span>';
+  }
+  setInterval(function () {
+    var o = UI.overlay, r = legAutoRest(o);
+    if (r < 0) return;
+    if (r === 0) { UI.overlay = null; save(); render(); return; }
+    var k = document.querySelector('#overlay .leg-auto-uhr');
+    if (k && k.textContent !== String(r)) k.textContent = String(r);
+  }, 250);
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
   /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
      solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
@@ -16746,7 +16786,7 @@
       var offenFelder = CRICKET_NUMBERS.filter(function (x) { return !dead[x]; });
       html += '<div class="ck-ad-kopf"><span class="ck-kt">Cricket</span><b>Runde ' + runde + '</b><small id="cricket-sub">' + sub + '</small>' + rekordHtml + '</div>' +
         '<span class="lz-ad-lage ck-ad-lage ' + esc(lage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text || 'Autodarts') + '</span>' +
-        '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(function (d) { return d.n; }), offenFelder) + '</div>' +
+        '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(adSichtbar), offenFelder) + '</div>' +
         '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) { return slot(k, true); }).join('') + '</div>' +
         '<button type="button" class="lz-text ck-ad-korr" data-action="cr-ad-korrigieren">Aufnahme korrigieren</button>';
       /* 34 Zoll (Entwurf CricketUltra, wie die X01-Grossanzeige ab 1500 px
@@ -17022,7 +17062,7 @@
         return '<span class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
       }).join('');
       $('rtw-pad').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(rwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(rwLage.farbe === 'gruen' ? 'Autodarts bereit' : rwLage.text || 'Autodarts') + '</span>' +
-        '<div class="rw2-ad-scheibe">' + crScheibe(rwVis.filter(function (d) { return d.n; }), [target]) + '</div>' +
+        '<div class="rw2-ad-scheibe">' + crScheibe(rwVis.filter(adSichtbar), [target]) + '</div>' +
         '<div class="rw2-pfeile">' + rwSlots + '</div>' +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="rw-ad-korrigieren" data-k="' + esc(rwKorr) + '">Aufnahme korrigieren</button></div>';
     }
@@ -17580,7 +17620,7 @@
         var fnZiel = route && route[0] ? labelDart(route[0]) : null;
         $('fin-pad').innerHTML = fnKopfPad.split('<div class="fn2-pfeile">')[0] +
           '<span class="lz-ad-lage rw2-ad-lage ' + esc(fnLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(fnLage.farbe === 'gruen' ? 'Autodarts bereit' : fnLage.text || 'Autodarts') + '</span>' +
-          '<div class="rw2-ad-scheibe">' + crScheibe(fnVis.filter(function (d) { return d.n; }), fnZiel ? [fnZiel.n] : GROSS_ZAHLEN.concat([25])) + '</div>' +
+          '<div class="rw2-ad-scheibe">' + crScheibe(fnVis.filter(adSichtbar), fnZiel ? [fnZiel.n] : GROSS_ZAHLEN.concat([25])) + '</div>' +
           '<div class="rw2-pfeile">' + [0, 1, 2].map(function (k) {
             var d = fnVis[k];
             return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
@@ -17753,7 +17793,14 @@
     var st = kaiwenState(g);
     var vorher = kaiwenVorher(g);
     var vis = { p: st.werfer, s: isBust ? 0 : score, d: darts, b: !!isBust, c: !!isCheckout, o: isBust ? score : 0 };
-    if (k && k.length) vis.k = k.map(function (x) { return { m: x.m, n: x.n }; });
+    /* Je Dart Feld, Ziel (z) und bei Autodarts die Position (ax, ay):
+       daraus rechnet die Spielstatistik Ziel- und Doppel-Quote. */
+    if (k && k.length) vis.k = k.map(function (x) {
+      var d = { m: x.m, n: x.n };
+      if (x.z) d.z = x.z;
+      if (typeof x.ax === 'number') { d.ax = x.ax; d.ay = x.ay; }
+      return d;
+    });
     v.visits.push(vis);
     v.offen = [];
     UI.aufnahmeZeit = Date.now();
@@ -17810,14 +17857,19 @@
     render();
   }
   /* Einzeldart (Board-Tastenfeld oder Tastatur), wie pushDart im X01. */
-  function kaiwenDart(mult, num) {
+  function kaiwenDart(mult, num, pos) {
     var g = S.game;
     if (!g || g.kind !== 'kaiwen' || g.done || settling()) return false;
     if (UI.overlay && UI.overlay.type === 'checkout-darts') return false;
     var v = kaiwenVersuch(g);
     var st = kaiwenState(g);
     var value = mult * num;
-    v.offen.push({ m: mult, n: num, v: value });
+    /* Ziel des Darts: der naechste Dart des angezeigten Wegs, ueber 170 T20. */
+    var zw = kaiwenWeg(st, lieblingsDoppel(st.werfer, { checkout: st.visitNr === 2 }));
+    var ziel = zw.route ? zw.route[0] : zw.stw && zw.stw.darts[0] ? zw.stw.darts[0] : st.restVorVisit > MAX_CHECKOUT ? 'T20' : null;
+    var neu = mitPos({ m: mult, n: num, v: value }, pos);
+    if (ziel) neu.z = String(ziel);
+    v.offen.push(neu);
     UI.mult = 1; UI.input = '';
     pomp();
     var after = st.rest - value;
@@ -17866,6 +17918,104 @@
     if (!g || g.kind !== 'kaiwen') return 'total';
     if (kaiwenVersuch(g).offen.length) return 'darts';
     return g.eingabe || 'total';
+  }
+  /* Spielstatistik rechts in der Karte (Julius 07.12.: "da kann die
+     Genauigkeit stehen"). Je Dart mit Ziel (z, seit 07.12. gespeichert):
+     Ziel getroffen = genau das Feld des Wegs, Zahl = das Segment in
+     beliebigem Ring, Doppel = Darts auf ein Doppel (oder Bull) im Finish.
+     Check-Quote, Darts je Check und die Serie zaehlen fuers ganze Spiel. */
+  function kaiwenStatistik(g, pid) {
+    var r = { ziel: 0, zielT: 0, zahlT: 0, dbl: 0, dblT: 0 };
+    var zaehle = function (d) {
+      if (!d || !d.z) return;
+      var soll = labelDart(String(d.z));
+      if (!soll || !(soll.n >= 0)) return;
+      var genau = d.n === soll.n && (d.m === soll.m || (soll.n === 25 && soll.m === 1 && d.m === 1));
+      r.ziel++;
+      if (genau) r.zielT++;
+      if (d.n === soll.n) r.zahlT++;
+      if (soll.m === 2) { r.dbl++; if (genau) r.dblT++; }
+    };
+    var dartsCheck = [], serie = 0, besteSerie = 0;
+    g.versuche.forEach(function (v, vi) {
+      var check = false, darts = 0;
+      v.visits.forEach(function (vis) {
+        darts += vis.d;
+        if (vis.c) check = true;
+        if (vis.p === pid && vis.k) vis.k.forEach(zaehle);
+      });
+      if (vi === g.versuche.length - 1) return;
+      if (check) { dartsCheck.push(darts); serie++; if (serie > besteSerie) besteSerie = serie; } else serie = 0;
+    });
+    var st = kaiwenState(g);
+    if (st.werfer === pid) (st.offen || []).forEach(zaehle);
+    r.dartsJeCheck = dartsCheck.length ? sum(dartsCheck, function (x) { return x; }) / dartsCheck.length : null;
+    r.serie = besteSerie;
+    return r;
+  }
+  function kaiwenStatistikHtml(g, st, solo) {
+    var pid = st.werfer;
+    var k = kaiwenStatistik(g, pid);
+    var proz = function (a, b) { return b ? Math.round(a / b * 100) : null; };
+    var zeile = function (titel, a, b, unter, klasse) {
+      var p = proz(a, b);
+      return '<div class="kw3-wert ' + (klasse || '') + '"><span class="kw3-wt">' + titel + '</span>' +
+        '<b>' + (p === null ? '–' : p + '<i> %</i>') + '</b>' +
+        '<span class="kw3-balken" aria-hidden="true"><i style="width:' + (p || 0) + '%"></i></span>' +
+        '<small>' + unter + '</small></div>';
+    };
+    /* Zahl je Runde: die Linie steigt mit jedem Check (+10), faellt mit
+       jedem Fehlversuch (−1); die letzten 24 Runden. */
+    var reihe = st.verlauf.map(function (v) { return { z: v.zahl, ok: v.check }; }).concat([{ z: st.zahl, jetzt: true }]).slice(-25);
+    var min = Math.min.apply(null, reihe.map(function (p) { return p.z; })), max = Math.max.apply(null, reihe.map(function (p) { return p.z; }));
+    if (max - min < 10) { max = min + 10; }
+    var B = 300, H = 80, n = reihe.length;
+    var px = function (i) { return n > 1 ? 6 + i * (B - 12) / (n - 1) : B / 2; };
+    var py = function (z) { return 8 + (H - 16) * (1 - (z - min) / (max - min)); };
+    var linie = reihe.map(function (p, i) { return px(i).toFixed(1) + ',' + py(p.z).toFixed(1); }).join(' ');
+    var punkte = reihe.map(function (p, i) {
+      return '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(p.z).toFixed(1) + '" r="' + (p.jetzt ? 5 : 3.5) + '" class="' + (p.jetzt ? 'jetzt' : p.ok ? 'ok' : 'nein') + '"/>';
+    }).join('');
+    var kurve = '<div class="kw3-kurve"><span class="kw3-wt">Zahl je Runde<em>' + min + '–' + Math.max.apply(null, reihe.map(function (p) { return p.z; })) + '</em></span>' +
+      '<svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Zahl je Runde, zuletzt ' + st.zahl + '">' +
+      (n > 1 ? '<polyline points="' + linie + '" vector-effect="non-scaling-stroke"/>' : '') + punkte + '</svg></div>';
+    var wer = solo ? '' : ' · ' + esc(String(pname(pid)).trim().split(/\s+/)[0]);
+    return '<div class="kw3-stat" aria-label="Statistik dieses Spiels">' +
+      '<span class="kw3-titel">Dieses Spiel</span>' +
+      zeile('Check-Quote', st.checks, st.versuche, st.checks + ' von ' + plural(st.versuche, 'Runde', 'Runden') +
+        (k.dartsJeCheck === null ? '' : ' · Ø ' + String(Math.round(k.dartsJeCheck * 10) / 10).replace('.', ',') + ' Darts je Check') + (k.serie > 1 ? ' · Serie ' + k.serie : ''), 'gruen') +
+      zeile('Ziel getroffen' + wer, k.zielT, k.ziel, k.ziel ? k.zielT + ' von ' + plural(k.ziel, 'Dart', 'Darts') + ' · richtige Zahl ' + proz(k.zahlT, k.ziel) + ' %' : 'zählt ab dem ersten Dart') +
+      zeile('Doppel-Quote' + wer, k.dblT, k.dbl, k.dbl ? k.dblT + ' von ' + plural(k.dbl, 'Dart', 'Darts') + ' aufs Doppel' : 'noch kein Dart aufs Doppel') +
+      kurve + '</div>';
+  }
+  /* Finish-Weg fuer die laufende Aufnahme des Werfers (wie im Finisher):
+     Plan-Folgen ueber die offenen Darts, Stellwurf nur, wenn im Versuch
+     danach noch Darts kommen. Ueber 170 kein Weg. treffer[i]: der offene
+     Dart i fiel wie geplant. */
+  function kaiwenWeg(st, dbl) {
+    var w = { treffer: [], route: null, stw: null };
+    if (st.restVorVisit > MAX_CHECKOUT) return w;
+    var dartsLeft = 3 - st.offen.length;
+    var plan = planFuer(st.restVorVisit, 3, dbl);
+    var planGilt = !!plan;
+    var restLauf = st.restVorVisit;
+    for (var ki = 0; ki < st.offen.length; ki++) {
+      var wurf = st.offen[ki];
+      var empf = planGilt && plan.darts[ki] ? [plan.darts[ki]]
+        : (Checkout.suggest(restLauf, 3 - ki, dbl) || (stellwurfFuer(restLauf, 3 - ki, dbl) || {}).darts);
+      var soll = empf && empf.length ? labelDart(empf[0]) : null;
+      var getroffen = !!soll && wurf.n === soll.n && wurf.m === soll.m;
+      if (!getroffen) planGilt = false;
+      w.treffer.push(getroffen);
+      restLauf -= wurf.n * wurf.m;
+    }
+    var planRest = planGilt && st.offen.length > 0 && plan.darts.length > st.offen.length
+      ? { darts: plan.darts.slice(st.offen.length), auf: plan.auf } : null;
+    w.route = planRest ? (planRest.auf === null ? planRest.darts : null) : Checkout.suggest(st.rest, dartsLeft, dbl);
+    if (!w.route && st.offen.length < 3 && st.visitNr < 2) {
+      w.stw = planRest && planRest.auf !== null ? planRest : stellwurfFuer(st.rest, dartsLeft, dbl);
+    }
+    return w;
   }
   function kaiwenBeenden() {
     var g = S.game;
@@ -17961,7 +18111,26 @@
        und Werfer, gross die Zahl (Score), daneben Rest, Darts, die neun
        Punkte und der Weg (#kw-hint, unten eingesetzt). */
     $('screen-kaiwen').classList.add('kw2');
-    $('kw-ziel').innerHTML =
+    var kwVer = kaiwenVersuch(g);
+    var kwKorr = 'kw:' + (g.id || g.at0 || '') + ':' + g.versuche.length + ':' + (kwVer ? kwVer.visits.length : 0);
+    if (UI.adKorr && String(UI.adKorr).indexOf('kw:') === 0 && UI.adKorr !== kwKorr) UI.adKorr = null;
+    var kwAd = autodartsAn() && !fern && !g.done && UI.adKorr !== kwKorr;
+    /* Mit Autodarts (Julius 07.12., 43 Zoll): gross und mittig die Zahl, die
+       noch zu werfen ist - sie zaehlt mit jedem Dart herunter -, darunter
+       die drei Aufnahmen mit Namen; oben Runde und Zahl des Versuchs,
+       rechts die Statistik dieses Spiels. */
+    if (kwAd) $('kw-ziel').innerHTML =
+      (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
+      '<div class="kw3-kopf"><span class="kw3-runde"><small>Runde</small><b>' + (g.versuche ? g.versuche.length : 1) + '</b></span>' +
+        '<span class="kw-info">' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft') +
+          (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
+        '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b>' +
+          (delta ? '<span class="kw-delta ' + (delta.wert > 0 ? 'plus' : 'minus') + '">' + (delta.wert > 0 ? '+10' : '−1') + '</span>' : '') + '</span></div>' +
+      '<div class="kw3-mitte"><div class="kw3-links">' +
+        '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span>' +
+        '<div class="kw-darts">' + punkte + '</div></div>' +
+        kaiwenStatistikHtml(g, st, solo) + '</div>';
+    else $('kw-ziel').innerHTML =
       (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
       '<span class="kw-info">' + (g.done ? 'Spiel beendet'
         : 'Versuch ' + (g.versuche ? g.versuche.length : 1) + ' · ' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft')) +
@@ -17983,35 +18152,22 @@
         : '<button type="button" class="fk tipp ' + klasse + '" data-num="' + soll.n + '" data-mult="' + soll.m + '" aria-label="' + Checkout.pretty(d) + ' getroffen">' + innen + '</button>';
     };
     var kacheln = ['', '', ''];
-    var route = null;
+    var weg = g.done ? { treffer: [], route: null, stw: null } : kaiwenWeg(st, dbl);
+    var route = weg.route;
     if (!g.done && st.restVorVisit <= MAX_CHECKOUT) {
-      var plan = planFuer(st.restVorVisit, 3, dbl);
-      var planGilt = !!plan;
-      var restLauf = st.restVorVisit;
       for (var ki = 0; ki < st.offen.length; ki++) {
         var wurf = st.offen[ki];
-        var empf = planGilt && plan.darts[ki] ? [plan.darts[ki]]
-          : (Checkout.suggest(restLauf, 3 - ki, dbl) || (stellwurfFuer(restLauf, 3 - ki, dbl) || {}).darts);
-        var soll = empf && empf.length ? labelDart(empf[0]) : null;
-        var getroffen = soll && wurf.n === soll.n && wurf.m === soll.m;
-        if (!getroffen) planGilt = false;
-        kacheln[ki] = '<span class="fk ' + (getroffen ? 'gut' : 'anders') + '">' + (wurf.n === 0 ? '–' : dartLabel(wurf)) + '</span>';
-        restLauf -= wurf.n * wurf.m;
+        kacheln[ki] = '<span class="fk ' + (weg.treffer[ki] ? 'gut' : 'anders') + '">' + (wurf.n === 0 ? '–' : dartLabel(wurf)) + '</span>';
       }
-      var planRest = planGilt && st.offen.length > 0 && plan.darts.length > st.offen.length
-        ? { darts: plan.darts.slice(st.offen.length), auf: plan.auf } : null;
-      route = planRest ? (planRest.auf === null ? planRest.darts : null) : Checkout.suggest(st.rest, dartsLeft, dbl);
       if (route) {
         for (var ri = 0; ri < route.length && st.offen.length + ri < 3; ri++) {
           kacheln[st.offen.length + ri] = kwTaste(route[ri], ri === 0 ? 'jetzt' : '', Checkout.pretty(route[ri]));
         }
-      } else if (st.offen.length < 3 && st.visitNr < 2) {
-        var stw = planRest && planRest.auf !== null ? planRest : stellwurfFuer(st.rest, dartsLeft, dbl);
-        if (stw) {
-          for (var si = 0; si < stw.darts.length && st.offen.length + si < 3; si++) {
-            kacheln[st.offen.length + si] = kwTaste(stw.darts[si], 'stellen' + (si === 0 ? ' jetzt' : ''), Checkout.pretty(stw.darts[si]) +
-              (si === stw.darts.length - 1 ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
-          }
+      } else if (weg.stw) {
+        var stw = weg.stw;
+        for (var si = 0; si < stw.darts.length && st.offen.length + si < 3; si++) {
+          kacheln[st.offen.length + si] = kwTaste(stw.darts[si], 'stellen' + (si === 0 ? ' jetzt' : ''), Checkout.pretty(stw.darts[si]) +
+            (si === stw.darts.length - 1 ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
         }
       }
     }
@@ -18029,7 +18185,8 @@
       return '<div class="kw-spieler' + (aktiv ? ' aktiv' : '') + '">' +
         '<div class="kw-sp-kopf">' + avatarHTML(profile(id), 'sm') +
           '<span class="kw-sp-name">' + esc(pname(id)) + '</span>' +
-          '<span class="kw-sp-pb' + (pbBlitz ? ' blitz' : '') + '"><span class="kt">PB ' + (solo ? 'Solo' : 'Team') + '</span><b>' + (pb === null ? '–' : pb) + '</b></span>' +
+          /* Solo steht der PB schon oben rechts (Julius 07.12.). */
+          (solo ? '' : '<span class="kw-sp-pb' + (pbBlitz ? ' blitz' : '') + '"><span class="kt">PB Team</span><b>' + (pb === null ? '–' : pb) + '</b></span>') +
           '<span class="kw-sp-letzte"><span class="kt">zuletzt</span><b>' + esc(st.letzte[id] || '–') + '</b></span></div>' +
         (aktiv && kwWeg ? '<button type="button" class="pfelder pfinish tippweg" data-action="kw-finish-weg" data-weg="' + esc(kwWeg) + '" aria-label="Finish ' + esc(route.map(Checkout.pretty).join(' ')) + ' buchen">' + kacheln.join('') + '</button>'
           : '<div class="pfelder">' + (aktiv ? kacheln.join('') : '<span class="fk still"></span><span class="fk still"></span><span class="fk still"></span>') + '</div>') +
@@ -18075,10 +18232,6 @@
     /* Autodarts (Entwurf KaiwenAutodarts): statt der Tasten die Scheibe mit
        dem naechsten Ziel des Wegs und die drei Pfeile; "Aufnahme korrigieren"
        holt fuer diese Aufnahme die Tasten. */
-    var kwVer = kaiwenVersuch(g);
-    var kwKorr = 'kw:' + (g.id || g.at0 || '') + ':' + g.versuche.length + ':' + (kwVer ? kwVer.visits.length : 0);
-    if (UI.adKorr && String(UI.adKorr).indexOf('kw:') === 0 && UI.adKorr !== kwKorr) UI.adKorr = null;
-    var kwAd = autodartsAn() && !fern && !g.done && UI.adKorr !== kwKorr;
     $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
     /* 34 Zoll mit Autodarts (Entwurf KaiwenUltra): Karte | Scheibe | PB, Team, Verlauf. */
     $('screen-kaiwen').classList.toggle('kw2-ultra', !!kwAd && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
@@ -18087,14 +18240,25 @@
       $('kw-pad-darts').classList.remove('hidden');
       var kwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
       var kwOff = st.offen || [];
-      var kwZiel = route && route[0] ? labelDart(route[0]) : null;
-      var kwOffen = kwZiel ? [kwZiel.n] : CRICKET_NUMBERS.concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+      /* Vor dem ersten Dart steht die letzte Aufnahme noch da (gedimmt), mit
+         ihren Punkten - so sieht man, was man eben gescort hat (Julius 07.12.). */
+      var kwLetzte = null;
+      if (!kwOff.length) {
+        var kwLv = kwVer.visits.length ? kwVer : g.versuche.length > 1 ? g.versuche[g.versuche.length - 2] : null;
+        kwLetzte = kwLv && kwLv.visits.length ? kwLv.visits[kwLv.visits.length - 1] : null;
+      }
+      var kwZeig = kwLetzte ? (kwLetzte.k || []) : kwOff;
+      var kwZielL = route && route[0] ? route[0] : weg.stw && weg.stw.darts[0] ? weg.stw.darts[0] : null;
+      var kwZiel = kwZielL ? labelDart(kwZielL) : null;
+      var kwOffen = kwZiel ? [kwZiel.n] : GROSS_ZAHLEN.concat([25]);
+      var kwSumme = kwLetzte ? (kwLetzte.b ? 'Bust' : String(kwLetzte.s)) : kwOff.length ? String(sum(kwOff, function (d) { return d.v; })) : '·';
       $('kw-pad-darts').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(kwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(kwLage.farbe === 'gruen' ? 'Autodarts bereit' : kwLage.text || 'Autodarts') + '</span>' +
-        '<div class="rw2-ad-scheibe">' + crScheibe(kwOff.filter(function (d) { return d.n; }), kwOffen) + '</div>' +
-        '<div class="rw2-pfeile">' + [0, 1, 2].map(function (k) {
-          var d = kwOff[k];
-          return '<span class="rw2-pfeil' + (d ? '' : k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
-        }).join('') + '</div>' +
+        '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
+        '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
+          var d = kwZeig[k];
+          return '<span class="rw2-pfeil' + (d ? '' : !kwLetzte && k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+        }).join('') +
+        '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>' +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);
@@ -18237,13 +18401,13 @@
     });
     return best;
   }
-  function hunterDart(mult, num) {
+  function hunterDart(mult, num, pos) {
     var g = S.game;
     if (!g || g.kind !== 'hunter' || g.done || settling()) return false;
     pomp();
     var m = num === 25 ? (mult === 2 ? 2 : 1) : mult;
     var vorBest = g.players.length === 1 && !testSpiel(g) ? hunterBest(g.players[0], hunterSchluessel(g), g) : null;
-    g.throws.push({ n: num, m: num === 0 ? 0 : m });
+    g.throws.push(mitPos({ n: num, m: num === 0 ? 0 : m }, pos));
     UI.mult = 1;
     var st = hunterState(g);
     if (st.letzterFang && st.letzterFang.at === g.throws.length - 1) {
@@ -20608,7 +20772,7 @@
         html = '<div class="big-emoji">🎯</div><h3>Leg ' + ssLegs + ' in ' + ssDarts + ' Darts</h3>' +
           '<p>Session · ' + plural(ssLegs, 'Leg', 'Legs') + ' gespielt · das nächste läuft</p>' +
           sessionKachelnHTML(m1, 'dialog') +
-          '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">Weiter</button>' +
+          '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">Weiter' + legAutoUhr(o) + '</button>' +
           '<button class="' + ldKl(1, 'btn ghost full') + '" data-action="undo">Eingabe rückgängig</button>' +
           '<button class="' + ldKl(2, 'btn ghost full') + '" data-action="session-ende">Session beenden</button>' +
           (ldWahl >= 0 ? '<p class="te-hint">8 / 2 · wählen &nbsp;&nbsp; Enter · bestätigen &nbsp;&nbsp; Löschen · direkt zurück</p>' : '');
@@ -20616,7 +20780,7 @@
       html = '<div class="big-emoji">🎯</div><h3>' + (o.satz ? 'Satz' : 'Leg') + ' an ' + esc(spielName(o.pid)) + '</h3>' +
         '<p>Stand: ' + ldStand + '</p>' +
         legStatHTML(m1, ldLeg) +
-        '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + '</button>' +
+        '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + legAutoUhr(o) + '</button>' +
         '<button class="' + ldKl(1, 'btn ghost full') + '" data-action="undo">Eingabe rückgängig</button>' +
         (ldUeb ? '<button class="' + ldKl(2, 'btn ghost full') + '" data-action="to-tournament">' +
           (S.tour && S.tour.liga ? 'Zur Ligaspiel-Übersicht' : 'Zur Turnierübersicht') + '</button>'
@@ -26610,11 +26774,11 @@
     if (!(mult === 1 || mult === 2 || mult === 3)) return false;
     if (num === 25 && mult > 2) mult = 2;
     if (num === 0) mult = 1;
-    if (S.screen === 'cricket') return cricketDart(mult, num);
-    if (S.screen === 'rtw') return rtwDart(mult, num);
-    if (S.screen === 'finisher') return finisherDart(mult, num);
-    if (S.screen === 'kaiwen') return kaiwenDart(mult, num);
-    if (S.screen === 'hunter') return hunterDart(mult, num);
+    if (S.screen === 'cricket') return cricketDart(mult, num, pos);
+    if (S.screen === 'rtw') return rtwDart(mult, num, pos);
+    if (S.screen === 'finisher') return finisherDart(mult, num, pos);
+    if (S.screen === 'kaiwen') return kaiwenDart(mult, num, pos);
+    if (S.screen === 'hunter') return hunterDart(mult, num, pos);
     if (vglAutodartsAktiv()) return vglAutodart(mult, num, pos);
     if (S.screen !== 'game') return false;
     if (num === 0) return pushDart(1, 0, pos);
