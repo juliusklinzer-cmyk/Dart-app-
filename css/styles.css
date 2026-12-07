@@ -12641,3 +12641,60 @@ html[data-hell="1"] #screen-summary:not(.sieger) .st-aktionen .btn.start-rot { b
 html[data-hell="1"] #screen-summary:not(.sieger) .setup-kopf { color: var(--text); }
 html[data-hell="1"] #screen-summary:not(.sieger) .setup-kopf .wort { color: var(--text); }
 html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
+
+/* Kaiwen mit Autodarts, 43 Zoll (Julius 07.12.): oben Runde, Werfer und die
+   Zahl des Versuchs; mittig gross die Zahl, die noch zu werfen ist (zaehlt
+   mit jedem Dart herunter), darunter die drei Aufnahmen mit Namen; rechts
+   die Statistik dieses Spiels. Schmale Karte (34 Zoll): untereinander. */
+#screen-kaiwen.kw2.kw2-ad.active:not(.fern) #kw-ziel { container: kwkarte / inline-size; overflow: hidden; justify-content: flex-start; gap: clamp(8px, 1.6vh, 20px); padding-top: clamp(10px, 2vh, 24px); padding-bottom: clamp(10px, 2vh, 24px); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kopf { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 28px); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-runde, #screen-kaiwen.kw2.kw2-ad.active .kw3-zahl { display: flex; flex-direction: column; align-items: center; line-height: 1; position: relative; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-runde small, #screen-kaiwen.kw2.kw2-ad.active .kw3-zahl small { font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.6vh, 18px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); order: 2; margin-top: 4px; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-runde b, #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-zahl b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(28px, 5vh, 56px); line-height: 1; color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-runde { padding-right: clamp(12px, 1.6vw, 28px); border-right: 1.5px solid var(--t-linie); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-zahl b.gold { color: var(--t-gelb); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-zahl .kw-delta { left: auto; right: 100%; margin: 0 10px 0 0; top: 0; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-kopf .kw-info { flex: 1 1 auto; font-size: clamp(14px, 2.2vh, 24px); color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-kopf .kw-info small { color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-mitte { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 48px); align-items: center; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-links { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 28px); min-width: 0; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-rest { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(68px, 20vh, 270px); line-height: 0.9; color: var(--t-text); text-shadow: none; font-variant-numeric: tabular-nums; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-rest.gold { color: var(--t-gelb); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-darts { justify-content: center; flex-wrap: nowrap; gap: clamp(14px, 2.4vw, 44px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe { width: auto; gap: clamp(6px, 0.8vw, 12px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-dot { width: clamp(14px, 2.3vh, 26px); height: clamp(14px, 2.3vh, 26px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe-name { font-size: clamp(12px, 1.8vh, 20px); margin-top: 4px; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe.laeuft .kw-gruppe-name { color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-stat { display: flex; flex-direction: column; gap: clamp(6px, 1.3vh, 16px); padding-left: clamp(16px, 2.4vw, 44px); border-left: 1.5px solid var(--t-linie); min-width: 0; align-self: stretch; justify-content: center; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-titel, #screen-kaiwen.kw2.kw2-ad.active .kw3-wt { font-family: var(--font-cond); font-weight: 700; font-size: clamp(11px, 1.6vh, 18px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-titel { color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-wert { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-wert b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(20px, 3.2vh, 40px); line-height: 1; color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-wert b i { font-style: normal; font-size: 0.55em; color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-balken { grid-column: 1 / -1; height: clamp(6px, 0.9vh, 10px); border-radius: 99px; background: var(--t-linie); overflow: hidden; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-balken i { display: block; height: 100%; border-radius: inherit; background: var(--t-blau); transition: width 0.4s ease; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-wert.gruen .kw3-balken i { background: var(--t-gruen); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-wert small { grid-column: 1 / -1; font-size: clamp(12px, 1.5vh, 17px); color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve { display: flex; flex-direction: column; gap: 6px; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve .kw3-wt em { font-style: normal; float: right; letter-spacing: 0.04em; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve svg { width: 100%; height: clamp(36px, 5.5vh, 90px); overflow: visible; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve polyline { fill: none; stroke: var(--t-leise); stroke-width: 2; stroke-linejoin: round; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve circle.ok { fill: var(--t-gruen); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve circle.nein { fill: var(--t-rot); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-kurve circle.jetzt { fill: var(--t-text); }
+@container kwkarte (max-width: 760px) {
+  #screen-kaiwen.kw2.kw2-ad.active .kw3-mitte { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: clamp(10px, 1.6vh, 20px); }
+  #screen-kaiwen.kw2.kw2-ad.active .kw3-kurve { display: none; }
+  #screen-kaiwen.kw2.kw2-ad.active .kw3-stat { border-left: 0; padding-left: 0; border-top: 1.5px solid var(--t-linie); padding-top: clamp(10px, 2vh, 22px); }
+  #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-rest { font-size: clamp(64px, 17vh, 240px); }
+}
+/* Pfeile: drei Darts und die Punkte der Aufnahme; vor dem ersten Dart die
+   letzte Aufnahme gedimmt. */
+#screen-kaiwen.kw2.kw2-ad.active .rw2-pfeile.kw3-pfeile { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pfeile .kw3-summe { background: none; box-shadow: inset 0 0 0 1.5px var(--t-linie); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pfeile .kw3-summe b { color: var(--t-blau); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pfeile .kw3-summe.bust b { color: var(--t-rot); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pfeile.vorher .rw2-pfeil:not(.kw3-summe), #screen-kaiwen.kw2.kw2-ad.active .rw2-ad-scheibe.vorher .g-dart { opacity: 0.5; }
+/* Der Verlauf steht als Kurve in der Statistik, die Chips darunter fallen
+   weg (gibt der Karte die Hoehe); im 34-Zoll-Bild bleibt er rechts. */
+#screen-kaiwen.kw2.kw2-ad.active:not(.kw2-ultra) #kw-verlauf { display: none; }
