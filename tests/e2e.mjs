@@ -9427,6 +9427,33 @@ await page.evaluate((alt) => {
 }, lzAlt);
 });
 
+/* Neue App-Version (sw.js meldet sw-neue-version): im Setup still neu laden,
+   mitten im Spiel nur eine Zeile, zurueck im Setup dann von selbst. Gibt es
+   im Einzeldatei-Build nicht (kein Service Worker). */
+await gruppe('Neue Version laedt von selbst', async () => {
+  if (process.env.TARGET) return;
+  const melden = (cache) => page.evaluate((c) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { typ: 'sw-neue-version', cache: c } })), cache);
+  await page.evaluate(() => { try { sessionStorage.removeItem('dart-sw-neu-geladen'); } catch (e) {} window.__dart.ui().overlay = null; window.__dart.setScreen('setup'); window.__vorUpdate = 1; });
+  await Promise.all([page.waitForEvent('load', { timeout: 10000 }), melden('dart-turnier-test1')]);
+  await page.waitForFunction(() => window.__dart, null, { timeout: 10000 });
+  check('im Setup: still neu geladen, keine Zeile', !(await page.evaluate(() => window.__vorUpdate)) && !(await visible('#neue-version')));
+  /* Dieselbe Version nochmal: kein zweites automatisches Neuladen. */
+  await page.evaluate(() => { window.__vorUpdate = 1; });
+  await melden('dart-turnier-test1');
+  await page.waitForTimeout(400);
+  check('je Version hoechstens einmal automatisch', (await page.evaluate(() => window.__vorUpdate)) === 1 && await visible('#neue-version'));
+  await page.evaluate(() => { document.getElementById('neue-version').remove(); });
+  /* Mitten im Spiel: nur die Zeile. */
+  await page.evaluate(() => { window.__dart.setScreen('stats'); window.__dart.ui().overlay = { type: 'hinweis', titel: 'x', text: 'y' }; window.__dart.render(); window.__vorUpdate = 2; });
+  await melden('dart-turnier-test2');
+  await page.waitForTimeout(400);
+  check('mit offenem Dialog: nur die Zeile, kein Neuladen', (await page.evaluate(() => window.__vorUpdate)) === 2 && /nach dem Spiel/.test(await text('#neue-version')));
+  await Promise.all([page.waitForEvent('load', { timeout: 10000 }), page.evaluate(() => { window.__dart.ui().overlay = null; window.__dart.render(); })]);
+  await page.waitForFunction(() => window.__dart, null, { timeout: 10000 });
+  check('Dialog zu: laedt dann von selbst', !(await page.evaluate(() => window.__vorUpdate)));
+  await page.evaluate(() => { try { sessionStorage.removeItem('dart-sw-neu-geladen'); } catch (e) {} });
+});
+
 await gruppe('Fehlerfreiheit', async () => {
 check('keine JS-Fehler', errors.length === 0, errors.join(' | '));
 
