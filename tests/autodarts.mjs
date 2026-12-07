@@ -260,6 +260,9 @@ try {
   const ov = await page.evaluate(() => (window.__dart.ui().overlay || {}).type);
   check('D5 checkt: Leg-Dialog offen', ov === 'game-done' || ov === 'leg-done', String(ov));
   check('das Leg ist mit D5 gewonnen', await page.evaluate(() => { const l = window.__dart.currentMatch().legs[0]; const v = l.visits[l.visits.length - 1]; return v.c === true && v.d === 1; }));
+  /* Session mit Autodarts (Julius 07.12.): der Knopf zaehlt 30 s herunter. */
+  const uhr = await page.evaluate(() => { const k = document.querySelector('#overlay [data-action="ov-next-leg"] .leg-auto-uhr'); return k ? Number(k.textContent) : -1; });
+  check('Session mit Autodarts: im Knopf läuft die Uhr ab 30', uhr >= 28 && uhr <= 30, String(uhr));
   await ziehe();
   /* Bei offenem Leg-Dialog geworfen: wartet, nach "Weiter" im neuen Leg gebucht. */
   await wirf('T20'); await wirf('S19');
@@ -268,6 +271,17 @@ try {
   await warte(700);
   const leg2 = await page.evaluate(() => { const m = window.__dart.currentMatch(); return [m.legs.length, window.__dart.ui().darts.map((d) => d.v).join(',')]; });
   check('nach dem Dialog stehen beide im neuen Leg', leg2[0] === 2 && leg2[1] === '60,19', JSON.stringify(leg2));
+  await ziehe();
+  /* Ohne Tipp: nach Ablauf der Uhr startet das naechste Leg von selbst
+     (hier auf gut eine Sekunde verkuerzt). */
+  await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.push({ p: l.visits[0].p, s: 382, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
+  await wirf('D20');
+  const ov2 = await page.evaluate(() => { const o = window.__dart.ui().overlay; if (o) o.autoBis = Date.now() + 1200; return o && o.type; });
+  check('Leg 2 gecheckt: Dialog offen', ov2 === 'leg-done', String(ov2));
+  await warte(400);
+  check('…die Uhr zeigt die verbleibenden Sekunden', (await page.locator('#overlay .leg-auto-uhr').textContent()).trim() === '1');
+  await warte(1200);
+  check('nach Ablauf ist der Dialog zu, Leg 3 läuft', await page.evaluate(() => !window.__dart.ui().overlay && window.__dart.currentMatch().legs.length === 3));
   await ziehe();
   check('kein Fehler bis hier', errors.length === 0, errors.join(' | '));
 

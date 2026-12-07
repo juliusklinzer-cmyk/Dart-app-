@@ -119,7 +119,9 @@ ohne Leg-Ziel. Ist ein Leg ausgemacht, läuft das nächste sofort; der Dialog da
 zeigt kurz das Leg („Leg 3 in 15 Darts“) und die **Session-Zahlen über alle Legs**
 (Legs, Ø, bestes Leg, 180er, höchstes Finish, Darts, höchste Aufnahme, First 9) und
 bleibt stehen, bis er weggetippt wird – „Weiter“, „Eingabe rückgängig“ oder
-„Session beenden“. Beendet wird die Session jederzeit im Spielmenü
+„Session beenden“. **Mit Autodarts** (seit 07.12.) zählt im Knopf „Nächstes Leg“ eine
+Uhr 30 Sekunden herunter, danach geht es von selbst weiter; ein Tipp auf den Knopf
+startet sofort, „Eingabe rückgängig“ hält die Uhr an. Beendet wird die Session jederzeit im Spielmenü
 (•••, **Session beenden**): die fertigen Legs kommen wie ein Übungsspiel ins Archiv
 („X01 · Session“, ohne Sieger – ein Solo zählt wie bisher nicht als Sieg, wohl aber
 in Average und Rekorde), ein angefangenes Leg fällt weg, danach steht die Auswertung.

@@ -8401,6 +8401,7 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
     (await page.locator('#overlay-card [data-action="undo"]').count()) === 1 &&
     (await page.locator('#overlay-card [data-action="session-ende"]').count()) === 1 &&
     !(await textKlein('#overlay-card')).includes('nochmal'));
+  check('ohne Autodarts laeuft keine Uhr im Knopf', (await page.locator('#overlay-card .leg-auto-uhr').count()) === 0);
   await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
   check('Kopf zaehlt "Leg 2", die Karte "Legs 1"', (await textKlein('#lz-spiel .lz-zeile')).includes('leg 2') &&
     await page.evaluate(() => { const w = document.querySelector('#lz-spiel .lz-karte .lz-wert'); return w.querySelector('span').textContent === 'Legs' && w.querySelector('b').textContent === '1'; }));

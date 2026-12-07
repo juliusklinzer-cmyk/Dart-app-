@@ -10869,6 +10869,8 @@ body.fix-setup #screen-bulloff.lz.active { height: auto; }
   background: var(--lz-ok-fl); color: var(--t-blau); box-shadow: inset 0 0 0 1.5px var(--t-blau);
   font-family: var(--font-display); font-weight: 400; font-size: 19px; letter-spacing: 0.5px; text-transform: uppercase;
 }
+/* Session mit Autodarts: die Sekunden bis zum naechsten Leg im Knopf. */
+#overlay .leg-auto-uhr { display: inline-block; min-width: 2ch; margin-left: 8px; font-variant-numeric: tabular-nums; opacity: 0.7; }
 #overlay.lz .lz-text {
   min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; cursor: pointer;
   color: var(--t-leise); font-family: var(--font-body); font-size: 15px; font-weight: 600;
@@ -19024,6 +19026,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       } else {
         /* Ist damit ein ganzer Satz zu, sagt der Dialog das auch. */
         UI.overlay = { type: 'leg-done', pid: pid, satz: st.satzZu };
+        /* Session mit Autodarts: das naechste Leg startet nach 30 s von selbst. */
+        if (autodartsAn() && m.session) UI.overlay.autoBis = Date.now() + LEG_AUTO_MS;
       }
       /* Das letzte Einzel des Ligaspiels stempelt die Endzeit für den
          Spielberichtsbogen. */
@@ -31735,7 +31739,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var dritteText = dritte === 'to-tournament' ? 'Zur Übersicht' : dritte === 'session-ende' ? 'Session beenden' : dritte === 'spiel-ende' ? 'Spiel beenden' : '';
     var knoepfe = (dritte ? '<button type="button" class="' + kl(2, 'lz-text') + '" data-action="' + dritte + '">' + dritteText + '</button>' : '') +
       '<button type="button" class="' + kl(1, 'lz-text') + '" data-action="undo">Eingabe rückgängig</button>' +
-      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + '</button>';
+      '<button type="button" class="' + kl(0, 'lz-ja') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + legAutoUhr(o) + '</button>';
     var marke = liga ? 'Einzel ' + nr + ' · Leg ' + legNr
       : !schnell ? 'Turnier · Spiel ' + nr + ' · Leg ' + legNr
       : m.session ? 'Session · Leg ' + legNr : 'Schnelles Spiel · Leg ' + legNr;
@@ -33132,6 +33136,27 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   /* Autodarts an diesem Geraet eingeschaltet (js/autodarts.js): dann zaehlen
      die Kameras, und das Spielbild zeigt die Einzel-Darts (Julius, 26.11.). */
+  /* Session mit Autodarts (Julius 07.12.): nach dem Leg zaehlt der Knopf
+     "Nächstes Leg" 30 Sekunden herunter, dann geht es von selbst weiter.
+     Ein Tipp auf den Knopf startet sofort, "Eingabe rückgängig" schliesst
+     den Dialog und damit auch die Uhr. Ohne Autodarts oder ausserhalb der Session
+     bleibt der Dialog stehen, bis er weggetippt wird (Julius 09.11.). */
+  var LEG_AUTO_MS = 30000;
+  function legAutoRest(o) {
+    if (!o || o.type !== 'leg-done' || !o.autoBis) return -1;
+    return Math.max(0, Math.ceil((o.autoBis - Date.now()) / 1000));
+  }
+  function legAutoUhr(o) {
+    var r = legAutoRest(o);
+    return r < 0 ? '' : ' <span class="leg-auto-uhr" aria-hidden="true">' + r + '</span>';
+  }
+  setInterval(function () {
+    var o = UI.overlay, r = legAutoRest(o);
+    if (r < 0) return;
+    if (r === 0) { UI.overlay = null; save(); render(); return; }
+    var k = document.querySelector('#overlay .leg-auto-uhr');
+    if (k && k.textContent !== String(r)) k.textContent = String(r);
+  }, 250);
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
   /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
      solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
@@ -37170,7 +37195,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         html = '<div class="big-emoji">🎯</div><h3>Leg ' + ssLegs + ' in ' + ssDarts + ' Darts</h3>' +
           '<p>Session · ' + plural(ssLegs, 'Leg', 'Legs') + ' gespielt · das nächste läuft</p>' +
           sessionKachelnHTML(m1, 'dialog') +
-          '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">Weiter</button>' +
+          '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">Weiter' + legAutoUhr(o) + '</button>' +
           '<button class="' + ldKl(1, 'btn ghost full') + '" data-action="undo">Eingabe rückgängig</button>' +
           '<button class="' + ldKl(2, 'btn ghost full') + '" data-action="session-ende">Session beenden</button>' +
           (ldWahl >= 0 ? '<p class="te-hint">8 / 2 · wählen &nbsp;&nbsp; Enter · bestätigen &nbsp;&nbsp; Löschen · direkt zurück</p>' : '');
@@ -37178,7 +37203,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       html = '<div class="big-emoji">🎯</div><h3>' + (o.satz ? 'Satz' : 'Leg') + ' an ' + esc(spielName(o.pid)) + '</h3>' +
         '<p>Stand: ' + ldStand + '</p>' +
         legStatHTML(m1, ldLeg) +
-        '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + '</button>' +
+        '<button class="' + ldKl(0, 'btn primary full') + '" data-action="ov-next-leg">' + (o.satz ? 'Nächster Satz' : 'Nächstes Leg') + legAutoUhr(o) + '</button>' +
         '<button class="' + ldKl(1, 'btn ghost full') + '" data-action="undo">Eingabe rückgängig</button>' +
         (ldUeb ? '<button class="' + ldKl(2, 'btn ghost full') + '" data-action="to-tournament">' +
           (S.tour && S.tour.liga ? 'Zur Ligaspiel-Übersicht' : 'Zur Turnierübersicht') + '</button>'
