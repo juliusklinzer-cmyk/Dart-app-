@@ -411,6 +411,11 @@ try {
     D.spielDart(1, 20, null); D.spielDart(2, 20, null);
     const vis = S.game.versuche[0].visits[0];
     const nach3 = { zahl: txt('#kw-ziel .kw3-zahl b'), rest: txt('#kw-ziel .kw3-rest'), summe: txt('.kw3-summe'), vorher: !!document.querySelector('.kw3-pfeile.vorher'), stat: txt('.kw3-stat'), k0: vis && vis.k[0] };
+    /* Fehlversuch: drei Aufnahmen daneben -> 119, kurz rot mit -1, Pfeil runter */
+    D.ui().kwBanner = null;
+    for (let i = 0; i < 9; i++) D.spielDart(1, 1, null);
+    const fehl = { minus: !!document.querySelector('.kw3-feier.nein'), runter: document.querySelectorAll('.kw3-pf.runter').length, hoch: document.querySelectorAll('.kw3-pf.hoch').length };
+    nach3.fehl = fehl;
     /* Cricket: der Dart behaelt seine Stelle */
     S.game = { kind: 'cricket', id: 'ckad', players: [pid], throws: [], scoring: true, at0: Date.now() };
     D.setScreen('cricket');
@@ -421,6 +426,7 @@ try {
   });
   check('Kaiwen: nach T20 steht gross 60 (zaehlt herunter), die Aufnahme zeigt 60, der Dart sitzt genau', kw.nach1.rest === '60' && kw.nach1.summe === '60' && kw.nach1.genau === 1 && kw.nach1.d.ax === 0.0118 && kw.nach1.d.z === 'T20', JSON.stringify(kw.nach1));
   check('Kaiwen: Check 120 → Zahl 130, letzte Aufnahme gedimmt mit 120, Check-Quote 100 %', kw.nach3.zahl === '130' && kw.nach3.rest === '130' && kw.nach3.summe.startsWith('120') && kw.nach3.vorher && /Check-Quote\s*100/.test(kw.nach3.stat) && /Ziel getroffen\s*100/.test(kw.nach3.stat), JSON.stringify(kw.nach3));
+  check('Kaiwen: Fehlversuch zeigt kurz -1, die letzten Runden als Pfeile (1 hoch, 1 runter)', kw.nach3.fehl && kw.nach3.fehl.minus && kw.nach3.fehl.hoch === 1 && kw.nach3.fehl.runter === 1, JSON.stringify(kw.nach3.fehl));
   check('Kaiwen: die gebuchte Aufnahme behaelt Ziel und Position', kw.nach3.k0 && kw.nach3.k0.z === 'T20' && kw.nach3.k0.ax === 0.0118, JSON.stringify(kw.nach3.k0));
   check('Cricket: der Autodarts-Dart behaelt seine Position und sitzt auf der Scheibe genau', kw.ck.t.ax === 0.0118 && kw.ck.genau === 1, JSON.stringify(kw.ck));
   /* Am iPad: kein Suchen nach der Bruecke, der Hinweis auf den PC, der Download steht da. */

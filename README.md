@@ -1445,11 +1445,20 @@ nicht mehr). Darunter die drei Aufnahmen als 3er-Blöcke mit Namen. Oben links d
 Rundenzähler, oben rechts die Zahl des Versuchs (mit +10/−1). Rechts in der Karte die
 Statistik dieses Spiels: Check-Quote (mit Ø Darts je Check und Serie), „Ziel getroffen“ (Dart
 genau auf dem Feld des angezeigten Wegs, dazu „richtige Zahl“ in beliebigem Ring) und
-Doppel-Quote des Werfers sowie die Kurve „Zahl je Runde“ (grün gecheckt, rot verfehlt); sie
-ersetzt dort die Verlauf-Chips. Dafür merkt sich jeder Einzeldart sein Ziel (`z`, wie im X01).
+Doppel-Quote des Werfers sowie die letzten 10 Runden als Pfeile; sie ersetzen dort die
+Verlauf-Chips. Dafür merkt sich jeder Einzeldart sein Ziel (`z`, wie im X01).
 Unter der Scheibe stehen neben den drei Pfeilen die Punkte der Aufnahme; vor dem ersten Dart
 der nächsten Aufnahme bleibt die letzte gedimmt stehen („Zuletzt“). Solo steht der PB nur
 noch oben rechts, nicht mehr zusätzlich beim Spieler.
+
+**Kaiwen breit (seit 07.12., zweite Runde nach dem Test am 43-Zöller):** Ab 1200 px Breite und
+Seitenverhältnis 1,5:1 (Fernseher, 34 Zoll; nicht das iPad) drei Spalten: links die Karte mit
+Runde, Zahl, großer Restzahl, den 3er-Blöcken, dem Weg in großen Kacheln („Finish“ bzw.
+„Stellen auf …“) und darunter den drei Pfeilen mit den Punkten der Aufnahme; in der Mitte die
+Scheibe (größer, oben das Menü •••, die Autodarts-Pille steht nur noch oben im Bild); rechts PB,
+Rekord und die Statistik mit den letzten 10 Runden als Pfeile (grün hoch = gecheckt, rot runter =
+verfehlt). Ein Check feiert kurz über der Zahl („Check! +10“ mit Lichtring und Funken), ein
+Fehlversuch lässt die Zahl kurz rot leuchten, daneben −1.
 
 **Treffer an der echten Stelle in allen Spielen (seit 07.12.):** Cricket, Round the World,
 Finisher, Kaiwen und Hunter speichern zu jedem Autodarts-Dart die Position (`ax`, `ay`) wie das
