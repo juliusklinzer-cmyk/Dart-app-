@@ -1498,6 +1498,21 @@ Autodarts mit (`coords`), die App speichert sie in der Aufnahme (`k[i].ax/ay` al
 `z` = Ziel); der Server lässt sie gefiltert durch. Genutzt von der Autodarts-Statistik
 (siehe Statistik) und dem Dartvergleich. Ältere Brücken zählen weiter, nur ohne Stellen.
 
+**Echte Positionen und Autodarts steuern (Brücke 1.3.0, seit 07.12.):** Autodarts Desktop
+liefert die Stelle nicht als `coords`, sondern flach als `coordsX`/`coordsY` (am Dart-PC
+gemessen, normiert auf die Außenkante des Doppelrings, y zur 20; bei `failed: true` 0/0).
+Bis 1.2.0 las die Brücke das nicht, deshalb saßen alle Treffer in der Feldmitte. 1.3.0 liest
+beides und meldet 0/0 nicht als Position. Während Autodarts kalibriert, startet oder steht
+(`Calibrating`, `Starting`, `Stopped`), bucht die Brücke nichts: eine laufende Aufnahme endet
+(„ziehen“), was danach noch in der Liste steht, zählt erst nach dem Leeren wieder (vorher kamen
+beim Kalibrieren drei Fehlwürfe als Aufnahme an). Neu ist `POST /steuern?befehl=…` (nur mit
+erlaubter Herkunft, nur feste Befehle): `neustart` (PUT `/api/stop`, 1,5 s, PUT `/api/start`),
+`kalibrieren` (POST `/api/config/calibration/auto`), `reset` (POST `/api/reset`), `start`,
+`stop`. Die App zeigt sie, sobald die Brücke sie im `hallo` anbietet: im Autodarts-Fenster
+(Tipp auf den Zustand oben im Spiel) „Erkennung neu starten“, „Kalibrieren“, „Zurücksetzen“,
+in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
+„Autodarts kalibriert …“ bzw. „Autodarts startet …“.
+
 **Ohne Hilfe einrichten (Brücke 1.2.0, seit 04.12.):** Die Brücke gibt es als eine Datei
 `autodarts-bruecke.exe` für Windows, ohne Node.js und ohne ZIP. Einstellungen › Autodarts zeigt,
 solange keine Brücke 1.2.0 verbunden ist, den Kasten „Autodarts-Brücke“ mit dem Knopf

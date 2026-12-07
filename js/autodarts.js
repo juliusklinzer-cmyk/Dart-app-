@@ -44,6 +44,8 @@
   var einstStand = '';       // zuletzt an app.js gemeldeter Stand
   var autostart = null;      // { moeglich, an } von der Bruecke (ab 1.2.0), sonst null
   var autostartFehler = '';
+  var steuerBar = [];        // Befehle, die die Bruecke an Autodarts weiterreicht (ab 1.3.0)
+  var steuerLaeuft = '';     // gerade gesendeter Befehl
   /* Autodarts Desktop gibt es nur fuer Windows und Linux. Am iPad, iPhone
      oder Mac sucht die Einrichtung deshalb gar nicht erst nach der Bruecke
      (DRT-115), sie sagt nur, dass es den PC an der Scheibe braucht. */
@@ -79,6 +81,7 @@
     strom.addEventListener('hallo', function (e) {
       var d = json(e); if (!d) return;
       brueckeVersion = d.version || '';
+      steuerBar = Array.isArray(d.steuern) ? d.steuern : [];
       autostart = d.autostart && typeof d.autostart === 'object' ? { moeglich: !!d.autostart.moeglich, an: !!d.autostart.an } : null;
       /* Die Bruecke wurde neu gestartet: ihre Laufnummern beginnen bei 0. */
       if (typeof d.seq === 'number' && d.seq < letzteSeq) letzteSeq = d.seq;
@@ -244,7 +247,7 @@
       '.ad-schritte li.ok i{background:#3ccf7a;border-color:#3ccf7a}.ad-schritte b{display:block;font-weight:600;color:#e8e2e2}.ad-schritte small{display:block;color:#9a8f90;font-size:13px}' +
       '.ad-klein{font-size:13px}.ad-mehr{margin-top:12px}.ad-mehr summary{cursor:pointer;color:#9a8f90;font-size:13px;min-height:32px}' +
       '.ad-hinweis{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483002;max-width:min(520px,calc(100vw - 32px));padding:10px 14px;border-radius:12px;background:#2a1d1f;border:1px solid #e5484d;color:#fff;font:600 14px/1.35 var(--font-body,system-ui)}' +
-      '.ad-hinweis[hidden]{display:none}';
+      '.ad-hinweis[hidden]{display:none}.ad-steuer{flex-wrap:wrap}.ad-steuer button{flex:1 1 140px}';
     document.head.appendChild(stil);
     chip = el('button', 'ad-chip'); chip.type = 'button'; chip.setAttribute('aria-label', 'Autodarts');
     chip.addEventListener('click', function () { if (panelAuf) schliessen(); else oeffnen(); });
@@ -260,6 +263,7 @@
       }
       if (was === 'speichern') { var i = panel.querySelector('input'); cfg.adresse = (i.value || VORGABE).trim(); speichern(); verbinden(); }
       if (was === 'zu') { schliessen(); return; }
+      if (b.hasAttribute('data-befehl')) { steuern(b.getAttribute('data-befehl')); return; }
       zeichnen();
     });
     hinweisBox = el('div', 'ad-hinweis'); hinweisBox.hidden = true; hinweisBox.setAttribute('role', 'status');
@@ -276,6 +280,8 @@
     if (!board.verbunden) return { farbe: 'gelb', text: 'Autodarts nicht verbunden', mehr: 'Autodarts Desktop starten und dort die Erkennung starten.' };
     var b = (board.board || '').toLowerCase();
     if (/takeout/.test(b)) return { farbe: 'gelb', text: 'Pfeile ziehen' };
+    if (/^calibrat/.test(b)) return { farbe: 'gelb', text: 'Autodarts kalibriert …', mehr: 'Kurz warten, bis die Erkennung wieder läuft.' };
+    if (/^start/.test(b)) return { farbe: 'gelb', text: 'Autodarts startet …' };
     if (!/throw|takeout/.test(b)) return { farbe: 'gelb', text: 'Erkennung gestoppt', mehr: 'In Autodarts Desktop die Erkennung starten.' };
     return { farbe: 'gruen', text: 'Autodarts bereit' };
   }
@@ -324,9 +330,35 @@
       '<div class="ad-zeile">' +
         (cfg.an ? '<button type="button" data-ad="an">Ausschalten</button>'
           : '<button type="button" data-ad="an" class="an"' + (fertig ? '' : ' disabled') + '>Einschalten</button>') +
-        '<button type="button" data-ad="zu">Schließen</button></div>' +
+        '<button type="button" data-ad="zu">Schließen</button></div>' + steuerKnoepfe() +
       '<details class="ad-mehr"><summary>Adresse der Brücke</summary><input id="ad-adresse" value="' + esc(cfg.adresse) + '" spellcheck="false" autocomplete="off" aria-label="Adresse der Brücke">' +
         '<div class="ad-zeile"><button type="button" data-ad="speichern">Verbinden</button></div><p class="ad-klein">Brücke ' + (brueckeVersion ? esc(brueckeVersion) : '–') + '</p></details>';
+  }
+  /* Autodarts haengt (Kreis nicht gruen)? Aus der App neu starten oder
+     kalibrieren, ohne an den PC (Julius 07.12.). Die Bruecke reicht nur
+     diese festen Befehle an den Board Manager weiter. */
+  var STEUER_TEXT = { neustart: 'Erkennung neu starten', kalibrieren: 'Kalibrieren', reset: 'Zurücksetzen' };
+  function steuern(befehl, fertig) {
+    if (steuerLaeuft || steuerBar.indexOf(befehl) < 0) { if (fertig) fertig(false); return; }
+    steuerLaeuft = befehl; zeichnen();
+    hinweis((STEUER_TEXT[befehl] || befehl) + ' – an Autodarts geschickt …');
+    fetch(cfg.adresse.replace(/\/+$/, '') + '/steuern?befehl=' + encodeURIComponent(befehl), { method: 'POST' })
+      .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
+      .then(function (d) {
+        if (d && d.ok) hinweis(befehl === 'kalibrieren' ? 'Autodarts kalibriert. Scheibe frei lassen, bis der Kreis grün ist.' : (STEUER_TEXT[befehl] || befehl) + ': erledigt.');
+        else hinweis('Autodarts: ' + ((d && d.fehler) || 'hat nicht geklappt') + '.');
+        return !!(d && d.ok);
+      })
+      .catch(function () { hinweis('Die Brücke hat nicht geantwortet.'); return false; })
+      .then(function (ok) { steuerLaeuft = ''; zeichnen(); if (fertig) fertig(ok); });
+  }
+  function steuerKnoepfe() {
+    if (!verbunden || !board.verbunden || !steuerBar.length) return '';
+    var k = ['neustart', 'kalibrieren', 'reset'].filter(function (x) { return steuerBar.indexOf(x) >= 0; });
+    if (!k.length) return '';
+    return '<p class="ad-klein" style="margin-top:14px">Hängt Autodarts oder ist der Kreis nicht grün?</p><div class="ad-zeile ad-steuer">' + k.map(function (x) {
+      return '<button type="button" data-ad="befehl" data-befehl="' + x + '"' + (steuerLaeuft ? ' disabled' : '') + '>' + esc(steuerLaeuft === x ? '…' : STEUER_TEXT[x]) + '</button>';
+    }).join('') + '</div>';
   }
   function oeffnen() {
     panelAuf = true;
@@ -359,6 +391,9 @@
       cfg.an = true; speichern(); verbinden();
       return true;
     },
+    /* Neustart, Kalibrieren, Zuruecksetzen ueber die Bruecke (ab 1.3.0). */
+    steuerBar: function () { return verbunden && board.verbunden ? steuerBar.slice() : []; },
+    steuern: steuern,
     ausschalten: function () { if (!cfg.an) return; cfg.an = false; speichern(); verbinden(); },
     lage: function () { return cfg.an ? lage() : { farbe: '', text: 'aus' }; },
     oeffnen: function () { if (panel) oeffnen(); },

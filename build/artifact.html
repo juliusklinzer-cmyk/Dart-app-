@@ -25213,7 +25213,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Die Bruecke zum Herunterladen (der Server baut sie, deploy/Dockerfile):
        Windows als eine EXE ohne Node.js, Linux als Skript fuer Node. */
     var dl = function (datei) { return (/^https?:$/.test(location.protocol) ? '' : 'https://darts.wirtschaftln.de') + '/download/' + datei; };
-    var download = st.verbunden && st.autostart ? '' :
+    /* Brücke vor 1.3.0: liest die Positionen von Autodarts Desktop nicht
+       (alle Treffer in der Feldmitte) und kann Autodarts nicht steuern. */
+    var vt = String(st.version || '').split('.').map(Number);
+    var brueckeAlt = st.verbunden && st.version && (vt[0] || 0) * 1000 + (vt[1] || 0) < 1003;
+    var download = st.verbunden && st.autostart && !brueckeAlt ? '' : brueckeAlt ?
+      '<div class="ei-ad-download"><b>Neue Brücke 1.3.0</b>' +
+        '<p>Hier läuft noch Brücke ' + esc(st.version) + '. Die neue setzt jeden Treffer an die echte Stelle auf der Scheibe und kann Autodarts aus der App neu starten und kalibrieren.</p>' +
+        '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Neue Brücke herunterladen</a>' +
+        '<ol><li>Das schwarze Fenster der alten Brücke schließen (oder unten in der Taskleiste rechts klicken › Fenster schließen).</li>' +
+          '<li>Die neue Datei doppelklicken. Mit Windows starten bleibt an, sie ersetzt die alte von selbst.</li></ol>' +
+      '</div>' :
       '<div class="ei-ad-download"><b>Autodarts-Brücke</b>' +
         '<p>Nötig auf dem PC mit Autodarts Desktop. Ein Programm, nichts zu installieren.</p>' +
         '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Brücke herunterladen (Windows)</a>' +
@@ -25233,6 +25243,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : st.verbunden && !au && /Windows/.test(navigator.userAgent || '')
         ? eiZeile('Mit Windows starten', 'Geht mit der neuen Brücke. Fenster der alten schließen und die neue herunterladen.', '')
         : '';
+    /* Autodarts haengt? Neu starten oder kalibrieren ueber die Bruecke
+       (ab 1.3.0), ohne an den Board Manager (Julius 07.12.). */
+    var steuer = window.DartAutodarts && window.DartAutodarts.steuerBar ? window.DartAutodarts.steuerBar() : [];
+    var steuerZeile = steuer.indexOf('neustart') >= 0
+      ? eiZeile('Autodarts hängt?', 'Erkennung neu starten, oder kalibrieren, wenn der Kreis in Autodarts nicht grün ist. Scheibe dabei frei lassen.',
+          '<button type="button" class="ei-knopf" data-action="ei-ad-steuern" data-befehl="neustart">Neu starten</button>' +
+          (steuer.indexOf('kalibrieren') >= 0 ? '<button type="button" class="ei-knopf" data-action="ei-ad-steuern" data-befehl="kalibrieren">Kalibrieren</button>' : ''))
+      : '';
     var anZeile = eiZeile('Autodarts an diesem Gerät', st.an ? 'Eingeschaltet: jedes Spiel zählt über die Kameras.' : 'Erst wenn alle vier Schritte grün sind, lässt es sich einschalten.',
       '<button type="button" class="ei-knopf' + (st.an ? '' : ' ei-voll') + '" data-action="ei-ad-an"' + (st.an || fertig ? '' : ' disabled') + '>' + (st.an ? 'Ausschalten' : 'Einschalten') + '</button>');
     var adresse = a
@@ -25243,7 +25261,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
       '<div class="ei-ad">' +
         '<div class="ei-ad-links">' + nichtPc + (nichtPc ? '' : status) + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + download + info + anZeile + autostartZeile + adresse + '</div>' +
+        '<div class="ei-ad-rechts">' + download + info + anZeile + steuerZeile + autostartZeile + adresse + '</div>' +
       '</div>';
   }
 
@@ -41807,6 +41825,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if (adS && adS.autostart && window.DartAutodarts.autostartSetzen) window.DartAutodarts.autostartSetzen(!adS.autostart.an, render);
         break;
       }
+      case 'ei-ad-steuern':
+        if (window.DartAutodarts && window.DartAutodarts.steuern) window.DartAutodarts.steuern(el.getAttribute('data-befehl'));
+        break;
       case 'ei-ad-adresse':
         UI.einstAdresse = { wert: window.DartAutodarts && window.DartAutodarts.status ? window.DartAutodarts.status().adresse : '' };
         render();

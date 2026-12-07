@@ -45,7 +45,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 /* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
    Windows beim Anmelden starten kann. */
 const IST_EXE = false;
@@ -120,9 +120,14 @@ export function normalizeThrow(t) {
   const valid = mult === 0 || (mult >= 1 && mult <= 3 && ((number >= 1 && number <= 20) || (number === 25 && mult <= 2)));
   /* Seit 1.1.0: die Position des Darts, wenn Autodarts sie liefert (coords
      {x, y}). Einheit und Achsen gleicht die App selbst ab (am gemeldeten Feld). */
+  /* Autodarts Desktop (am Dart-PC gemessen, 07.12.) liefert sie flach als
+     coordsX/coordsY, normiert auf die Aussenkante des Doppelrings, y zur 20.
+     Bei failed:true stehen dort 0/0 - das ist keine Position. */
   const c = t.coords && typeof t.coords === 'object' ? t.coords : t.coordinates && typeof t.coordinates === 'object' ? t.coordinates : t;
-  const x = toNum(c.x), y = toNum(c.y);
-  const pos = x !== null && y !== null && Math.abs(x) < 1000 && Math.abs(y) < 1000 ? { x, y } : {};
+  let x = toNum(c.x), y = toNum(c.y);
+  if (x === null || y === null) { x = toNum(t.coordsX); y = toNum(t.coordsY); }
+  const unbrauchbar = t.failed === true || (x === 0 && y === 0);
+  const pos = !unbrauchbar && x !== null && y !== null && Math.abs(x) < 1000 && Math.abs(y) < 1000 ? { x, y } : {};
   return Object.assign({ label: makeLabel(number, mult), m: mult === 0 ? 1 : mult, n: mult === 0 ? 0 : number, ok: valid }, pos);
 }
 function keyOf(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z]/g, ''); }
@@ -143,6 +148,12 @@ function isPulling(st) {
   const k = [st.statusKey, st.eventKey];
   return (k.includes('takeoutstarted') || k.includes('takeoutinprogress')) && st.eventKey !== 'throwdetected';
 }
+/* Waehrend Autodarts kalibriert, startet oder steht, ist die Wurfliste kein
+   Spiel: beim Wechsel auf "calibrating" kamen am Dart-PC drei Fehlwuerfe
+   als neue Aufnahme an (07.12.). */
+export function istPause(st) {
+  return /^(calibrat|starting|stopp|offline|error|initiali)/.test(st.statusKey);
+}
 /* ================= Ende Uebernahme ================= */
 
 /* ---------- Verfolger: aus Schnappschuessen werden Dart-Ereignisse ----------
@@ -154,10 +165,23 @@ export function erstelleVerfolger(senden) {
   let gemeldet = [];      // Labels der schon gemeldeten Darts dieser Aufnahme
   let gezogen = false;    // fuer diese Aufnahme schon "ziehen" gemeldet
   let erster = true;
+  let pause = false;      // nach Kalibrieren/Neustart: alte Liste nicht buchen
   return {
     update(st) {
       if (!st || st.throwsMissing) return;
       const pulling = isPulling(st);
+      if (istPause(st)) {
+        /* Eine laufende Aufnahme ist damit vorbei. */
+        if (gemeldet.length && !gezogen) { senden('ziehen', { aufnahme, anzahl: gemeldet.length }); gezogen = true; }
+        pause = true;
+        return;
+      }
+      if (pause) {
+        /* Erst wenn die Liste leer ist (oder gezogen wird), zaehlt wieder
+           jeder Dart - was danach noch drinsteht, stammt aus der Pause. */
+        if (st.darts.length && !pulling) { gemeldet = st.darts.map((d) => d.label); gezogen = true; return; }
+        pause = false;
+      }
       if (erster) {
         /* Beim Start liegen schon Darts: die gehoeren zu einer Aufnahme, die
            die App nicht kennt - nicht nachbuchen, nur merken. */
@@ -297,7 +321,7 @@ const server = http.createServer((req, res) => {
   if (pfad === '/ereignisse') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write('retry: 1000\n');
-    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler, autostart: autostartInfo() }) + '\n\n');
+    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, steuern: Object.keys(BEFEHLE), quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler, autostart: autostartInfo() }) + '\n\n');
     /* Neuverbindung: was seit der zuletzt gesehenen Nummer kam, nachliefern
        (die App verwirft per Laufnummer, was sie schon hat). */
     const seit = Number(req.headers['last-event-id']);
@@ -322,6 +346,16 @@ const server = http.createServer((req, res) => {
       .catch((e) => json(400, Object.assign(autostartInfo(), { fehler: String(e.message || e) })));
     return;
   }
+  if (pfad === '/steuern') {
+    const json = (code, daten) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(daten)); };
+    if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+    if (!req.headers.origin) { res.writeHead(403); res.end('Herkunft fehlt'); return; }
+    req.resume();
+    const befehl = new URL(req.url, 'http://x').searchParams.get('befehl') || '';
+    if (DEMO) { log('Demo: Befehl', befehl); json(200, { ok: true, befehl, demo: true }); return; }
+    steuern(befehl).then((r) => json(r.ok ? 200 : 502, r)).catch((e) => json(400, { ok: false, befehl, fehler: String(e.message || e) }));
+    return;
+  }
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
   if (pfad === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -343,6 +377,36 @@ const server = http.createServer((req, res) => {
   res.writeHead(404); res.end();
 });
 setInterval(() => { for (const res of hoerer) res.write(': herzschlag\n\n'); }, 15000).unref();
+
+/* ---------- Autodarts aus der App steuern (ab 1.3.0) ----------
+   Dieselben Aufrufe wie die Knoepfe im Board Manager (lokale API, Port 3180).
+   "neustart" = Erkennung stoppen und wieder starten; "kalibrieren" = die
+   automatische Kalibrierung. Nur diese festen Befehle, nichts frei
+   Durchgereichtes. */
+export const BEFEHLE = {
+  start: [['PUT', '/api/start']],
+  stop: [['PUT', '/api/stop']],
+  reset: [['POST', '/api/reset']],
+  neustart: [['PUT', '/api/stop'], ['PAUSE', 1500], ['PUT', '/api/start']],
+  kalibrieren: [['POST', '/api/config/calibration/auto']],
+};
+async function steuern(befehl) {
+  const schritte = BEFEHLE[befehl];
+  if (!schritte) throw new Error('Unbekannter Befehl: ' + befehl);
+  log('Befehl an Autodarts:', befehl);
+  for (const [methode, ziel] of schritte) {
+    if (methode === 'PAUSE') { await new Promise((f) => setTimeout(f, ziel)); continue; }
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(QUELLE + ziel, { method: methode, signal: ctrl.signal });
+      if (!r.ok) return { ok: false, befehl, fehler: 'Autodarts antwortet ' + r.status + ' auf ' + ziel };
+    } catch (e) {
+      return { ok: false, befehl, fehler: e.name === 'AbortError' ? 'keine Antwort von ' + QUELLE : String(e.message || e) };
+    } finally { clearTimeout(t); }
+  }
+  return { ok: true, befehl };
+}
 
 /* ---------- Quelle: Board Manager abfragen ---------- */
 const verfolger = erstelleVerfolger(senden);
