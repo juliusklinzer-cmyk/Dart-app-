@@ -17994,13 +17994,21 @@
       '<svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Zahl je Runde, zuletzt ' + st.zahl + '">' +
       (n > 1 ? '<polyline points="' + linie + '" vector-effect="non-scaling-stroke"/>' : '') + punkte + '</svg></div>';
     var wer = solo ? '' : ' · ' + esc(String(pname(pid)).trim().split(/\s+/)[0]);
+    /* Die letzten 10 Runden als Pfeile (Julius 07.12.): gecheckt gruen
+       nach oben, verfehlt rot nach unten, gerahmt mit leuchtender Fuellung. */
+    var letzte10 = st.verlauf.slice(-10);
+    var pfeile10 = '<div class="kw3-zehn"><span class="kw3-wt">Letzte ' + (letzte10.length > 1 ? letzte10.length + ' Runden' : 'Runde') + '</span><div class="kw3-zehn-reihe">' +
+      (letzte10.length ? letzte10.map(function (v) {
+        return '<span class="kw3-pf ' + (v.check ? 'hoch' : 'runter') + '" title="' + v.zahl + (v.check ? ' gecheckt' : ' verfehlt') + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (v.check ? 'M12 4l7 8h-4.5v8h-5v-8H5z' : 'M12 20l-7-8h4.5V4h5v8H19z') + '"/></svg></span>';
+      }).join('') : '<span class="kw3-zehn-leer">noch keine Runde</span>') + '</div></div>';
     return '<div class="kw3-stat" aria-label="Statistik dieses Spiels">' +
       '<span class="kw3-titel">Dieses Spiel</span>' +
       zeile('Check-Quote', st.checks, st.versuche, st.checks + ' von ' + plural(st.versuche, 'Runde', 'Runden') +
         (k.dartsJeCheck === null ? '' : ' · Ø ' + String(Math.round(k.dartsJeCheck * 10) / 10).replace('.', ',') + ' Darts je Check') + (k.serie > 1 ? ' · Serie ' + k.serie : ''), 'gruen') +
       zeile('Ziel getroffen' + wer, k.zielT, k.ziel, k.ziel ? k.zielT + ' von ' + plural(k.ziel, 'Dart', 'Darts') + ' · richtige Zahl ' + proz(k.zahlT, k.ziel) + ' %' : 'zählt ab dem ersten Dart') +
       zeile('Doppel-Quote' + wer, k.dblT, k.dbl, k.dbl ? k.dblT + ' von ' + plural(k.dbl, 'Dart', 'Darts') + ' aufs Doppel' : 'noch kein Dart aufs Doppel') +
-      kurve + '</div>';
+      pfeile10 + '</div>';
   }
   /* Finish-Weg fuer die laufende Aufnahme des Werfers (wie im Finisher):
      Plan-Folgen ueber die offenen Darts, Stellwurf nur, wenn im Versuch
@@ -18133,18 +18141,7 @@
        noch zu werfen ist - sie zaehlt mit jedem Dart herunter -, darunter
        die drei Aufnahmen mit Namen; oben Runde und Zahl des Versuchs,
        rechts die Statistik dieses Spiels. */
-    if (kwAd) $('kw-ziel').innerHTML =
-      (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
-      '<div class="kw3-kopf"><span class="kw3-runde"><small>Runde</small><b>' + (g.versuche ? g.versuche.length : 1) + '</b></span>' +
-        '<span class="kw-info">' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft') +
-          (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
-        '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b>' +
-          (delta ? '<span class="kw-delta ' + (delta.wert > 0 ? 'plus' : 'minus') + '">' + (delta.wert > 0 ? '+10' : '−1') + '</span>' : '') + '</span></div>' +
-      '<div class="kw3-mitte"><div class="kw3-links">' +
-        '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span>' +
-        '<div class="kw-darts">' + punkte + '</div></div>' +
-        kaiwenStatistikHtml(g, st, solo) + '</div>';
-    else $('kw-ziel').innerHTML =
+    if (!kwAd) $('kw-ziel').innerHTML =
       (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
       '<span class="kw-info">' + (g.done ? 'Spiel beendet'
         : 'Versuch ' + (g.versuche ? g.versuche.length : 1) + ' · ' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft')) +
@@ -18247,12 +18244,15 @@
        dem naechsten Ziel des Wegs und die drei Pfeile; "Aufnahme korrigieren"
        holt fuer diese Aufnahme die Tasten. */
     $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
-    /* 34 Zoll mit Autodarts (Entwurf KaiwenUltra): Karte | Scheibe | PB, Team, Verlauf. */
-    $('screen-kaiwen').classList.toggle('kw2-ultra', !!kwAd && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
+    /* Breites Bild mit Autodarts (34 und 43 Zoll, Julius 07.12.): drei Spalten
+       Karte | Scheibe | PB, Rekord, Statistik. Das iPad (schmaler) behaelt
+       die Karte mit der Statistik darin und die Scheibe rechts. */
+    var kwBreit = !!kwAd && window.innerWidth >= 1200 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.5;
+    $('screen-kaiwen').classList.toggle('kw2-ultra', kwBreit);
+    $('kw-stat').innerHTML = kwBreit ? kaiwenStatistikHtml(g, st, solo) : '';
     if (kwAd) {
       $('kw-pad-total').classList.add('hidden');
       $('kw-pad-darts').classList.remove('hidden');
-      var kwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
       var kwOff = st.offen || [];
       /* Vor dem ersten Dart steht die letzte Aufnahme noch da (gedimmt), mit
          ihren Punkten - so sieht man, was man eben gescort hat (Julius 07.12.). */
@@ -18266,13 +18266,41 @@
       var kwZiel = kwZielL ? labelDart(kwZielL) : null;
       var kwOffen = kwZiel ? [kwZiel.n] : GROSS_ZAHLEN.concat([25]);
       var kwSumme = kwLetzte ? (kwLetzte.b ? 'Bust' : String(kwLetzte.s)) : kwOff.length ? String(sum(kwOff, function (d) { return d.v; })) : '·';
-      $('kw-pad-darts').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(kwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(kwLage.farbe === 'gruen' ? 'Autodarts bereit' : kwLage.text || 'Autodarts') + '</span>' +
-        '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
-        '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
+      var pfeileHtml = '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
           var d = kwZeig[k];
           return '<span class="rw2-pfeil' + (d ? '' : !kwLetzte && k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
         }).join('') +
-        '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>' +
+        '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>';
+      /* Der Weg fuer die restlichen Darts dieser Aufnahme, gross (vom Oche
+         lesbar): Finish oder Stellwurf mit dem Ziel. */
+      var wegDarts = route ? route.slice(0, 3 - kwOff.length) : weg.stw ? weg.stw.darts.slice(0, 3 - kwOff.length) : [];
+      var wegHtml = '<div class="kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '"><span class="kw3-wt">' + (route ? 'Finish' : weg.stw ? 'Stellen auf ' + weg.stw.auf : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</span>' +
+        '<div class="kw3-weg-darts">' + (wegDarts.length ? wegDarts.map(function (d, i) { return '<b' + (i === 0 ? ' class="jetzt"' : '') + '>' + Checkout.pretty(d) + '</b>'; }).join('') : '<b class="leer">–</b>') + '</div></div>';
+      /* Check: kurze Feier ueber der Zahl; verfehlt: kurz rot mit -1. */
+      var feier = delta && st.dartsVersuch === 0 && !banner
+        ? (delta.wert > 0
+          ? '<div class="kw3-feier ok" style="animation-delay:-' + (jetzt - delta.at) + 'ms" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>Check!</b><span>+10</span></div>'
+          : '<div class="kw3-feier nein" style="animation-delay:-' + (jetzt - delta.at) + 'ms" aria-hidden="true"><span>−1</span></div>')
+        : '';
+      /* Mit Autodarts (Julius 07.12., 43 Zoll): gross und mittig die Zahl, die
+         noch zu werfen ist - sie zaehlt mit jedem Dart herunter -, darunter
+         die drei Aufnahmen mit Namen; oben Runde und Zahl des Versuchs. Breit:
+         darunter Weg und Aufnahme, die Statistik steht rechts aussen. */
+      $('kw-ziel').innerHTML =
+        (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
+        '<div class="kw3-kopf"><span class="kw3-runde"><small>Runde</small><b>' + (g.versuche ? g.versuche.length : 1) + '</b></span>' +
+          '<span class="kw-info">' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft') +
+            (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
+          '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b></span></div>' +
+        '<div class="kw3-mitte"><div class="kw3-links">' +
+          '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
+          '<div class="kw-darts">' + punkte + '</div>' +
+          (kwBreit ? wegHtml + pfeileHtml : '') + '</div>' +
+          (kwBreit ? '' : kaiwenStatistikHtml(g, st, solo)) + '</div>';
+      /* Den Autodarts-Zustand zeigt schon der Knopf oben (Julius 07.12.: doppelt). */
+      $('kw-pad-darts').innerHTML =
+        '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
+        (kwBreit ? '' : pfeileHtml) +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);
