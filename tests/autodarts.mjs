@@ -348,6 +348,28 @@ try {
   await ziehe();
   check('kein Fehler bis hier', errors.length === 0, errors.join(' | '));
 
+  console.log('\nNur eine Verbindung je Browser (Dart-PC 07.12.: sechs Hörer, Seite kam nicht durch)');
+  {
+    const hoerer = async () => (await (await fetch(`http://127.0.0.1:${BR_PORT}/status`)).json()).hoerer;
+    const zweite = await ctx.newPage();
+    zweite.on('pageerror', (e) => errors.push('zweite: ' + e));
+    await zweite.goto(HERKUNFT + '/index.html');
+    await zweite.waitForFunction(() => window.DartAutodarts && window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await warte(300);
+    const z1 = await page.evaluate(() => window.DartAutodarts.zustand());
+    check('zweiter Tab übernimmt, der erste trennt sich: genau ein Hörer', (await hoerer()) === 1 && !z1.verbunden && !z1.sperre &&
+      await zweite.evaluate(() => window.DartAutodarts.zustand().verbunden), 'hoerer=' + (await hoerer()) + ' ' + JSON.stringify(z1));
+    check('der wartende Tab sagt, wo die Verbindung ist', /anderem Fenster/.test(await page.evaluate(() => window.DartAutodarts.lage().text)));
+    for (let i = 0; i < 4; i++) { await zweite.reload(); await zweite.waitForFunction(() => window.DartAutodarts && window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {}); }
+    await warte(300);
+    check('viermal neu laden: weiter genau ein Hörer', (await hoerer()) === 1, 'hoerer=' + (await hoerer()));
+    await zweite.close();
+    await page.waitForFunction(() => window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await warte(300);
+    check('Tab zu: der wartende verbindet sich wieder, ein Hörer', (await page.evaluate(() => window.DartAutodarts.zustand().verbunden)) && (await hoerer()) === 1, 'hoerer=' + (await hoerer()));
+  }
+
   console.log('\nFehlerfälle');
   board.close(); board.closeAllConnections && board.closeAllConnections();
   await warte(1800);
