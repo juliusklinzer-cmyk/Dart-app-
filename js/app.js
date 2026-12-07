@@ -16470,6 +16470,23 @@
   function grossSektor(r1, r2, a, b, cls) {
     return '<path class="' + cls + '" d="M' + grossPunkt(r2, a) + 'A' + r2 + ' ' + r2 + ' 0 0 1 ' + grossPunkt(r2, b) + 'L' + grossPunkt(r1, b) + 'A' + r1 + ' ' + r1 + ' 0 0 0 ' + grossPunkt(r1, a) + 'Z"/>';
   }
+  /* Einheit und Achsen der Autodarts-Positionen sicherstellen, bevor
+     Darts an ihrer echten Stelle gezeichnet werden (grosse Scheibe, Hunter). */
+  function adKalibSichern(darts) {
+    if ((!adKalibCache.k || (adKalibCache.k.treffer < 10 && Date.now() - adKalibAm > 60000)) && darts.some(function (d) { return typeof d.ax === 'number'; })) {
+      /* Einheit und Achsen aus den bisherigen Autodarts-Darts - einmal,
+         solange es noch zu wenige sind hoechstens jede Minute neu. */
+      adKalibAm = Date.now();
+      var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
+      /* Cricket, RTW, Finisher, Kaiwen: der Abgleich aus den X01-Darts der
+         Mitspieler (dieselbe Scheibe), der erste mit genug Darts gilt. */
+      var kpids = kl ? [activePlayer(kl, km)] : S.game && S.game.players ? S.game.players : [];
+      for (var kpi = 0; kpi < kpids.length; kpi++) {
+        adDartsVon(kpids[kpi]);
+        if (adKalibCache.k && adKalibCache.k.treffer >= 10) break;
+      }
+    }
+  }
   function grossScheibe(darts, ziel) {
     if (!grossScheibeGrund) {
       var h = '<circle class="g-rand" r="204"/>';
@@ -16490,19 +16507,7 @@
     };
     /* Mit Position (Autodarts, Bruecke ab 1.1.0) sitzt der Punkt genau
        dort, wo der Dart steckt - auch daneben; sonst in der Feldmitte. */
-    if ((!adKalibCache.k || (adKalibCache.k.treffer < 10 && Date.now() - adKalibAm > 60000)) && darts.some(function (d) { return typeof d.ax === 'number'; })) {
-      /* Einheit und Achsen aus den bisherigen Autodarts-Darts - einmal,
-         solange es noch zu wenige sind hoechstens jede Minute neu. */
-      adKalibAm = Date.now();
-      var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
-      /* Cricket, RTW, Finisher, Kaiwen: der Abgleich aus den X01-Darts der
-         Mitspieler (dieselbe Scheibe), der erste mit genug Darts gilt. */
-      var kpids = kl ? [activePlayer(kl, km)] : S.game && S.game.players ? S.game.players : [];
-      for (var kpi = 0; kpi < kpids.length; kpi++) {
-        adDartsVon(kpids[kpi]);
-        if (adKalibCache.k && adKalibCache.k.treffer >= 10) break;
-      }
-    }
+    adKalibSichern(darts);
     var punkte = darts.map(function (d, i) {
       var genau = adSvgPunkt(d);
       var p = genau ? [genau[0].toFixed(1), genau[1].toFixed(1)] : d.n ? ort(d.m, d.n) : null;
@@ -18549,9 +18554,37 @@
       var w = (i * 18 - 90) * Math.PI / 180;
       html += '<text class="hu-zahl" x="' + (HU_R.zahl * Math.cos(w)).toFixed(2) + '" y="' + (HU_R.zahl * Math.sin(w)).toFixed(2) + '" data-i="' + i + '">' + zahl + '</text>';
     });
+    html += '<g class="hu-darts" id="hu-darts"></g>';
     html += '</svg><div class="hu-ziel" id="hu-ziel" aria-live="polite"></div>' +
       '<div class="hu-marker-schicht" id="hu-marker"></div><div class="hu-fang-schicht" id="hu-fang" aria-live="polite"></div>';
     return html;
+  }
+  /* Autodarts-Treffer an der echten Stelle auch im Hunter (Check 07.12.):
+     die Darts der laufenden Aufnahme, nach dem dritten bleibt die letzte
+     Aufnahme gedimmt stehen bis zum naechsten Dart. Die Hunter-Scheibe ist
+     gezeichnet, nicht massstaeblich (Bull 40 statt 15,9) - der Abstand zur
+     Mitte wird je Ring auf ihre Radien umgerechnet, der Winkel bleibt. */
+  var HU_RINGE = [[0, 0], [15.9, HU_R.bull], [99, HU_R.triI], [107, HU_R.triA], [162, HU_R.dblI], [170, HU_R.dblA], [226, HU_R.rand]];
+  function huRadius(r) {
+    for (var i = 1; i < HU_RINGE.length; i++) {
+      var a = HU_RINGE[i - 1], b = HU_RINGE[i];
+      if (r <= b[0]) return a[1] + (r - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+    }
+    return HU_R.rand;
+  }
+  function hunterDartsZeichnen(g, st) {
+    var schicht = $('hu-darts');
+    if (!schicht) return;
+    var vorher = !st.visit.length && !g.done;
+    var darts = (st.visit.length ? st.visit : g.throws.slice(-3)).filter(function (d) { return d && typeof d.ax === 'number'; });
+    adKalibSichern(darts);
+    schicht.setAttribute('class', 'hu-darts' + (vorher ? ' vorher' : ''));
+    schicht.innerHTML = darts.map(function (d) {
+      var p = adSvgPunkt(d);
+      if (!p) return '';
+      var r = Math.sqrt(p[0] * p[0] + p[1] * p[1]), f = r > 0 ? huRadius(r) / r : 0;
+      return '<circle class="hu-dart" cx="' + (p[0] * f).toFixed(1) + '" cy="' + (p[1] * f).toFixed(1) + '" r="3.2"/>';
+    }).join('');
   }
   function renderHunter() {
     var g = S.game;
@@ -18590,6 +18623,7 @@
       seg.classList.toggle('nur-triple', i === zielIdx && stufe === 3);
     });
     scheibe.querySelectorAll('.hu-zahl').forEach(function (z) { z.classList.toggle('ziel', Number(z.getAttribute('data-i')) === zielIdx); });
+    hunterDartsZeichnen(g, st);
 
     /* Ziel in der Mitte: wer wirft, die Zahl (mit D oder T bei Handicap)
        und wen er jagt; solo die Darts und die restlichen Felder. */

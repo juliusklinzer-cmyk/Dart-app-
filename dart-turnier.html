@@ -6364,7 +6364,26 @@ body.fix-spiel #screen-kaiwen.active { flex: 1 1 auto; height: auto; min-height:
   #screen-kaiwen .kw-verlauf { display: none; }
   #screen-kaiwen .kw-pad .display-row { height: 46px; }
   #screen-kaiwen .kw-pad .score-display { font-size: 36px; }
-  #screen-kaiwen .kw-pad .quick-row { height: 40px; }
+  #screen-kaiwen .kw-pad .quick-row { height: 44px; }
+}
+/* Hochkant feste Tastenhoehen: die Schrift passt sich ihnen an, statt mit
+   der Bildschirmhoehe zu wachsen (Check 07.12.: am iPad hochkant ragten die
+   Ziffern 68 px hoch aus 52 px hohen Tasten). Tablets bekommen hoehere Tasten. */
+@media (orientation: portrait) {
+  #screen-kaiwen .kw-pad .kw-keys button { font-size: 32px; }
+  #screen-kaiwen .kw-pad .kw-keys button.ok { font-size: 26px; }
+}
+@media (orientation: portrait) and (min-width: 601px) {
+  #screen-kaiwen.active .kw-pad .kw-keys { grid-template-rows: repeat(4, clamp(52px, 7vh, 90px)); }
+  #screen-kaiwen.active .kw-pad .kw-keys button { font-size: clamp(32px, 4.6vh, 56px); }
+  #screen-kaiwen.active .kw-pad .kw-keys button.ok { font-size: clamp(26px, 3.4vh, 42px); }
+  #screen-kaiwen.active .kw-pad .quick-row { height: clamp(44px, 5.5vh, 70px); }
+  #screen-kaiwen.active .kw-pad .quick-row button { font-size: clamp(22px, 3vh, 36px); line-height: 1; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Sechs Schnelltasten auf Handybreite: Schrift nach der Breite, sonst ragen
+     die Ziffern und "Bust" ueber die Knoepfe (Check 07.12.). */
+  #screen-kaiwen .kw-pad .quick-row button { font-size: min(22px, 5.4vw); line-height: 1; }
 }
 /* Handy quer: kompakter. */
 @media (orientation: landscape) and (max-height: 420px) {
@@ -6509,6 +6528,10 @@ body.fix-spiel #screen-hunter.active { flex: 1 1 auto; height: auto; min-height:
    gedreht wird; der Punkt mit dem Kuerzel sitzt an seiner Spitze (knapp
    ausserhalb des Rands) und dreht sich zurueck, damit er aufrecht bleibt. */
 #screen-hunter .hu-marker-schicht, #screen-hunter .hu-fang-schicht { position: absolute; inset: 0; pointer-events: none; }
+/* Autodarts-Treffer an der echten Stelle (Check 07.12.), wie .g-dart.genau; die letzte Aufnahme gedimmt. */
+#screen-hunter .hu-darts { pointer-events: none; }
+#screen-hunter .hu-dart { fill: #ffd23f; stroke: #111111; stroke-width: 1; }
+#screen-hunter .hu-darts.vorher { opacity: 0.45; }
 #screen-hunter .hu-mark {
   position: absolute; left: 50%; top: 4.4%; width: 0; height: 45.6%;
   transform-origin: 50% 100%; transform: rotate(var(--w, 0deg)); transition: transform 0.75s cubic-bezier(0.3, 0.9, 0.3, 1);
@@ -12554,7 +12577,7 @@ html[data-hell="1"].hell-alt #overlay:not(.lz):not(.la) .av.init { color: #fffff
 .gm-ein-zeile small { font-size: 0.8rem; color: var(--t-leise, var(--muted)); }
 .gm-ein-seg { flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--t-bg, var(--bg-3)); }
 .gm-ein-seg button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 9px; border: 0; background: none; color: var(--t-leise, var(--muted)); font: inherit; font-weight: 600; box-shadow: none; touch-action: manipulation; }
-.gm-ein-seg button.active { color: var(--t-text, var(--text)); box-shadow: inset 0 0 0 1.5px var(--t-text, var(--text)); }
+.gm-ein-seg button.active { background: none; border-color: transparent; color: var(--t-text, var(--text)); box-shadow: inset 0 0 0 1.5px var(--t-text, var(--text)); }   /* nur Ring: die allgemeine [data-setting]-Regel fuellt sonst dunkel (Light Mode: schwarz auf schwarz, Check 07.12.) */
 @media (max-width: 480px) { .gm-ein-zeile { flex-wrap: wrap; } }
 
 /* Einstellungen > Spiel > Tastatur (03.12.2026) */
@@ -33188,6 +33211,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function grossSektor(r1, r2, a, b, cls) {
     return '<path class="' + cls + '" d="M' + grossPunkt(r2, a) + 'A' + r2 + ' ' + r2 + ' 0 0 1 ' + grossPunkt(r2, b) + 'L' + grossPunkt(r1, b) + 'A' + r1 + ' ' + r1 + ' 0 0 0 ' + grossPunkt(r1, a) + 'Z"/>';
   }
+  /* Einheit und Achsen der Autodarts-Positionen sicherstellen, bevor
+     Darts an ihrer echten Stelle gezeichnet werden (grosse Scheibe, Hunter). */
+  function adKalibSichern(darts) {
+    if ((!adKalibCache.k || (adKalibCache.k.treffer < 10 && Date.now() - adKalibAm > 60000)) && darts.some(function (d) { return typeof d.ax === 'number'; })) {
+      /* Einheit und Achsen aus den bisherigen Autodarts-Darts - einmal,
+         solange es noch zu wenige sind hoechstens jede Minute neu. */
+      adKalibAm = Date.now();
+      var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
+      /* Cricket, RTW, Finisher, Kaiwen: der Abgleich aus den X01-Darts der
+         Mitspieler (dieselbe Scheibe), der erste mit genug Darts gilt. */
+      var kpids = kl ? [activePlayer(kl, km)] : S.game && S.game.players ? S.game.players : [];
+      for (var kpi = 0; kpi < kpids.length; kpi++) {
+        adDartsVon(kpids[kpi]);
+        if (adKalibCache.k && adKalibCache.k.treffer >= 10) break;
+      }
+    }
+  }
   function grossScheibe(darts, ziel) {
     if (!grossScheibeGrund) {
       var h = '<circle class="g-rand" r="204"/>';
@@ -33208,19 +33248,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     };
     /* Mit Position (Autodarts, Bruecke ab 1.1.0) sitzt der Punkt genau
        dort, wo der Dart steckt - auch daneben; sonst in der Feldmitte. */
-    if ((!adKalibCache.k || (adKalibCache.k.treffer < 10 && Date.now() - adKalibAm > 60000)) && darts.some(function (d) { return typeof d.ax === 'number'; })) {
-      /* Einheit und Achsen aus den bisherigen Autodarts-Darts - einmal,
-         solange es noch zu wenige sind hoechstens jede Minute neu. */
-      adKalibAm = Date.now();
-      var km = S.screen === 'game' ? currentMatch() : null, kl = km ? activeLeg(km) : null;
-      /* Cricket, RTW, Finisher, Kaiwen: der Abgleich aus den X01-Darts der
-         Mitspieler (dieselbe Scheibe), der erste mit genug Darts gilt. */
-      var kpids = kl ? [activePlayer(kl, km)] : S.game && S.game.players ? S.game.players : [];
-      for (var kpi = 0; kpi < kpids.length; kpi++) {
-        adDartsVon(kpids[kpi]);
-        if (adKalibCache.k && adKalibCache.k.treffer >= 10) break;
-      }
-    }
+    adKalibSichern(darts);
     var punkte = darts.map(function (d, i) {
       var genau = adSvgPunkt(d);
       var p = genau ? [genau[0].toFixed(1), genau[1].toFixed(1)] : d.n ? ort(d.m, d.n) : null;
@@ -35267,9 +35295,37 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var w = (i * 18 - 90) * Math.PI / 180;
       html += '<text class="hu-zahl" x="' + (HU_R.zahl * Math.cos(w)).toFixed(2) + '" y="' + (HU_R.zahl * Math.sin(w)).toFixed(2) + '" data-i="' + i + '">' + zahl + '</text>';
     });
+    html += '<g class="hu-darts" id="hu-darts"></g>';
     html += '</svg><div class="hu-ziel" id="hu-ziel" aria-live="polite"></div>' +
       '<div class="hu-marker-schicht" id="hu-marker"></div><div class="hu-fang-schicht" id="hu-fang" aria-live="polite"></div>';
     return html;
+  }
+  /* Autodarts-Treffer an der echten Stelle auch im Hunter (Check 07.12.):
+     die Darts der laufenden Aufnahme, nach dem dritten bleibt die letzte
+     Aufnahme gedimmt stehen bis zum naechsten Dart. Die Hunter-Scheibe ist
+     gezeichnet, nicht massstaeblich (Bull 40 statt 15,9) - der Abstand zur
+     Mitte wird je Ring auf ihre Radien umgerechnet, der Winkel bleibt. */
+  var HU_RINGE = [[0, 0], [15.9, HU_R.bull], [99, HU_R.triI], [107, HU_R.triA], [162, HU_R.dblI], [170, HU_R.dblA], [226, HU_R.rand]];
+  function huRadius(r) {
+    for (var i = 1; i < HU_RINGE.length; i++) {
+      var a = HU_RINGE[i - 1], b = HU_RINGE[i];
+      if (r <= b[0]) return a[1] + (r - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+    }
+    return HU_R.rand;
+  }
+  function hunterDartsZeichnen(g, st) {
+    var schicht = $('hu-darts');
+    if (!schicht) return;
+    var vorher = !st.visit.length && !g.done;
+    var darts = (st.visit.length ? st.visit : g.throws.slice(-3)).filter(function (d) { return d && typeof d.ax === 'number'; });
+    adKalibSichern(darts);
+    schicht.setAttribute('class', 'hu-darts' + (vorher ? ' vorher' : ''));
+    schicht.innerHTML = darts.map(function (d) {
+      var p = adSvgPunkt(d);
+      if (!p) return '';
+      var r = Math.sqrt(p[0] * p[0] + p[1] * p[1]), f = r > 0 ? huRadius(r) / r : 0;
+      return '<circle class="hu-dart" cx="' + (p[0] * f).toFixed(1) + '" cy="' + (p[1] * f).toFixed(1) + '" r="3.2"/>';
+    }).join('');
   }
   function renderHunter() {
     var g = S.game;
@@ -35308,6 +35364,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       seg.classList.toggle('nur-triple', i === zielIdx && stufe === 3);
     });
     scheibe.querySelectorAll('.hu-zahl').forEach(function (z) { z.classList.toggle('ziel', Number(z.getAttribute('data-i')) === zielIdx); });
+    hunterDartsZeichnen(g, st);
 
     /* Ziel in der Mitte: wer wirft, die Zahl (mit D oder T bei Handicap)
        und wen er jagt; solo die Darts und die restlichen Felder. */
