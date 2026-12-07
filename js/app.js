@@ -9658,7 +9658,7 @@
   var STATS_STARTS = [501, 301, 201, 701];
   var stStartsCache = { key: '', liste: null };
   function stStartsVorhanden() {
-    var key = S.history.length + '|' + S.matches.length;
+    var h = S.history, key = h.length + '|' + (h.length ? h[0].id + '|' + h[h.length - 1].id : '') + '|' + S.matches.length;
     if (stStartsCache.key === key) return stStartsCache.liste;
     var da = {};
     careerListen().forEach(function (e) { (e.matches || []).forEach(function (m) { if (m && m.legs && m.legs.some(function (l) { return l.winner; })) da[spielStart(m, e.start)] = 1; }); });

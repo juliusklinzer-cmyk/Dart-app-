@@ -8366,7 +8366,7 @@ await gruppe('Statistik getrennt nach Startpunktzahl: 201 drueckt den 501er-Aver
     D.ui().statsFilter = { modus: 'alle', bereich: 0, start: 501 };
     D.ui().stats = { ebene: 'person', spieler: me, kader: 'avg', liga: 'punkte', auf: {} };
     D.setScreen('stats');
-    const kpi = () => document.querySelector('#stats-main .st-kpi b, #stats-main [data-zahl]').getAttribute('data-zahl');
+    const kpi = () => { const el = document.querySelector('#stats-main .st-kpi [data-zahl]'); return el ? el.getAttribute('data-zahl') : 'screen=' + S.screen + ' ' + (document.querySelector('#stats-main') || {}).innerText.slice(0, 200); };
     const seg = [...document.querySelectorAll('#stats-main .st-seg-start button')].map((b) => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')).join('|');
     const a501 = kpi();
     D.action('stats-start', document.querySelector('#stats-main .st-seg-start [data-wert="201"]'));
