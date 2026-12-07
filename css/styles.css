@@ -8242,7 +8242,7 @@ body.gross-an .ad-chip { display: none !important; }
 .g-mitte { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
 .g-rest { font-family: var(--font-display, Anton, sans-serif); font-size: 360px; line-height: 1; font-variant-numeric: tabular-nums; }
 .g-solo .g-rest { font-size: 400px; }
-.g-kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; }
+.g-kacheln { display: grid; grid-template-columns: repeat(3, 220px); justify-content: center; gap: 20px; width: 100%; }
 .g-k { height: 132px; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--bg); font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 84px; line-height: 1; color: var(--text); }
 .g-k.g-weg { background: transparent; border: 3px dashed var(--blau); color: var(--blau); }
 .g-k.g-leer { opacity: 0.5; }
@@ -8251,6 +8251,10 @@ body.gross-an .ad-chip { display: none !important; }
 .g-verlauf .g-neu { font-size: 56px; color: var(--text); }
 .g-spieler:not(.g-dran) .g-verlauf .g-neu { color: var(--leise); }
 .g-verlauf .g-bust { text-decoration: line-through; color: #e5484d; }
+/* Laufende Aufnahme (Julius 07.12.): gross links vor den letzten Aufnahmen. */
+.g-verlauf .g-jetzt { font-family: var(--font-display, Anton, sans-serif); font-weight: 400; font-size: 120px; color: var(--blau); margin-right: 12px; font-variant-numeric: tabular-nums; }
+.g-verlauf .g-jetzt.g-bust { text-decoration: none; color: #e5484d; }
+.g-verlauf { min-height: 128px; }
 .g-avg { display: flex; justify-content: center; gap: 56px; font-size: 26px; color: var(--leise); }
 .g-avg b { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 36px; color: inherit; }
 .g-dran .g-avg b { color: var(--text); }
@@ -8266,14 +8270,27 @@ body.gross-an .ad-chip { display: none !important; }
 .g-scheibe-box { position: relative; }
 .g-weiter { position: absolute; right: 0; bottom: 0; color: var(--text); }
 .g-k.g-summe.g-bust { color: #e5484d; }
-.g-live { fill: var(--blau); fill-opacity: 0.4; stroke: var(--blau); stroke-width: 4; stroke-dasharray: 10 6; }
+.g-live { fill: var(--blau); stroke: var(--text); stroke-width: 4; transition: y 0.35s ease, height 0.35s ease; }
 .g-block-eng { gap: 12px; }
 .g-tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .g-tab thead th { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--leise); text-align: right; padding: 0 0 12px 24px; }
 .g-tab tbody th { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--leise); text-align: left; padding: 10px 0; white-space: nowrap; }
-.g-tab td { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 60px; line-height: 1.1; text-align: right; padding: 4px 0 4px 24px; color: var(--leise); white-space: nowrap; }
+.g-tab td { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 68px; line-height: 1.1; text-align: right; padding: 4px 0 4px 24px; color: var(--leise); white-space: nowrap; }
 .g-tab td.g-tl { color: var(--blau); }
-.g-tab td.g-th { color: var(--text); }
+.g-tab td.g-ta { color: var(--text); }
+.g-tab td.g-td { width: 200px; }
+.g-pf { display: inline-block; min-width: 170px; font-size: 44px; text-align: right; color: var(--leise); }
+.g-pf.hoch { color: #4cc98a; } .g-pf.runter { color: #ff6b6b; }
+.g-buehne.hell .g-pf.hoch { color: #1f7a45; } .g-buehne.hell .g-pf.runter { color: #c0313a; }
+/* Scheibe wie im Kaiwen: nur das Ziel in Farbe, die letzte Aufnahme gedimmt. */
+.g-scheibe-rahmen { display: flex; }
+.g-scheibe-rahmen .ck-dunkel { fill: rgba(11, 9, 10, 0.78); }
+.g-buehne.hell .g-scheibe-rahmen .ck-dunkel { fill: rgba(246, 243, 241, 0.72); }
+.g-scheibe-rahmen.vorher .g-dart { opacity: 0.5; }
+.g-bw { paint-order: stroke; stroke: var(--bg); stroke-width: 12px; stroke-linejoin: round; }
+.g-bw.hoch { fill: #4cc98a; } .g-bw.runter { fill: var(--text); }
+.g-st-live { fill: var(--text); }
+.g-strich { display: inline-block; width: 40px; border-top: 3px dashed var(--leise); vertical-align: middle; margin-right: 12px; }
 .g-tab tbody tr + tr th, .g-tab tbody tr + tr td { border-top: 2px solid var(--linie); }
 .g-leer-text { margin: 24px 0; }
 .g-ziel { fill: none; stroke: #36b7ee; stroke-width: 3; stroke-dasharray: 5 4; }

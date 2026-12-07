@@ -1474,11 +1474,16 @@ gezeichnet statt maßstäblich, der Abstand zur Mitte wird deshalb je Ring umger
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach
 Entwurf: Spieler links und rechts (Rest, Aufnahme mit Finish-Weg gestrichelt, letzte
 Aufnahmen, 3-Dart- und Match-Average, Legs), in der Mitte die Scheibe mit den Darts der
-Aufnahme und dem nächsten Ziel; allein im Training rechts (seit 04.12.) eine Tabelle
-„Dieses Leg · Heute · Alle“ (Schnitt, Erste 9, Doppelquote, T20-Quote, Darts/Legs/Rekord) und
-zwei Diagramme: „Legs heute“ (Schnitt je Leg, das laufende gestrichelt und live) und „Dieses
-Leg“ (Punkte je Aufnahme, Linie = Schnitt bis dahin). Die Darts der offenen Aufnahme zählen
-überall schon mit, die Werte ändern sich also mit jedem Dart.
+Aufnahme. Seit 07.12. wie im Kaiwen: nur die Zahl des nächsten Ziels (Finish, Stellwurf,
+sonst die 20) in Farbe, der Rest abgedunkelt; vor dem ersten Dart steht die letzte Aufnahme
+gedimmt. Die drei Kästen (Weg bzw. geworfene Pfeile) stehen mittig, die laufende Aufnahme
+zählt groß vorn in der Reihe der letzten Aufnahmen hoch und rückt mit der nächsten Aufnahme
+nach rechts. Der Autodarts-Zustand über der Scheibe ändert sich sofort mit Autodarts, nicht
+erst beim nächsten Dart. Allein im Training rechts (seit 04.12., umgebaut 07.12.) eine Tabelle
+„Dieses Leg · Alle“ mit dem Abstand als Pfeil (grün ▲ besser, rot ▼ schlechter; Schnitt,
+Erste 9, Doppelquote, T20-Quote, Darts/Rekord) und darunter „Legs heute“: die letzten sechs
+Legs als Säulen, das laufende steigt und fällt mit jedem Dart, gestrichelt „Ø alle“ hinter den
+Säulen. Die Darts der offenen Aufnahme zählen überall schon mit.
 Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie für Korrekturen
 aus, „Großanzeige“ unten rechts holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
