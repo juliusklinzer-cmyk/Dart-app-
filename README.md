@@ -2367,6 +2367,13 @@ Schnellen Spiels kommen ohne Sieger in die Statistik, nur ein Spiel ohne fertige
 Leg wird verworfen (ein Hinweis sagt das). Ein schon entschiedenes, nur nie
 gespeichertes Spiel kommt ins Archiv, und ein Turnier wird wie mit „Turnier beenden"
 abgeschlossen: fertige Partien bleiben in der Statistik, offene entfallen.
+Ein geteiltes Turnier oder Ligaspiel, an dem zwei Tage lang niemand mehr etwas
+getan hat, schließt auch der Server von selbst. Konnte ein Gerät das Ende nicht
+melden (kein Netz), reicht es die Meldung nach, sobald es wieder online ist.
+
+**„Ligaspiel läuft"** steht im Startbild und im Reiter Online nur, solange noch
+mindestens ein Einzel offen ist. Sind alle gespielt und fehlt nur noch der
+Spielbericht, gilt das Ligaspiel als beendet (Endstand im Live-Ticker).
 
 Gibt es eine **neue Version** der App, erscheint oben „Neue Version der App ist
 da – Neu laden"; gewechselt wird erst, wenn man tippt.

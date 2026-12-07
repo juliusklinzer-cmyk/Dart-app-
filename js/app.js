@@ -427,9 +427,14 @@
     return true;
   }
   /* Nachgereichte Schluss-Meldungen, sobald man angemeldet und online ist. */
+  var offeneEndenZuletzt = 0;
   function offeneEndenSenden() {
     if (!Array.isArray(S.offeneEnden) || !S.offeneEnden.length) return;
-    if (!window.DartSync || !liveNutzer()) return;
+    if (!window.DartSync || !liveNutzer() || navigator.onLine === false) return;
+    /* Ein gescheitertes Schliessen kommt wieder in die Liste - hoechstens
+       einmal je Minute nachfragen, nicht bei jedem Zeichnen. */
+    if (offeneEndenZuletzt && Date.now() - offeneEndenZuletzt < 60000) return;
+    offeneEndenZuletzt = Date.now();
     var liste = S.offeneEnden;
     S.offeneEnden = [];
     liste.forEach(function (e) {
@@ -4734,11 +4739,20 @@
    */
   var beitretbare = [];
   var liveBeitretbare = [];
+  function turnierOffenePartien(t) {
+    var ids = {};
+    (t.partien || []).forEach(function (p) { if (p.result) ids[p.matchId] = true; });
+    return ((t.plan && t.plan.matches) || []).filter(function (m) { return !ids[m.id]; }).length;
+  }
   function beitretbareHolen() {
     if (!window.DartSync || !window.DartSync.turnier) return;
     window.DartSync.turnier.offen().then(function (liste) {
       var eigen = geteiltesTurnier();
-      var neu = liste.filter(function (t) { return !eigen || t.id !== eigen.sid; });
+      /* Alle Partien gespielt: da laeuft nichts mehr, auch wenn der Server
+         das Turnier noch offen haelt (beim Ligaspiel bis der Bericht
+         abgeschlossen ist). Sonst stand tagelang "Ligaspiel läuft" da
+         (Julius, 07.12.). */
+      var neu = liste.filter(function (t) { return (!eigen || t.id !== eigen.sid) && turnierOffenePartien(t) > 0; });
       var vorher = beitretbare.map(function (t) { return t.id; }).join(',');
       beitretbare = neu;
       if (vorher !== neu.map(function (t) { return t.id; }).join(',') && !ligaTagVon(UI.overlay)) render();
