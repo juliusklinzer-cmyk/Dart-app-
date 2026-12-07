@@ -1521,6 +1521,16 @@ erlaubter Herkunft, nur feste Befehle): `neustart` (PUT `/api/stop`, 1,5 s, PUT 
 in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
 „Autodarts kalibriert …“ bzw. „Autodarts startet …“.
 
+**Eine Verbindung je Browser (seit 07.12.):** Chrome lässt je Adresse höchstens sechs
+Verbindungen gleichzeitig zu, über alle Tabs und Fenster. Am Dart-PC (Chrome im Kiosk, ohne
+Tableiste) sammelten sich unsichtbare Tabs der App, jeder mit eigenem Ereignis-Strom zur
+Brücke; beim sechsten kam die sichtbare Seite nicht mehr durch und zeigte „Brücke nicht
+erreichbar“. Seitdem hält nur ein Tab die Verbindung (Web Locks, Sperre
+`okki-autodarts-bruecke`): ein sichtbarer Tab nimmt sie sich, die anderen trennen sich und
+warten, oben steht dort gelb „Brücke in anderem Fenster“. Geht der Tab zu, übernimmt der
+nächste. Ohne Web Locks (alte Browser) verbindet jeder Tab wie bisher. Die Brücke blieb dafür
+unverändert.
+
 **Ohne Hilfe einrichten (Brücke 1.2.0, seit 04.12.):** Die Brücke gibt es als eine Datei
 `autodarts-bruecke.exe` für Windows, ohne Node.js und ohne ZIP. Einstellungen › Autodarts zeigt,
 solange keine Brücke 1.2.0 verbunden ist, den Kasten „Autodarts-Brücke“ mit dem Knopf
