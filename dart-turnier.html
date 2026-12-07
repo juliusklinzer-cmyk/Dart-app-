@@ -12479,15 +12479,27 @@ html[data-hell="1"].hell-alt #overlay:not(.lz):not(.la) .av.init { color: #fffff
 #screen-finisher.fn2.fn2-ultra.active #fin-board .rw2-titel { font-size: clamp(16px, 1.7vh, 26px); }
 
 /* Kaiwen 34 Zoll (Entwurf KaiwenUltra): Karte | Scheibe | PB/Rekord, Team, Verlauf. */
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: clamp(16px, 2vh, 32px) clamp(24px, 2.4vw, 60px); }
+/* Kaiwen breit mit Autodarts (34 und 43 Zoll, Julius 07.12.): Karte (Zahl,
+   Aufnahmen, Weg, Pfeile) | Scheibe gross mit Menue oben | PB/Rekord und
+   die Statistik. */
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(0, 0.85fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(14px, 2vh, 32px) clamp(20px, 2.2vw, 56px); }
 #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-links { display: contents; }
 #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel { grid-column: 1; grid-row: 1 / -1; }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rechts { grid-column: 2; grid-row: 1 / -1; }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf { grid-column: 3; grid-row: 1; zoom: 1; flex-direction: column; align-items: flex-start; }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rekord .kw-rek-zahl { font-size: clamp(40px, 6vh, 96px); }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-team { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-verlauf { grid-column: 3; grid-row: 4; }
-#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf { display: none; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rechts { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf { grid-column: 3; grid-row: 1; zoom: 1; flex-direction: column; align-items: flex-start; gap: 8px; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rekord .kw-rek-zahl { font-size: clamp(36px, 6vh, 96px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-team, #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-verlauf { display: none; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat { grid-column: 3; grid-row: 2; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-stat { flex: 1 1 auto; justify-content: flex-start; border: 0; padding: clamp(16px, 2.4vh, 36px); border-radius: clamp(16px, 2.6vh, 26px); background: var(--t-fl); box-shadow: var(--t-karte); gap: clamp(10px, 2.2vh, 30px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-wert b { font-size: clamp(26px, 4.6vh, 64px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-wert small { font-size: clamp(12px, 1.7vh, 22px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-titel, #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-wt { font-size: clamp(12px, 1.8vh, 22px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-kurve { display: flex; margin-top: auto; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-kurve svg { height: clamp(60px, 12vh, 180px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-swap { display: none; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-pad-darts { flex: 1 1 auto; min-height: 0; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-mitte { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links { justify-content: space-evenly; height: 100%; }
 /* Hunter 34 Zoll (Entwurf HunterUltra) */
 #screen-hunter.hu2.hu2-ultra.active .hu-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(16px, 2vh, 32px) clamp(24px, 2.4vw, 60px); zoom: 1; }
 #screen-hunter.hu2.hu2-ultra.active .hu-links { display: contents; }
@@ -12714,6 +12726,56 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
 /* Der Verlauf steht als Kurve in der Statistik, die Chips darunter fallen
    weg (gibt der Karte die Hoehe); im 34-Zoll-Bild bleibt er rechts. */
 #screen-kaiwen.kw2.kw2-ad.active:not(.kw2-ultra) #kw-verlauf { display: none; }
+#screen-kaiwen #kw-stat:empty { display: none; }
+/* Weg (vom Oche lesbar) und Pfeile in der Karte. */
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts { display: flex; gap: clamp(8px, 1vw, 16px); justify-content: center; width: 100%; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(32px, 6.4vh, 90px); line-height: 1; padding: 0.12em 0.2em; flex: 0 1 30%; min-width: 0; text-align: center; white-space: nowrap; border-radius: 14px; border: 2px solid var(--t-blau); color: var(--t-blau); background: var(--t-hl); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b.jetzt { color: var(--t-text); border-color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg.stellen .kw3-weg-darts b { border-style: dashed; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b.leer { border-color: var(--t-linie); color: var(--t-leise); background: none; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-pfeile { width: 100%; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .rw2-pfeil { background: var(--t-bg); min-height: clamp(64px, 9vh, 120px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .rw2-pfeil b { font-size: clamp(26px, 5vh, 64px); }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .rw2-pfeil small { font-size: clamp(10px, 1.3vh, 16px); }
+/* Check: kurze Feier ueber der Zahl (Lichtring, Funken, "Check! +10");
+   verfehlt: die Zahl leuchtet kurz rot, dazu -1. */
+#screen-kaiwen.kw2.kw2-ad.active .kw3-zahlbox { position: relative; display: flex; justify-content: center; align-items: center; }
+#screen-kaiwen .kw3-feier { position: absolute; inset: -10% -20%; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 2; animation: kw3Feier 1.8s ease-out both; }
+#screen-kaiwen .kw3-feier b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(40px, 9vh, 120px); line-height: 1; color: var(--t-gruen); text-shadow: 0 0 30px rgba(80, 220, 150, 0.6); text-transform: uppercase; letter-spacing: 0.04em; animation: kw3Pop 1.8s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: inherit; }
+#screen-kaiwen .kw3-feier span { font-family: 'Anton', var(--font-cond); font-size: clamp(30px, 6vh, 80px); line-height: 1; color: var(--t-gruen); animation: kw3Pop 1.8s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: inherit; }
+#screen-kaiwen .kw3-feier.ok::before { content: ''; position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; border-radius: 50%; border: 6px solid var(--t-gruen); transform: translate(-50%, -50%); animation: kw3Ring 1.8s ease-out both; animation-delay: inherit; }
+#screen-kaiwen .kw3-feier.ok { background: radial-gradient(closest-side, rgba(16, 14, 15, 0.92), rgba(16, 14, 15, 0.75) 70%, transparent); }
+#screen-kaiwen .kw3-feier i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--t-gruen); animation: kw3Funke 1.8s ease-out both; animation-delay: inherit; }
+#screen-kaiwen .kw3-feier i:nth-child(2n) { background: var(--t-gelb); }
+#screen-kaiwen .kw3-feier i:nth-child(1) { --dx: 0; --dy: -1; } #screen-kaiwen .kw3-feier i:nth-child(2) { --dx: 0.7; --dy: -0.7; }
+#screen-kaiwen .kw3-feier i:nth-child(3) { --dx: 1; --dy: 0; } #screen-kaiwen .kw3-feier i:nth-child(4) { --dx: 0.7; --dy: 0.7; }
+#screen-kaiwen .kw3-feier i:nth-child(5) { --dx: 0; --dy: 1; } #screen-kaiwen .kw3-feier i:nth-child(6) { --dx: -0.7; --dy: 0.7; }
+#screen-kaiwen .kw3-feier i:nth-child(7) { --dx: -1; --dy: 0; } #screen-kaiwen .kw3-feier i:nth-child(8) { --dx: -0.7; --dy: -0.7; }
+#screen-kaiwen .kw3-feier.nein { inset: auto; left: 100%; top: 0; margin-left: 0.15em; }
+#screen-kaiwen .kw3-feier.nein span { color: var(--t-rot); font-size: clamp(36px, 8vh, 100px); text-shadow: 0 0 24px rgba(230, 70, 70, 0.6); animation: kw3Minus 1.6s ease-out both; animation-delay: inherit; }
+@keyframes kw3Feier { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kw3Pop { 0% { transform: scale(0.3); opacity: 0; } 18% { transform: scale(1.15); opacity: 1; } 30%, 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.05); opacity: 0; } }
+@keyframes kw3Ring { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; } 70% { opacity: 0.5; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
+@keyframes kw3Funke { 0% { transform: translate(-50%, -50%); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * 22vh), calc(-50% + var(--dy) * 22vh)) scale(0.4); opacity: 0; } }
+@keyframes kw3Minus { 0% { transform: translateY(20%) scale(0.6); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-30%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #screen-kaiwen .kw3-feier, #screen-kaiwen .kw3-feier * { animation-duration: 0.01s !important; } }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf .kw-info { flex-wrap: wrap; white-space: normal; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf .kw-sub { white-space: normal; }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-zahlbox.feiert .kw3-rest { animation: kw3Weg 1.8s ease-out both; }
+@keyframes kw3Weg { 0%, 78% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: none; } }
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-kopf .kw-info { min-width: 0; overflow-wrap: anywhere; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-mitte { display: flex; flex-direction: column; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links { flex: 1 1 auto; height: auto; }
+/* Letzte 10 Runden als Pfeile (Julius 07.12.) */
+#screen-kaiwen.kw2.kw2-ad.active .kw3-zehn { display: flex; flex-direction: column; gap: 8px; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-zehn-reihe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 0.8vw, 14px); max-width: 520px; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pf { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: clamp(10px, 1.4vh, 18px); border: 3px solid; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pf svg { width: 70%; height: 70%; fill: currentColor; }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pf.hoch { color: #5ee6a0; border-color: #5ee6a0; background: rgba(60, 210, 130, 0.22); box-shadow: 0 0 14px rgba(60, 210, 130, 0.45), inset 0 0 12px rgba(60, 210, 130, 0.35); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-pf.runter { color: #ff6b6b; border-color: #ff6b6b; background: rgba(230, 70, 70, 0.2); box-shadow: 0 0 14px rgba(230, 70, 70, 0.4), inset 0 0 12px rgba(230, 70, 70, 0.3); }
+#screen-kaiwen.kw2.kw2-ad.active .kw3-zehn-leer { grid-column: 1 / -1; font-size: clamp(12px, 1.5vh, 18px); color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-zehn { margin-top: auto; }
 
 </style>
 </head>
@@ -13880,6 +13942,7 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
       <div class="kw-ziel" id="kw-ziel" aria-live="polite"></div>
       <div class="kw-team" id="kw-team"></div>
       <div class="kw-verlauf" id="kw-verlauf"></div>
+      <div class="kw-stat" id="kw-stat"></div>
       <div class="kw-ff-unten nur-fern"><div class="key-mitte"><div id="kw-ff-display" class="key-display" aria-live="polite"></div><div id="kw-ff-error" class="input-error" role="status" aria-live="polite"></div></div></div>
       <div class="kw-verlauf-gross nur-fern hidden" id="kw-verlauf-gross" aria-live="polite"></div>
     </div>
@@ -17049,9 +17112,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return true;
   }
   /* Nachgereichte Schluss-Meldungen, sobald man angemeldet und online ist. */
+  var offeneEndenZuletzt = 0;
   function offeneEndenSenden() {
     if (!Array.isArray(S.offeneEnden) || !S.offeneEnden.length) return;
-    if (!window.DartSync || !liveNutzer()) return;
+    if (!window.DartSync || !liveNutzer() || navigator.onLine === false) return;
+    /* Ein gescheitertes Schliessen kommt wieder in die Liste - hoechstens
+       einmal je Minute nachfragen, nicht bei jedem Zeichnen. */
+    if (offeneEndenZuletzt && Date.now() - offeneEndenZuletzt < 60000) return;
+    offeneEndenZuletzt = Date.now();
     var liste = S.offeneEnden;
     S.offeneEnden = [];
     liste.forEach(function (e) {
@@ -21364,11 +21432,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
    */
   var beitretbare = [];
   var liveBeitretbare = [];
+  function turnierOffenePartien(t) {
+    var ids = {};
+    (t.partien || []).forEach(function (p) { if (p.result) ids[p.matchId] = true; });
+    return ((t.plan && t.plan.matches) || []).filter(function (m) { return !ids[m.id]; }).length;
+  }
   function beitretbareHolen() {
     if (!window.DartSync || !window.DartSync.turnier) return;
     window.DartSync.turnier.offen().then(function (liste) {
       var eigen = geteiltesTurnier();
-      var neu = liste.filter(function (t) { return !eigen || t.id !== eigen.sid; });
+      /* Alle Partien gespielt: da laeuft nichts mehr, auch wenn der Server
+         das Turnier noch offen haelt (beim Ligaspiel bis der Bericht
+         abgeschlossen ist). Sonst stand tagelang "Ligaspiel läuft" da
+         (Julius, 07.12.). */
+      var neu = liste.filter(function (t) { return (!eigen || t.id !== eigen.sid) && turnierOffenePartien(t) > 0; });
       var vorher = beitretbare.map(function (t) { return t.id; }).join(',');
       beitretbare = neu;
       if (vorher !== neu.map(function (t) { return t.id; }).join(',') && !ligaTagVon(UI.overlay)) render();
@@ -34634,13 +34711,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Zahl je Runde, zuletzt ' + st.zahl + '">' +
       (n > 1 ? '<polyline points="' + linie + '" vector-effect="non-scaling-stroke"/>' : '') + punkte + '</svg></div>';
     var wer = solo ? '' : ' · ' + esc(String(pname(pid)).trim().split(/\s+/)[0]);
+    /* Die letzten 10 Runden als Pfeile (Julius 07.12.): gecheckt gruen
+       nach oben, verfehlt rot nach unten, gerahmt mit leuchtender Fuellung. */
+    var letzte10 = st.verlauf.slice(-10);
+    var pfeile10 = '<div class="kw3-zehn"><span class="kw3-wt">Letzte ' + (letzte10.length > 1 ? letzte10.length + ' Runden' : 'Runde') + '</span><div class="kw3-zehn-reihe">' +
+      (letzte10.length ? letzte10.map(function (v) {
+        return '<span class="kw3-pf ' + (v.check ? 'hoch' : 'runter') + '" title="' + v.zahl + (v.check ? ' gecheckt' : ' verfehlt') + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (v.check ? 'M12 4l7 8h-4.5v8h-5v-8H5z' : 'M12 20l-7-8h4.5V4h5v8H19z') + '"/></svg></span>';
+      }).join('') : '<span class="kw3-zehn-leer">noch keine Runde</span>') + '</div></div>';
     return '<div class="kw3-stat" aria-label="Statistik dieses Spiels">' +
       '<span class="kw3-titel">Dieses Spiel</span>' +
       zeile('Check-Quote', st.checks, st.versuche, st.checks + ' von ' + plural(st.versuche, 'Runde', 'Runden') +
         (k.dartsJeCheck === null ? '' : ' · Ø ' + String(Math.round(k.dartsJeCheck * 10) / 10).replace('.', ',') + ' Darts je Check') + (k.serie > 1 ? ' · Serie ' + k.serie : ''), 'gruen') +
       zeile('Ziel getroffen' + wer, k.zielT, k.ziel, k.ziel ? k.zielT + ' von ' + plural(k.ziel, 'Dart', 'Darts') + ' · richtige Zahl ' + proz(k.zahlT, k.ziel) + ' %' : 'zählt ab dem ersten Dart') +
       zeile('Doppel-Quote' + wer, k.dblT, k.dbl, k.dbl ? k.dblT + ' von ' + plural(k.dbl, 'Dart', 'Darts') + ' aufs Doppel' : 'noch kein Dart aufs Doppel') +
-      kurve + '</div>';
+      pfeile10 + '</div>';
   }
   /* Finish-Weg fuer die laufende Aufnahme des Werfers (wie im Finisher):
      Plan-Folgen ueber die offenen Darts, Stellwurf nur, wenn im Versuch
@@ -34773,18 +34858,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        noch zu werfen ist - sie zaehlt mit jedem Dart herunter -, darunter
        die drei Aufnahmen mit Namen; oben Runde und Zahl des Versuchs,
        rechts die Statistik dieses Spiels. */
-    if (kwAd) $('kw-ziel').innerHTML =
-      (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
-      '<div class="kw3-kopf"><span class="kw3-runde"><small>Runde</small><b>' + (g.versuche ? g.versuche.length : 1) + '</b></span>' +
-        '<span class="kw-info">' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft') +
-          (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
-        '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b>' +
-          (delta ? '<span class="kw-delta ' + (delta.wert > 0 ? 'plus' : 'minus') + '">' + (delta.wert > 0 ? '+10' : '−1') + '</span>' : '') + '</span></div>' +
-      '<div class="kw3-mitte"><div class="kw3-links">' +
-        '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span>' +
-        '<div class="kw-darts">' + punkte + '</div></div>' +
-        kaiwenStatistikHtml(g, st, solo) + '</div>';
-    else $('kw-ziel').innerHTML =
+    if (!kwAd) $('kw-ziel').innerHTML =
       (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
       '<span class="kw-info">' + (g.done ? 'Spiel beendet'
         : 'Versuch ' + (g.versuche ? g.versuche.length : 1) + ' · ' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft')) +
@@ -34887,12 +34961,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        dem naechsten Ziel des Wegs und die drei Pfeile; "Aufnahme korrigieren"
        holt fuer diese Aufnahme die Tasten. */
     $('screen-kaiwen').classList.toggle('kw2-ad', !!kwAd);
-    /* 34 Zoll mit Autodarts (Entwurf KaiwenUltra): Karte | Scheibe | PB, Team, Verlauf. */
-    $('screen-kaiwen').classList.toggle('kw2-ultra', !!kwAd && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
+    /* Breites Bild mit Autodarts (34 und 43 Zoll, Julius 07.12.): drei Spalten
+       Karte | Scheibe | PB, Rekord, Statistik. Das iPad (schmaler) behaelt
+       die Karte mit der Statistik darin und die Scheibe rechts. */
+    var kwBreit = !!kwAd && window.innerWidth >= 1200 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.5;
+    $('screen-kaiwen').classList.toggle('kw2-ultra', kwBreit);
+    $('kw-stat').innerHTML = kwBreit ? kaiwenStatistikHtml(g, st, solo) : '';
     if (kwAd) {
       $('kw-pad-total').classList.add('hidden');
       $('kw-pad-darts').classList.remove('hidden');
-      var kwLage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
       var kwOff = st.offen || [];
       /* Vor dem ersten Dart steht die letzte Aufnahme noch da (gedimmt), mit
          ihren Punkten - so sieht man, was man eben gescort hat (Julius 07.12.). */
@@ -34906,13 +34983,41 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var kwZiel = kwZielL ? labelDart(kwZielL) : null;
       var kwOffen = kwZiel ? [kwZiel.n] : GROSS_ZAHLEN.concat([25]);
       var kwSumme = kwLetzte ? (kwLetzte.b ? 'Bust' : String(kwLetzte.s)) : kwOff.length ? String(sum(kwOff, function (d) { return d.v; })) : '·';
-      $('kw-pad-darts').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(kwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(kwLage.farbe === 'gruen' ? 'Autodarts bereit' : kwLage.text || 'Autodarts') + '</span>' +
-        '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
-        '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
+      var pfeileHtml = '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
           var d = kwZeig[k];
           return '<span class="rw2-pfeil' + (d ? '' : !kwLetzte && k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
         }).join('') +
-        '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>' +
+        '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>';
+      /* Der Weg fuer die restlichen Darts dieser Aufnahme, gross (vom Oche
+         lesbar): Finish oder Stellwurf mit dem Ziel. */
+      var wegDarts = route ? route.slice(0, 3 - kwOff.length) : weg.stw ? weg.stw.darts.slice(0, 3 - kwOff.length) : [];
+      var wegHtml = '<div class="kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '"><span class="kw3-wt">' + (route ? 'Finish' : weg.stw ? 'Stellen auf ' + weg.stw.auf : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</span>' +
+        '<div class="kw3-weg-darts">' + (wegDarts.length ? wegDarts.map(function (d, i) { return '<b' + (i === 0 ? ' class="jetzt"' : '') + '>' + Checkout.pretty(d) + '</b>'; }).join('') : '<b class="leer">–</b>') + '</div></div>';
+      /* Check: kurze Feier ueber der Zahl; verfehlt: kurz rot mit -1. */
+      var feier = delta && st.dartsVersuch === 0 && !banner
+        ? (delta.wert > 0
+          ? '<div class="kw3-feier ok" style="animation-delay:-' + (jetzt - delta.at) + 'ms" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>Check!</b><span>+10</span></div>'
+          : '<div class="kw3-feier nein" style="animation-delay:-' + (jetzt - delta.at) + 'ms" aria-hidden="true"><span>−1</span></div>')
+        : '';
+      /* Mit Autodarts (Julius 07.12., 43 Zoll): gross und mittig die Zahl, die
+         noch zu werfen ist - sie zaehlt mit jedem Dart herunter -, darunter
+         die drei Aufnahmen mit Namen; oben Runde und Zahl des Versuchs. Breit:
+         darunter Weg und Aufnahme, die Statistik steht rechts aussen. */
+      $('kw-ziel').innerHTML =
+        (banner ? '<span class="kw-banner">🏆 Neuer Rekord · ' + banner.zahl + '</span>' : '') +
+        '<div class="kw3-kopf"><span class="kw3-runde"><small>Runde</small><b>' + (g.versuche ? g.versuche.length : 1) + '</b></span>' +
+          '<span class="kw-info">' + esc(pname(st.werfer)) + (st.dartsVersuch === 0 ? ' beginnt' : ' wirft') +
+            (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
+          '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b></span></div>' +
+        '<div class="kw3-mitte"><div class="kw3-links">' +
+          '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
+          '<div class="kw-darts">' + punkte + '</div>' +
+          (kwBreit ? wegHtml + pfeileHtml : '') + '</div>' +
+          (kwBreit ? '' : kaiwenStatistikHtml(g, st, solo)) + '</div>';
+      /* Den Autodarts-Zustand zeigt schon der Knopf oben (Julius 07.12.: doppelt). */
+      $('kw-pad-darts').innerHTML =
+        '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
+        (kwBreit ? '' : pfeileHtml) +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);

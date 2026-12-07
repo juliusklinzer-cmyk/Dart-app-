@@ -1917,7 +1917,11 @@ export function createApi(db, config) {
       try { plan = JSON.parse(t.plan); } catch (e) { continue; }
       const lg = plan && plan.liga;
       if (!lg || lg.uebung) continue;
-      live = { zuschauer: zuschauerSchluessel(t), status: t.status, nr: lg.nr || null, gegner: lg.gegner || '', heim: !!lg.heim, ort: lg.ort || '', tag: lg.tag || '' };
+      /* Alle Einzel gespielt, nur der Bericht fehlt noch: das Turnier bleibt
+         offen, bis er abgeschlossen ist (bis zu 36 Stunden) - laufen tut da
+         aber nichts mehr. Sonst stand in jeder App "Ligaspiel läuft". */
+      const status = t.status === 'offen' && turnierOffenePartien(t, plan) === 0 ? 'beendet' : t.status;
+      live = { zuschauer: zuschauerSchluessel(t), status, nr: lg.nr || null, gegner: lg.gegner || '', heim: !!lg.heim, ort: lg.ort || '', tag: lg.tag || '' };
       break;
     }
     res.setHeader('Cache-Control', 'no-store');
@@ -2669,6 +2673,7 @@ export function createApi(db, config) {
      bisher -- ein Stand, der hier abgewiesen wird, legt das Spiel lahm. */
   const LIVE_MAX_STATE = 256 * 1024;
   const LIVE_FRIST = 24 * 3600e3;
+  const TURNIER_FRIST = 48 * 3600e3;
 
   function verlangeLive(id, u) {
     const g = db.prepare('SELECT * FROM live_games WHERE id = ? AND team_id = ?').get(id, teamVon(u));
@@ -3062,11 +3067,28 @@ export function createApi(db, config) {
     sendJson(res, 200, { spiel: liveAntwort(verlangeLive(g.id, u), 0, u) });
   }
 
+  /* Wie viele Partien des Plans noch kein Ergebnis haben. */
+  function turnierOffenePartien(t, plan) {
+    const fertig = new Set(db.prepare('SELECT match_id FROM tournament_matches WHERE tournament_id = ? AND result IS NOT NULL')
+      .all(t.id).map((r) => r.match_id));
+    return ((plan && plan.matches) || []).filter((m) => m && !fertig.has(m.id)).length;
+  }
+
   /* Vergessene Online-Spiele schliessen sich nach einem Tag von selbst. */
   function liveAufraeumen() {
     const grenze = new Date(Date.now() - LIVE_FRIST).toISOString();
     const geschlossen = [];
     transaktion(db, function () {
+      /* Geteilte Turniere, an denen seit zwei Tagen niemand mehr etwas
+         getan hat, sind vergessen: das Schliessen beim letzten Geraet ging
+         verloren (kein Netz) oder das Geraet ist weg. Die App gibt einem
+         Ligaspiel selbst 36 Stunden fuer den Bericht. Offen blieben sie
+         sonst fuer immer in der Liste - "Ligaspiel läuft" (07.12.). */
+      const turnierGrenze = new Date(Date.now() - TURNIER_FRIST).toISOString();
+      db.prepare(
+        "UPDATE tournaments SET status = 'beendet', ended_at = ? WHERE status = 'offen' AND created_at < ?" +
+          ' AND NOT EXISTS (SELECT 1 FROM tournament_matches m WHERE m.tournament_id = tournaments.id AND m.updated_at >= ?)'
+      ).run(new Date().toISOString(), turnierGrenze, turnierGrenze);
       for (const g of db.prepare("SELECT id, created_by FROM live_games WHERE status = 'offen' AND updated_at < ?").all(grenze)) {
         const s = liveSchliessen(g.id, g.created_by, null);
         if (s) geschlossen.push([g.id, s]);
