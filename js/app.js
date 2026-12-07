@@ -2929,12 +2929,29 @@
   /* ================= Statistik ================= */
   /* Ein Dart-Wurf auf ein Doppel ist möglich, wenn der Rest in einem Dart
      ausgecheckt werden kann – daran wird die Doppelquote gemessen. */
+  /* Die Startpunktzahl eines X01-Spiels (201, 301, 501, 701): die der
+     meisten fertigen Legs (steht seit langem am Leg), sonst die des Spiels,
+     sonst die des Turniers bzw. Archiv-Eintrags. Danach trennt die
+     Statistik, damit 201er den 501er-Average nicht druecken (Julius 07.12.). */
+  function spielStart(m, start) {
+    var legs = (m && m.legs) || [], fertig = legs.filter(function (l) { return l.winner; });
+    var n = {}, best = null;
+    (fertig.length ? fertig : legs).forEach(function (l) {
+      if (typeof l.start !== 'number') return;
+      n[l.start] = (n[l.start] || 0) + 1;
+      if (best === null || n[l.start] > n[best]) best = l.start;
+    });
+    if (best !== null) return best;
+    if (m && typeof m.start === 'number') return m.start;
+    return start || 501;
+  }
   function oneDartFinish(rest) { return (rest <= 40 && rest % 2 === 0) || rest === 50; }
 
   function emptyStat(id) {
     return {
       id: id, name: pname(id),
       darts: 0, points: 0, visits: 0,
+      darts501: 0, points501: 0, first9Points501: 0, first9Darts501: 0,
       matches: 0, won: 0, lost: 0,
       legsWon: 0, legsLost: 0,
       first9Points: 0, first9Darts: 0,
@@ -2951,9 +2968,21 @@
     };
   }
 
+  /* Der Karriere-Schnitt fuer Listen und Skill: aus 501er-Legs, wer noch
+     keine hat, aus allen X01-Legs. */
+  function x01Schnitt(st) {
+    if (!st) return null;
+    if (st.darts501) return st.points501 / st.darts501 * 3;
+    return st.darts ? st.points / st.darts * 3 : null;
+  }
   function finalize(st) {
     st.avg = st.darts ? (st.points / st.darts) * 3 : 0;
     st.first9 = st.first9Darts ? (st.first9Points / st.first9Darts) * 3 : 0;
+    /* Average und First 9 nur aus 501er-Legs: ein 201er steckt nach zwei
+       Aufnahmen im Finish und drueckt den Schnitt (Julius 07.12.). Die
+       Rangliste und die Karriere-Anzeigen vergleichen damit Gleiches. */
+    st.avg501 = st.darts501 ? (st.points501 / st.darts501) * 3 : 0;
+    st.first9501 = st.first9Darts501 ? (st.first9Points501 / st.first9Darts501) * 3 : 0;
     st.doubleQuote = st.doubleAttempts ? (st.doubleHits / st.doubleAttempts) * 100 : 0;
     st.legDiff = st.legsWon - st.legsLost;
     st.legs = st.legsWon + st.legsLost;
@@ -2974,7 +3003,8 @@
      abgebrochenes Turnier) gaebe sonst je Ansicht andere Zahlen als die
      Spielliste (Audit 17.11.). Die Live-Anzeigen im Spiel rechnen weiter
      mit allen Aufnahmen. */
-  function collectStats(matchLists, ids, nurFertigeLegs) {
+  /* nurStart: nur Spiele mit dieser Startpunktzahl (spielStart). */
+  function collectStats(matchLists, ids, nurFertigeLegs, nurStart) {
     var map = {};
     ids.forEach(function (id) { map[id] = emptyStat(id); map[id].dartsInWonLegs = 0; map[id].legsWon501 = 0; });
     function stat(id) {
@@ -2986,6 +3016,7 @@
       var start = entry.start || 501;
       entry.matches.forEach(function (m) {
         if (m.kampflos) return;
+        if (nurStart && spielStart(m, start) !== nurStart) return;
         /* Allein am Board gibt es niemanden zu schlagen: ein Solo-Spiel
            liefert Average, 180er und Finishes, aber weder Sieg noch
            Niederlage noch ein gewonnenes Leg. */
@@ -3009,7 +3040,9 @@
              301er in sechs Darts ist kein Rekord neben einem 501er in neun.
              Average, 180er, Finishes und die Leg-Bilanz zaehlen weiter fuer alle. */
           var ist501 = legVon === 501;
-          var doppelLeg = legVon === 501 || legVon === 301;
+          /* Seit die Statistik nach Startpunktzahl trennt, zaehlen auch
+             201er - dort wird am meisten auf Doppel geworfen (07.12.). */
+          var doppelLeg = legVon === 501 || legVon === 301 || legVon === 201;
           m.p.forEach(function (pid) { rest[pid] = legVon; visitNo[pid] = 0; });
 
           leg.visits.forEach(function (v) {
@@ -3017,11 +3050,13 @@
             var before = rest[v.p];
             st.darts += v.d;
             st.visits++;
+            if (ist501) { st.darts501 += v.d; if (!v.b) st.points501 += v.s; }
 
             // Erste 9 Darts eines Legs
             if (visitNo[v.p] < 3) {
               st.first9Darts += v.d;
               st.first9Points += v.b ? 0 : v.s;
+              if (ist501) { st.first9Darts501 += v.d; st.first9Points501 += v.b ? 0 : v.s; }
             }
             visitNo[v.p]++;
 
@@ -3032,7 +3067,7 @@
                auf einem Doppel (der erste auf dem des Rests, die weiteren auf
                dem Finish-Doppel); sonst zaehlt nur der Finish-Dart. Fehlwuerfe
                aufs Doppel in Aufnahmen ohne Finish bleiben dort unbekannt. */
-            /* Nur 301er und 501er - dieselbe Auswahl wie die Doppel-Analyse
+            /* Nur 201er, 301er und 501er - dieselbe Auswahl wie die Doppel-Analyse
                (doppelJeFeld), sonst stuende neben "50 %" ein "100 %"
                (Audit 17.11.). */
             if (!doppelLeg) { /* andere Startwerte zaehlen nicht */ }
@@ -3108,6 +3143,24 @@
     return map;
   }
 
+  /* Die X01-Spiellisten der Karriere: Turniere, Ligaspieltage und Schnelle
+     Spiele aus dem Archiv, dazu das laufende Turnier. */
+  function careerListen(wertbar) {
+    var lists = (wertbar || wertbareHistorie()).filter(function (h) {
+      if (h.liga && h.liga.uebung) return false;
+      return (h.kind || '501') === '501' || h.kind === 'quick';
+    }).map(function (h) { return { matches: h.matches, start: (h.settings && h.settings.start) || 501 }; });
+    if (S.matches.length && !(S.tour && S.tour.liga && S.tour.liga.uebung) && turnierWertbar() && !turnierSchonArchiviert()) {
+      lists.push({ matches: S.matches, start: tourStart() });
+    }
+    return lists;
+  }
+  /* X01-Karriere eines Spielers nur ueber Spiele einer Startpunktzahl -
+     fuer "Gesamt" neben einer 201er-Session (Julius 07.12.). */
+  function careerStart(pid, start) {
+    return finalize(collectStats(careerListen(), [pid], true, start)[pid]);
+  }
+
   /* Statistik über alles, was je gespielt wurde (inkl. laufendem Turnier). */
   function career() {
     /* Turniere und Schnelle Spiele liefern beide Match-Listen und fließen
@@ -3115,13 +3168,7 @@
     /* Uebungsspiele (Training gegen Bots oder Team B) zaehlen in keine
        Wertung - Siege gegen leichte Bots waeren sonst beliebig farmbar. */
     var wertbar = wertbareHistorie();
-    var lists = wertbar.filter(function (h) {
-      if (h.liga && h.liga.uebung) return false;
-      return (h.kind || '501') === '501' || h.kind === 'quick';
-    }).map(function (h) { return { matches: h.matches, start: (h.settings && h.settings.start) || 501 }; });
-    if (S.matches.length && !(S.tour && S.tour.liga && S.tour.liga.uebung) && turnierWertbar() && !turnierSchonArchiviert()) {
-      lists.push({ matches: S.matches, start: tourStart() });
-    }
+    var lists = careerListen(wertbar);
     var ids = S.profiles.map(function (p) { return p.id; });
     var map = collectStats(lists, ids, true);
     var open = S.game && S.game.done && !testSpiel(S.game) ? [S.game] : [];
@@ -3322,8 +3369,8 @@
        diesem Modus dafuer steht), dann der Rest. Der erste Eintrag ist auch
        die Voreinstellung beim Moduswechsel -- siehe renderBoards(). */
     { mode: '501', key: 'won', label: 'Siege', get: function (s) { return s.won; }, fmt: function (v) { return String(v); }, min: function (s) { return s.matches > 0; }, hint: '' },
-    { mode: '501', key: 'avg', label: 'Average', unit: '', get: function (s) { return s.avg; }, fmt: function (v) { return v.toFixed(1).replace('.', ','); }, min: function (s) { return s.darts >= MIN_DARTS_FOR_AVG; }, hint: 'Punkte je 3 Darts über alle Spiele. Zählt ab ' + MIN_DARTS_FOR_AVG + ' geworfenen Darts.' },
-    { mode: '501', key: 'first9', label: 'First 9', get: function (s) { return s.first9; }, fmt: function (v) { return v.toFixed(1).replace('.', ','); }, min: function (s) { return s.first9Darts >= 9; }, hint: 'Average der ersten 9 Darts eines Legs – das Maß für den Scoring-Antritt.' },
+    { mode: '501', key: 'avg', label: 'Average', unit: '', get: function (s) { return s.avg501; }, fmt: function (v) { return v.toFixed(1).replace('.', ','); }, min: function (s) { return s.darts501 >= MIN_DARTS_FOR_AVG; }, hint: 'Punkte je 3 Darts in 501er-Legs – 201, 301 und 701 zählen hier nicht, dort steckt man früher im Finish. Zählt ab ' + MIN_DARTS_FOR_AVG + ' geworfenen Darts.' },
+    { mode: '501', key: 'first9', label: 'First 9', get: function (s) { return s.first9501; }, fmt: function (v) { return v.toFixed(1).replace('.', ','); }, min: function (s) { return s.first9Darts501 >= 9; }, hint: 'Average der ersten 9 Darts eines 501er-Legs – das Maß für den Scoring-Antritt.' },
     { mode: '501', key: 'doubleQuote', label: 'Doppelquote', get: function (s) { return s.doubleQuote; }, fmt: function (v) { return v.toFixed(1).replace('.', ',') + ' %'; }, min: function (s) { return s.doubleAttempts >= 3; }, hint: 'Getroffene Finishes je Versuch auf ein Doppel (Rest 2–40 gerade oder Bull): mit Einzel-Darts je Dart, in der Punkte-Eingabe je Aufnahme. Zählt ab 3 Versuchen.' },
     { mode: '501', key: 'highCO', label: 'Höchstes Finish', get: function (s) { return s.highCO; }, fmt: function (v) { return String(v); }, min: function (s) { return s.highCO > 0; }, hint: 'Der höchste je ausgecheckte Rest.' },
     { mode: '501', key: 's180', label: '180er', get: function (s) { return s.s180; }, fmt: function (v) { return String(v); }, min: function (s) { return s.s180 > 0; }, hint: 'Maximum – alle drei Darts in die Triple 20.' },
@@ -4105,8 +4152,10 @@
     var sLeg = statFuer(laufend ? [laufend] : []);
     var sSes = statFuer(m.legs);
     /* Die Karriere rechnet ueber das ganze Archiv - einmal je Stand reicht. */
-    var gKey = pid + '|' + S.history.length;
-    if (gesamtCache.key !== gKey) { var c = career()[pid]; gesamtCache = { key: gKey, st: c ? finalize(c) : null }; }
+    /* "Gesamt" heisst: alle Spiele mit derselben Startpunktzahl - neben
+       einer 201er-Session steht der 201er-Schnitt, nicht der 501er. */
+    var gKey = pid + '|' + start + '|' + S.history.length;
+    if (gesamtCache.key !== gKey) gesamtCache = { key: gKey, st: careerStart(pid, start) };
     var sGes = gesamtCache.st;
     var f1 = function (s, k, hat) { return s && (hat === undefined ? s.darts : hat) ? zf(s[k]) : '–'; };
     var zahl = function (s, k) { return s && s[k] ? s[k] : '–'; };
@@ -4668,7 +4717,7 @@
     else if ($('stats-main') && $('stats-main').innerHTML) { $('stats-main').innerHTML = ''; if (stBeobachter) { stBeobachter.disconnect(); stBeobachter = null; } }
     if (S.screen !== 'profile' && $('profile-detail').querySelector('.st-dash')) $('profile-detail').innerHTML = '';
     if (S.screen === 'players') renderPlayers();
-    if (S.screen === 'profile') { renderProfile(); if (UI.profilPanel === 'foto') fotoZiehenEinrichten(); if (UI.profilPanel === 'stats') { var stF = statsFilter(), stW = $('profile-detail').querySelector('.st-dash'); statsNachRender(stW, ['profil', UI.profile, stF.modus, stF.bereich, stW && stW.getAttribute('data-spiele')].join('|')); } }
+    if (S.screen === 'profile') { renderProfile(); if (UI.profilPanel === 'foto') fotoZiehenEinrichten(); if (UI.profilPanel === 'stats') { var stF = statsFilter(), stW = $('profile-detail').querySelector('.st-dash'); statsNachRender(stW, ['profil', UI.profile, stF.modus, stF.bereich, stF.start, stW && stW.getAttribute('data-spiele')].join('|')); } }
     if (S.screen === 'bulloff') renderBullOff();
     if (S.screen === 'game') renderGame();
     grossanzeige();
@@ -6608,7 +6657,7 @@
     var kachel = function (p) {
       var inTeam = team.indexOf(p.id), st = karriere[p.id], t = ligaTyp(lg, p.id);
       var gesperrt = sperre(p.id);
-      var sub = gesperrt || (inTeam >= 0 ? o.seite + (inTeam + 1) + ' · ' : '') + (st && st.darts ? 'Ø ' + st.avg.toFixed(1) + ' · ' : '') +
+      var sub = gesperrt || (inTeam >= 0 ? o.seite + (inTeam + 1) + ' · ' : '') + (st && st.darts ? 'Ø ' + x01Schnitt(st).toFixed(1) + ' · ' : '') +
         (inTeam < 0 ? (ersatzIds.indexOf(p.id) >= 0 ? 'Ersatz vom Game Day' : 'Kader') : t === 'gast' ? 'Gastspieler' : ligaNachgemeldet(lg, p.id) ? 'nachgemeldet' : 'gemeldet');
       var an = o.draft.neu === p.id && !gesperrt;
       return '<button type="button" class="la-kachel dl-wahl' + (an ? ' active' : '') + (gesperrt ? ' gesperrt' : '') + '"' +
@@ -7437,7 +7486,7 @@
      Legende rechnet sie ueber die gezeigten Spiele -, die Siegquote laeuft
      mit, Bestmarken (Hoechstes Finish, Bestes Leg, ...) stehen je Spiel. */
   var VERLAUF_SUMME = { won: 1, s180: 1, tons: 1, legsWon: 1, tourWins: 1, cricketWins: 1, rtwWins: 1, finWins: 1, finRounds: 1 };
-  var VERLAUF_SCHNITT = { avg: ['points', 'darts', 3], first9: ['first9Points', 'first9Darts', 3], doubleQuote: ['doubleHits', 'doubleAttempts', 100], mpr: ['cricketMarks', 'cricketDarts', 3], finAvgDarts: ['finDarts', 'finRounds', 1] };
+  var VERLAUF_SCHNITT = { avg: ['points501', 'darts501', 3], first9: ['first9Points501', 'first9Darts501', 3], doubleQuote: ['doubleHits', 'doubleAttempts', 100], mpr: ['cricketMarks', 'cricketDarts', 3], finAvgDarts: ['finDarts', 'finRounds', 1] };
   var VERLAUF_LAUFEND = { winPct: ['won', 'matches', 100] };
 
   /* Je Spieler die Statistik jedes einzelnen Spiels, aelteste zuerst. */
@@ -7844,7 +7893,7 @@
         '<div class="pc-main">' +
           '<div class="pc-name"><span class="pc-nm">' + esc(p.name) + '</span>' + marke(p) + '</div>' +
           '<div class="pc-stats">' +
-            '<span>Ø <b>' + (st.darts ? st.avg.toFixed(1) : '–') + '</b></span>' +
+            '<span>Ø <b>' + (st.darts ? x01Schnitt(st).toFixed(1) : '–') + '</b></span>' +
             '<span>Siege <b>' + st.won + '</b></span>' +
             '<span>180er <b>' + st.s180 + '</b></span>' +
           '</div>' +
@@ -7871,8 +7920,8 @@
           : 'Noch kein Spiel gespielt') + '</span></div></div>' +
       (form ? '<div class="ps-form"><span class="kt">Letzte Spiele</span><div class="st-pillen">' + form + '</div></div>' : '') +
       stMinis([
-        ['Average', st.darts ? st.avg.toFixed(1) : '–', '', F.blau],
-        ['First 9', st.first9Darts ? st.first9.toFixed(1) : '–', '', F.lila],
+        ['Average', st.darts ? x01Schnitt(st).toFixed(1) : '–', st.darts501 ? 'aus 501ern' : '', F.blau],
+        ['First 9', st.first9Darts501 ? st.first9501.toFixed(1) : st.first9Darts ? st.first9.toFixed(1) : '–', '', F.lila],
         ['Doppelquote', st.doubleAttempts ? st.doubleQuote.toFixed(1) + ' %' : '–', st.doubleAttempts ? st.doubleHits + ' von ' + st.doubleAttempts : '', F.gruen],
         ['180er', st.s180, st.s140 + '× 140+', F.rot],
         ['Höchstes Finish', st.highCO || '–', '', F.gold],
@@ -9598,8 +9647,38 @@
   var stCrewSpieleCache = null;  // Spielreihen des Kaders, einmal je Zeichnen
 
   function statsFilter() {
-    if (!UI.statsFilter) UI.statsFilter = { modus: 'alle', bereich: 0 };
+    if (!UI.statsFilter) UI.statsFilter = { modus: 'alle', bereich: 0, start: 501 };
+    if (typeof UI.statsFilter.start !== 'number') UI.statsFilter.start = 501;
     return UI.statsFilter;
+  }
+  /* Startpunktzahl (Julius 07.12.: "201er Average ist immer deutlich
+     schlechter als bei 501, das muss getrennt werden"): die Statistik zeigt
+     ein X01 fuer sich, Voreinstellung 501; 0 = alle zusammen. Zur Wahl
+     stehen 501, 301, 201 und 701, soweit es davon Spiele gibt. */
+  var STATS_STARTS = [501, 301, 201, 701];
+  var stStartsCache = { key: '', liste: null };
+  function stStartsVorhanden() {
+    var key = S.history.length + '|' + S.matches.length;
+    if (stStartsCache.key === key) return stStartsCache.liste;
+    var da = {};
+    careerListen().forEach(function (e) { (e.matches || []).forEach(function (m) { if (m && m.legs && m.legs.some(function (l) { return l.winner; })) da[spielStart(m, e.start)] = 1; }); });
+    var liste = STATS_STARTS.filter(function (z) { return z === 501 || da[z]; });
+    stStartsCache = { key: key, liste: liste };
+    return liste;
+  }
+  function stNachStart(spiele) {
+    var z = statsFilter().start;
+    return z ? spiele.filter(function (s) { return s.start === z; }) : spiele;
+  }
+  function stLeerText() {
+    var z = statsFilter().start;
+    return '<p class="st-leer">' + (z ? 'Keine ' + z + 'er-Spiele in dieser Auswahl. Oben unter „Alle“ stehen alle X01-Spiele zusammen.' : 'Keine Spiele in dieser Auswahl.') + '</p>';
+  }
+  function stStartText(z) { return z ? String(z) : 'Alle X01'; }
+  function stStartSegHtml() {
+    var liste = stStartsVorhanden();
+    if (liste.length < 2 && statsFilter().start === 501) return '';
+    return stSegHtml('stats-start', liste.map(function (z) { return [z, String(z)]; }).concat([['x01', 'Alle X01']]), statsFilter().start || 'x01', 'st-seg-start');
   }
   function stFmt(v, dez) { return (v === null || v === undefined || !isFinite(v)) ? '–' : Number(v).toFixed(dez === undefined ? 1 : dez).replace('.', ','); }
   function stDatum(ts) { var d = new Date(ts); return d.getDate() + '. ' + ST_MONATE[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2); }
@@ -9613,13 +9692,13 @@
      das Doppel, das der Rest vor ihm erlaubt (50 = Bull), der Finish-Dart
      ein Treffer. Einzel-Darts (v.k) dartgenau; in der Punkte-Eingabe das
      erfragte Finish-Doppel (v.dd), bei einem schon finishbaren Rest gingen
-     alle Darts der Aufnahme aufs Doppel. Nur 301er und 501er zaehlen. */
+     alle Darts der Aufnahme aufs Doppel. 201er, 301er und 501er zaehlen. */
   function doppelJeFeld(m, pid, start) {
     var d = {};
     var zaehl = function (key, treffer) { if (!d[key]) d[key] = [0, 0]; d[key][1]++; if (treffer) d[key][0]++; };
     (m.legs || []).forEach(function (leg) {
       var rest = typeof leg.start === 'number' ? leg.start : (start || 501);
-      if (rest !== 501 && rest !== 301) return;
+      if (rest !== 501 && rest !== 301 && rest !== 201) return;
       if (!leg.winner) return;   // wie collectStats(..., true): nur fertige Legs
       (leg.visits || []).forEach(function (v) {
         if (v.p !== pid) return;
@@ -9670,7 +9749,7 @@
          Leg (laufendes oder abgebrochenes Turnier) zaehlt nicht (Kritik 17.11.). */
       var legs = (m.legs || []).filter(function (l) { return l.winner; }).length;
       out.push({
-        id: m.id, at: m.at || at || 0, modus: solo ? 'solo' : modus, solo: solo, session: !!m.session,
+        id: m.id, at: m.at || at || 0, modus: solo ? 'solo' : modus, solo: solo, session: !!m.session, start: spielStart(m, start),
         gegnerId: gegnerId, gegner: solo ? '' : andere.map(pname).join(' / '),
         team: h && h.liga && h.liga.gegner && modus === 'liga' ? String(h.liga.gegner) : '',
         legsWon: solo ? 0 : legsWon(m, pid), legsLost: solo ? 0 : gewertet.filter(function (l) { return l.winner !== pid; }).length, legs: legs,
@@ -9734,7 +9813,7 @@
     opts = opts || {};
     var f = statsFilter();
     stLigaCache = null; stCrewSpieleCache = null;
-    var alle = opts.alle || spielerSpiele(p.id);
+    var alle = stNachStart(opts.alle || spielerSpiele(p.id));
     var st = opts.st || career()[p.id] || finalize(emptyStat(p.id));
     var spiele = statsAuswahl(alle, f);
     var zaehl = {};
@@ -9745,7 +9824,9 @@
       return '<button type="button" class="st-chip' + (f.modus === m[0] ? ' on' : '') + '" data-action="stats-modus" data-wert="' + m[0] + '">' + m[1] + ' <small>' + n + '</small></button>';
     }).join('') + (opts.ohneBereich ? '' : '<span class="st-sep"></span>' + STATS_BEREICHE.map(function (b) {
       return '<button type="button" class="st-chip' + (f.bereich === b[0] ? ' on' : '') + '" data-action="stats-bereich" data-wert="' + b[0] + '">' + b[1] + '</button>';
-    }).join(''));
+    }).join('') + (stStartsVorhanden().length > 1 || f.start !== 501 ? '<span class="st-sep"></span>' + stStartsVorhanden().concat([0]).map(function (z) {
+      return '<button type="button" class="st-chip' + (f.start === z ? ' on' : '') + '" data-action="stats-start" data-wert="' + (z || 'x01') + '">' + (z ? z : 'Alle X01') + '</button>';
+    }).join('') : ''));
     STATS_TIPS = {};
     /* Reihenfolge wie im Entwurf "Darts Statistik" (Julius, 12.11.: "genau
        wie im Design"), 3 Spalten am Computer: Aktivitaet breit, Average (2)
@@ -9761,12 +9842,12 @@
        Weitere Spielarten und Alle Zahlen - ihre Bestwerte stehen jetzt in
        den Persoenlichen Bestwerten, die Summen in "In Zahlen". */
     var neu = !!opts.ohneBereich;
-    var karten = neu ? (!spiele.length ? '<p class="st-leer">Keine Spiele in dieser Auswahl.</p>' :
+    var karten = neu ? (!spiele.length ? stLeerText() :
       stKalenderKarte(alle, f, 'Spieleraktivität') + stAvgKarte(spiele) + stInZahlenKarte(alle, st) + stFormKarte(spiele) + stRadarKarte(p, spiele, f) + stBigKarte(spiele) + stDoppelKarte(p, spiele) + stDblTrendKarte(spiele)) +
       stAutodartsKarte(p) +
       stBestwerteKarte(alle, st) + (spiele.length ? stGegnerKarte(spiele) : '') :
       /* Die Tafel im Spielerprofil behaelt ihren Stand vom 12.11. */
-      (!spiele.length ? '<p class="st-leer">Keine Spiele in dieser Auswahl.</p>' :
+      (!spiele.length ? stLeerText() :
       stKalenderKarte(alle, f, 'Spieleraktivität') + stAvgKarte(spiele) + stFormKarte(spiele) + stRadarKarte(p, spiele, f) + stBigKarte(spiele) + stDblTrendKarte(spiele) + stDoppelKarte(p, spiele)) +
       stAutodartsKarte(p) +
       stSpielartenKarte(p, st) + (spiele.length ? stModiKarte(alle, f) + stRekordKarte(spiele) + stGegnerKarte(spiele) : '') + stLigaBilanzKarte(p) + stZahlenKarte(p, st);
@@ -10091,7 +10172,7 @@
 
   /* Spielreihen aller Kader-Spieler, einmal je Zeichnen. */
   function stCrewSpiele() {
-    if (!stCrewSpieleCache) stCrewSpieleCache = statsCrew().map(function (p) { return { p: p, spiele: spielerSpiele(p.id) }; });
+    if (!stCrewSpieleCache) stCrewSpieleCache = statsCrew().map(function (p) { return { p: p, spiele: stNachStart(spielerSpiele(p.id)) }; });
     return stCrewSpieleCache;
   }
   /* Die sechs Werte einer Summe: Average, First 9, Doppelquote, Streuung
@@ -10170,7 +10251,7 @@
     var favs = finishFavoriten(finishGruppen(p)).map(String);
     if (!favs.length) favs = ['16', '8', '4', '2', '1'];
     var favText = favs.map(function (k) { return k === '25' ? 'Bull' : 'D' + k; }).join(', ');
-    var titel = 'Doppel-Analyse', sub = 'Trefferquote je Doppel in 301 und 501. Grün = stark, Rot = Baustelle. ★ = Finish-Kette ' + favText;
+    var titel = 'Doppel-Analyse', sub = 'Trefferquote je Doppel in 201, 301 und 501. Grün = stark, Rot = Baustelle. ★ = Finish-Kette ' + favText;
     if (!keys.length) return stKarte('doppel', titel, sub, '<p class="st-leer">Noch kein Dart auf ein Doppel erfasst. Gezählt werden Einzel-Darts und das Finish-Doppel aus der Punkte-Eingabe.</p>', true);
     var size = 320, c = size / 2, R = size / 2 / 1.17;
     var P = function (r, a) { return [c + r * Math.sin(a), c - r * Math.cos(a)]; };
@@ -10747,14 +10828,14 @@
   function stLeisteHtml(links, mitZeitraum) {
     var st = statsUI(), f = statsFilter();
     var ebene = st.ebene === 'team' ? 'team' : 'person';
-    var rechts = (mitZeitraum ? stSegHtml('stats-bereich', STATS_BEREICHE.map(function (b) { return [b[0], b[0] ? b[1] : 'Alle']; }), f.bereich) : '') +
+    var rechts = stStartSegHtml() + (mitZeitraum ? stSegHtml('stats-bereich', STATS_BEREICHE.map(function (b) { return [b[0], b[0] ? b[1] : 'Alle']; }), f.bereich) : '') +
       stSegHtml('stats-ebene', [['person', 'Person'], ['team', 'Team']], ebene, 'st-seg-ebene');
     return '<div class="st-leiste">' + (links || '') + '<div class="st-leiste-rechts">' + rechts + '</div></div>';
   }
   /* Spielerwahl: der Kader nach Average, der Beste zuerst. */
   function stSpielerWahlHtml(p, crew) {
     var offen = UI.stAuf === 'spieler', eig = eigeneKontoId();
-    var reihe = crew.map(function (x) { var su = statsSumme(spielerSpiele(x.id)); return { p: x, avg: su && su.avg !== null ? su.avg : null }; });
+    var reihe = crew.map(function (x) { var su = statsSumme(stNachStart(spielerSpiele(x.id))); return { p: x, avg: su && su.avg !== null ? su.avg : null }; });
     reihe.sort(function (a, b) { return (b.avg === null ? -1 : b.avg) - (a.avg === null ? -1 : a.avg); });
     var du = function (x) { return x.id === eig ? ' <em>(du)</em>' : ''; };
     return '<div class="lst-wahl st-wahl"><span class="lst-etikett">SPIELER</span>' +
@@ -10773,14 +10854,14 @@
     var p = statsSpieler();
     if (!p) return '<div class="st-dash" data-spiele="0">' + stLeisteHtml('', false) + '<p class="st-leer">Noch keine Spieler angelegt.</p></div>';
     var crew = statsCrew();
-    var alle = spielerSpiele(p.id), ges = statsSumme(alle);
+    var alle = stNachStart(spielerSpiele(p.id)), ges = statsSumme(alle);
     /* Steht die Person nicht im Kader, steht sie vorn in der Liste. */
     if (!crew.some(function (x) { return x.id === p.id; })) crew = [p].concat(crew);
     var seit = alle.length ? ' seit ' + monatJahr(alle[0].at) : '';
     var kopf = stLeisteHtml(stSpielerWahlHtml(p, crew), true) +
       stHeldHtml(avatarHTML(p, 'lg'), 'STATISTIK · PERSON', esc(p.name),
         (istGastProfil(p) ? 'Gast' : 'Mitglied ' + esc(LIGA.team)) + ' · ' + plural(ges ? ges.matches : 0, 'Spiel', 'Spiele') + ' mit Gegner' +
-        (ges && ges.darts ? ' · ' + tausender(ges.darts) + ' Darts' + seit : ''));
+        (ges && ges.darts ? ' · ' + tausender(ges.darts) + ' Darts' + seit : '') + ' · X01: ' + stStartText(statsFilter().start));
     return statsDashboardHtml(p, { kopf: kopf, alle: alle, ohneBereich: true });
   }
   function tausender(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -10906,7 +10987,7 @@
       return zl(stDatum(m.at || e.at) + ' · ' + esc(opp.map(pname).join(' / ')), '<span style="color:' + (win ? ST_FARBE.gruen : ST_FARBE.rot) + '">' + (win ? 'Sieg ' : 'Niederlage ') + legsWon(m, p.id) + ':' + fremd + '</span>');
     });
     return stKarte('zahlen', 'Alle Zahlen', 'Gesamtwerte über sämtliche Classic-Spiele, dazu die letzten Spiele', '<div class="st-zahlen">' +
-      gr('Scoring', [zl('3-Dart-Average', st.darts ? st.avg.toFixed(1).replace('.', ',') : '–'), zl('First-9-Average', st.first9Darts ? st.first9.toFixed(1).replace('.', ',') : '–'), zl('Höchste Aufnahme', st.highScore || '–'),
+      gr('Scoring', [zl('3-Dart-Average', st.darts ? x01Schnitt(st).toFixed(1).replace('.', ',') : '–'), zl('First-9-Average', st.first9Darts ? st.first9.toFixed(1).replace('.', ',') : '–'), zl('Höchste Aufnahme', st.highScore || '–'),
         zl('180er', st.s180), zl('140 – 179', st.s140), zl('100 – 139', st.s100), zl('60 – 99', st.s60), zl('Aufnahmen gesamt', st.visits), zl('Darts geworfen', st.darts)]) +
       gr('Finishing', [zl('Doppelquote', st.doubleAttempts ? st.doubleQuote.toFixed(1).replace('.', ',') + ' %' : '–'), zl('Doppelversuche', st.doubleAttempts), zl('Checkouts', st.checkouts),
         zl('Höchstes Finish', st.highCO || '–'), zl('Finishes ab 100', st.highFinishes), zl('Bestes Leg', st.bestLeg ? st.bestLeg + ' Darts' : '–'),
@@ -11822,7 +11903,7 @@
   /* ---- Mannschaft · alle Spielarten (die Crew) ---- */
   function stCrewHtml() {
     var crew = statsCrew();
-    var je = crew.map(function (p) { return { p: p, spiele: spielerSpiele(p.id) }; });
+    var je = crew.map(function (p) { return { p: p, spiele: stNachStart(spielerSpiele(p.id)) }; });
     /* Jeder Einsatz zaehlt fuer Average und Co. (ein Duell zweier Crew-Spieler
        steht zweimal drin, je mit den eigenen Wuerfen); fuer Spielzahlen und
        Kalender zaehlt jedes Spiel einmal. */
@@ -11835,10 +11916,10 @@
       return (h.kind || '501') !== '501' && h.kind !== 'quick' && h.kind !== 'vergleich' && (h.players || []).some(function (id) { return crew.some(function (p) { return p.id === id; }); });
     }).length;
     var h = stLeisteHtml('', false) + stHeldHtml('<span class="blink-logo st-held-logo" role="img" aria-label="' + esc(LIGA.team) + '"></span>', 'STATISTIK · TEAM', esc(LIGA.team),
-      plural(crew.length, 'Spieler', 'Spieler') + ' im Kader · alle Spielarten');
+      plural(crew.length, 'Spieler', 'Spieler') + ' im Kader · X01: ' + stStartText(statsFilter().start));
     if (!s) return h + '<p class="st-leer">Noch keine Spiele.</p>';
     h += stKpiHtml([
-      ['Spiele', eindeutig.length + andere, 0, '', F.creme, eindeutig.length + ' X01 · ' + andere + ' andere'],
+      ['Spiele', eindeutig.length + andere, 0, '', F.creme, eindeutig.length + (statsFilter().start ? ' × ' + statsFilter().start : ' X01') + ' · ' + andere + ' andere'],
       ['Team-Average', s.avg, 1, '', F.blau, 'aus ' + Math.round(s.darts) + ' Darts'],
       ['First 9', s.first9, 1, '', F.lila, 'Scoring-Antritt der Crew'],
       ['Doppelquote', s.dbl, 1, ' %', F.gruen, s.att ? s.hits + ' von ' + s.att : ''],
@@ -11911,7 +11992,7 @@
     if (zeigRang) renderBoards();
     var f = statsFilter(), dash = $('stats-main').querySelector('.st-dash');
     /* Kennzahl-Kacheln und Vergleichs-Chips wechseln still (kein neuer Schluessel). */
-    statsNachRender(dash, ['stats', ebene, st.spieler, f.modus, f.bereich, dash && dash.getAttribute('data-spiele')].join('|'));
+    statsNachRender(dash, ['stats', ebene, st.spieler, f.modus, f.bereich, f.start, dash && dash.getAttribute('data-spiele')].join('|'));
   }
 
   /* ---------- "Meine besten Finishes ermitteln" ----------
@@ -11951,7 +12032,7 @@
     var p = profile(pid), f = p.finish || {}, st = career()[p.id];
     var tests = {};
     FINISH_TESTS.forEach(function (t) { tests[t] = f.tests && f.tests[t] && typeof f.tests[t] === 'object' ? f.tests[t] : null; });
-    var avg = f.avg ? String(f.avg) : (st && st.darts >= MIN_DARTS_FOR_AVG ? st.avg.toFixed(1) : '');
+    var avg = f.avg ? String(f.avg) : (st && st.darts >= MIN_DARTS_FOR_AVG ? x01Schnitt(st).toFixed(1) : '');
     UI.overlay = { type: 'finish', id: p.id, schritt: 'gruppen', test: 0, zaehler: null,
       draft: { gruppen: finishGruppen(p), avg: avg.replace('.', ','), tests: tests, spielweise: SPIELWEISEN[f.spielweise] ? f.spielweise : 'aufnahmen' },
       avgQuelle: !f.avg && st && st.darts >= MIN_DARTS_FOR_AVG ? plural(st.matches, 'Spiel', 'Spielen') : '' };
@@ -20082,7 +20163,7 @@
       var qMap = collectStats([{ matches: [{ p: g.p, legs: g.legs }], start: g.start || 501 }], g.p, true);
       g.p.forEach(function (id) { finalize(qMap[id]); });
       kacheln = ebX01Kacheln(g.p, qMap);
-      vergleich = g.zwischendurch ? undefined : ebVergleich(g.p, qMap, [g.id], Date.now(), { schnell: true });
+      vergleich = g.zwischendurch ? undefined : ebVergleich(g.p, qMap, [g.id], Date.now(), { schnell: true, start: spielStart(g, g.start || 501) });
     } else {
       /* Andere Spielarten: die bisherigen Highlights als Kacheln ("141 Lenas"). */
       kacheln = d.hl.map(function (z) {
@@ -20119,7 +20200,9 @@
     var hochNr = 0, hoch = 0, finNr = 0, fin = 0, n180 = 0, n180Nr = 0;
     legs.forEach(function (l, i) { (l.visits || []).forEach(function (v) { if (v.p !== pid || v.b) return; if (v.s > hoch) { hoch = v.s; hochNr = i + 1; } if (v.c && v.s > fin) { fin = v.s; finNr = i + 1; } if (v.s === 180) { n180++; n180Nr = i + 1; } }); });
     stCrewSpieleCache = null;
-    var gesamt = spielerSpiele(pid).filter(function (x) { return x.id !== m.id && x.at < (h.at || Date.now()); });
+    /* Gesamtschnitt aus Spielen mit derselben Startpunktzahl (Julius 07.12.). */
+    var gStart = spielStart(m, start);
+    var gesamt = spielerSpiele(pid).filter(function (x) { return x.id !== m.id && x.at < (h.at || Date.now()) && x.start === gStart; });
     var gs = statsSumme(gesamt);
     var gAvg = gs && gs.darts ? gs.avg : null;
     var diff = gAvg !== null && st.darts ? st.avg - gAvg : null;
@@ -20139,7 +20222,7 @@
       rakete: true, titel: 'Session beendet',
       sub: esc(pname(pid)) + ' · Session Solo · ' + start + ' Double Out · ' + plural(legs.length, 'Leg', 'Legs') + (minuten ? ' in ' + minuten + ' Minuten' : ''),
       linksTitel: 'Schnitt der Session', links: links, kacheln: kacheln,
-      vergleich: ebVergleich([pid], map, [m.id], h.at || Date.now(), { session: true })
+      vergleich: ebVergleich([pid], map, [m.id], h.at || Date.now(), { session: true, start: spielStart(m, start) })
     });
     $('summary-actions').innerHTML = '<div class="sg-aktionen eb-aktionen"><div class="sg-knoepfe">' +
       '<button class="btn ghost" data-action="nav" data-screen="setup">Zur Startseite</button>' +
@@ -20598,7 +20681,8 @@
     var raus = {};
     (ausschluss || []).forEach(function (id) { raus[id] = 1; });
     var vorher = function (pid) {
-      return spielerSpiele(pid).filter(function (x) { return !raus[x.id] && x.at < bis && (opt.session ? x.session : true); });
+      /* Bester Average & Co. nur gegen Spiele mit derselben Startpunktzahl. */
+      return spielerSpiele(pid).filter(function (x) { return !raus[x.id] && x.at < bis && (opt.session ? x.session : true) && (!opt.start || x.start === opt.start); });
     };
     var max = function (liste, f) { var b = null; liste.forEach(function (x) { var w = f(x); if (w && isFinite(w) && (b === null || w > b.w)) b = { w: w, x: x }; }); return b; };
     var min = function (liste, f) { var b = null; liste.forEach(function (x) { var w = f(x); if (w && isFinite(w) && (b === null || w < b.w)) b = { w: w, x: x }; }); return b; };
@@ -20692,7 +20776,7 @@
       titel: title, sub: sub,
       links: ebEndstandHtml(table.map(function (st) { return { id: st.id, zeile: zeile(st), key: key(st) }; }), table.length),
       kacheln: ebX01Kacheln(tourPlayers(), map, '100'),
-      vergleich: ebVergleich(tourPlayers(), map, S.matches.map(function (m) { return m.id; }), Date.now())
+      vergleich: ebVergleich(tourPlayers(), map, S.matches.map(function (m) { return m.id; }), Date.now(), { start: tourStart() })
     }) +
       '<div class="sg-aktionen eb-aktionen"><div class="sg-knoepfe">' +
         '<button class="btn ghost" data-action="to-tournament">Zur Übersicht</button>' +
@@ -22945,7 +23029,7 @@
     var key = String(S.history.length);
     if (gdSkillCache.key !== key) {
       var c = career(), m = {};
-      Object.keys(c).forEach(function (k) { var st = finalize(c[k]); m[k] = st.darts ? st.avg : null; });
+      Object.keys(c).forEach(function (k) { m[k] = x01Schnitt(finalize(c[k])); });
       gdSkillCache = { key: key, map: m };
     }
     var v = gdSkillCache.map[id];
@@ -24281,6 +24365,7 @@
       case 'profil-stats': UI.profilPanel = 'stats'; statsAnimiertFuer = ''; render(); break;
       case 'stats-modus': statsFilter().modus = el.getAttribute('data-wert') || 'alle'; render(); break;
       case 'stats-bereich': statsFilter().bereich = Number(el.getAttribute('data-wert')) || 0; render(); break;
+      case 'stats-start': statsFilter().start = Number(el.getAttribute('data-wert')) || 0; stCrewSpieleCache = null; render(); break;
       case 'profil-tabelle': if (S.screen === 'einst') profilAusEinst(); UI.profilPanel = 'tabelle'; UI.tab = null; tabZustand(); render(); break;
       case 'profil-panel-zu':
         UI.profilPanel = null; UI.tab = null;
