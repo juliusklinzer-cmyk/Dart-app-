@@ -40,14 +40,16 @@ steckt. Daraus rechnet die App die Autodarts-Statistik (Heatmap, Abstand, Streuu
 Tendenz) und setzt im Dartvergleich die Darts an ihre echte Stelle. Zum Aktualisieren das
 Fenster der Brücke schließen, die neue `autodarts-bruecke.exe` aus der App laden und
 doppelklicken (läuft der Autostart, zieht sie die Kopie dafür gleich mit). Steht im
-Fenster 1.2.0, passt es. Die alte Brücke zählt weiter, nur ohne Stellen.
+Fenster 1.3.0, passt es. Erst 1.3.0 liest die Stelle so, wie Autodarts Desktop sie liefert
+(`coordsX`/`coordsY`), und kann Autodarts aus der App neu starten und kalibrieren. Ältere
+Brücken zählen weiter, nur ohne Stellen.
 
 ## Jedes Mal
 
 1. Autodarts Desktop starten und dort die Erkennung starten.
 2. Startet die Brücke nicht mit Windows: Doppelklick auf **`autodarts-bruecke.exe`**.
    Im schwarzen Fenster steht dann:
-   - `Autodarts-Brücke 1.2.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
+   - `Autodarts-Brücke 1.3.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
    - wenige Augenblicke später `Board Manager verbunden`
    - danach bei jedem Wurf eine Zeile wie `dart T20 (1. Dart)`
 
