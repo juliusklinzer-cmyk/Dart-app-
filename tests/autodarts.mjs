@@ -276,12 +276,16 @@ try {
      (hier auf gut eine Sekunde verkuerzt). */
   await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.push({ p: l.visits[0].p, s: 382, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
   await wirf('D20');
-  const ov2 = await page.evaluate(() => { const o = window.__dart.ui().overlay; if (o) o.autoBis = Date.now() + 1200; return o && o.type; });
+  /* Nicht auf feste Wartezeiten bauen: unter Last tickt die Uhr im Browser
+     spaeter (07.12.: mal rot, mal gruen). Drei Sekunden Frist, die Uhr muss
+     dabei auf 2 herunterzaehlen, danach geht der Dialog von selbst zu. */
+  const ov2 = await page.evaluate(() => { const o = window.__dart.ui().overlay; if (o) o.autoBis = Date.now() + 3000; return o && o.type; });
   check('Leg 2 gecheckt: Dialog offen', ov2 === 'leg-done', String(ov2));
-  await warte(400);
-  check('…die Uhr zeigt die verbleibenden Sekunden', (await page.locator('#overlay .leg-auto-uhr').textContent()).trim() === '1');
-  await warte(1200);
-  check('nach Ablauf ist der Dialog zu, Leg 3 läuft', await page.evaluate(() => !window.__dart.ui().overlay && window.__dart.currentMatch().legs.length === 3));
+  const uhrText = () => { const k = document.querySelector('#overlay .leg-auto-uhr'); return k ? k.textContent.trim() : ''; };
+  const uhr2 = await page.waitForFunction(() => { const k = document.querySelector('#overlay .leg-auto-uhr'); return !!k && k.textContent.trim() === '2'; }, null, { timeout: 2500, polling: 50 }).then(() => true, () => false);
+  check('…die Uhr zeigt die verbleibenden Sekunden', uhr2, 'Uhr: ' + await page.evaluate(uhrText));
+  const zu = await page.waitForFunction(() => !window.__dart.ui().overlay && window.__dart.currentMatch().legs.length === 3, null, { timeout: 6000, polling: 100 }).then(() => true, () => false);
+  check('nach Ablauf ist der Dialog zu, Leg 3 läuft', zu);
   await ziehe();
   check('kein Fehler bis hier', errors.length === 0, errors.join(' | '));
 
