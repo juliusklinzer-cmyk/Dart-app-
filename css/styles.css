@@ -11323,7 +11323,8 @@ html[data-hell="1"] #screen-online { --s-sel: inset 0 0 0 1.5px #151011; --s-rah
 #screen-setup #beitreten-box.schmal { padding: 12px 16px; }
 #screen-setup .beitreten-online { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--t-text); cursor: pointer; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-align: left; }
 #screen-setup .beitreten-online b { flex: none; color: var(--t-blau); }
-#screen-setup #beitreten-box.schmal .beitreten-zeile + .beitreten-online { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--t-linie); }
+#screen-setup #beitreten-box.schmal .beitreten-zeile + .beitreten-online,
+#screen-setup #beitreten-box.schmal .beitreten-online + .beitreten-online { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--t-linie); }
 
 @media (min-width: 700px) and (max-width: 1099px) {
   .on-spalten { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }

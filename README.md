@@ -1706,8 +1706,10 @@ grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
   Einstellungen (Boards, Spielort) bleiben dabei unverändert. Eine Runde steht nur, solange
   du die App offen hast (oder in den ersten 10 Minuten); Runden und Anfragen löscht der
   Server nach einem Tag. Eine Ablehnung lässt sich nicht durch neues Anfragen umgehen.
-- **Spiel starten** zeigt davon nur noch eine Zeile („1 Spiel läuft · Ligaspiel läuft ·
-  Online ›“); die Game-Day-Zeile bleibt dort.
+- **Spiel starten** zeigt davon nur noch eine Zeile („1 Spiel läuft · 2 Runden warten ·
+  Online ›“); die Game-Day-Zeile bleibt dort. Ein laufendes Ligaspiel der anderen steht
+  darüber als eigene Zeile mit Paarung und „Live zuschauen ›“ (direkt in den Live-Ticker).
+  Läuft nichts, ist die Karte weg.
 - Server: `POST /api/online` (Herzschlag und Stand; wer online ist, steht nur im
   Speicher), `POST /api/online/runde` (aufmachen), `…/runde/:id/anfrage`,
   `…/runde/:id` (zulassen, ablehnen, starten, schließen); Tabellen `online_lobbys`,
@@ -2384,10 +2386,17 @@ melden (kein Netz), reicht es die Meldung nach, sobald es wieder online ist.
 
 **„Ligaspiel läuft"** steht im Startbild und im Reiter Online nur, solange noch
 mindestens ein Einzel offen ist. Sind alle gespielt und fehlt nur noch der
-Spielbericht, gilt das Ligaspiel als beendet (Endstand im Live-Ticker).
+Spielbericht, gilt das Ligaspiel als beendet (Endstand im Live-Ticker). Im
+Startbild führt die Zeile dazu mit Paarung und „Live zuschauen ›“ direkt in den
+Live-Ticker; Runden, Online-Spiele und Turniere stehen darunter mit „Online ›“.
 
-Gibt es eine **neue Version** der App, erscheint oben „Neue Version der App ist
-da – Neu laden"; gewechselt wird erst, wenn man tippt.
+Gibt es eine **neue Version** der App, lädt sie sich von selbst: Die App startet
+aus dem Offline-Cache und erfährt erst danach vom Update. Steht man dann im
+Setup, in der Statistik oder bei den Spielern, ohne offenen Dialog und ohne
+Eingabefeld im Fokus, speichert die App und lädt still neu. Mitten im Spiel (oder
+in Liga, Online, Einstellungen) erscheint oben nur „Neue Version – sie lädt nach
+dem Spiel von selbst“ mit „Jetzt neu laden“; zurück im Setup lädt sie dann von
+selbst. Je Version lädt ein Fenster höchstens einmal automatisch neu.
 
 Die **Zurück-Taste** (Android, Browser) schließt zuerst einen offenen Dialog und
 führt aus Unterseiten zurück ins Setup; im laufenden Spiel bleibt sie ohne

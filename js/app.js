@@ -4829,16 +4829,29 @@
       var spiele = onlineSpiele(d).filter(function (g) { return g.id !== eigeneSid; }).length;
       var runden = d ? d.lobbys.filter(function (l) { return l.von !== ich; }).length : 0;
       var ligaTurnier = beitretbare.some(function (t) { return t.plan && t.plan.liga; });
-      if (fremd || ligaTurnier) teile.push('Ligaspiel läuft');
+      /* Das Ligaspiel der anderen bekommt eine eigene Zeile, die direkt in
+         den Live-Ticker fuehrt - nicht erst in den Reiter Online, wo man es
+         nochmal suchen muss (Julius 07.12.). Alles andere bleibt eine Zeile
+         "Online ›". */
+      if (!fremd && ligaTurnier) teile.push('Ligaspiel läuft');
       if (beitretbare.length > (ligaTurnier ? 1 : 0)) teile.push(plural(beitretbare.length - (ligaTurnier ? 1 : 0), 'Turnier', 'Turniere'));
       if (spiele) teile.push(plural(spiele, 'Spiel läuft', 'Spiele laufen'));
       if (runden) teile.push(plural(runden, 'Runde wartet', 'Runden warten'));
       if (d && d.gestartet.some(function (gs) { return gs.live !== eigeneSid && !(S.tour && S.tour.sid === gs.live); })) teile.push('deine Runde startet');
-      box.classList.toggle('hidden', !teile.length && !tagZeile);
+      box.classList.toggle('hidden', !teile.length && !fremd && !tagZeile);
       box.classList.add('schmal');
       var titelS = box.querySelector('h2');
-      if (titelS) titelS.textContent = tagZeile ? 'Ligaspiel heute' : 'Online';
-      $('beitreten-liste').innerHTML = tagZeile + (teile.length ? '<button type="button" class="beitreten-online" data-action="zu-online"><span>' + esc(teile.join(' · ')) + '</span><b>Online ›</b></button>' : '');
+      if (titelS) titelS.textContent = tagZeile ? 'Ligaspiel heute' : fremd && !teile.length ? 'Ligaspiel' : 'Online';
+      var zeileHtml = '';
+      if (fremd) {
+        var paarung = fremd.gegner ? (fremd.heim ? LIGA.team + ' – ' + fremd.gegner : fremd.gegner + ' – ' + LIGA.team) : '';
+        zeileHtml += '<button type="button" class="beitreten-online" data-action="live-ansehen" data-k="' + esc(fremd.zuschauer) + '"><span>' +
+          esc('Ligaspiel läuft' + (paarung ? ' · ' + paarung : '')) + '</span><b>Live zuschauen ›</b></button>';
+      }
+      if (teile.length) {
+        zeileHtml += '<button type="button" class="beitreten-online" data-action="zu-online"><span>' + esc(teile.join(' · ')) + '</span><b>Online ›</b></button>';
+      }
+      $('beitreten-liste').innerHTML = tagZeile + zeileHtml;
       return;
     }
     box.classList.remove('schmal');
@@ -28299,23 +28312,58 @@
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline-Cache optional */ });
     /* Eine neue App-Version ist da (sw.js meldet das nur bei einem echten
-       Update): nicht still wechseln, sondern Bescheid sagen - mitten im
-       Spiel entscheidet man selbst, wann neu geladen wird. */
-    navigator.serviceWorker.addEventListener('message', function (ev) {
-      if (!ev.data || ev.data.typ !== 'sw-neue-version' || $('neue-version')) return;
+       Update). Die App startet aus dem Offline-Cache und fragt erst danach
+       beim Server nach - der erste Start nach einem Deploy zeigt also noch
+       die alte Fassung. Darum: steht gerade kein Spiel, kein Dialog und
+       keine Eingabe offen, still speichern und neu laden; sonst eine
+       schmale Zeile zeigen und neu laden, sobald man wieder auf einer
+       ruhigen Seite ist (Julius 07.12.: "braucht es das?"). */
+    var updateWartet = null;
+    var UPDATE_RUHIG = { setup: 1, stats: 1, players: 1 };
+    function updateRuhig() {
+      if (!UPDATE_RUHIG[S.screen] || UI.overlay) return false;
+      var a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+      return true;
+    }
+    function updateNachziehen() {
+      if (!updateWartet || document.hidden || !updateRuhig()) return false;
+      /* Nie in eine Schleife: je Version hoechstens ein automatisches
+         Neuladen pro Fenster - kommt danach doch wieder die Meldung,
+         bleibt es bei der Zeile mit dem Knopf. */
+      var schluessel = 'dart-sw-neu-geladen';
+      try {
+        if (sessionStorage.getItem(schluessel) === updateWartet) return false;
+        sessionStorage.setItem(schluessel, updateWartet);
+      } catch (e) { return false; }
+      save();
+      location.reload();
+      return true;
+    }
+    function updateZeigen() {
+      if ($('neue-version')) return;
       var bar = document.createElement('div');
       bar.id = 'neue-version';
       bar.className = 'save-warning';
       bar.setAttribute('role', 'status');
-      bar.appendChild(document.createTextNode('✨ Neue Version der App ist da. '));
+      /* Ruhig und trotzdem hier: das automatische Neuladen lief schon. */
+      bar.appendChild(document.createTextNode(updateRuhig() ? '✨ Neue Version der App ist da. ' : '✨ Neue Version – sie lädt nach dem Spiel von selbst. '));
       var knopf = document.createElement('button');
       knopf.type = 'button';
       knopf.className = 'btn small';
-      knopf.textContent = 'Neu laden';
+      knopf.textContent = 'Jetzt neu laden';
       knopf.addEventListener('click', function () { save(); location.reload(); });
       bar.appendChild(knopf);
       document.body.insertBefore(bar, document.body.firstChild);
+    }
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (!ev.data || ev.data.typ !== 'sw-neue-version') return;
+      updateWartet = String(ev.data.cache || 'neu');
+      if (!updateNachziehen()) updateZeigen();
     });
+    /* Mitten im Spiel nicht - aber sobald man wieder im Setup ist. */
+    setInterval(updateNachziehen, 3000);
+    document.addEventListener('visibilitychange', updateNachziehen);
   }
 
   // Für Tests unter Node/Headless – und als einzige Andockstelle für die

@@ -11326,7 +11326,8 @@ html[data-hell="1"] #screen-online { --s-sel: inset 0 0 0 1.5px #151011; --s-rah
 #screen-setup #beitreten-box.schmal { padding: 12px 16px; }
 #screen-setup .beitreten-online { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--t-text); cursor: pointer; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-align: left; }
 #screen-setup .beitreten-online b { flex: none; color: var(--t-blau); }
-#screen-setup #beitreten-box.schmal .beitreten-zeile + .beitreten-online { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--t-linie); }
+#screen-setup #beitreten-box.schmal .beitreten-zeile + .beitreten-online,
+#screen-setup #beitreten-box.schmal .beitreten-online + .beitreten-online { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--t-linie); }
 
 @media (min-width: 700px) and (max-width: 1099px) {
   .on-spalten { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
@@ -21532,16 +21533,29 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var spiele = onlineSpiele(d).filter(function (g) { return g.id !== eigeneSid; }).length;
       var runden = d ? d.lobbys.filter(function (l) { return l.von !== ich; }).length : 0;
       var ligaTurnier = beitretbare.some(function (t) { return t.plan && t.plan.liga; });
-      if (fremd || ligaTurnier) teile.push('Ligaspiel läuft');
+      /* Das Ligaspiel der anderen bekommt eine eigene Zeile, die direkt in
+         den Live-Ticker fuehrt - nicht erst in den Reiter Online, wo man es
+         nochmal suchen muss (Julius 07.12.). Alles andere bleibt eine Zeile
+         "Online ›". */
+      if (!fremd && ligaTurnier) teile.push('Ligaspiel läuft');
       if (beitretbare.length > (ligaTurnier ? 1 : 0)) teile.push(plural(beitretbare.length - (ligaTurnier ? 1 : 0), 'Turnier', 'Turniere'));
       if (spiele) teile.push(plural(spiele, 'Spiel läuft', 'Spiele laufen'));
       if (runden) teile.push(plural(runden, 'Runde wartet', 'Runden warten'));
       if (d && d.gestartet.some(function (gs) { return gs.live !== eigeneSid && !(S.tour && S.tour.sid === gs.live); })) teile.push('deine Runde startet');
-      box.classList.toggle('hidden', !teile.length && !tagZeile);
+      box.classList.toggle('hidden', !teile.length && !fremd && !tagZeile);
       box.classList.add('schmal');
       var titelS = box.querySelector('h2');
-      if (titelS) titelS.textContent = tagZeile ? 'Ligaspiel heute' : 'Online';
-      $('beitreten-liste').innerHTML = tagZeile + (teile.length ? '<button type="button" class="beitreten-online" data-action="zu-online"><span>' + esc(teile.join(' · ')) + '</span><b>Online ›</b></button>' : '');
+      if (titelS) titelS.textContent = tagZeile ? 'Ligaspiel heute' : fremd && !teile.length ? 'Ligaspiel' : 'Online';
+      var zeileHtml = '';
+      if (fremd) {
+        var paarung = fremd.gegner ? (fremd.heim ? LIGA.team + ' – ' + fremd.gegner : fremd.gegner + ' – ' + LIGA.team) : '';
+        zeileHtml += '<button type="button" class="beitreten-online" data-action="live-ansehen" data-k="' + esc(fremd.zuschauer) + '"><span>' +
+          esc('Ligaspiel läuft' + (paarung ? ' · ' + paarung : '')) + '</span><b>Live zuschauen ›</b></button>';
+      }
+      if (teile.length) {
+        zeileHtml += '<button type="button" class="beitreten-online" data-action="zu-online"><span>' + esc(teile.join(' · ')) + '</span><b>Online ›</b></button>';
+      }
+      $('beitreten-liste').innerHTML = tagZeile + zeileHtml;
       return;
     }
     box.classList.remove('schmal');
@@ -44998,6 +45012,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (SCREENS.indexOf(S.screen) < 0) S.screen = 'setup';
   }
   render();
+
 
   // Für Tests unter Node/Headless – und als einzige Andockstelle für die
   // optionale Online-Schicht (js/auth.js, js/sync.js).
