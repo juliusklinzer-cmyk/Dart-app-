@@ -295,6 +295,8 @@
       { ok: cfg.geprueft, text: 'Testwurf erkannt', mehr: 'Einen Dart werfen. Er wird beim Einrichten nicht gebucht.' }
     ];
   }
+  var SPIEL_SCREENS = ['game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'];
+  var spielStand = '';   // zuletzt im Spielbild gezeigter Zustand
   function zeichnen() {
     if (!chip) return;
     var l = lage();
@@ -310,6 +312,14 @@
     if (einstAuf && window.__dart && window.__dart.render) {
       var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length, autostart && autostart.moeglich, autostart && autostart.an]);
       if (sig !== einstStand && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) { einstStand = sig; window.__dart.render(); }
+    }
+    /* Im Spiel steht der Zustand auch ueber der Scheibe (X01, Grossanzeige,
+       Cricket, RTW, Finisher): aendert er sich, sofort neu zeichnen - sonst
+       blieb dort der alte Stand bis zum naechsten Dart (Julius 07.12.). */
+    if (cfg.an && window.__dart && window.__dart.state && window.__dart.render &&
+        SPIEL_SCREENS.indexOf(window.__dart.state().screen) >= 0 && l.text !== spielStand) {
+      spielStand = l.text;
+      if (!(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) window.__dart.render();
     }
     if (window.__dart && window.__dart.state && window.__dart.state().screen === 'setup' && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
       var karte = document.getElementById('karte-einstellungen');

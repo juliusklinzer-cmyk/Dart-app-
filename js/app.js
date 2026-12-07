@@ -16374,7 +16374,7 @@
    * iPad-Spielbilds die Grossanzeige: links und rechts die Spieler (Rest,
    * laufende Aufnahme mit Finish-Weg, letzte Aufnahmen, Average), in der
    * Mitte die Scheibe mit den Treffern der Aufnahme. Allein im Training
-   * steht rechts "Heute im Vergleich mit allen Trainings". Gebaut auf
+   * steht rechts "Dieses Leg gegen alle Trainings" (grossTraining). Gebaut auf
    * 3440 x 1440 und auf den Bildschirm skaliert. Dialoge (Checkout, Leg
    * gewonnen) liegen darueber; "Eingabe" blendet sie fuer Korrekturen aus.
    */
@@ -16456,10 +16456,14 @@
         else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg">' + esc(weg[i - darts.length]) + '</span>');
         else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + '"></span>');
       }
-      kacheln.push('<span class="g-k g-summe' + (dran && gehalten === 'bust' ? ' g-bust' : '') + '">' + (darts.length ? (dran && gehalten === 'bust' ? 'BUST' : offen) : '') + '</span>');
+      /* Julius 07.12.: die drei Kaesten (Weg bzw. Pfeile) mittig; die
+         laufende Aufnahme zaehlt gross links vor den letzten Aufnahmen hoch
+         und rueckt mit der naechsten Aufnahme nach rechts in die Reihe. */
       var eigene = (leg.visits || []).filter(function (v) { return v.p === pid; }).slice(-6).reverse();
-      var verlauf = eigene.map(function (v, i) {
-        return '<span class="' + (i === 0 ? 'g-neu' : '') + (wieBust(v) ? ' g-bust' : '') + '">' + (wieBust(v) ? (v.s ? v.s : '0') : v.s) + '</span>';
+      var jetztAuf = dran && darts.length
+        ? '<span class="g-jetzt' + (gehalten === 'bust' ? ' g-bust' : '') + '" aria-label="Laufende Aufnahme">' + (gehalten === 'bust' ? 'BUST' : offen) + '</span>' : '';
+      var verlauf = jetztAuf + eigene.map(function (v, i) {
+        return '<span class="' + (i === 0 && !jetztAuf ? 'g-neu' : '') + (wieBust(v) ? ' g-bust' : '') + '">' + (wieBust(v) ? (v.s ? v.s : '0') : v.s) + '</span>';
       }).join('');
       var lw = grossLegWerte(leg, pid);
       var st = collectStats([{ matches: [m], start: start }], [pid])[pid]; finalize(st);
@@ -16481,8 +16485,24 @@
       var restA = remainingIn(leg, active) - sum(UI.darts, function (d) { return d.v; });
       if (!gehalten && restA >= 2 && restA <= 170 && UI.darts.length < 3) wegAktiv = Checkout.suggest(restA, 3 - UI.darts.length, lieblingsDoppel(active, x01Lage(m, leg, active)));
     }
+    /* Scheibe wie im Kaiwen (Julius 07.12.): nur die Zahl des naechsten
+       Ziels in Farbe, der Rest abgedunkelt; vor dem ersten Dart steht die
+       letzte Aufnahme gedimmt. Ohne Finish ist das Ziel die 20 (oder der
+       Stellwurf). */
+    var zielD = wegAktiv && wegAktiv[0];
+    if (!zielD && active && !m.done && !gehalten && UI.darts.length < 3) {
+      var restZ = remainingIn(leg, active) - sum(UI.darts, function (d) { return d.v; });
+      var stZ = restZ > 1 && restZ <= MAX_CHECKOUT ? stellwurfFuer(restZ, 3 - UI.darts.length, lieblingsDoppel(active, x01Lage(m, leg, active))) : null;
+      zielD = stZ && stZ.darts[0] ? stZ.darts[0] : restZ > MAX_CHECKOUT ? 'T20' : null;
+    }
+    var zielL = zielD ? labelDart(zielD) : null;
+    var vorher = null;
+    if (active && !m.done && !treffer.length) {
+      vorher = leg.visits && leg.visits.length ? leg.visits[leg.visits.length - 1] : null;
+    }
+    var zeigDarts = vorher ? (vorher.k || []) : treffer;
     var mitte = '<div class="g-scheibe-box"><span class="g-status" role="status"><i style="background:' + lageFarbe + '"></i>' + esc(lageText) + '</span>' +
-      grossScheibe(treffer, wegAktiv && wegAktiv[0]) +
+      '<div class="g-scheibe-rahmen' + (vorher ? ' vorher' : '') + '">' + crScheibe(zeigDarts.filter(adSichtbar), zielL && zielL.n ? [zielL.n] : GROSS_ZAHLEN.concat([25])) + '</div>' +
       (gehalten ? '<button type="button" class="g-knopf g-weiter" data-action="end-visit">Weiter</button>' : '') + '</div>';
     var inhalt = solo
       ? '<main class="g-haupt g-solo">' + spieler(m.p[0]) + mitte + grossTraining(m.p[0], m) + '</main>'
@@ -16557,11 +16577,10 @@
     var text = darts.length ? 'Scheibe mit den Darts dieser Aufnahme: ' + darts.map(dartLabel).join(', ') : 'Scheibe, noch kein Dart in dieser Aufnahme';
     return '<svg class="g-scheibe" role="img" aria-label="' + esc(text) + '" viewBox="-206 -206 412 412">' + grossScheibeGrund + zielHtml + punkte + '</svg>';
   }
-  /* Rechts im Training (Julius 04.12.): die Zahlen des laufenden Legs, von
-     heute und aller Trainings nebeneinander, darunter zwei Diagramme - die
-     Legs von heute (das laufende waechst mit jedem Dart mit) und die
-     Aufnahmen dieses Legs mit dem Schnitt als Linie. Die Darts der
-     offenen Aufnahme zaehlen ueberall schon mit. */
+  /* Rechts im Training (Julius 04.12., umgebaut 07.12.): die Zahlen des
+     laufenden Legs gegen alle Trainings mit dem Abstand als Pfeil, darunter
+     die letzten sechs Legs von heute (das laufende waechst und faellt mit
+     jedem Dart). Die Darts der offenen Aufnahme zaehlen ueberall schon mit. */
   function grossTraining(pid, m) {
     var heute = heuteISO();
     var alle = [], heutige = [];
@@ -16583,7 +16602,6 @@
     }
     var mLive = Object.assign({}, m, { legs: m.legs.map(function (l) { return l === offenLeg ? legLive : l; }) });
     var jetzt = { matches: [mLive], start: matchStart(m) };
-    var stH = collectStats(heutige.concat([jetzt]), [pid])[pid]; finalize(stH);
     var stA = collectStats(alle.concat([jetzt]), [pid])[pid]; finalize(stA);
     var stL = legLive ? finalize(collectStats([{ matches: [{ p: m.p, legs: [legLive] }], start: matchStart(m) }], [pid])[pid]) : null;
     var t20 = function (lists, min) {
@@ -16599,7 +16617,7 @@
       return n >= min ? tr / n * 100 : NaN;
     };
     var t20L = legLive ? t20([{ matches: [{ legs: [legLive] }], start: matchStart(m) }], 1) : NaN;
-    var t20H = t20(heutige.concat([jetzt]), 9), t20A = t20(alle.concat([jetzt]), 9);
+    var t20A = t20(alle.concat([jetzt]), 9);
     /* Fertige Legs von heute (alle Startwerte) und das laufende. */
     var legsHeute = [];
     heutige.concat([jetzt]).forEach(function (l) {
@@ -16615,57 +16633,52 @@
     if (offenLeg && wL && wL.darts) legsHeute.push({ avg: wL.avg, darts: wL.darts, offen: true });
 
     var z = function (x, n) { return isFinite(x) ? grossKomma(x, n) : '–'; };
+    /* Julius 07.12.: nur noch Dieses Leg gegen Alle, dazu der Abstand mit
+       Pfeil (gruen hoch, rot runter) - "Heute" steckt in den Legs unten. */
+    var pfeil = function (a, b, prozent) {
+      if (!isFinite(a) || !isFinite(b)) return '<span class="g-pf"></span>';
+      var d = a - b, gl = Math.abs(d) < (prozent ? 0.5 : 0.05);
+      return '<span class="g-pf' + (gl ? ' gleich' : d > 0 ? ' hoch' : ' runter') + '">' + (gl ? '±0' : (d > 0 ? '▲ +' : '▼ −') + grossKomma(Math.abs(d), prozent ? 0 : 1)) + '</span>';
+    };
+    var hat = function (st, k) { return !!(st && st[k]); };
     var reihen = [
-      ['SCHNITT', stL && stL.darts ? z(stL.avg) : '–', stH.darts ? z(stH.avg) : '–', stA.darts ? z(stA.avg) : '–'],
-      ['ERSTE 9', stL && stL.first9Darts ? z(stL.first9) : '–', stH.first9Darts ? z(stH.first9) : '–', stA.first9Darts ? z(stA.first9) : '–'],
-      ['DOPPELQUOTE', stL && stL.doubleAttempts ? z(stL.doubleQuote, 0) + ' %' : '–', stH.doubleAttempts ? z(stH.doubleQuote, 0) + ' %' : '–', stA.doubleAttempts ? z(stA.doubleQuote, 0) + ' %' : '–'],
-      ['T20 QUOTE', isFinite(t20L) ? z(t20L, 0) + ' %' : '–', isFinite(t20H) ? z(t20H, 0) + ' %' : '–', isFinite(t20A) ? z(t20A, 0) + ' %' : '–'],
-      ['DARTS', wL && wL.darts ? String(wL.darts) : '–', plural(legsHeute.filter(function (l) { return !l.offen; }).length, 'Leg', 'Legs'), stA.bestLeg ? 'Rekord ' + stA.bestLeg : '–']
+      ['SCHNITT', hat(stL, 'darts') ? z(stL.avg) : '–', stA.darts ? z(stA.avg) : '–', hat(stL, 'darts') && stA.darts ? pfeil(stL.avg, stA.avg) : pfeil()],
+      ['ERSTE 9', hat(stL, 'first9Darts') ? z(stL.first9) : '–', stA.first9Darts ? z(stA.first9) : '–', hat(stL, 'first9Darts') && stA.first9Darts ? pfeil(stL.first9, stA.first9) : pfeil()],
+      ['DOPPELQUOTE', hat(stL, 'doubleAttempts') ? z(stL.doubleQuote, 0) + ' %' : '–', stA.doubleAttempts ? z(stA.doubleQuote, 0) + ' %' : '–', hat(stL, 'doubleAttempts') && stA.doubleAttempts ? pfeil(stL.doubleQuote, stA.doubleQuote, true) : pfeil()],
+      ['T20 QUOTE', isFinite(t20L) ? z(t20L, 0) + ' %' : '–', isFinite(t20A) ? z(t20A, 0) + ' %' : '–', pfeil(t20L, t20A, true)],
+      ['DARTS', wL && wL.darts ? String(wL.darts) : '–', stA.bestLeg ? 'Rekord ' + stA.bestLeg : '–', '<span class="g-pf"></span>']
     ];
-    var tabelle = '<table class="g-tab"><thead><tr><th></th><th>DIESES LEG</th><th>HEUTE</th><th>ALLE</th></tr></thead><tbody>' +
+    var tabelle = '<table class="g-tab"><thead><tr><th></th><th>DIESES LEG</th><th>ALLE</th><th></th></tr></thead><tbody>' +
       reihen.map(function (r) {
-        return '<tr><th>' + r[0] + '</th><td class="g-tl">' + r[1] + '</td><td class="g-th">' + r[2] + '</td><td>' + r[3] + '</td></tr>';
+        return '<tr><th>' + r[0] + '</th><td class="g-tl">' + r[1] + '</td><td class="g-ta">' + r[2] + '</td><td class="g-td">' + r[3] + '</td></tr>';
       }).join('') + '</tbody></table>';
     var html = '<div class="g-training"><div class="g-block">' + tabelle + '</div>';
 
-    /* Saeulen 0..max mit Wert darueber, optional eine Linie und eine Marke. */
-    var saeulen = function (werte, max, opt) {
-      var n = Math.max(werte.length, opt.min || 1), breit = 1000 / n;
-      var y = function (v) { return (opt.h - 40 - Math.min(v, max) / max * (opt.h - 80)).toFixed(1); };
-      var unten = opt.h - 40;
-      var s = werte.map(function (w, i) {
-        var x = i * breit + breit * 0.18, oben = Number(y(w.v));
-        return '<rect x="' + x.toFixed(1) + '" y="' + oben.toFixed(1) + '" width="' + (breit * 0.64).toFixed(1) + '" height="' + Math.max(0, unten - oben).toFixed(1) + '" rx="8" class="' + w.cls + '"/>' +
-          '<text x="' + (i * breit + breit / 2).toFixed(1) + '" y="' + (oben - 10).toFixed(1) + '" text-anchor="middle" class="g-bw">' + w.text + '</text>' +
-          (w.unten ? '<text x="' + (i * breit + breit / 2).toFixed(1) + '" y="' + (opt.h - 6) + '" text-anchor="middle" class="g-st">' + w.unten + '</text>' : '');
-      }).join('');
-      if (opt.linie && opt.linie.length > 1) s += '<polyline points="' + opt.linie.map(function (v, i) { return (i * breit + breit / 2).toFixed(1) + ',' + y(v); }).join(' ') + '" class="g-linie"/>';
-      if (opt.marke) s += '<line x1="0" x2="1000" y1="' + y(opt.marke.v) + '" y2="' + y(opt.marke.v) + '" class="g-schnitt"/><text x="1000" y="' + (Number(y(opt.marke.v)) - 10) + '" text-anchor="end" class="g-st">' + opt.marke.text + '</text>';
-      return '<svg class="g-diagramm" viewBox="0 0 1000 ' + opt.h + '" role="img" aria-label="' + esc(opt.label) + '">' + s +
-        '<line x1="0" x2="1000" y1="' + unten + '" y2="' + unten + '" class="g-achse"/></svg>';
-    };
-
-    /* 1) Legs von heute: das laufende Leg (hell) aendert sich mit jedem Dart. */
-    var legsZeigen = legsHeute.slice(-10);
+    /* Legs von heute (die letzten sechs, Julius 07.12.): Saeulen mit dem
+       Schnitt, das laufende Leg waechst und faellt mit jedem Dart. Die
+       Linie "Ø alle" liegt hinter den Saeulen, ihr Wert steht oben in der
+       Zeile - nichts ueberdeckt sich. */
+    var legsZeigen = legsHeute.slice(-6);
     var nr0 = legsHeute.length - legsZeigen.length;
     if (legsZeigen.length) {
-      var maxL = Math.max(60, Math.max.apply(null, legsZeigen.map(function (l) { return l.avg; }).concat([stA.avg || 0])) * 1.12);
-      html += '<div class="g-block g-block-eng"><div class="g-zeile"><span class="g-ueber">LEGS HEUTE</span><span class="g-hinweis">Schnitt je Leg, das laufende live</span></div>' +
-        saeulen(legsZeigen.map(function (l, i) { return { v: l.avg, text: z(l.avg), cls: l.offen ? 'g-live' : 'g-heute', unten: l.offen ? 'jetzt' : 'Leg ' + (nr0 + i + 1) }; }), maxL,
-          { h: 250, min: 6, label: 'Schnitt je Leg heute', marke: stA.darts ? { v: stA.avg, text: 'Ø alle ' + z(stA.avg) } : null }) + '</div>';
-    }
-    /* 2) Aufnahmen dieses Legs, die offene waechst mit; Linie = Schnitt bis dahin. */
-    if (legLive) {
-      var eig = legLive.visits.filter(function (v) { return v.p === pid; });
-      var pts = 0, ds = 0, schnitt = [];
-      var werte = eig.map(function (v) {
-        pts += v.b ? 0 : v.s; ds += v.d || 0; schnitt.push(ds ? pts / ds * 3 : 0);
-        return { v: v.b ? 0 : v.s, text: v.b ? 'B' : String(v.s), cls: v.offen ? 'g-live' : 'g-heute' };
-      }).slice(-12);
-      schnitt = schnitt.slice(-12);
-      html += '<div class="g-block g-block-eng"><div class="g-zeile"><span class="g-ueber">DIESES LEG</span><span class="g-hinweis">Punkte je Aufnahme · Linie: Schnitt</span></div>' +
-        (werte.length ? saeulen(werte, 180, { h: 250, min: 8, label: 'Punkte je Aufnahme in diesem Leg', linie: schnitt })
-          : '<p class="g-hinweis g-leer-text">Noch keine Aufnahme in diesem Leg.</p>') + '</div>';
+      var H = 560, unten = H - 56, oben = 64;
+      /* Massstab in festen Stufen (je 30): so steigt und faellt die Saeule
+         des laufenden Legs sichtbar, statt immer gleich hoch zu bleiben. */
+      var maxL = Math.max(90, Math.ceil(Math.max.apply(null, legsZeigen.map(function (l) { return l.avg; }).concat([stA.avg || 0])) * 1.1 / 30) * 30);
+      var yL = function (v) { return unten - Math.min(v, maxL) / maxL * (unten - oben); };
+      var breit = 1000 / 6;
+      var s = stA.darts ? '<line x1="0" x2="1000" y1="' + yL(stA.avg).toFixed(1) + '" y2="' + yL(stA.avg).toFixed(1) + '" class="g-schnitt"/>' : '';
+      s += legsZeigen.map(function (l, i) {
+        var x = i * breit + breit * 0.14, top = yL(l.avg), mx = (i * breit + breit / 2).toFixed(1);
+        var ueber = stA.darts && l.avg >= stA.avg;
+        return '<rect x="' + x.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + (breit * 0.72).toFixed(1) + '" height="' + Math.max(0, unten - top).toFixed(1) + '" rx="10" class="' + (l.offen ? 'g-live' : 'g-heute') + '"/>' +
+          '<text x="' + mx + '" y="' + (top - 16).toFixed(1) + '" text-anchor="middle" class="g-bw' + (l.offen ? ' g-bw-live' : '') + (stA.darts ? (ueber ? ' hoch' : ' runter') : '') + '">' + z(l.avg) + '</text>' +
+          '<text x="' + mx + '" y="' + (H - 12) + '" text-anchor="middle" class="g-st' + (l.offen ? ' g-st-live' : '') + '">' + (l.offen ? 'jetzt' : 'Leg ' + (nr0 + i + 1)) + '</text>';
+      }).join('');
+      s += '<line x1="0" x2="1000" y1="' + unten + '" y2="' + unten + '" class="g-achse"/>';
+      html += '<div class="g-block g-block-eng"><div class="g-zeile"><span class="g-ueber">LEGS HEUTE' + (legsHeute.length > 6 ? ' · LETZTE 6' : '') + '</span>' +
+        (stA.darts ? '<span class="g-hinweis"><i class="g-strich" aria-hidden="true"></i>Ø alle ' + z(stA.avg) + '</span>' : '') + '</div>' +
+        '<svg class="g-diagramm" viewBox="0 0 1000 ' + H + '" role="img" aria-label="Schnitt je Leg heute, das laufende live">' + s + '</svg></div>';
     }
     return html + '</div>';
   }

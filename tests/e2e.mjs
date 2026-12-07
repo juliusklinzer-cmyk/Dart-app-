@@ -8936,6 +8936,31 @@ await gruppe('Autodarts-Grossanzeige am breiten Monitor (Julius, 26.11.)', async
   check('zurueck zur Grossanzeige', (await lage()).an);
   await page.evaluate(() => { const D = window.__dart; D.state().settings.hell = 1; D.render(); });
   check('Darstellung hell', (await lage()).hell);
+  /* Allein (Session, Julius 07.12.): Scheibe wie im Kaiwen, Aufnahme gross
+     vor den letzten Aufnahmen, rechts Dieses Leg gegen Alle mit Pfeilen und
+     die letzten sechs Legs von heute. */
+  const solo = await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), id = D.activeProfiles()[0].id;
+    S.settings.hell = 0;
+    const leg = (arr) => ({ starter: id, winner: id, start: 501, visits: arr.map((x, i) => ({ p: id, s: x, d: 3, c: i === arr.length - 1 })) });
+    const fertig = []; for (let i = 0; i < 8; i++) fertig.push(leg([100, 81, 140, 60, 80, 40]));
+    S.game = { id: 'gso', kind: 'quick', session: true, start: 501, bestOf: 1, p: [id], players: [id], starter: id, done: false, started: true,
+      legs: fertig.concat([{ starter: id, start: 501, visits: [{ p: id, s: 100, d: 3 }, { p: id, s: 60, d: 3 }, { p: id, s: 140, d: 3 }, { p: id, s: 100, d: 3 }] }]) };
+    D.ui().darts = []; D.render();
+    const g = document.getElementById('gross'), q = (x) => g.querySelectorAll(x);
+    const vor = { kopf: [...q('.g-tab thead th')].map((e) => e.textContent).join('|'), pfeile: q('.g-tab .g-pf.hoch, .g-tab .g-pf.runter').length,
+      diagramme: q('.g-diagramm').length, balken: q('.g-diagramm rect').length, live: q('.g-diagramm rect.g-live').length,
+      kacheln: q('.g-kacheln .g-k').length, dunkel: q('.g-scheibe-rahmen .ck-dunkel').length, jetzt: q('.g-jetzt').length };
+    D.spielDart(3, 20); const h1 = g.querySelector('.g-diagramm rect.g-live').getAttribute('height');
+    D.spielDart(1, 1); const h2 = g.querySelector('.g-diagramm rect.g-live').getAttribute('height');
+    const nach = { jetzt: (g.querySelector('.g-verlauf .g-jetzt') || {}).textContent, erstes: g.querySelector('.g-verlauf').firstElementChild.className, h1, h2 };
+    D.ui().darts = []; D.render();
+    return { vor, nach };
+  });
+  check('allein: Tabelle nur Dieses Leg und Alle, mit Pfeil', solo.vor.kopf === '|DIESES LEG|ALLE|' && solo.vor.pfeile >= 1, JSON.stringify(solo.vor));
+  check('allein: ein Diagramm mit den letzten sechs Legs, das laufende live', solo.vor.diagramme === 1 && solo.vor.balken === 6 && solo.vor.live === 1, JSON.stringify(solo.vor));
+  check('allein: drei Kaesten, Scheibe nur mit dem Ziel in Farbe', solo.vor.kacheln === 3 && solo.vor.dunkel >= 19 && solo.vor.jetzt === 0, JSON.stringify(solo.vor));
+  check('allein: die Aufnahme zaehlt gross vorn in der Reihe hoch, der Balken bewegt sich mit', solo.nach.jetzt === '61' && /g-jetzt/.test(solo.nach.erstes) && solo.nach.h1 !== solo.nach.h2, JSON.stringify(solo.nach));
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.waitForFunction(() => { const g = document.getElementById('gross'); return !g || g.hidden; }, null, { timeout: 3000 }).catch(() => {});
   check('am iPad (kein breiter Monitor) bleibt das normale Spielbild', !(await lage()).an, JSON.stringify([await page.evaluate(() => [innerWidth, innerHeight, window.__dart.state().screen])]));
