@@ -8231,6 +8231,7 @@ const dash = await page.evaluate(() => {
   return { me, n: reihe.length, modi: reihe.map((s) => s.modus), q: { modus: q.modus, gegnerId: q.gegnerId, gegner: q.gegner, legsWon: q.legsWon, legsLost: q.legsLost, won: q.won }, g9: g9 && { team: g9.team, won: g9.won, doppel: g9.doppel, legsWon: g9.legsWon, legsLost: g9.legsLost, avg: +g9.st.avg.toFixed(2) },
     liga: D.statsSumme(reihe.filter((s) => s.modus === 'liga')) };
 });
+
 check('die Spielreihe kennt alle dreizehn Spiele, aelteste zuerst, Turnier vor Liga, zuletzt das Schnelle',
   dash.n === 13 && dash.modi.lastIndexOf('turnier') < dash.modi.indexOf('liga') && dash.modi[12] === 'quick', dash.modi.join(','));
 check('zu dritt: beide Gegner genannt, kein Duell-Gegner, beide fremd gewonnenen Legs verloren',
@@ -8340,6 +8341,46 @@ await page.evaluate(() => {
 });
 });
 
+
+await gruppe('Statistik getrennt nach Startpunktzahl: 201 drueckt den 501er-Average nicht (Julius 07.12.)', async () => {
+  const r = await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    S.game = null; S.matches = []; S.tour = null; S.current = null; D.ui().overlay = null;
+    S.profiles.push({ id: 'start_me', name: 'Start-Tester', avatar: null, created: Date.now() });
+    const me = 'start_me', jetzt = Date.now(), tag = 864e5;
+    const leg = (start, werte, mitStart) => {
+      const visits = werte.map((s, i) => ({ p: me, s, d: i === werte.length - 1 ? 2 : 3, b: false, c: i === werte.length - 1, o: 0 }));
+      const l = { starter: me, visits, winner: me };
+      if (mitStart) l.start = start;
+      return l;
+    };
+    const ses = (id, start, at, legs) => ({ id: 'h_' + id, kind: 'quick', at, lineup: [me], session: true, settings: { start, bestOf: 1 },
+      matches: [{ id, p: [me], legs, done: true, winner: null, at, start, session: true }] });
+    /* 501: 501 Punkte in 14 Darts (107,4); 201: ein Leg in 9 Darts mit Nullen (67).
+       Das zweite 201er-Spiel ist ein Altstand ohne Start am Leg. */
+    S.history.unshift(ses('st501a', 501, jetzt - 5 * tag, [leg(501, [100, 100, 100, 100, 101], true)]));
+    S.history.unshift(ses('st201a', 201, jetzt - 4 * tag, [leg(201, [140, 0, 61], true)]));
+    S.history.unshift(ses('st201b', 201, jetzt - 3 * tag, [leg(201, [100, 0, 0, 0, 101], false)]));
+    D.save();
+    const reihe = D.spielerSpiele(me), c = D.career()[me];
+    D.ui().statsFilter = { modus: 'alle', bereich: 0, start: 501 };
+    D.ui().stats = { ebene: 'person', spieler: me, kader: 'avg', liga: 'punkte', auf: {} };
+    D.setScreen('stats');
+    const kpi = () => { const el = document.querySelector('#stats-main .st-kpi [data-zahl]'); return el ? el.getAttribute('data-zahl') : 'screen=' + S.screen + ' ' + (document.querySelector('#stats-main') || {}).innerText.slice(0, 200); };
+    const seg = [...document.querySelectorAll('#stats-main .st-seg-start button')].map((b) => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')).join('|');
+    const a501 = kpi();
+    D.action('stats-start', document.querySelector('#stats-main .st-seg-start [data-wert="201"]'));
+    const a201 = kpi();
+    D.action('stats-start', document.querySelector('#stats-main .st-seg-start [data-wert="x01"]'));
+    const aAlle = kpi();
+    D.ui().statsFilter.start = 501; D.render();
+    return { starts: reihe.map((s) => s.start).join(','), avg501: +c.avg501.toFixed(2), avg: +c.avg.toFixed(2), seg, a501, a201, aAlle };
+  });
+  check('jedes Spiel kennt seine Startpunktzahl, auch der Altstand ohne Start am Leg', r.starts === '501,201,201', r.starts);
+  check('Karriere: 501er-Average getrennt (107,4), der gemischte liegt darunter', r.avg501 === 107.36 && r.avg < 100, JSON.stringify(r));
+  check('Statistik: Wahl 501 | 201 | Alle X01, 501 voreingestellt', r.seg.startsWith('501*|') && r.seg.includes('201') && r.seg.endsWith('Alle X01'), r.seg);
+  check('Statistik: 501 zeigt 107,4, 201 nur die 201er, Alle X01 den Mix', Math.abs(Number(r.a501) - 107.357) < 0.01 && Number(r.a201) < 60 && Number(r.aAlle) < 100 && Number(r.aAlle) > Number(r.a201), JSON.stringify(r));
+});
 await gruppe('Reiter Statistik: Person mit Spieler-Chips und aufklappbaren Spielarten, Mannschaft mit Crew und Rangliste (Julius, 11.11.)', async () => {
 /* Der Erste im Kader hat Cricket und Round the World gespielt (siehe "Statistik nach Spielmodus"). */
 const erster = await page.evaluate(() => {
@@ -8365,7 +8406,7 @@ check('die Person: Kopf mit Profilbild und Namen, die Aufklappliste nennt den Ge
     return { emoji: emoji.test(s.textContent) ? (s.textContent.match(emoji) || [])[0] : '', vor: getComputedStyle(h, '::before').content,
       blase: getComputedStyle(k, '::after').display, balken: getComputedStyle(k, '::before').width, titel: getComputedStyle(h).textTransform,
       knoepfe: [...s.querySelectorAll('#stats-main .st-seg-ebene button')].map((b) => b.textContent.trim()).join('|'),
-      zeit: [...s.querySelectorAll('#stats-main .st-seg:not(.st-seg-ebene) button')].map((b) => b.textContent.trim()).join('|'),
+      zeit: [...s.querySelectorAll('#stats-main .st-seg:not(.st-seg-ebene):not(.st-seg-start) button')].map((b) => b.textContent.trim()).join('|'),
       alterSchalter: !!s.querySelector('#stats-ebene:not(.hidden)') };
   });
   check('Design (Julius, 03.12.): keine Emojis, Kacheln ohne Kreis mit Balken links, Kartentitel gross, Segmente Person|Team und Letzte 10|Letzte 30|Alle',

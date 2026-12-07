@@ -1915,6 +1915,22 @@ kein Spiel mit Testbeteiligung in Karriere, Rangliste, Rekorde, Diagramm oder
 Spieleliste. So lässt sich nach einem Update am echten Server ausprobieren, ohne
 die Statistik der Mannschaft zu berühren (siehe [DEPLOY.md](DEPLOY.md#testkonten)).
 
+**Getrennt nach Startpunktzahl (seit 07.12.2026).** Ein 201er steckt nach zwei
+Aufnahmen im Finish, sein Average liegt deshalb deutlich unter dem eines 501ers. Die
+Statistik zeigt X01 darum je Startpunktzahl: im Reiter Statistik (Person und Team) und in
+„Meine Stats“ gibt es oben die Wahl **501 · 301 · 201 · 701 · Alle X01** (nur Startwerte, von
+denen es Spiele gibt; Voreinstellung 501). Kacheln, Diagramme, Rekorde, Kader-Vergleich und
+die Spielerwahl rechnen dann nur mit diesen Spielen. Welche Startpunktzahl ein Spiel hatte,
+steht an jedem Leg (`leg.start`), bei sehr alten Ständen gilt die des Turniers bzw.
+Archiv-Eintrags (`spielStart`) – alte Spiele sortieren sich so ohne Migration richtig ein.
+Die **Rangliste** (Average, First 9 und deren Verlauf), der Ø in der Spielerliste, der
+Skill in der Liga-Aufstellung und der Vorschlag im Finish-Dialog nehmen nur 501er-Legs
+(wer noch keine hat: alle X01). Nach einer Session oder einem Schnellen Spiel vergleicht
+„Gesamt“ bzw. „zu deinem Gesamtschnitt“ und der persönliche Bestwert nur mit Spielen
+derselben Startpunktzahl, ebenso „Dieses Leg gegen Alle“ rechts in der X01-Session-Großanzeige
+(nur Trainings mit gleicher Startpunktzahl). Die Doppelquote zählt seitdem auch 201er (vorher nur 301/501).
+Ligaspiele sind immer 501 und ändern sich dadurch nicht.
+
 **Im Spielerprofil** (Reiter „Spieler", Tafel „Meine Stats“, Karte „Alle Zahlen“):
 
 | Bereich | Werte |
@@ -1972,7 +1988,7 @@ also ein fast regelmäßiges Sechseck für den Rest des Teams, später wandert e
 die Mannschaft als Ganzes bewegt), **Doppel-Analyse** (ein Dartboard, dessen äußerer
 Ring je Doppel die Trefferquote als Farbe trägt – rot, amber, grün –, ★ markiert die
 Finish-Kette aus den Lieblingsgruppen des Profils, rechts die neun meistgeworfenen Doppel als
-Balken; gezählt werden nur 301er und 501er, wie bei der Doppelquote: im Einzel-Dart-Modus
+Balken; gezählt werden nur 201er, 301er und 501er, wie bei der Doppelquote: im Einzel-Dart-Modus
 jeder Dart als Versuch auf das Doppel, das der Rest vor ihm erlaubt, der Finish-Dart als
 Treffer; in der Punkte-Eingabe das erfragte Finish-Doppel – siehe „Welches Doppel?“ im
 Abschnitt X01), **Big Scores je
