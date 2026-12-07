@@ -242,6 +242,8 @@ try {
     await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(',')));
   await ziehe();
   check('Ziehen bucht die stehende Aufnahme (140, Rest 361)', (await besuche()) === 1 && (await rest()) === 361 && !(await gehalten()), (await besuche()) + ' / ' + (await rest()));
+  /* Die Anzeige ueber der Scheibe folgt dem Zustand von Autodarts live, auch ohne Dart (Julius 07.12.). */
+  check('nach dem Ziehen steht über der Scheibe wieder „Autodarts bereit“ (nicht „Pfeile ziehen“)', /Autodarts bereit/.test(await page.locator('.lz-ad-lage').textContent()), await page.locator('.lz-ad-lage').textContent());
   /* Ohne Ziehen (Meldung verloren): der erste Dart der naechsten Aufnahme bucht die stehende. */
   await wirf('S20'); await wirf('S20'); await wirf('S20');
   check('drei Darts stehen (60)', (await gehalten()) === 'voll' && (await besuche()) === 1);
