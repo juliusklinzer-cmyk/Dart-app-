@@ -36,6 +36,9 @@ check('Bull (50) wird D Bull', (({ m, n }) => m === 2 && n === 25)(B.normalizeTh
 check('Outside ist ein Fehlwurf (0)', (({ m, n, ok }) => n === 0 && m === 1 && ok)(B.normalizeThrow({ segmentName: 'M3', segmentNumber: 3, multiplier: 1, bed: 'Outside' })));
 check('unlesbar bleibt unlesbar', B.normalizeThrow({ segmentName: 'X9' }).ok === false);
 check('Position (coords) kommt mit (Brücke 1.1.0)', (({ x, y }) => x === 0.1 && y === -0.6)(B.normalizeThrow({ segment: { name: 'T20', number: 20, multiplier: 3 }, coords: { x: 0.1, y: -0.6 } })));
+/* So liefert Autodarts Desktop am Dart-PC (gemessen 07.12.): flach coordsX/coordsY. */
+check('Autodarts Desktop: Position aus coordsX/coordsY', (({ label, x, y }) => label === 'M' && x === 0.0242 && y === 1.0014)(B.normalizeThrow({ segmentName: 'M20', coordsX: 0.0242, coordsY: 1.0014, bed: 'outside', method: 'BestCam' })));
+check('Autodarts Desktop: failed (0/0) ist keine Position', (({ x }) => x === undefined)(B.normalizeThrow({ segmentName: 'M20', coordsX: 0, coordsY: 0, failed: true, bed: 'outside' })));
 check('ohne Position bleibt das Format wie bisher', JSON.stringify(B.normalizeThrow({ segmentName: 'S5', segmentNumber: 5, multiplier: 1 })) === JSON.stringify({ label: 'S5', m: 1, n: 5, ok: true }));
 console.log('\nBrücke: Verfolger');
 {
@@ -53,6 +56,21 @@ console.log('\nBrücke: Verfolger');
   check('Ziehen meldet das Ende der Aufnahme', ev[ev.length - 1] === 'ziehen:2', ev.join(' '));
   st('Throw', ['T20', 'T20', 'T20', 'T20']);
   check('ein vierter "Dart" wird nicht gebucht', ev.filter((x) => x === 'dart:T20').length === 3, ev.join(' '));
+}
+{
+  /* Am Dart-PC (07.12.): beim Wechsel auf "Calibrating" kamen drei Fehlwuerfe als Aufnahme an. */
+  const ev = [];
+  const v = B.erstelleVerfolger((typ, d) => ev.push(typ + ':' + (d.label || d.anzahl || '')));
+  const st = (status, liste) => v.update(B.normalizeState({ status, throws: liste.map((x) => ({ segmentName: x })) }));
+  st('Throw', []); st('Throw', ['S20']);
+  st('Calibrating', ['Miss', 'Miss', 'Miss']);
+  check('Kalibrieren beendet die laufende Aufnahme und bucht nichts', ev.join(' ') === 'dart:S20 ziehen:1', ev.join(' '));
+  st('Throw', ['Miss', 'Miss', 'Miss']); st('Throw', ['Miss', 'Miss', 'Miss']);
+  check('die Liste aus dem Kalibrieren wird danach nicht gebucht', ev.join(' ') === 'dart:S20 ziehen:1', ev.join(' '));
+  st('Throw', []); st('Throw', ['T20']);
+  check('erst danach zählt wieder jeder Dart', ev.join(' ') === 'dart:S20 ziehen:1 dart:T20', ev.join(' '));
+  st('Starting', []); st('Stopped', ['M1']); st('Throw', []);
+  check('Starten/Gestoppt bucht ebenfalls nichts', ev.join(' ') === 'dart:S20 ziehen:1 dart:T20 ziehen:1', ev.join(' '));
 }
 
 console.log('\nBrücke als EXE (baue-exe.mjs)');
@@ -75,9 +93,18 @@ console.log('\nBrücke als EXE (baue-exe.mjs)');
 /* ---------- 2. Nachgebauter Board Manager ---------- */
 let boardState = { status: 'Throw', event: '', throws: [] };
 let neuesFormat = false;
+let desktopFormat = false;      // wie Autodarts Desktop am Dart-PC: flach mit coordsX/coordsY
+const DESKTOP_POS = { T20: [0.0118, 0.6059], S1: [0.08, 0.5] };
+const boardBefehle = [];
 const board = http.createServer((req, res) => {
+  if (/^\/api\/(start|stop|reset|config\/calibration\/auto)$/.test(req.url)) {
+    boardBefehle.push(req.method + ' ' + req.url);
+    res.writeHead(200); res.end(); return;
+  }
   if (req.url.startsWith('/api/state')) {
-    const t = boardState.throws.map((x) => (neuesFormat
+    const t = boardState.throws.map((x) => desktopFormat
+      ? { segmentName: x, coordsX: (DESKTOP_POS[x] || [0, 0])[0], coordsY: (DESKTOP_POS[x] || [0, 0])[1], bed: x === 'Miss' ? 'outside' : 'single', method: 'BestCam', failed: !DESKTOP_POS[x] }
+      : (neuesFormat
       ? { segmentName: x, segmentNumber: Number(String(x).replace(/\D/g, '')) || 0, multiplier: /^T/.test(x) ? 3 : /^D|BULL/.test(x) ? 2 : 1, bed: x === 'Miss' ? 'Outside' : '' }
       : { segment: { name: x } }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -120,6 +147,22 @@ check('Brücke startet', /auf http/.test(brLog), brLog);
   const erlaubt = await fetch(u + '?an=1', { method: 'POST', headers: { Origin: HERKUNFT } });
   const e = await erlaubt.json();
   check('POST /autostart aus der App: ohne EXE eine klare Meldung, nichts geändert', erlaubt.status === 400 && e.an === false && /autodarts-bruecke\.exe/.test(e.fehler), JSON.stringify(e));
+}
+{
+  /* Autodarts aus der App steuern (1.3.0): nur feste Befehle, nur mit Herkunft. */
+  const u = `http://127.0.0.1:${BR_PORT}/steuern`;
+  const ohne = await fetch(u + '?befehl=neustart', { method: 'POST' });
+  const fremd = await fetch(u + '?befehl=neustart', { method: 'POST', headers: { Origin: 'https://boese.example' } });
+  const get = await fetch(u + '?befehl=neustart');
+  check('POST /steuern nur mit erlaubter Herkunft, GET geht nicht', ohne.status === 403 && fremd.status === 403 && get.status === 405 && boardBefehle.length === 0, ohne.status + ' ' + fremd.status + ' ' + get.status);
+  const neu = await (await fetch(u + '?befehl=neustart', { method: 'POST', headers: { Origin: HERKUNFT } })).json();
+  check('Neustart = Erkennung stoppen und wieder starten', neu.ok && boardBefehle.join(',') === 'PUT /api/stop,PUT /api/start', JSON.stringify(neu) + ' ' + boardBefehle.join(','));
+  boardBefehle.length = 0;
+  const kal = await (await fetch(u + '?befehl=kalibrieren', { method: 'POST', headers: { Origin: HERKUNFT } })).json();
+  check('Kalibrieren = automatische Kalibrierung', kal.ok && boardBefehle.join(',') === 'POST /api/config/calibration/auto', boardBefehle.join(','));
+  const unbekannt = await fetch(u + '?befehl=/api/irgendwas', { method: 'POST', headers: { Origin: HERKUNFT } });
+  check('unbekannter Befehl wird abgelehnt', unbekannt.status === 400, String(unbekannt.status));
+  boardBefehle.length = 0;
 }
 
 const preinstalled = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
@@ -222,6 +265,20 @@ try {
   check('Ziehen nach zwei Darts füllt mit einem Fehlwurf auf', (await besuche()) === 2 && (await rest()) === 300, (await besuche()) + ' / ' + (await rest()));
   const letzte = await page.evaluate(() => { const l = window.__dart.activeLeg(window.__dart.currentMatch()); const v = l.visits[l.visits.length - 1]; return v.k.map((d) => d.m + 'x' + d.n).join(' '); });
   check('…als 0 gebucht', letzte === '1x20 1x1 1x0', letzte);
+
+  /* Autodarts Desktop (am Dart-PC gemessen): die Position kommt in der App an. */
+  desktopFormat = true;
+  await wirf('T20');
+  const desk = await page.evaluate(() => { const d = window.__dart.ui().darts[0]; return d ? { m: d.m, n: d.n, ax: d.ax, ay: d.ay } : null; });
+  check('Autodarts Desktop: T20 kommt mit Position (coordsX/coordsY) an', desk && desk.m === 3 && desk.n === 20 && desk.ax === 0.0118 && desk.ay === 0.6059, JSON.stringify(desk));
+  await ziehe();
+  await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.pop(); D.save(); D.render(); });
+  desktopFormat = false;
+  check('…Testaufnahme wieder weg (Rest 300)', (await rest()) === 300, String(await rest()));
+  const sb = await page.evaluate(() => window.DartAutodarts.steuerBar());
+  check('die App kennt die Befehle der Brücke', sb.indexOf('neustart') >= 0 && sb.indexOf('kalibrieren') >= 0, JSON.stringify(sb));
+  await page.evaluate(() => new Promise((f) => window.DartAutodarts.steuern('kalibrieren', f)));
+  check('Kalibrieren aus der App kommt bei Autodarts an', boardBefehle.join(',') === 'POST /api/config/calibration/auto', boardBefehle.join(','));
 
   /* Offenes Menue: der Dart wartet und wird danach gebucht, nicht verloren. */
   await page.evaluate(() => { window.__dart.ui().menu = true; window.__dart.render(); });

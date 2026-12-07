@@ -1501,6 +1501,21 @@ Autodarts mit (`coords`), die App speichert sie in der Aufnahme (`k[i].ax/ay` al
 `z` = Ziel); der Server lässt sie gefiltert durch. Genutzt von der Autodarts-Statistik
 (siehe Statistik) und dem Dartvergleich. Ältere Brücken zählen weiter, nur ohne Stellen.
 
+**Echte Positionen und Autodarts steuern (Brücke 1.3.0, seit 07.12.):** Autodarts Desktop
+liefert die Stelle nicht als `coords`, sondern flach als `coordsX`/`coordsY` (am Dart-PC
+gemessen, normiert auf die Außenkante des Doppelrings, y zur 20; bei `failed: true` 0/0).
+Bis 1.2.0 las die Brücke das nicht, deshalb saßen alle Treffer in der Feldmitte. 1.3.0 liest
+beides und meldet 0/0 nicht als Position. Während Autodarts kalibriert, startet oder steht
+(`Calibrating`, `Starting`, `Stopped`), bucht die Brücke nichts: eine laufende Aufnahme endet
+(„ziehen“), was danach noch in der Liste steht, zählt erst nach dem Leeren wieder (vorher kamen
+beim Kalibrieren drei Fehlwürfe als Aufnahme an). Neu ist `POST /steuern?befehl=…` (nur mit
+erlaubter Herkunft, nur feste Befehle): `neustart` (PUT `/api/stop`, 1,5 s, PUT `/api/start`),
+`kalibrieren` (POST `/api/config/calibration/auto`), `reset` (POST `/api/reset`), `start`,
+`stop`. Die App zeigt sie, sobald die Brücke sie im `hallo` anbietet: im Autodarts-Fenster
+(Tipp auf den Zustand oben im Spiel) „Erkennung neu starten“, „Kalibrieren“, „Zurücksetzen“,
+in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
+„Autodarts kalibriert …“ bzw. „Autodarts startet …“.
+
 **Ohne Hilfe einrichten (Brücke 1.2.0, seit 04.12.):** Die Brücke gibt es als eine Datei
 `autodarts-bruecke.exe` für Windows, ohne Node.js und ohne ZIP. Einstellungen › Autodarts zeigt,
 solange keine Brücke 1.2.0 verbunden ist, den Kasten „Autodarts-Brücke“ mit dem Knopf
@@ -1758,15 +1773,27 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
 - **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
   „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
-  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur**
-  (Julius 03.12.2026): Standard ist der Ziffernblock; jede Funktion (Ziffern 0–9, OK,
-  Löschen, Rest, Überworfen, Wechsel, Wurfliste, Teamstand, Zurück) lässt sich mit
+  Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur an
+  diesem Gerät** (Julius 03.12., seit 07.12.2026 je Gerät): Standard ist der Ziffernblock;
+  jede Funktion (Ziffern 0–9, OK, Löschen, Rest, Überworfen, Wechsel, Wurfliste,
+  Teamstand, Zurück/Menü, Weiter wie Tab, Hoch, Runter, Links, Rechts) lässt sich mit
   „Neu belegen“ und einem Druck auf die gewünschte Taste umlegen. Gespeichert wird am
-  Profil (`p.tasten`, Funktion → `KeyboardEvent.code`, nur auf diesem Gerät), unter
-  „Belegung von“ wählt man, wessen Belegung an diesem Gerät gilt (ohne Wahl das eigene
-  Konto). Eine Taste hat genau eine Funktion, nicht belegte behalten ihre Standardtaste,
-  „Zurücksetzen“ stellt alles auf den Ziffernblock zurück. Die App übersetzt die eigene
-  Taste vor allen anderen Tasten-Lauschern in die Standardtaste.
+  Gerät (`S.settings.tasten`, Funktion → `KeyboardEvent.code`), denn jedes Gerät hat sein
+  eigenes Eingabegerät. Eine frühere Belegung am Profil (`p.tasten`, Stand 03.12.) wird
+  beim ersten Aufruf übernommen; „Von Profil übernehmen“ holt sie auch später. Eine Taste
+  hat genau eine Funktion, nicht belegte behalten ihre Standardtaste; verdrängt eine neue
+  Taste die Standardtaste einer anderen Funktion (z. B. Hoch auf Block 8 nimmt Ziffer 8 die
+  Taste), sagt die App das. „Zurücksetzen“ stellt alles auf den Ziffernblock zurück. Die
+  App übersetzt die eigene Taste vor allen anderen Tasten-Lauschern in die Standardtaste.
+- **Bedienung per Tastatur** (überall, Julius 07.12.2026): Tab/Shift+Tab und die Pfeile
+  wählen, Enter drückt, Esc schließt Dialoge und führt zurück; der gewählte Knopf ist
+  immer sichtbar markiert. Im Spielbild öffnet Esc das Menü (•••), der Fokus steht dort
+  auf „Weiterspielen“, nie gleich auf „Spiel verlassen“; Tab bleibt im Menü. In Cricket,
+  Round the World, Finisher, Kaiwen und Hunter wandern die Pfeile durch das Tastenfeld,
+  Enter bucht, und die Markierung bleibt danach am selben Feld. Beim Ausbullen zeigt das
+  erste Enter die Markierung, das zweite startet. Ein nachgebautes Tab (Ziffernblock „/“
+  oder eine eigene Weiter-Taste) wandert wie ein echtes. Im X01-Spielbild bleiben Tab
+  (Eingabe wechseln) und Ziffern der Eingabe vorbehalten.
 - **Mitteilungen:** Push auf diesem Gerät ein- oder ausschalten, je Thema Push + Mail,
   nur Push oder aus.
 - **Darstellung:** automatisch, hell oder dunkel (gilt für Spiel starten, Liga,
