@@ -1451,14 +1451,16 @@ Unter der Scheibe stehen neben den drei Pfeilen die Punkte der Aufnahme; vor dem
 der nächsten Aufnahme bleibt die letzte gedimmt stehen („Zuletzt“). Solo steht der PB nur
 noch oben rechts, nicht mehr zusätzlich beim Spieler.
 
-**Kaiwen breit (seit 07.12., zweite Runde nach dem Test am 43-Zöller):** Ab 1200 px Breite und
-Seitenverhältnis 1,5:1 (Fernseher, 34 Zoll; nicht das iPad) drei Spalten: links die Karte mit
-Runde, Zahl, großer Restzahl, den 3er-Blöcken, dem Weg in großen Kacheln („Finish“ bzw.
-„Stellen auf …“) und darunter den drei Pfeilen mit den Punkten der Aufnahme; in der Mitte die
-Scheibe (größer, oben das Menü •••, die Autodarts-Pille steht nur noch oben im Bild); rechts PB,
-Rekord und die Statistik mit den letzten 10 Runden als Pfeile (grün hoch = gecheckt, rot runter =
-verfehlt). Ein Check feiert kurz über der Zahl („Check! +10“ mit Lichtring und Funken), ein
-Fehlversuch lässt die Zahl kurz rot leuchten, daneben −1.
+**Kaiwen breit (seit 07.12., dritte Runde nach dem Test am 34-Zöller):** Ab 1200 px Breite und
+Seitenverhältnis 1,5:1 (Fernseher, 34 Zoll; nicht das iPad) drei Spalten, die Scheibe steht in
+der Bildmitte genau unter der Autodarts-Anzeige: links die Karte mit Runde, Zahl, großer
+Restzahl, den 3er-Blöcken und dem Weg als drei große Kästen („Finish“ bzw. „Stellen auf …“; je
+Pfeil das Ziel, schon geworfene Pfeile bleiben leer); in der Mitte die Scheibe und darunter wie
+am iPad die drei Pfeile mit den Punkten der Aufnahme; rechts PB und Rekord, daneben oben rechts
+rund das Menü ••• und die Tastatur, darunter die Statistik mit den letzten 10 Runden als Pfeile
+in einer Reihe (grün hoch = gecheckt, rot runter = verfehlt). Ein Check feiert kurz über der
+Zahl („Check! +10“ mit Lichtring und Funken), ein Fehlversuch lässt die Zahl kurz rot leuchten,
+daneben −1.
 
 **Treffer an der echten Stelle in allen Spielen (seit 07.12.):** Cricket, Round the World,
 Finisher, Kaiwen und Hunter speichern zu jedem Autodarts-Dart die Position (`ax`, `ay`) wie das

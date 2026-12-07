@@ -12727,12 +12727,6 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
 #screen-kaiwen.kw2.kw2-ad.active:not(.kw2-ultra) #kw-verlauf { display: none; }
 #screen-kaiwen #kw-stat:empty { display: none; }
 /* Weg (vom Oche lesbar) und Pfeile in der Karte. */
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts { display: flex; gap: clamp(8px, 1vw, 16px); justify-content: center; width: 100%; }
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(32px, 6.4vh, 90px); line-height: 1; padding: 0.12em 0.2em; flex: 0 1 30%; min-width: 0; text-align: center; white-space: nowrap; border-radius: 14px; border: 2px solid var(--t-blau); color: var(--t-blau); background: var(--t-hl); }
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b.jetzt { color: var(--t-text); border-color: var(--t-text); }
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg.stellen .kw3-weg-darts b { border-style: dashed; }
-#screen-kaiwen.kw2.kw2-ad.active .kw3-weg-darts b.leer { border-color: var(--t-linie); color: var(--t-leise); background: none; }
 #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-pfeile { width: 100%; }
 #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .rw2-pfeil { background: var(--t-bg); min-height: clamp(64px, 9vh, 120px); }
 #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .rw2-pfeil b { font-size: clamp(26px, 5vh, 64px); }
@@ -12775,6 +12769,45 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
 #screen-kaiwen.kw2.kw2-ad.active .kw3-pf.runter { color: #ff6b6b; border-color: #ff6b6b; background: rgba(230, 70, 70, 0.2); box-shadow: 0 0 14px rgba(230, 70, 70, 0.4), inset 0 0 12px rgba(230, 70, 70, 0.3); }
 #screen-kaiwen.kw2.kw2-ad.active .kw3-zehn-leer { grid-column: 1 / -1; font-size: clamp(12px, 1.5vh, 18px); color: var(--t-leise); }
 #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-zehn { margin-top: auto; }
+/* Kaiwen breit, dritte Runde (Julius 07.12.): links die Zahl und der Weg
+   als drei grosse Kaesten (je Pfeil das Ziel), die Aufnahme steht unter der
+   Scheibe; Menue und Tastatur rund oben rechts neben den Rekorden; die
+   Scheibe steht in der Bildmitte, genau unter der Autodarts-Anzeige (drei
+   Spalten 1 | 1,15 | 1). Groessen in cqw der Karte: --t-zoom rechnet sich
+   heraus. */
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-body { position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); --kw-knopf: clamp(44px, 4.4vh, 64px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links { gap: clamp(8px, 1.5vh, 22px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-block { width: 100%; display: flex; flex-direction: column; gap: clamp(4px, 0.7vh, 10px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-zeile { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 1.2em; font-size: clamp(13px, 2.1vh, 26px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-zeile small { font-family: var(--font-cond); font-weight: 700; font-size: 1em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-zeile b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: 1.5em; line-height: 1; color: var(--t-blau); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .rw2-pfeile.kw3-drei { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2cqw, 18px); width: 100%; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-drei .rw2-pfeil { min-height: 0; padding: 0.14em 4px 0.1em; border-radius: clamp(12px, 2.6cqw, 22px); border: 2px solid transparent; font-size: clamp(34px, min(20cqw, 9vh), 170px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-drei .rw2-pfeil b { font-size: 1em; line-height: 1.1; min-height: 1.1em; white-space: nowrap; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-drei .rw2-pfeil.lang b { font-size: 0.72em; line-height: 1.528; min-height: 1.528em; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-drei .rw2-pfeil.leer b { color: var(--t-leise); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz { background: var(--t-hl); border-color: var(--t-blau); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz b { color: var(--t-blau); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.jetzt { border-color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.jetzt b { color: var(--t-text); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-weg.stellen .kw3-wz { border-style: dashed; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.leer, #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.durch { border-color: var(--t-linie); border-style: solid; background: none; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.durch { opacity: 0.5; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-rechts { position: static; padding-top: clamp(18px, 2vh, 30px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf { position: absolute; top: 0; right: 0; z-index: 3; display: flex; height: auto; gap: clamp(8px, 0.8vw, 16px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf .kw-luft { display: none; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf .xk-btn { flex: none; width: var(--kw-knopf); height: var(--kw-knopf); min-height: 0; border-radius: 50%; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-pad-kopf svg { width: 46%; height: 46%; }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf { padding-right: calc(var(--kw-knopf) * 2 + clamp(8px, 0.8vw, 16px) + 16px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-rest { font-size: clamp(68px, min(24vh, 62cqw), 420px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) .kw-kopf .kw-info { justify-content: flex-start; text-align: left; }
+/* Rechts passt die Karte in die Hoehe: die letzten zehn Runden in einer Reihe. */
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-stat { gap: clamp(8px, 1.5vh, 22px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-zehn-reihe { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: none; gap: clamp(4px, 1.2cqw, 10px); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-stat .kw3-pf { border-width: 2px; }
+/* Die drei Punkte je Aufnahme bleiben in einer Reihe (schmale Karte, Full HD). */
+#screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe { flex: none; min-width: calc(3 * clamp(14px, 2.3vh, 26px) + 2 * clamp(6px, 0.8vw, 12px)); }
+#screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links .kw-darts { gap: clamp(10px, 5cqw, 44px); }
 
 </style>
 </head>
@@ -34957,9 +34990,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>';
       /* Der Weg fuer die restlichen Darts dieser Aufnahme, gross (vom Oche
          lesbar): Finish oder Stellwurf mit dem Ziel. */
-      var wegDarts = route ? route.slice(0, 3 - kwOff.length) : weg.stw ? weg.stw.darts.slice(0, 3 - kwOff.length) : [];
-      var wegHtml = '<div class="kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '"><span class="kw3-wt">' + (route ? 'Finish' : weg.stw ? 'Stellen auf ' + weg.stw.auf : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</span>' +
-        '<div class="kw3-weg-darts">' + (wegDarts.length ? wegDarts.map(function (d, i) { return '<b' + (i === 0 ? ' class="jetzt"' : '') + '>' + Checkout.pretty(d) + '</b>'; }).join('') : '<b class="leer">–</b>') + '</div></div>';
+      /* Breit (Julius 07.12., dritte Runde): der Weg als drei grosse Kaesten,
+         je Pfeil das Ziel (geworfene Pfeile leer); die Aufnahme steht wie am
+         iPad unter der Scheibe - so bleibt links Platz fuer Zahl und Weg. */
+      var wegZiel = route || (weg.stw ? weg.stw.darts : []);
+      var kwKasten = function (klasse, text) { return '<span class="rw2-pfeil ' + klasse + (String(text).length > 3 ? ' lang' : '') + '"><b>' + text + '</b></span>'; };
+      var wegHtml = '<div class="kw3-block"><div class="kw3-zeile"><small>' + (route ? 'Finish' : weg.stw ? 'Stellen' : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</small>' +
+          (!route && weg.stw ? '<b>auf ' + weg.stw.auf + '</b>' : '') + '</div>' +
+        '<div class="rw2-pfeile kw3-drei kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '">' + [0, 1, 2].map(function (k) {
+          var wi = k - kwOff.length, wd = wi >= 0 ? wegZiel[wi] : null;
+          return kwKasten('kw3-wz' + (wi < 0 ? ' durch' : wd ? (wi === 0 ? ' jetzt' : '') : ' leer'), wd ? Checkout.pretty(wd) : wi < 0 ? '' : '–');
+        }).join('') + '</div></div>';
       /* Check: kurze Feier ueber der Zahl; verfehlt: kurz rot mit -1. */
       var feier = delta && st.dartsVersuch === 0 && !banner
         ? (delta.wert > 0
@@ -34979,12 +35020,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<div class="kw3-mitte"><div class="kw3-links">' +
           '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
           '<div class="kw-darts">' + punkte + '</div>' +
-          (kwBreit ? wegHtml + pfeileHtml : '') + '</div>' +
+          (kwBreit ? wegHtml : '') + '</div>' +
           (kwBreit ? '' : kaiwenStatistikHtml(g, st, solo)) + '</div>';
       /* Den Autodarts-Zustand zeigt schon der Knopf oben (Julius 07.12.: doppelt). */
       $('kw-pad-darts').innerHTML =
         '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
-        (kwBreit ? '' : pfeileHtml) +
+        pfeileHtml +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);

@@ -18273,9 +18273,17 @@
         '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>';
       /* Der Weg fuer die restlichen Darts dieser Aufnahme, gross (vom Oche
          lesbar): Finish oder Stellwurf mit dem Ziel. */
-      var wegDarts = route ? route.slice(0, 3 - kwOff.length) : weg.stw ? weg.stw.darts.slice(0, 3 - kwOff.length) : [];
-      var wegHtml = '<div class="kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '"><span class="kw3-wt">' + (route ? 'Finish' : weg.stw ? 'Stellen auf ' + weg.stw.auf : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</span>' +
-        '<div class="kw3-weg-darts">' + (wegDarts.length ? wegDarts.map(function (d, i) { return '<b' + (i === 0 ? ' class="jetzt"' : '') + '>' + Checkout.pretty(d) + '</b>'; }).join('') : '<b class="leer">–</b>') + '</div></div>';
+      /* Breit (Julius 07.12., dritte Runde): der Weg als drei grosse Kaesten,
+         je Pfeil das Ziel (geworfene Pfeile leer); die Aufnahme steht wie am
+         iPad unter der Scheibe - so bleibt links Platz fuer Zahl und Weg. */
+      var wegZiel = route || (weg.stw ? weg.stw.darts : []);
+      var kwKasten = function (klasse, text) { return '<span class="rw2-pfeil ' + klasse + (String(text).length > 3 ? ' lang' : '') + '"><b>' + text + '</b></span>'; };
+      var wegHtml = '<div class="kw3-block"><div class="kw3-zeile"><small>' + (route ? 'Finish' : weg.stw ? 'Stellen' : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</small>' +
+          (!route && weg.stw ? '<b>auf ' + weg.stw.auf + '</b>' : '') + '</div>' +
+        '<div class="rw2-pfeile kw3-drei kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '">' + [0, 1, 2].map(function (k) {
+          var wi = k - kwOff.length, wd = wi >= 0 ? wegZiel[wi] : null;
+          return kwKasten('kw3-wz' + (wi < 0 ? ' durch' : wd ? (wi === 0 ? ' jetzt' : '') : ' leer'), wd ? Checkout.pretty(wd) : wi < 0 ? '' : '–');
+        }).join('') + '</div></div>';
       /* Check: kurze Feier ueber der Zahl; verfehlt: kurz rot mit -1. */
       var feier = delta && st.dartsVersuch === 0 && !banner
         ? (delta.wert > 0
@@ -18295,12 +18303,12 @@
         '<div class="kw3-mitte"><div class="kw3-links">' +
           '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
           '<div class="kw-darts">' + punkte + '</div>' +
-          (kwBreit ? wegHtml + pfeileHtml : '') + '</div>' +
+          (kwBreit ? wegHtml : '') + '</div>' +
           (kwBreit ? '' : kaiwenStatistikHtml(g, st, solo)) + '</div>';
       /* Den Autodarts-Zustand zeigt schon der Knopf oben (Julius 07.12.: doppelt). */
       $('kw-pad-darts').innerHTML =
         '<div class="rw2-ad-scheibe' + (kwLetzte ? ' vorher' : '') + '">' + crScheibe(kwZeig.filter(adSichtbar), kwOffen) + '</div>' +
-        (kwBreit ? '' : pfeileHtml) +
+        pfeileHtml +
         '<div class="rw2-ad-fuss"><span>Falsch erkannt? Dann von Hand.</span><button type="button" class="rw2-ad-korr" data-action="kw-ad-korrigieren" data-k="' + esc(kwKorr) + '">Aufnahme korrigieren</button></div>';
     }
     $('kw-ff-display').innerHTML = UI.input === '' ? '<span class="cursor"></span>' : esc(UI.input);
