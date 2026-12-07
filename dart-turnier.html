@@ -33424,8 +33424,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function grossTraining(pid, m) {
     var heute = heuteISO();
     var alle = [], heutige = [];
+    /* "Alle" heisst alle Trainings mit derselben Startpunktzahl - ein
+       201er-Schnitt neben dem 501er waere kein Vergleich (Julius 07.12.). */
+    var startJetzt = spielStart(m, matchStart(m));
     wertbareHistorie().forEach(function (h) {
       if (h.kind !== 'quick' || (h.players || []).length !== 1 || h.players[0] !== pid || !h.matches) return;
+      if (spielStart(h.matches[0], (h.settings && h.settings.start) || 501) !== startJetzt) return;
       alle.push({ matches: h.matches, start: (h.settings && h.settings.start) || 501 });
       if (isoTag(h.at) === heute) heutige.push({ matches: h.matches, start: (h.settings && h.settings.start) || 501 });
     });

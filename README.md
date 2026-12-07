@@ -1927,7 +1927,8 @@ Die **Rangliste** (Average, First 9 und deren Verlauf), der Ø in der Spielerlis
 Skill in der Liga-Aufstellung und der Vorschlag im Finish-Dialog nehmen nur 501er-Legs
 (wer noch keine hat: alle X01). Nach einer Session oder einem Schnellen Spiel vergleicht
 „Gesamt“ bzw. „zu deinem Gesamtschnitt“ und der persönliche Bestwert nur mit Spielen
-derselben Startpunktzahl. Die Doppelquote zählt seitdem auch 201er (vorher nur 301/501).
+derselben Startpunktzahl, ebenso „Dieses Leg gegen Alle“ rechts in der X01-Session-Großanzeige
+(nur Trainings mit gleicher Startpunktzahl). Die Doppelquote zählt seitdem auch 201er (vorher nur 301/501).
 Ligaspiele sind immer 501 und ändern sich dadurch nicht.
 
 **Im Spielerprofil** (Reiter „Spieler", Tafel „Meine Stats“, Karte „Alle Zahlen“):
