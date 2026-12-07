@@ -7092,7 +7092,7 @@ await gruppe('Kaiwen: Team-Checkout, Regeln, Rekord und PB', async () => {
   check('nach zwei Aufnahmen immer noch derselbe am Wurf', ks.werfer === kA && ks.dartsVersuch === 6);
   await kwKey('0'); ks = await kst();
   check('Solo-Fehlversuch: 119, wieder derselbe', ks.zahl === 119 && ks.werfer === kA);
-  check('PB Solo ist getrennt vom Team-PB', (await page.evaluate((id) => window.__dart.kaiwenPB(id, true), kA)) === 120 && (await text('#kw-rekord')).includes('PB Solo') && !(await text('#kw-team')).includes('PB'));
+  check('PB Solo ist getrennt vom Team-PB', (await page.evaluate((id) => window.__dart.kaiwenPB(id, true), kA)) === 120 && (await text('#kw-rekord')).toUpperCase().includes('PB SOLO') && !(await text('#kw-team')).includes('PB'));
   await page.locator('.kw-pad-kopf [data-action="game-menu"]').click();
   await page.locator('[data-action="kw-ende"]').click();
   await page.locator('#summary-actions [data-action="finish-game"]').click();
