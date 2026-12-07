@@ -2469,24 +2469,30 @@ check('aus: Standard, die Grenze 180 bleibt gemerkt', await page.evaluate(() => 
 await page.evaluate(() => { const D = window.__dart, S = D.state(); D.ui().menu = false; S.game = null; S.settings.dartModeFrom = 170; S.settings.dartModeMerk = 170; D.save(); D.setScreen('setup'); });
 });
 
-await gruppe('Tastatur-Belegung je Profil (Julius 03.12.)', async () => {
+await gruppe('Tastatur-Belegung je Geraet (Julius 07.12., vorher je Profil)', async () => {
+/* Altbestand: Belegung am gewaehlten Profil, am Geraet noch keine - sie wird uebernommen. */
 const tpId = await page.evaluate(() => {
   const D = window.__dart, S = D.state(), p = D.activeProfiles()[0];
-  S.settings.tastenProfil = p.id; delete p.tasten;
+  S.settings.tastenProfil = p.id; p.tasten = { ok: 'KeyR' }; delete S.settings.tasten;
   D.ui().einstBereich = 'spiel'; D.save(); D.setScreen('einst');
   return p.id;
 });
-check('Einstellungen > Spiel zeigt die Tastatur mit Standard Ziffernblock', (await page.locator('#screen-einst .ei-tasten [data-action="tasten-lernen"]').count()) >= 18 &&
-  (await text('#screen-einst .ei-tasten')).includes('Block Enter'));
+check('alte Profil-Belegung wird die des Geraets (nichts geht verloren)', await page.evaluate(() => {
+  const S = window.__dart.state(); return !!S.settings.tasten && S.settings.tasten.ok === 'KeyR';
+}));
+await page.locator('#screen-einst [data-action="tasten-standard"]').click();
+check('Einstellungen > Spiel zeigt die Tastatur dieses Geraets mit Standard Ziffernblock', (await page.locator('#screen-einst .ei-tasten [data-action="tasten-lernen"]').count()) >= 23 &&
+  (await text('#screen-einst .ei-tasten')).includes('Block Enter') && (await textKlein('#screen-einst .ei-tasten')).includes('an diesem gerät'));
 await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="ok"]').click();
 check('Neu belegen wartet auf die Taste', (await text('#screen-einst .ei-taste.lernt')).includes('Taste drücken'));
 await page.keyboard.press('e');
-check('OK liegt jetzt auf E, am Profil gespeichert', await page.evaluate((id) => {
-  const p = window.__dart.state().profiles.find((x) => x.id === id); return !!p.tasten && p.tasten.ok === 'KeyE';
+check('OK liegt jetzt auf E, am Geraet gespeichert (nicht am Profil)', await page.evaluate((id) => {
+  const S = window.__dart.state(), p = S.profiles.find((x) => x.id === id);
+  return S.settings.tasten.ok === 'KeyE' && p.tasten.ok === 'KeyR';
 }, tpId) && (await text('#screen-einst .ei-tasten')).includes('OK liegt jetzt auf E'));
 await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="z1"]').click();
 await page.keyboard.press('q');
-check('Ziffer 1 auf Q', await page.evaluate((id) => window.__dart.state().profiles.find((x) => x.id === id).tasten.z1 === 'KeyQ', tpId));
+check('Ziffer 1 auf Q', await page.evaluate(() => window.__dart.state().settings.tasten.z1 === 'KeyQ'));
 const uebersetzt = await page.evaluate(() => {
   const gesehen = [];
   const f = (ev) => { gesehen.push(ev.key + '/' + ev.code); ev.preventDefault(); };
@@ -2500,19 +2506,60 @@ check('Q kommt als Ziffer 1, E als Enter an, andere Tasten unveraendert', uebers
 await page.evaluate(() => document.removeEventListener('keydown', window.__tf));
 await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="loeschen"]').click();
 await page.keyboard.press('e');
-check('eine Taste hat genau eine Funktion: E ist jetzt Loeschen, OK wieder Standard', await page.evaluate((id) => {
-  const t = window.__dart.state().profiles.find((x) => x.id === id).tasten; return t.loeschen === 'KeyE' && !t.ok;
-}, tpId));
-await page.evaluate((id) => { const D = window.__dart; const p = D.state().profiles.find((x) => x.id === id); p.tasten.ok = 7; D.state().profiles[1].tasten = 'kaputt'; D.save(); }, tpId);
+check('eine Taste hat genau eine Funktion: E ist jetzt Loeschen, OK wieder Standard', await page.evaluate(() => {
+  const t = window.__dart.state().settings.tasten; return t.loeschen === 'KeyE' && !t.ok;
+}));
+await page.locator('#screen-einst [data-action="tasten-lernen"][data-value="hoch"]').click();
+await page.keyboard.press('Numpad8');
+check('Pfeile sind belegbar; wer eine Standardtaste verdraengt, wird gewarnt', await page.evaluate(() => window.__dart.state().settings.tasten.hoch === 'Numpad8') &&
+  (await text('#screen-einst .ei-tasten')).includes('Ziffer 8 hatte diese Taste'));
+await page.evaluate(() => { const D = window.__dart; D.state().settings.tasten.ok = 7; D.state().profiles[1].tasten = 'kaputt'; D.save(); });
 await page.reload();
-check('nach Neuladen: gueltige Belegung bleibt, kaputte Eintraege fallen weg', await page.evaluate((id) => {
-  const S = window.__dart.state(), p = S.profiles.find((x) => x.id === id);
-  return p.tasten && p.tasten.loeschen === 'KeyE' && !('ok' in p.tasten) && S.profiles[1].tasten === undefined;
-}, tpId));
+check('nach Neuladen: gueltige Belegung bleibt, kaputte Eintraege fallen weg', await page.evaluate(() => {
+  const S = window.__dart.state(), t = S.settings.tasten;
+  return t && t.loeschen === 'KeyE' && !('ok' in t) && S.profiles[1].tasten === undefined;
+}));
 await page.evaluate(() => { const D = window.__dart; D.ui().einstBereich = 'spiel'; D.setScreen('einst'); });
+await page.locator('#screen-einst [data-role="tasten-uebernehmen"]').selectOption(tpId);
+check('Von Profil uebernehmen holt dessen Belegung aufs Geraet', await page.evaluate(() => {
+  const t = window.__dart.state().settings.tasten; return t.ok === 'KeyR' && !t.loeschen;
+}));
 await page.locator('#screen-einst [data-action="tasten-standard"]').click();
-check('Zuruecksetzen: wieder der Ziffernblock', await page.evaluate((id) => !window.__dart.state().profiles.find((x) => x.id === id).tasten, tpId));
-await page.evaluate(() => { const D = window.__dart; delete D.state().settings.tastenProfil; D.save(); D.setScreen('setup'); });
+check('Zuruecksetzen: wieder der Ziffernblock', await page.evaluate(() => Object.keys(window.__dart.state().settings.tasten).length === 0));
+await page.evaluate((id) => { const D = window.__dart; delete D.state().settings.tastenProfil; delete D.profile(id).tasten; D.save(); D.setScreen('setup'); }, tpId);
+});
+
+await gruppe('Ganze App per Tastatur (Julius 07.12.): Esc-Menue, Ausbullen, Pfeile im Spielfeld', async () => {
+await page.evaluate(() => {
+  const D = window.__dart, S = D.state();
+  S.game = null; D.setScreen('setup');
+});
+await page.locator('#screen-setup [data-action="set-mode"]:has-text("Cricket")').first().click();
+await page.evaluate(() => { const D = window.__dart; D.state().lineup = D.activeProfiles().slice(0, 2).map((p) => p.id); D.render(); });
+await page.locator('[data-action="start-game"]').click();
+await page.evaluate(() => { document.body.classList.remove('tastatur'); window.__dart.ui().bullTastatur = false; if (document.activeElement) document.activeElement.blur(); });
+await page.keyboard.press('Enter');
+check('Ausbullen: das erste Enter zeigt die Markierung', await page.evaluate(() => window.__dart.ui().bullTastatur === true && window.__dart.state().screen === 'bulloff'));
+await page.keyboard.press('Enter');
+check('das zweite Enter startet mit dem Markierten', await page.evaluate(() => window.__dart.state().screen === 'cricket'));
+await page.keyboard.press('Escape');
+check('Esc im Spielbild oeffnet das Menue, Fokus auf Weiterspielen (nicht Verlassen)', await page.evaluate(() =>
+  window.__dart.ui().menu === true && document.activeElement && document.activeElement.getAttribute('data-action') === 'game-menu-zu'));
+await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+check('Tab bleibt im Menue', await page.evaluate(() => !!document.activeElement.closest('.game-menu:not(.hidden)')));
+await page.keyboard.press('Escape');
+check('Esc schliesst das Menue wieder', await page.evaluate(() => !window.__dart.ui().menu && window.__dart.state().screen === 'cricket'));
+await page.locator('#screen-cricket button[data-num="20"]:visible').first().focus();
+const crFeld = () => page.evaluate(() => (document.activeElement.getAttribute('data-num') || '') + ':' + (document.activeElement.getAttribute('data-mult') || ''));
+await page.keyboard.press('ArrowDown');
+const crFokus = await crFeld();
+check('Pfeil runter wandert im Cricket-Feld', crFokus !== ':' && crFokus !== '20:1', crFokus);
+await page.keyboard.press('Enter');
+check('Enter bucht, der Fokus bleibt am selben Feld', await page.evaluate(() => window.__dart.game().throws.length === 1) && (await crFeld()) === crFokus);
+await page.evaluate(() => { const D = window.__dart; D.state().game = null; D.ui().menu = false; D.setScreen('setup'); });
+await page.evaluate(() => document.activeElement && document.activeElement.blur());
+await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', bubbles: true, cancelable: true })));
+check('ein nachgebautes Tab ("/" oder Weiter-Taste) bewegt den Fokus', await page.evaluate(() => document.activeElement && document.activeElement !== document.body));
 });
 
 await gruppe('Modus-Knoepfe: Punkte, Einzel-Darts und Turnier direkt klickbar', async () => {
@@ -6242,6 +6289,9 @@ await page.keyboard.type('41'); await page.keyboard.press('Enter');
 check('auch die Fernsteuerung bucht hinter dem Menue nichts',
   (await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length)) === vorMenu &&
   (await page.evaluate(() => window.__dart.ui().input === '')));
+/* Seit 07.12. steht der Fokus im Menue auf "Weiterspielen" - das Enter
+   oben hat das Menue also geschlossen. Fuer die Esc-Probe wieder auf. */
+if (!(await visible('#game-menu-overlay'))) await page.locator('#lz-spiel [data-action="game-menu"]').click();
 await page.keyboard.press('Escape');
 check('Esc schliesst erst das Menue, die Fernsteuerung bleibt', !(await visible('#game-menu-overlay')) && (await padIst('turnier')));
 /* Online-Spiel am Board: die vom Handy kommenden Darts stehen in den Feldern - ohne Vorschlagsknoepfe. */

@@ -248,7 +248,7 @@
     document.head.appendChild(stil);
     chip = el('button', 'ad-chip'); chip.type = 'button'; chip.setAttribute('aria-label', 'Autodarts');
     chip.addEventListener('click', function () { if (panelAuf) schliessen(); else oeffnen(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panelAuf) schliessen(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panelAuf) { e.preventDefault(); schliessen(); } }, true);
     panel = el('div', 'ad-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Autodarts');
     panel.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-ad]'); if (!b) return;

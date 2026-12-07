@@ -590,6 +590,14 @@
         if (!Object.keys(p.tasten).length) delete p.tasten;
       });
       if (s.settings.tastenProfil !== undefined && typeof s.settings.tastenProfil !== 'string') delete s.settings.tastenProfil;
+      /* Tastatur-Belegung je Geraet (07.12.2026): S.settings.tasten, wie am
+         Profil nur ein Objekt aus Texten. Fehlt sie, uebernimmt
+         tastenGeraetNachruesten beim ersten Bedarf die bisher gueltige
+         Profil-Belegung - es geht nichts verloren. */
+      if (s.settings.tasten !== undefined) {
+        if (!s.settings.tasten || typeof s.settings.tasten !== 'object' || Array.isArray(s.settings.tasten)) delete s.settings.tasten;
+        else Object.keys(s.settings.tasten).forEach(function (k) { if (typeof s.settings.tasten[k] !== 'string' || !s.settings.tasten[k]) delete s.settings.tasten[k]; });
+      }
       /* Lieblingsdoppel -> Lieblingsgruppe (Checkout-Engine, Phase 2). */
       s.profiles.forEach(finishNachruesten);
       /* Liga-Stände aus der ersten Fassung (vor dem Bogen-Ausbau) kennen
@@ -8704,38 +8712,64 @@
       '</div>' + einstTastenHtml();
   }
 
-  /* ---------- Tastatur-Belegung je Profil (Julius 03.12.2026) ----------
-     Standard ist der Ziffernblock. Wer ein anderes Eingabegeraet hat, legt
-     jede Funktion auf eine eigene Taste: "Neu belegen", dann die Taste
-     druecken. Gespeichert am Profil (p.tasten: Funktion -> ev.code); an
-     diesem Geraet gilt die Belegung des hier gewaehlten Profils. Nicht
-     belegte Funktionen behalten ihre Standardtaste. */
+  /* ---------- Tastatur-Belegung je Geraet (Julius 07.12.2026) ----------
+     Standard ist der Ziffernblock. Jedes Geraet hat sein eigenes
+     Eingabegeraet (ganze Tastatur, Block, Funk-Fernbedienung) - deshalb
+     gehoert die Belegung zum Geraet (S.settings.tasten: Funktion ->
+     ev.code), nicht zum Profil. Eine Belegung, die frueher am Profil lag
+     (03.12.), wird einmal uebernommen und laesst sich auch spaeter von
+     einem Profil holen. Nicht belegte Funktionen behalten ihre
+     Standardtaste. */
   var TASTEN_FUNKTIONEN = [
-    ['ok', 'OK', 'Aufnahme buchen, weiter', 'Enter', 'NumpadEnter'],
+    ['ok', 'OK', 'Aufnahme buchen, Knopf drücken', 'Enter', 'NumpadEnter'],
     ['loeschen', 'Löschen', 'Letzte Ziffer bzw. Aufnahme zurück', 'Backspace', 'Backspace'],
     ['rest', 'Rest', 'Getippte Zahl ist der neue Rest', 'Clear', 'NumpadClear'],
     ['ueber', 'Überworfen', 'Aufnahme zählt nicht', '-', 'NumpadSubtract'],
     ['wechsel', 'Wechsel', 'Ansicht wechseln, nächste Wahl', '/', 'NumpadDivide'],
     ['liste', 'Wurfliste', 'Solange gedrückt: alle Würfe', '+', 'NumpadAdd'],
     ['stand', 'Teamstand', 'Solange gedrückt: Zwischenstand', '*', 'NumpadMultiply'],
-    ['zurueck', 'Zurück', 'Dialog schließen, Tastatur-Modus verlassen', 'Escape', 'Escape']
+    ['zurueck', 'Zurück / Menü', 'Dialog schließen, im Spiel das Menü', 'Escape', 'Escape'],
+    ['weiter', 'Weiter', 'Zum nächsten Knopf (wie Tab)', 'Tab', 'Tab'],
+    ['hoch', 'Hoch', 'Markierung nach oben', 'ArrowUp', 'ArrowUp'],
+    ['runter', 'Runter', 'Markierung nach unten', 'ArrowDown', 'ArrowDown'],
+    ['links', 'Links', 'Markierung nach links', 'ArrowLeft', 'ArrowLeft'],
+    ['rechts', 'Rechts', 'Markierung nach rechts', 'ArrowRight', 'ArrowRight']
   ];
   for (var tfZ = 0; tfZ <= 9; tfZ++) TASTEN_FUNKTIONEN.push(['z' + tfZ, 'Ziffer ' + tfZ, '', String(tfZ), 'Numpad' + tfZ]);
   function tastenFunktion(f) {
     for (var i = 0; i < TASTEN_FUNKTIONEN.length; i++) if (TASTEN_FUNKTIONEN[i][0] === f) return TASTEN_FUNKTIONEN[i];
     return null;
   }
-  /* Wessen Belegung gilt an diesem Geraet: die gewaehlte, sonst das eigene Konto. */
-  function tastenProfilId() {
+  /* Bis 07.12. galt die Belegung des am Geraet gewaehlten Profils, sonst
+     die des eigenen Kontos - nur noch fuer die einmalige Uebernahme. */
+  function tastenAltProfilId() {
     var id = S.settings.tastenProfil;
     if (id && S.profiles.some(function (p) { return p.id === id && !p.hidden; })) return id;
     var ich = eigeneKontoId();
     return ich && S.profiles.some(function (p) { return p.id === ich; }) ? ich : null;
   }
+  function tastenKopie(t) {
+    var neu = {};
+    if (t && typeof t === 'object') Object.keys(t).forEach(function (k) { if (typeof t[k] === 'string' && t[k] && tastenFunktion(k)) neu[k] = t[k]; });
+    return neu;
+  }
+  /* Einmalig: die bisher gueltige Profil-Belegung wird die des Geraets.
+     Steht noch nicht fest, wessen Konto das ist (Anmeldung laedt noch),
+     gilt bis dahin die alte Regel, ohne etwas festzuschreiben. */
+  function tastenGeraetNachruesten() {
+    if (S.settings.tasten) return S.settings.tasten;
+    var id = tastenAltProfilId();
+    var irgendwo = S.profiles.some(function (p) { return p.tasten && typeof p.tasten === 'object'; });
+    if (!id && irgendwo && !S.settings.tastenProfil && window.DartKonto && !(window.DartKonto.nutzer && window.DartKonto.nutzer())) return null;
+    /* Konto bekannt, sein Profil aber noch nicht abgeglichen: warten. */
+    if (!id && irgendwo && eigeneKontoId()) return null;
+    S.settings.tasten = tastenKopie(id ? profile(id).tasten : null);
+    save();
+    return S.settings.tasten;
+  }
   function tastenBelegung() {
-    var id = tastenProfilId();
-    if (!id) return null;
-    var t = profile(id).tasten;
+    var t = tastenGeraetNachruesten();
+    if (!t) { var id = tastenAltProfilId(); t = id ? profile(id).tasten : null; }
     return t && typeof t === 'object' && Object.keys(t).length ? t : null;
   }
   function tastenName(code) {
@@ -8750,27 +8784,25 @@
     return namen[code] || code;
   }
   function einstTastenHtml() {
-    var profile_ = activeProfiles().filter(function (p) { return !p.bot; });
-    if (!profile_.length) return '';
-    var pid = tastenProfilId() || profile_[0].id;
-    var p = profile(pid), t = (p.tasten && typeof p.tasten === 'object') ? p.tasten : {};
+    var t = tastenGeraetNachruesten() || {};
     var lernt = UI.tastenLernen;
-    var wahl = '<select class="ei-auswahl" data-role="tasten-profil" aria-label="Belegung von">' + profile_.map(function (q) {
-      return '<option value="' + esc(q.id) + '"' + (q.id === pid ? ' selected' : '') + '>' + esc(q.name) + '</option>';
-    }).join('') + '</select>';
+    var mitBelegung = S.profiles.filter(function (q) { return !q.bot && !q.hidden && q.tasten && typeof q.tasten === 'object' && Object.keys(q.tasten).length; });
+    var holen = mitBelegung.length ? '<select class="ei-auswahl" data-role="tasten-uebernehmen" aria-label="Belegung von einem Profil übernehmen"><option value="">Profil wählen …</option>' + mitBelegung.map(function (q) {
+      return '<option value="' + esc(q.id) + '">' + esc(q.name) + '</option>';
+    }).join('') + '</select>' : '';
     var zeilen = TASTEN_FUNKTIONEN.map(function (f) {
       var eigen = t[f[0]];
       var jetzt = lernt === f[0];
       return '<div class="ei-taste' + (jetzt ? ' lernt' : '') + '"><span class="ei-zt"><b>' + esc(f[1]) + '</b>' + (f[2] ? '<small>' + esc(f[2]) + '</small>' : '') + '</span>' +
         '<span class="ei-taste-wert' + (eigen ? ' eigen' : '') + '">' + (jetzt ? 'Taste drücken …' : esc(tastenName(eigen || f[4]))) + '</span>' +
-        '<button type="button" class="ei-knopf" data-action="tasten-lernen" data-value="' + f[0] + '">' + (jetzt ? 'Abbrechen' : 'Neu belegen') + '</button></div>';
+        '<button type="button" class="ei-knopf" data-action="tasten-lernen" data-value="' + f[0] + '" aria-label="' + esc(f[1]) + (jetzt ? ': Abbrechen' : ' neu belegen') + '">' + (jetzt ? 'Abbrechen' : 'Neu belegen') + '</button></div>';
     }).join('');
-    return '<div class="ei-abschnitt ei-tasten"><b class="ei-ab-titel">Tastatur</b>' +
-      '<span class="ei-unter">Standard ist der Ziffernblock. Jede Funktion lässt sich auf eine eigene Taste legen: „Neu belegen“ tippen, dann die Taste auf deinem Eingabegerät drücken. Gespeichert wird am Profil, an diesem Gerät gilt die Belegung des gewählten Profils.</span>' +
-      eiZeile('Belegung von', 'Wessen Tasten an diesem Gerät gelten', wahl, 'ei-zeile-breit') +
+    return '<div class="ei-abschnitt ei-tasten"><b class="ei-ab-titel">Tastatur an diesem Gerät</b>' +
+      '<span class="ei-unter">Standard ist der Ziffernblock. Jedes Gerät merkt sich seine eigene Belegung: „Neu belegen“ wählen, dann die Taste auf dem Eingabegerät drücken. Bedienung überall: Tab und Pfeile wählen, Enter drückt, Esc schließt bzw. öffnet im Spiel das Menü.</span>' +
+      (holen ? eiZeile('Von Profil übernehmen', 'Belegung eines Profils auf dieses Gerät holen', holen, 'ei-zeile-breit') : '') +
       (UI.tastenMeldung ? '<p class="ei-meldung" role="status">' + esc(UI.tastenMeldung) + '</p>' : '') +
       '<div class="ei-tasten-liste">' + zeilen + '</div>' +
-      (Object.keys(t).length ? '<div class="ei-zeile"><span class="ei-zt"><b>Standard wiederherstellen</b><small>Alle Tasten dieses Profils wieder auf den Ziffernblock</small></span><span class="ei-rechts"><button type="button" class="ei-knopf" data-action="tasten-standard">Zurücksetzen</button></span></div>' : '') +
+      (Object.keys(t).length ? '<div class="ei-zeile"><span class="ei-zt"><b>Standard wiederherstellen</b><small>Alle Tasten an diesem Gerät wieder auf den Ziffernblock</small></span><span class="ei-rechts"><button type="button" class="ei-knopf" data-action="tasten-standard">Zurücksetzen</button></span></div>' : '') +
       '</div>';
   }
 
@@ -20635,7 +20667,16 @@
     if (auf) {
       var aktiv = document.activeElement;
       menueRueckFokus = aktiv && aktiv !== document.body && !el.contains(aktiv) ? aktiv : null;
-      var ziel = el.querySelector('button:not([disabled]), [role="button"]');
+      /* Erster sichtbarer Knopf, aber nie gleich "Spiel verlassen" oder
+         ein roter - ein Enter zu viel waere sonst das Ende des Spiels. */
+      var knoepfe = Array.prototype.filter.call(el.querySelectorAll('button:not([disabled]), [role="button"]'), function (b) {
+        return b.offsetParent !== null && !b.closest('.hidden');
+      });
+      var RISKANT = { 'leave-game': 1, 'session-ende': 1, 'spiel-ende': 1, 'liga-aufgabe': 1, 'kw-ende': 1, 'to-tournament': 1 };
+      var ziel = knoepfe.filter(function (b) { return b.getAttribute('data-action') === 'game-menu-zu'; })[0] ||
+        knoepfe.filter(function (b) {
+          return !b.classList.contains('game-menu-raus') && !b.classList.contains('danger') && !RISKANT[b.getAttribute('data-action')];
+        })[0] || knoepfe[0];
       if (ziel) ziel.focus({ preventScroll: true });
     } else {
       var zurueck = menueRueckFokus;
@@ -26069,13 +26110,11 @@
         var tlF = el.getAttribute('data-value');
         UI.tastenLernen = UI.tastenLernen === tlF ? null : tlF;
         UI.tastenMeldung = '';
-        if (!tastenProfilId()) { var tlErst = activeProfiles().filter(function (p) { return !p.bot; })[0]; if (tlErst) S.settings.tastenProfil = tlErst.id; }
         render();
         break;
       }
       case 'tasten-standard': {
-        var tsId = tastenProfilId();
-        if (tsId) { delete profile(tsId).tasten; UI.tastenLernen = null; UI.tastenMeldung = 'Wieder der Ziffernblock.'; save(); render(); }
+        S.settings.tasten = {}; UI.tastenLernen = null; UI.tastenMeldung = 'Wieder der Ziffernblock.'; save(); render();
         break;
       }
       /* Spielmenue: gemischte Eingabe an/aus. Die Handwahl (Punkte bzw.
@@ -27256,20 +27295,22 @@
     ev.preventDefault(); ev.stopImmediatePropagation();
     var f = UI.tastenLernen;
     UI.tastenLernen = null;
-    var id = tastenProfilId();
-    if (!id || ev.repeat) { render(); return true; }
+    if (ev.repeat) { render(); return true; }
     var code = ev.code || ev.key || '';
     if (!code) { render(); return true; }
-    var p = profile(id), t = p.tasten && typeof p.tasten === 'object' ? p.tasten : {};
+    var t = tastenKopie(tastenGeraetNachruesten() || tastenBelegung());
     var weg = [];
     /* Eine Taste hat genau eine Funktion: wer sie vorher hatte, faellt auf
        seine Standardtaste zurueck. */
     Object.keys(t).forEach(function (k) { if (k !== f && t[k] === code) { delete t[k]; weg.push(tastenFunktion(k)[1]); } });
     var fd = tastenFunktion(f);
     if (fd && fd[4] === code) delete t[f]; else t[f] = code;
-    p.tasten = t;
-    if (!Object.keys(t).length) delete p.tasten;
-    UI.tastenMeldung = (fd ? fd[1] : f) + ' liegt jetzt auf ' + tastenName(code) + '.' + (weg.length ? ' ' + weg.join(', ') + ' wieder auf Standard.' : '');
+    S.settings.tasten = t;
+    /* Hatte eine andere Funktion diese Taste als Standard (und keine
+       eigene), ist sie jetzt ohne Taste - das sagen. */
+    var verdraengt = TASTEN_FUNKTIONEN.filter(function (g) { return g[0] !== f && g[4] === code && !t[g[0]]; }).map(function (g) { return g[1]; });
+    UI.tastenMeldung = (fd ? fd[1] : f) + ' liegt jetzt auf ' + tastenName(code) + '.' + (weg.length ? ' ' + weg.join(', ') + ' wieder auf Standard.' : '') +
+      (verdraengt.length ? ' Achtung: ' + verdraengt.join(', ') + ' hatte diese Taste bisher – bitte neu belegen.' : '');
     save(); render();
     return true;
   }
@@ -27297,9 +27338,12 @@
   }, true);
   window.addEventListener('keyup', function (ev) { tastenUebersetzen(ev, 'keyup'); }, true);
   document.addEventListener('change', function (ev) {
-    var sel = ev.target && ev.target.closest ? ev.target.closest('[data-role="tasten-profil"]') : null;
-    if (!sel) return;
-    S.settings.tastenProfil = sel.value; UI.tastenLernen = null; UI.tastenMeldung = '';
+    var sel = ev.target && ev.target.closest ? ev.target.closest('[data-role="tasten-uebernehmen"]') : null;
+    if (!sel || !sel.value) return;
+    var q = profile(sel.value);
+    if (!q) return;
+    S.settings.tasten = tastenKopie(q.tasten); UI.tastenLernen = null;
+    UI.tastenMeldung = 'Belegung von ' + q.name + ' übernommen.';
     save(); render();
   });
   window.addEventListener('keydown', function () { document.body.classList.add('tastatur'); }, true);
@@ -27432,7 +27476,7 @@
         return;
       }
     }
-    if (S.screen === 'bulloff' && !UI.overlay && (UI.turnier && turnierErlaubt() || UI.bullTastatur || bPfeil || ev.key === 'Tab')) {
+    if (S.screen === 'bulloff' && !UI.overlay && (UI.turnier && turnierErlaubt() || UI.bullTastatur || bPfeil || ev.key === 'Tab' || ev.key === 'Enter')) {
       var bKnoepfe = document.querySelectorAll('#bulloff-buttons [data-action="pick-starter"]');
       if (bKnoepfe.length) {
         /* Hinter den Kandidaten steht als letzte Wahl "Zurueck" (Index n):
@@ -27463,6 +27507,8 @@
         }
         if (ev.key === 'Enter' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#screen-bulloff button'))) {
           ev.preventDefault();
+          /* Gehaltenes Enter (aus dem Spielplan) waehlt niemanden. */
+          if (ev.repeat) { ev.stopImmediatePropagation(); return; }
           /* Dieses Enter ist verbraucht: sonst kaeme es gleich danach im
              frisch geoeffneten Spielfeld an und buchte dort fuer den
              Bull-Sieger eine 0 - dann waere sofort der andere dran. */
@@ -27994,6 +28040,15 @@
     if (UI.overlay) return $('overlay-card');
     if (UI.menu && SPIEL_SCREENS[S.screen]) return document.querySelector('.game-menu:not(.hidden) .game-menu-karte');
     if (PFEIL_SCREENS[S.screen] && S.screen !== 'tournament') return document.querySelector('.screen.active');
+    /* Spielbilder mit Knopf-Raster (Cricket, RTW, Finisher, Kaiwen, Hunter):
+       steht der Fokus schon auf einem Knopf darin (per Tab dorthin), wandern
+       die Pfeile weiter und der Fokus bleibt nach dem Buchen am selben Feld.
+       Das X01-Spielbild nicht - dort gehoeren Tab und Ziffern der Eingabe. */
+    if (SPIEL_SCREENS[S.screen] && S.screen !== 'game' && !UI.menu && !(S.screen === 'finisher' && UI.finFern) && !(S.screen === 'kaiwen' && UI.kwFern)) {
+      var sc = document.querySelector('.screen.active'), akt = document.activeElement;
+      if (sc && akt && akt !== document.body && sc.contains(akt)) return sc;
+      if (sc && UI.fokusMerk && UI.fokusMerk.indexOf('BUTTON|') === 0) return sc;
+    }
     return null;
   }
   function pfeilSichtbar(el) {
@@ -28154,6 +28209,54 @@
     /* Enter und Leertaste: der Browser drueckt Knoepfe selbst; hier nur
        sicherstellen, dass ohne Markierung nichts Unerwartetes passiert. */
   }, true);
+
+  /* Tab bleibt im offenen Spielmenue (wie in den Dialogen): Shift+Tab
+     rueckwaerts, am Ende wieder vorn. */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Tab' || !UI.menu || !SPIEL_SCREENS[S.screen] || UI.overlay) return;
+    var karte = document.querySelector('.game-menu:not(.hidden) .game-menu-karte');
+    if (!karte) return;
+    var ziele = pfeilZiele(karte);
+    if (!ziele.length) return;
+    ev.preventDefault();
+    var i = ziele.indexOf(document.activeElement);
+    var n = i < 0 ? (ev.shiftKey ? ziele.length - 1 : 0) : (i + (ev.shiftKey ? -1 : 1) + ziele.length) % ziele.length;
+    ziele[n].focus({ preventScroll: true });
+  });
+
+  /* Esc im Spielbild oeffnet das Menue (Julius 07.12.: die ganze App per
+     Tastatur). Laeuft als letzter Lauscher: wer Esc schon fuer sich
+     genommen hat (Fernsteuerung verlassen, Menue schliessen, Dialog zu,
+     Feld verlassen), hat preventDefault gerufen - dann passiert hier nichts. */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || ev.repeat) return;
+    if (!SPIEL_SCREENS[S.screen] || UI.overlay || UI.menu) return;
+    if (S.screen === 'game' && UI.turnier) return;
+    if ((S.screen === 'finisher' && UI.finFern) || (S.screen === 'kaiwen' && UI.kwFern)) return;
+    var ziel = ev.target;
+    if (ziel && ziel.closest && ziel.closest('input, select, textarea, [contenteditable="true"], [contenteditable=""]')) return;
+    var knopf = document.querySelector('.screen.active [data-action="game-menu"]');
+    if (!knopf) return;
+    ev.preventDefault();
+    handleAction('game-menu', knopf);
+  });
+
+  /* Ein nachgebautes Tab (Ziffernblock "/" oder die eigene Weiter-Taste
+     aus der Belegung) bewegt den Fokus nicht von selbst - der Browser tut
+     das nur fuer echte Tasten. Hat niemand es fuer sich genommen, wandert
+     der Fokus hier zum naechsten Knopf, Shift rueckwaerts. */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Tab' || ev.isTrusted || ev.defaultPrevented) return;
+    var raum = (UI.overlay && $('overlay-card')) || document.body;
+    var ziele = pfeilZiele(raum).filter(function (el) { return el.tabIndex >= 0 && !el.closest('[inert]'); });
+    if (!ziele.length) return;
+    ev.preventDefault();
+    var i = ziele.indexOf(document.activeElement);
+    var n = i < 0 ? (ev.shiftKey ? ziele.length - 1 : 0) : (i + (ev.shiftKey ? -1 : 1) + ziele.length) % ziele.length;
+    ziele[n].focus({ preventScroll: true });
+    if (ziele[n].scrollIntoView) ziele[n].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    UI.fokusMerk = fokusSchluessel(ziele[n]);
+  });
 
   /* ================= Start ================= */
   S = load() || newState();
