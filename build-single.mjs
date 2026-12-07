@@ -44,9 +44,12 @@ const quelltext = (t) => JSON.stringify(t).replace(/<\//g, '<\\/');
 const js = [read('js/liga-sdm.js').replace(/<\//g, '<\\/'), read('js/liga-daten.js'), read('js/sound.js'), engineSrc,
   'window.__CHECKOUT_ENGINE_SRC = ' + quelltext(engineSrc) + ';\nwindow.__CHECKOUT_WORKER_SRC = ' + quelltext(workerSrc) + ';',
   read('js/checkout.js'), read('js/app.js')]
-  // Ohne Nachbardateien gibt es keinen Service Worker zu registrieren.
+  // Ohne Nachbardateien gibt es keinen Service Worker zu registrieren. Der
+  // Block (mit Update-Logik, eigene Funktionen darin) endet mit der
+  // schliessenden Klammer auf Einrueckung 2 vor dem Test-Kommentar.
   .join('\n')
-  .replace(/\n\s*if \('serviceWorker' in navigator[\s\S]*?\n\s*\}\n/, '\n');
+  .replace(/\n  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n(?=\n  \/\/ Für Tests)/, '\n');
+if (/serviceWorker\.register|sw-neue-version/.test(js)) throw new Error('Service-Worker-Block im Buendel nicht entfernt');
 
 const html = read('index.html');
 const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>')).trim()

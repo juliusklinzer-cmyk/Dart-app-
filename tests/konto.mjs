@@ -1828,7 +1828,7 @@ async function main() {
         const merkTobi = await tobi.page.evaluate(() => { const S = window.__dart.state(); const m = JSON.stringify({ t: S.tour, m: S.matches, c: S.current }); return m; });
         await tobi.page.evaluate(() => { const D = window.__dart, S = D.state(); S.tour = null; S.matches = []; S.current = null; D.save(); D.setScreen('setup'); });
         await tobi.page.evaluate(() => window.__dart.ligaLiveHolen());
-        check('am Geraet ohne das Spiel: das Startbild zeigt "Ligaspiel laeuft" und fuehrt zu Online', await warteBis(tobi.page, () => /Ligaspiel/.test((document.querySelector('#beitreten-box:not(.hidden) .beitreten-online') || {}).textContent || ''), null, 5000));
+        check('am Geraet ohne das Spiel: das Startbild zeigt "Ligaspiel laeuft" und fuehrt direkt zum Live-Ticker', await warteBis(tobi.page, () => { const z = document.querySelector('#beitreten-box:not(.hidden) .beitreten-online'); return !!z && /Ligaspiel/.test(z.textContent) && z.getAttribute('data-action') === 'live-ansehen' && !!z.getAttribute('data-k'); }, null, 5000), await tobi.page.evaluate(() => (document.getElementById('beitreten-box') || {}).outerHTML));
         await tobi.page.evaluate(() => window.__dart.setScreen('online'));
         check('im Reiter Online: "Zuschauen" beim Ligaspiel', await warteBis(tobi.page, () => !!document.querySelector('#screen-online .on-liga [data-action="live-ansehen"]'), null, 5000));
         check('"Als Board beitreten" statt "Mitmachen" beim Ligaspiel', /als board beitreten/i.test(await tobi.page.locator('#screen-online .on-liga').innerText()));
