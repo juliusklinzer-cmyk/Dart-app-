@@ -1119,6 +1119,15 @@ Solo Boost.
    abmelden, Verlassen, Turnier beenden.
 7. **Nachzügler und Frühgeher** – „Spieler nachtragen oder abmelden" im Menü der
    Turnierseite ergänzt einen Spieler samt Spielen gegen alle bisherigen Teilnehmer.
+   Die Spiele hängen nicht hinten an, sondern kommen ab der laufenden Runde in den
+   Plan: höchstens zwei je Runde, solange er aufholt, danach eins je Runde (reichen die
+   geplanten Runden nicht, folgen eigene Runden mit je einem Spiel). Im geteilten
+   Turnier geht der erweiterte Plan sofort an den Server (`POST /api/tournaments/:id/plan`
+   nimmt neue Partien an, keine darf wegfallen); die anderen Geräte übernehmen Spieler,
+   Partien und deren Ergebnisse beim nächsten Abgleich, Tabelle und Sieger sind überall
+   gleich. Tragen zwei Geräte gleichzeitig nach, setzt das langsamere auf den Plan des
+   schnelleren auf und plant die Partie der beiden Nachzügler dazu. Auch Abmeldungen
+   reisen im Plan mit (`raus`).
    Wer früher gehen muss, wird abgemeldet – auch mitten im Spiel über das Menü
    („Spieler muss gehen"). Zur Wahl: **An die Gegner werten** (eine angefangene
    Partie zählt als Aufgabe, die geworfenen Legs bleiben in der Statistik und die

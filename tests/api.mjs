@@ -813,6 +813,21 @@ async function main() {
     }
     r = await julius.ruf('GET', '/api/tournaments/turnier1');
     ok(r.daten.turnier.partien.find((p) => p.matchId === 'm1r1').result.winner === julius_id, 'das fertige Ergebnis bleibt unberuehrt');
+    /* Nachzuegler im freien Turnier (Julius 09.12.): neue Partien duerfen dazukommen. */
+    {
+      const planNz = JSON.parse(JSON.stringify((await julius.ruf('GET', '/api/tournaments/turnier1')).daten.turnier.plan));
+      planNz.matches.push({ id: 'm9r2', round: 2, p: [julius_id, 'gastnz'] });
+      planNz.players = (planNz.players || []).concat('gastnz');
+      planNz.gaeste = Object.assign({}, planNz.gaeste, { gastnz: 'Spaeter Kommer' });
+      planNz.raus = [];
+      r = await tobi.ruf('POST', '/api/tournaments/turnier1/plan', { plan: planNz, basis: 2 });
+      gleich(r.status, 200, 'ein Nachzuegler bringt neue Partien in den Plan');
+      ok(r.daten.turnier.plan.matches.some((m) => m.id === 'm9r2') && r.daten.turnier.plan.planStand === 3, 'die stehen danach im Plan, Stand 3');
+      const doppelt = JSON.parse(JSON.stringify(planNz));
+      doppelt.matches.push({ id: 'm9r2', round: 2, p: [tobi_id, 'gastnz'] });
+      r = await tobi.ruf('POST', '/api/tournaments/turnier1/plan', { plan: doppelt, basis: 3 });
+      gleich(r.status, 400, 'eine Partie zweimal im Plan wird abgelehnt');
+    }
 
     /* Ergebnis nach dem Ende (Funkloch beim Checkout): es landet auch im
        Archiv des Turniers, und das Archiv bekommt einen hoeheren Stand. */
@@ -829,7 +844,7 @@ async function main() {
 
     r = await julius.ruf('POST', '/api/tournaments/turnier1/ende');
     gleich(r.daten.turnier.status, 'beendet', 'das Turnier laesst sich beenden');
-    r = await julius.ruf('POST', '/api/tournaments/turnier1/plan', { plan: plan2, basis: 1 });
+    r = await julius.ruf('POST', '/api/tournaments/turnier1/plan', { plan: plan2, basis: 3 });
     gleich(r.status, 409, 'ein beendetes Turnier aendert keinen Plan mehr');
     r = await tobi.ruf('PUT', '/api/tournaments/turnier1/matches/m2r1', {
       result: { id: 'm2r1', p: [tobi_id, julius_id], winner: tobi_id, legs: [{ winner: tobi_id, visits: [] }], done: true }

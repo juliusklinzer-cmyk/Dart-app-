@@ -17881,22 +17881,96 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* Nachzügler und Frühgeher: Ein laufendes Turnier lässt sich erweitern,
-     und wer geht, dessen offene Spiele entfallen – Gespieltes bleibt. */
+     und wer geht, dessen offene Spiele entfallen – Gespieltes bleibt.
+
+     Nachzuegler (Julius 09.12.): seine Spiele haengen nicht hinten an,
+     sondern kommen in die laufende und die folgenden Runden - hoechstens
+     zwei je Runde, solange er aufholt, danach eins. Im geteilten Turnier
+     geht der erweiterte Plan sofort an den Server, sonst stuenden seine
+     Spiele nur auf diesem Geraet und jedes iPad haette eine andere Tabelle. */
   function addPlayerToTournament(pid) {
     var t = tour();
     if (t.players.indexOf(pid) >= 0 || t.players.length >= 12) return;
-    var lastRound = 0;
-    S.matches.forEach(function (m) { if (m.round > lastRound) lastRound = m.round; });
-    t.players.forEach(function (other) {
-      if ((t.raus || []).indexOf(other) >= 0) return;   // wer schon gegangen ist, spielt nicht mehr
-      S.matches.push({
-        id: uid(), round: lastRound + 1, p: [other, pid],
-        starter: null, legs: [], done: false, winner: null, at: null, added: true
-      });
-    });
+    var gegner = t.players.filter(function (id) { return (t.raus || []).indexOf(id) < 0; });   // wer schon gegangen ist, spielt nicht mehr
+    nachzueglerEinplanen(pid, gegner);
     t.players.push(pid);
     if (S.lineup.indexOf(pid) < 0) S.lineup.push(pid);
+    if (geteiltesTurnier()) {
+      if (!Array.isArray(t.nachOffen)) t.nachOffen = [];
+      if (t.nachOffen.indexOf(pid) < 0) t.nachOffen.push(pid);
+      geteiltenPlanSenden();
+    }
     save();
+  }
+  /* Partien des Nachzueglers pid gegen gegner in die Runden verteilen. */
+  function nachzueglerEinplanen(pid, gegner) {
+    var rest = gegner.filter(function (id) { return id !== pid; });
+    if (!rest.length) return;
+    var letzte = 0;
+    S.matches.forEach(function (m) { if (m.round > letzte) letzte = m.round; });
+    var offen = S.matches.filter(function (m) { return !m.done && !m.void; });
+    var runde = offen.length ? Math.min.apply(null, offen.map(function (m) { return m.round || 1; })) : letzte + 1;
+    for (; rest.length; runde++) {
+      var uebrig = Math.max(letzte - runde + 1, 0);   // Runden ab dieser, die es schon gibt
+      /* Zwei, solange er sonst bis zur letzten Runde nicht aufholt; jenseits
+         der geplanten Runden spielt nur noch er - eins je Runde. */
+      var anzahl = Math.min(rest.length, uebrig > 0 && rest.length > uebrig ? 2 : 1);
+      /* Zuerst, wer in dieser Runde frei ist, dann wer seine Partie schon
+         hinter sich hat - so wartet am wenigsten jemand. */
+      var r = runde;
+      var gewicht = function (id) {
+        var eigene = S.matches.filter(function (m) { return m.round === r && !m.void && m.p.indexOf(id) >= 0; });
+        if (!eigene.length) return 0;
+        return eigene.every(function (m) { return m.done; }) ? 1 : 2;
+      };
+      var sortiert = rest.map(function (id, i) { return { id: id, g: gewicht(id), i: i }; })
+        .sort(function (a, b) { return a.g - b.g || a.i - b.i; });
+      sortiert.slice(0, anzahl).forEach(function (x) {
+        S.matches.push({
+          id: uid(), round: runde, p: [x.id, pid],
+          starter: null, legs: [], done: false, winner: null, at: null, added: true
+        });
+        rest.splice(rest.indexOf(x.id), 1);
+      });
+    }
+    matchesNachRunde();
+  }
+  /* Partien nach Runde ordnen, innerhalb der Runde bleibt die Reihenfolge
+     (die Liste zeigt je Runde einen Block, die naechste Partie ist die
+     erste offene). Auf allen Geraeten gleich, weil der Plan in dieser
+     Reihenfolge reist. */
+  function matchesNachRunde() {
+    var sortiert = S.matches.map(function (m, i) { return { m: m, i: i }; })
+      .sort(function (a, b) { return ((a.m.round || 0) - (b.m.round || 0)) || (a.i - b.i); });
+    sortiert.forEach(function (x, i) { S.matches[i] = x.m; });
+  }
+  /* Nach einem fremden Plan (das andere Geraet hat gleichzeitig jemanden
+     nachgetragen): eigene, noch nicht bestaetigte Nachzuegler wieder
+     einfuegen. Steht er dort schon, gelten die Partien vom Server und die
+     hiesigen, unbegonnenen fallen weg; fehlt ihm eine Paarung (zwei
+     Nachzuegler gleichzeitig), wird sie eingeplant. */
+  function nachzueglerAbgleichen(plan) {
+    var t = S.tour;
+    if (!t || !Array.isArray(t.nachOffen) || !t.nachOffen.length) return;
+    var oben = {};
+    (plan.matches || []).forEach(function (pm) { oben[pm.id] = true; });
+    var planSpieler = Array.isArray(plan.players) ? plan.players : [];
+    t.nachOffen = t.nachOffen.filter(function (pid) {
+      if (planSpieler.indexOf(pid) < 0) return true;
+      S.matches = S.matches.filter(function (m) {
+        return oben[m.id] || m.p.indexOf(pid) < 0 || m.done || m.legs.some(function (l) { return l.visits.length > 0; });
+      });
+      return false;
+    });
+    t.nachOffen.forEach(function (pid) {
+      if (t.players.indexOf(pid) < 0) t.players.push(pid);
+      var fehlt = t.players.filter(function (id) {
+        if (id === pid || (t.raus || []).indexOf(id) >= 0) return false;
+        return !S.matches.some(function (m) { return m.p.indexOf(id) >= 0 && m.p.indexOf(pid) >= 0; });
+      });
+      if (fehlt.length) nachzueglerEinplanen(pid, fehlt);
+    });
+    if (!t.nachOffen.length) delete t.nachOffen;
   }
 
   /* Wer frueher gehen muss (Julius 18.11.: Tobi musste nach einem Leg
@@ -17935,6 +18009,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var t = tour();
     if (!t.raus) t.raus = [];
     if (t.raus.indexOf(pid) < 0) t.raus.push(pid);
+    /* Damit ein spaeterer Nachzuegler am anderen Geraet nicht gegen ihn
+       eingeplant wird. */
+    if (geteiltesTurnier() && !t.liga) geteiltenPlanSenden();
     save();
     return woanders;
   }
@@ -18175,7 +18252,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         geteilt: true, sid: daten.id, cursor: 0, meineScheibe: 'S2',
         angelegtVon: daten.angelegtVonName || null,
         liga: daten.plan.liga || null,
-        planStand: daten.plan.planStand || 0
+        planStand: daten.plan.planStand || 0,
+        raus: Array.isArray(daten.plan.raus) ? daten.plan.raus.slice() : []
       };
       S.matches = planZuMatches(daten.plan);
       S.current = null;
@@ -38243,7 +38321,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var inTour = tourPlayers();
       var rcRaus = (S.tour && S.tour.raus) || [];
       html = '<h3>Spieler im Turnier</h3>' +
-        '<p>Nachzügler bekommen Spiele gegen alle bisherigen Teilnehmer. Wer früher gehen muss, wird abgemeldet: seine offenen Spiele gehen an die Gegner oder entfallen, Gespieltes bleibt.</p>' +
+        '<p>Nachzügler bekommen Spiele gegen alle bisherigen Teilnehmer, eingeplant ab der laufenden Runde mit höchstens zwei Spielen je Runde' + (geteiltesTurnier() ? ', auf allen Geräten im Turnier' : '') + '. Wer früher gehen muss, wird abgemeldet: seine offenen Spiele gehen an die Gegner oder entfallen, Gespieltes bleibt.</p>' +
         '<div class="roster-change">' +
         inTour.map(function (id) {
           var out = !isPlaying(id);
@@ -40302,6 +40380,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return {
       start: S.tour.start, bestOf: S.tour.bestOf, players: S.tour.players.slice(),
       gaeste: gaeste, liga: S.tour.liga, planStand: S.tour.planStand || 0,
+      raus: (S.tour.raus || []).slice(),
       matches: S.matches.map(function (m) {
         return { id: m.id, round: m.round, p: m.p.slice(), starter: m.starter, posPaar: m.posPaar, scheibe: m.scheibe };
       })
@@ -40323,7 +40402,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (!S.tour || S.tour.sid !== sid) { planNochmal = false; return; }
       if (d && d.turnier && d.turnier.plan) { S.tour.planStand = d.turnier.plan.planStand || 0; }
       if (planNochmal) { planNochmal = false; save(); geteiltenPlanSenden(); return; }
-      delete S.tour.planOffen; delete S.tour.planWechsel; save();
+      delete S.tour.planOffen; delete S.tour.planWechsel; delete S.tour.nachOffen; save();
     }).catch(function (e) {
       var nochmal = planNochmal;
       planUnterwegs = false; planNochmal = false;
@@ -40353,7 +40432,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           return;
         }
       }
-      delete S.tour.planWechsel; delete S.tour.planOffen;
+      delete S.tour.planWechsel; delete S.tour.planOffen; delete S.tour.nachOffen;
       UI.overlay = { type: 'hinweis', titel: 'Änderung nur hier',
         text: 'Der Wechsel oder die Nachmeldung kam nicht beim Server an (' + (e.message || 'abgelehnt') + '). Das andere iPad kennt sie noch nicht – bitte dort ebenfalls eintragen oder gleich nochmal versuchen.' };
       render();
@@ -40474,6 +40553,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (S.profiles.some(function (p) { return p.id === gid; })) return;
       S.profiles.push({ id: gid, name: String(g[gid]).slice(0, 30), voll: g[gid], avatar: null, hue: freeHue(), created: Date.now(), gast: true });
     });
+    /* Partien, die das andere Geraet dazugeplant hat (Nachzuegler). */
+    var dazu = (plan.matches || []).filter(function (pm) { return pm && pm.id && Array.isArray(pm.p) && !matchById(pm.id); });
+    if (dazu.length) {
+      planZuMatches({ matches: dazu }).forEach(function (m) { m.added = true; S.matches.push(m); });
+      matchesNachRunde();
+    }
+    /* Wer am anderen Geraet abgemeldet wurde, spielt auch hier nicht mehr mit. */
+    if (Array.isArray(plan.raus) && plan.raus.length) {
+      S.tour.raus = (S.tour.raus || []).concat(plan.raus.filter(function (id) { return (S.tour.raus || []).indexOf(id) < 0; }));
+    }
+    nachzueglerAbgleichen(plan);
     (plan.matches || []).forEach(function (pm) {
       var m = matchById(pm.id);
       if (!m || m.done || S.current === m.id) return;
