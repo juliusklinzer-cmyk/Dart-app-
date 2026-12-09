@@ -1424,6 +1424,126 @@ check('Nachzügler steht in der Tabelle', (await st()).length === 5);
 
 });
 
+await gruppe('Nachzügler: Runden und alle Geräte (Julius 09.12.)', async () => {
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+/* Sechs Spieler, Kreis-Plan mit fünf Runden, Runde 1 und 2 gespielt. */
+const nz = await page.evaluate(() => {
+  const D = window.__dart, S = D.state();
+  const ids = ['na', 'nb', 'nc', 'nd', 'ne', 'nf', 'ng', 'nh'];
+  ids.forEach((id, i) => { if (!S.profiles.some((p) => p.id === id)) S.profiles.push({ id, name: 'Spieler ' + id, avatar: null, hue: 30 * i, created: Date.now() }); });
+  const sechs = ids.slice(0, 6);
+  const list = sechs.slice(), matches = [];
+  for (let r = 0; r < 5; r++) {
+    for (let i = 0; i < 3; i++) matches.push({ id: 'nz' + r + i, round: r + 1, p: [list[i], list[5 - i]], starter: null, legs: [], done: r < 2, winner: r < 2 ? list[i] : null, at: r < 2 ? Date.now() : null });
+    list.splice(1, 0, list.pop());
+  }
+  S.tour = { start: 501, bestOf: 1, players: sechs.slice() };
+  S.lineup = sechs.slice();
+  S.matches = matches;
+  S.screen = 'tournament';
+  D.action('add-player', { getAttribute: () => 'ng' });
+  const neu = S.matches.filter((m) => m.p.includes('ng'));
+  const jeRunde = {};
+  neu.forEach((m) => { jeRunde[m.round] = (jeRunde[m.round] || 0) + 1; });
+  const reihe = S.matches.map((m) => m.round);
+  return { anzahl: neu.length, gegner: neu.map((m) => m.p[0]).sort().join(), jeRunde, sortiert: reihe.every((r, i) => i === 0 || reihe[i - 1] <= r), naechste: D.state().matches.find((m) => !m.done && !m.void).round };
+});
+check('Nachzügler: ein Spiel gegen jeden', nz.anzahl === 6 && nz.gegner === 'na,nb,nc,nd,ne,nf', JSON.stringify(nz));
+check('Nachholspiele ab der laufenden Runde, höchstens zwei je Runde', nz.jeRunde[3] === 2 && nz.jeRunde[4] === 2 && nz.jeRunde[5] === 2 && !nz.jeRunde[6], JSON.stringify(nz.jeRunde));
+check('Spielplan bleibt nach Runden geordnet, es geht in Runde 3 weiter', nz.sortiert && nz.naechste === 3, JSON.stringify(nz));
+
+/* Kommt er erst in der letzten Runde, holt er zwei je Runde auf und danach eins je Runde. */
+const spaet = await page.evaluate(() => {
+  const D = window.__dart, S = D.state();
+  S.matches.forEach((m) => { if (m.round <= 4 && !m.p.includes('ng')) { m.done = true; m.winner = m.p[0]; m.at = Date.now(); } });
+  S.matches.forEach((m) => { if (m.p.includes('ng') && m.round <= 4) { m.done = true; m.winner = 'ng'; m.at = Date.now(); } });
+  D.action('add-player', { getAttribute: () => 'nh' });
+  const jeRunde = {};
+  S.matches.filter((m) => m.p.includes('nh')).forEach((m) => { jeRunde[m.round] = (jeRunde[m.round] || 0) + 1; });
+  return jeRunde;
+});
+check('später Nachzügler: 2 in der laufenden Runde, danach je Runde eins', spaet[5] === 2 && spaet[6] === 1 && spaet[7] === 1 && spaet[8] === 1 && spaet[9] === 1 && spaet[10] === 1, JSON.stringify(spaet));
+
+/* Ohne Server-Teil (Single-File-Bündel) gibt es kein geteiltes Turnier. */
+if (await page.evaluate(() => !!(window.DartSync && window.DartSync.turnier))) {
+/* Geteiltes Turnier: der erweiterte Plan geht sofort an den Server ... */
+const gesendet = await page.evaluate(async () => {
+  const D = window.__dart, S = D.state();
+  S.profiles.push({ id: 'ni', name: 'Spieler ni', avatar: null, hue: 99, created: Date.now() });
+  S.tour.geteilt = true; S.tour.sid = 'nz_turnier'; S.tour.planStand = 4;
+  let plan = null, basis = null;
+  const alt = window.DartSync.turnier.planAendern;
+  window.DartSync.turnier.planAendern = (p, b) => { plan = JSON.parse(JSON.stringify(p)); basis = b; return Promise.resolve({ turnier: { plan: Object.assign({}, p, { planStand: b + 1 }) } }); };
+  const vorher = S.matches.map((m) => m.id);
+  D.action('add-player', { getAttribute: () => 'ni' });
+  await new Promise((w) => setTimeout(w, 50));
+  window.DartSync.turnier.planAendern = alt;
+  return { plan, basis, vorher, stand: S.tour.planStand, offen: !!S.tour.planOffen, nachOffen: S.tour.nachOffen || null };
+});
+const neuIds = gesendet.plan ? gesendet.plan.matches.map((m) => m.id).filter((id) => !gesendet.vorher.includes(id)) : [];
+check('geteiltes Turnier: Nachtragen schickt den Plan mit den neuen Partien an den Server',
+  gesendet.plan && gesendet.basis === 4 && gesendet.plan.players.includes('ni') && neuIds.length === 8 && gesendet.vorher.every((id) => gesendet.plan.matches.some((m) => m.id === id)),
+  JSON.stringify({ basis: gesendet.basis, neu: neuIds.length }));
+check('... und danach ist nichts mehr offen', gesendet.stand === 5 && !gesendet.offen && gesendet.nachOffen === null, JSON.stringify(gesendet.stand));
+
+/* ... und das andere Gerät übernimmt Spieler, Partien (gleiche Reihenfolge) und ihre Ergebnisse. */
+const drueben = await page.evaluate((g) => {
+  const D = window.__dart, S = D.state();
+  const neu = g.plan.matches.filter((m) => !g.vorher.includes(m.id));
+  /* Stand des anderen Geraets: ohne den Nachzuegler und seine Partien. */
+  S.tour.players = S.tour.players.filter((id) => id !== 'ni');
+  S.matches = S.matches.filter((m) => !m.p.includes('ni'));
+  S.tour.planStand = 4;
+  const erste = neu[0];
+  const ergebnis = { id: erste.id, round: erste.round, p: erste.p.slice(), starter: erste.p[0], legs: [{ starter: erste.p[0], winner: 'ni', visits: [] }], done: true, winner: 'ni', at: Date.now() };
+  D.uebernehmeTurnier({ id: 'nz_turnier', plan: Object.assign({}, g.plan, { planStand: 5 }), partien: [{ matchId: erste.id, result: ergebnis }] });
+  const tab = D.standings();
+  return {
+    reihe: S.matches.map((m) => m.id).join() === g.plan.matches.map((m) => m.id).join(),
+    dabei: S.tour.players.includes('ni'),
+    sieg: (tab.find((x) => x.id === 'ni') || {}).won,
+    stand: S.tour.planStand
+  };
+}, gesendet);
+check('anderes Gerät: Nachzügler mit allen Partien in derselben Reihenfolge', drueben.reihe && drueben.dabei && drueben.stand === 5, JSON.stringify(drueben));
+check('anderes Gerät: sein Ergebnis zählt dort in der Tabelle', drueben.sieg === 1, JSON.stringify(drueben));
+/* Beide Geräte tragen gleichzeitig je einen Nachzügler nach: das langsamere bekommt 409,
+   übernimmt den fremden Plan, plant die Paarung der beiden dazu und schickt nochmal. */
+const zugleich = await page.evaluate(async () => {
+  const D = window.__dart, S = D.state();
+  ['nj', 'nk'].forEach((id) => S.profiles.push({ id, name: 'Spieler ' + id, avatar: null, hue: 77, created: Date.now() }));
+  const basisPlan = { start: 501, bestOf: 1, players: S.tour.players.slice(), gaeste: {}, raus: [],
+    matches: S.matches.map((m) => ({ id: m.id, round: m.round, p: m.p.slice() })) };
+  /* Fremder Plan: nj mit einer Partie gegen jeden. */
+  const fremd = JSON.parse(JSON.stringify(basisPlan));
+  fremd.players.push('nj');
+  basisPlan.players.forEach((id, i) => fremd.matches.push({ id: 'fremd' + i, round: 20, p: [id, 'nj'] }));
+  fremd.planStand = 6;
+  const gesendet = [];
+  const alt = window.DartSync.turnier.planAendern;
+  window.DartSync.turnier.planAendern = (p, b) => {
+    gesendet.push({ p: JSON.parse(JSON.stringify(p)), b });
+    if (gesendet.length === 1) { const e = new Error('Plan geändert'); e.status = 409; e.daten = { turnier: { id: 'nz_turnier', plan: fremd, partien: [] } }; return Promise.reject(e); }
+    return Promise.resolve({ turnier: { plan: Object.assign({}, p, { planStand: b + 1 }) } });
+  };
+  D.action('add-player', { getAttribute: () => 'nk' });
+  await new Promise((w) => setTimeout(w, 100));
+  window.DartSync.turnier.planAendern = alt;
+  const letzt = gesendet[gesendet.length - 1];
+  const paar = (a, b) => letzt.p.matches.filter((m) => m.p.includes(a) && m.p.includes(b)).length;
+  const ids = letzt.p.matches.map((m) => m.id);
+  return { mal: gesendet.length, basis: letzt.b, beide: letzt.p.players.includes('nj') && letzt.p.players.includes('nk'),
+    paarJK: paar('nj', 'nk'), fremdDa: fremd.matches.every((m) => ids.includes(m.id)), doppelt: ids.length !== new Set(ids).size,
+    nkGegenAlle: basisPlan.players.every((id) => paar(id, 'nk') === 1), offen: !!S.tour.planOffen };
+});
+check('gleichzeitige Nachzügler: zweiter Versuch auf dem fremden Plan, beide drin, gegeneinander eingeplant',
+  zugleich.mal === 2 && zugleich.basis === 6 && zugleich.beide && zugleich.paarJK === 1 && zugleich.fremdDa && !zugleich.doppelt && zugleich.nkGegenAlle && !zugleich.offen,
+  JSON.stringify(zugleich));
+}
+await page.evaluate(() => { const S = window.__dart.state(); S.tour = null; S.matches = []; S.screen = 'setup'; window.__dart.save && window.__dart.save(); });
+});
+
 await gruppe('Früher gehen, zwei Scheiben, Zwischendurch (Julius 18.11.)', async () => {
 await page.evaluate(() => localStorage.clear());
 await page.reload();

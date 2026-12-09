@@ -815,6 +815,7 @@ export function createApi(db, config) {
     liste(plan.matches, 'Spielplan: Partien');
     plan.matches.forEach((m) => pruefePartie(m, 'Spielplan'));
     namensListe(plan.gaeste, 'Spielplan: Gaeste');
+    if (plan.raus !== undefined) idListe(plan.raus, 'Spielplan: Abgemeldete');
   }
 
   /* S7: Legs eines 501-Stands, wie der Zuschauer-Ticker (js/live.js,
@@ -1393,7 +1394,8 @@ export function createApi(db, config) {
   }
 
   /* Spielplan eines laufenden geteilten Turniers aendern - fuer den
-     Spielerwechsel im Ligaspiel an zwei iPads. Der Plan traegt einen Zaehler
+     Spielerwechsel im Ligaspiel an zwei iPads und fuer Nachzuegler im
+     freien Turnier (neue Partien kommen dazu). Der Plan traegt einen Zaehler
      (planStand): wer gegen einen veralteten Plan schreibt, bekommt 409 mit
      dem aktuellen Stand, statt den Wechsel des anderen Geraets zu
      ueberschreiben. Die Partien selbst (Kennungen, Ergebnisse) bleiben. */
@@ -1413,9 +1415,13 @@ export function createApi(db, config) {
     if ((Number(body.basis) || 0) !== altStand) {
       return sendJson(res, 409, { fehler: 'Der Spielplan wurde gerade auf dem anderen Gerät geändert.', turnier: turnierAntwort(t, 0, u) });
     }
-    const altIds = (alt.matches || []).map((m) => m.id).sort().join(',');
-    const neuIds = body.plan.matches.map((m) => m.id).sort().join(',');
-    if (altIds !== neuIds) throw new HttpFehler(400, 'Die Partien des Spielplans duerfen sich nicht aendern.');
+    /* Partien duerfen dazukommen (Nachzuegler im freien Turnier, Julius
+       09.12.: seine Spiele standen sonst nur auf dem Geraet, an dem er
+       nachgetragen wurde), aber keine darf verschwinden - Ergebnisse
+       haengen an ihren Kennungen. */
+    const neuIds = new Set(body.plan.matches.map((m) => m.id));
+    if (neuIds.size !== body.plan.matches.length) throw new HttpFehler(400, 'Eine Partie steht doppelt im Spielplan.');
+    if ((alt.matches || []).some((m) => !neuIds.has(m.id))) throw new HttpFehler(400, 'Partien des Spielplans duerfen nicht wegfallen.');
     const neu = Object.assign({}, body.plan, { planStand: altStand + 1 });
     const planText = JSON.stringify(neu);
     if (planText.length > MAX_INHALT) throw new HttpFehler(413, 'Der Spielplan ist zu gross.');
