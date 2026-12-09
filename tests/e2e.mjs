@@ -2250,9 +2250,9 @@ check('Glückwunsch-Overlay', (await textKlein('#overlay-card')).includes('glüc
 
 await page.locator('#overlay-card [data-action="open-summary"]').click();
 qSum = await text('#summary-box');
-check('Auswertung nennt alle drei', (await page.locator('#summary-box .sg-row').count()) === qIds.length);
+check('Auswertung nennt alle drei (Gegenueberstellung mit drei Spalten statt Endstand)', (await page.locator('#summary-box .eb-vgl-n .eb-vgl-kopf .eb-vgl-name').count()) === qIds.length);
 check('Auswertung nennt den Modus', (await textKlein('#summary-box')).includes('schnelles x01'));
-check('X01-Ende nach Entwurf: Erster vorn, Endstand mit Legs und Ø, Zur Startseite und Revanche', (await page.locator('#summary-box .eb-row.erster').count()) === 1 &&
+check('X01-Ende nach Entwurf: Sieger hervorgehoben, Legs und Ø, Zur Startseite und Revanche', (await page.locator('#summary-box .eb-vgl-name.sieg').count()) === 1 &&
   qSum.includes('Leg') && qSum.includes('Ø') && (await page.locator('#summary-actions [data-action="finish-game"]').count()) === 1 && (await textKlein('#summary-actions')).includes('revanche') &&
   (await page.locator('#screen-summary.sieger #summary-kopf #nav').count()) === 1);
 await page.locator('#summary-actions [data-action="finish-game"]').click();
@@ -2310,6 +2310,16 @@ check('Leg 1 an A: Dialog sagt Leg, nicht Satz', (await textKlein('#overlay-card
   /1 : 0/.test(await text('#overlay-card .lz-leg-titel')));
 await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 check('der Anwurf wechselt', (await dranId()) === sB);
+/* Julius 09.12.: oben steht der Schnitt des laufenden Legs, nicht der des
+   ganzen Spiels - im neuen Leg also erst einmal nichts. */
+check('die Karte zeigt den Leg-Schnitt, im neuen Leg noch leer', await page.evaluate(() => {
+  const w = [...document.querySelectorAll('#lz-spiel .lz-karte .lz-wert')].filter((x) => x.querySelector('span').textContent === 'Leg-Schnitt');
+  return w.length === 2 && w.every((x) => x.querySelector('b').textContent === '–');
+}));
+await typeScore(60);
+check('nach 60 mit drei Darts: Leg-Schnitt 60,0', await page.evaluate(() =>
+  [...document.querySelectorAll('#lz-spiel .lz-karte .lz-wert')].some((x) => x.querySelector('span').textContent === 'Leg-Schnitt' && x.querySelector('b').textContent === '60,0')));
+await page.evaluate(() => window.__dart.undo());
 await legFuer(sB);
 check('1:1 - weiter', await page.evaluate(() => !window.__dart.currentMatch().done));
 {
@@ -2320,6 +2330,16 @@ await page.locator('#overlay-card [data-action="ov-next-leg"]').click();
 await legFuer(sA);
 check('drittes Leg entscheidet', await page.evaluate(() => window.__dart.currentMatch().done));
 await page.locator('#overlay-card [data-action="open-summary"]').click();
+/* Julius 09.12.: neben den Highlights die Gegenueberstellung der beiden,
+   mit dem Average des ganzen Spiels und dem Legstand. */
+check('Spielende zu zweit: Gegenueberstellung mit Legstand, Average des Spiels, der bessere Wert hell', await page.evaluate(() => {
+  const v = document.querySelector('#summary-box .eb-vgl-2');
+  if (!v || !document.querySelector('#summary-box').innerText.toLowerCase().includes('gegenüberstellung')) return false;
+  const z = [...v.querySelectorAll('.eb-vgl-zeile')];
+  const avg = z.find((x) => x.querySelector('span').textContent === 'Average');
+  return v.querySelector('.eb-vgl-stand b').textContent === '2 : 1' && z.length === 10 && !!avg &&
+    avg.querySelectorAll('b').length === 2 && avg.querySelectorAll('b.gut').length === 1;
+}));
 await page.locator('#summary-actions [data-action="finish-game"]').click();
 check('im Archiv mit Best of 3', await page.evaluate(() => {
   const h = window.__dart.state().history.find((x) => x.kind === 'quick' && x.matches[0].bestOf === 3);
