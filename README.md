@@ -922,7 +922,7 @@ Tastatur, Tastenbelegung und das Menü (•••). Im Ligaspiel gibt es nur die
 Entwurf, keine Einzel-Darts – auch nicht über „Einzel-Darts ab Rest“ (Julius 28.11.; Autodarts
 bleibt). **Mit
 Tastatur** stehen zwei große Karten nebeneinander – Name mit Bogen-Position (H1/G2),
-Legs, Schnitt des Einzels, der Rest in Plakatgröße, darunter der Finish-Weg (nur mit
+Legs, Schnitt des laufenden Legs („Leg-Schnitt“, seit 09.12.; der Schnitt des ganzen Einzels steht im Dialog nach dem Leg), der Rest in Plakatgröße, darunter der Finish-Weg (nur mit
 Finish-Anzeigen; ein Tipp bucht ihn) und die letzten sechs Aufnahmen, die jüngste groß
 vorn (ein Tipp darauf korrigiert sie); unten in der Mitte die getippte Zahl. **Von Hand**
 stehen die Karten links untereinander, rechts Meldung, getippte Zahl, Schnellwahl und
@@ -1187,7 +1187,9 @@ alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
   bestes Leg, 100+, 140+, Doppelquote bzw. höchstes Finish); 2 wie im Ligaspiel; 3
   untereinander; 4 im Raster 2 × 2; ab 5 stehen vier Karten: wer eben geworfen hat, wer
   am Wurf ist und die zwei nächsten. Je Karte Legs (bei Sätzen auch Sätze, im Schnellen
-  Spiel über ein Leg die Darts) und Schnitt, der Weg als blaue Felder (antippen bucht das
+  Spiel über ein Leg die Darts) und der Leg-Schnitt (Average nur im laufenden Leg,
+  Julius 09.12.; den Average des ganzen Spiels zeigen der Dialog nach dem Leg als „Ø Spiel“
+  und das Spielende), der Weg als blaue Felder (antippen bucht das
   Finish), die letzten sechs Aufnahmen, die jüngste groß (antippen korrigiert sie).
 - **Mit Tastatur:** eine Spalte je Spieler, unten die getippte Zahl; allein neben der
   Karte die Tabelle Leg | Session | Gesamt mit dem Average je Leg. Allein oder am Handy
@@ -1473,7 +1475,7 @@ gezeichnet statt maßstäblich, der Abstand zur Mitte wird deshalb je Ring umger
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach
 Entwurf: Spieler links und rechts (Rest, Aufnahme mit Finish-Weg gestrichelt, letzte
-Aufnahmen, 3-Dart- und Match-Average, Legs), in der Mitte die Scheibe mit den Darts der
+Aufnahmen, Leg- und Match-Average, Legs), in der Mitte die Scheibe mit den Darts der
 Aufnahme. Seit 07.12. wie im Kaiwen: nur die Zahl des nächsten Ziels (Finish, Stellwurf,
 sonst die 20) in Farbe, der Rest abgedunkelt; vor dem ersten Dart steht die letzte Aufnahme
 gedimmt. Die drei Kästen (Weg bzw. geworfene Pfeile) stehen mittig, die laufende Aufnahme
@@ -1669,7 +1671,12 @@ oder Autodarts genau einen Dart weniger, in der Punkte-Eingabe ohne die letzte A
   Doppelquote; „Zur Startseite“ und „Neue Session“.
 
 - **Schnelles X01**: Legs und höchstes Finish, Ø; Highlights 180er, High-Finish,
-  bestes Leg, höchster Ø, Doppelquote.
+  bestes Leg, höchster Ø, Doppelquote. Seit 09.12. links statt des Endstands die
+  **Gegenüberstellung** der Kontrahenten (bis vier Spieler; ab fünf steht sie in voller
+  Breite unter den Spalten): Legstand bzw. Sätze, Average des ganzen Spiels, First 9,
+  Ø Darts je gewonnenem Leg, bestes Leg, höchste Aufnahme, 180er, 140+, 100+, höchstes
+  Finish und Doppelquote; zu zweit gespiegelt, der bessere Wert hell. Der Kopf mit dem
+  Pokal ist dann etwas kleiner, und die Seite scrollt, wo der Platz nicht reicht.
 - **Cricket**: Felder zu und Punkte, MPR; meiste Marken, höchste MPR, Darts gesamt.
 - **Round the World**: durch mit Bull bzw. erreichte Zahl, Darts; beste Quote, Darts
   bis Bull, Darts gesamt.

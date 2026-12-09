@@ -11606,6 +11606,43 @@ html[data-hell="1"] #screen-tournament.tn .sieger { text-shadow: none; }
 .eb-pb-w { font-family: var(--font-display); font-weight: 400; font-size: 26px; color: var(--t-text); white-space: nowrap; }
 .eb-pb-w i { font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: 14px; color: var(--t-gruen); margin-left: 8px; }
 .eb-leer { margin: 0; font-size: 14px; color: var(--t-leise); }
+/* Gegenueberstellung der Kontrahenten (Julius 09.12.): zu zweit gespiegelt
+   Wert | Zeile | Wert, ab drei Spielern je Spieler eine Spalte. Der bessere
+   Wert ist hell, der andere leise. */
+.eb-vgl { display: flex; flex-direction: column; min-width: 0; }
+.eb-vgl-2 { width: 100%; max-width: 560px; margin: 0 auto; }
+.eb-vgl-kopf, .eb-vgl-zeile { display: grid; align-items: baseline; gap: 12px; }
+.eb-vgl-2 .eb-vgl-kopf, .eb-vgl-2 .eb-vgl-zeile { grid-template-columns: minmax(0, 1fr) minmax(110px, auto) minmax(0, 1fr); }
+.eb-vgl-n .eb-vgl-kopf, .eb-vgl-n .eb-vgl-zeile { grid-template-columns: minmax(110px, 1.3fr) repeat(var(--eb-sp), minmax(0, 1fr)); }
+.eb-vgl-kopf { align-items: end; padding-bottom: 8px; }
+.eb-vgl-name { font-family: var(--font-display); font-weight: 400; font-size: 20px; text-transform: uppercase; color: var(--t-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-vgl-name.sieg { color: var(--t-text); }
+.eb-vgl-name small { display: block; font-family: var(--font-cond); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; color: var(--t-leise); }
+.eb-vgl-stand { display: flex; flex-direction: column; align-items: center; }
+.eb-vgl-stand b { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--t-text); white-space: nowrap; }
+.eb-vgl-stand small { font-family: var(--font-cond); font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+.eb-vgl-zeile { padding: 3px 0; border-top: 1px solid var(--t-linie); }
+.eb-vgl-zeile > span { font-size: 13px; color: var(--t-leise); }
+.eb-vgl-zeile b { font-family: var(--font-cond); font-weight: 700; font-size: 19px; color: var(--t-leise); white-space: nowrap; }
+.eb-vgl-zeile b small { margin-left: 5px; font-size: 13px; font-weight: 600; }
+.eb-vgl-zeile b.gut { color: var(--t-text); }
+.eb-vgl-2 .eb-vgl-kopf .eb-vgl-name:first-child, .eb-vgl-2 .eb-vgl-zeile b:first-child { text-align: right; }
+.eb-vgl-2 .eb-vgl-zeile > span { text-align: center; }
+.eb-vgl-n .eb-vgl-kopf .eb-vgl-name, .eb-vgl-n .eb-vgl-zeile b { text-align: center; }
+.eb-vgl-n .eb-vgl-kopf, .eb-vgl-n .eb-vgl-zeile { gap: 8px; }
+.eb-vgl-n .eb-vgl-name { font-size: 17px; }
+.eb-vgl-n .eb-vgl-zeile b small { display: none; }
+.eb-unten { padding-top: 4px; }
+.eb-unten .eb-vgl { overflow-x: auto; }
+/* Mit Gegenueberstellung wird die Seite laenger: das sonst feste
+   Spielende darf scrollen (iPad hoch, kleine iPads quer, ab fuenf
+   Spielern), und der Pokal-Kopf ist etwas kleiner. */
+#screen-summary.sieger #summary-box:has(.eb-vgl) { overflow-y: auto; overscroll-behavior: contain; }
+.eb:has(.eb-vgl) { gap: 16px; }
+.eb:has(.eb-vgl) .eb-bild { width: 120px; height: 84px; }
+.eb:has(.eb-vgl) .eb-bild::before { width: 200px; height: 200px; }
+.eb:has(.eb-vgl) .eb-svg { width: 80px; height: 80px; }
+.eb:has(.eb-vgl) .eb-kopf h1 { font-size: clamp(30px, 4.8vw, 52px); }
 .eb-ses { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .eb-ses-zahl { font-family: var(--font-display); font-weight: 400; font-size: 72px; line-height: 0.9; color: var(--t-text); }
 .eb-ses-diff { font-size: 13px; color: var(--t-leise); max-width: 170px; }
@@ -31600,6 +31637,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     });
     return darts ? grossKomma(pts / darts * 3, 1) : '–';
   }
+  /* Der Schnitt nur im laufenden Leg (Julius 09.12.: oben in der Zaehltafel
+     der Leg-Average, der Schnitt ueber alle Legs gehoert in die Auswertung).
+     Ein Bust zaehlt seine Darts, aber keine Punkte - wie lzSchnitt. */
+  function lzLegSchnitt(leg, pid, plusPunkte, plusDarts) {
+    var w = grossLegWerte(leg || { visits: [] }, pid);
+    var darts = w.darts + (plusDarts || 0);
+    return darts ? grossKomma((w.pts + (plusPunkte || 0)) / darts * 3, 1) : '–';
+  }
   /* Hoeher ist besser - ausser bei Darts und bestem Leg. Bei Gleichstand
      leuchtet der Sieger. */
   function lzBesser(a, b, kleinerBesser, siegerA) {
@@ -32808,7 +32853,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var istAktiv = pid === active && !m.done;
         var rest = remainingIn(leg, pid) - (istAktiv ? pendingSum : 0);
         var pos = liga && m.posPaar ? (ki === 0 ? 'H' + (m.posPaar[0] + 1) : 'G' + (m.posPaar[1] + 1)) : '';
-        var schnitt = lzSchnitt(m, pid, istAktiv ? pendingSum : 0, istAktiv ? UI.darts.length : 0);
+        var schnitt = lzLegSchnitt(leg, pid, istAktiv ? pendingSum : 0, istAktiv ? UI.darts.length : 0);
         /* Legs (Turnier, Liga, Schnelles Spiel ueber mehrere Legs, bei
            Saetzen auch die Saetze), im Schnellen Spiel ueber ein Leg die Darts. */
         var werte = [];
@@ -32817,7 +32862,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           werte.push([qSt.legs[pid], 'Legs']);
         } else if (schnell) werte.push([dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']);
         else werte.push([legsWon(m, pid), 'Legs']);
-        werte.push([schnitt, 'Schnitt']);
+        werte.push([schnitt, 'Leg-Schnitt']);
         return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
           '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
           '<div class="lz-k-werte">' + werte.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' +
@@ -33235,7 +33280,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<div class="g-mitte"><span class="g-rest">' + rest + '</span>' +
           '<div class="g-kacheln" role="group" aria-label="Aktuelle Aufnahme">' + kacheln.join('') + '</div></div>' +
         '<div class="g-verlauf" aria-label="Letzte Aufnahmen, die jüngste zuerst">' + verlauf + '</div>' +
-        (solo ? '' : '<div class="g-avg"><span>3-Dart Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') +
+        (solo ? '' : '<div class="g-avg"><span>Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') +
         '</section>';
     };
     var treffer = active && !m.done ? UI.darts : [];
@@ -36849,12 +36894,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var emoji = du && !gewonnen ? '🎯' : d.emoji;
     /* Entwurf Spielende (29.11.): Pokal, Titel, Endstand, Highlights als
        Kacheln, Rekord und PB (nur X01 - dort sind die Werte vergleichbar). */
-    var kacheln, vergleich;
+    var kacheln, vergleich, gegenueber = '';
     if (kind === 'quick') {
       var qMap = collectStats([{ matches: [{ p: g.p, legs: g.legs }], start: g.start || 501 }], g.p, true);
       g.p.forEach(function (id) { finalize(qMap[id]); });
       kacheln = ebX01Kacheln(g.p, qMap);
       vergleich = g.zwischendurch ? undefined : ebVergleich(g.p, qMap, [g.id], Date.now(), { schnell: true });
+      /* Ab zwei Spielern die Gegenueberstellung, in der Reihenfolge des
+         Endstands (der Sieger zuerst). */
+      if (g.p.length >= 2) gegenueber = ebGegenueberHtml(g, d.reihen.map(function (r) { return r.id; }), qMap);
     } else {
       /* Andere Spielarten: die bisherigen Highlights als Kacheln ("141 Lenas"). */
       kacheln = d.hl.map(function (z) {
@@ -36865,8 +36913,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('summary-box').innerHTML = ebSeiteHtml({
       titel: titel, sub: sub,
       links: (du ? '<div class="sg-du' + (gewonnen ? ' sieg' : '') + '"><span class="sg-du-tag">Du</span><b>' + (gewonnen ? 'Platz 1' : 'Platz ' + (meIdx + 1) + ' von ' + n) + '</b><span>' + d.reihen[meIdx].zeile + ' · ' + d.reihen[meIdx].key + '</span></div>' : '') +
-        ebEndstandHtml(d.reihen, d.team ? 1 : n),
-      linksTitel: d.label, kacheln: kacheln, vergleich: vergleich
+        (gegenueber && n <= 4 ? gegenueber : ebEndstandHtml(d.reihen, d.team ? 1 : n)),
+      linksTitel: gegenueber && n <= 4 ? 'Gegenüberstellung' : d.label, kacheln: kacheln, vergleich: vergleich,
+      /* Bis vier Spieler steht die Gegenueberstellung statt des Endstands
+         (Namen, Legs und der Average des Spiels stehen ja drin), ab fuenf
+         bleibt der Endstand und sie kommt in voller Breite darunter. */
+      unten: gegenueber && n > 4 ? '<section class="eb-spalte eb-unten"><span class="eb-kt">Gegenüberstellung</span>' + gegenueber + '</section>' : ''
     });
     $('summary-actions').innerHTML = '<div class="sg-aktionen eb-aktionen"><div class="sg-knoepfe">' +
       '<button class="btn ghost" data-action="finish-game">' + (S.game && S.game.zwischendurch && S.matches.length ? 'Zum Turnier' : 'Zur Startseite') + '</button>' +
@@ -37363,6 +37415,71 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     ];
     return k;
   }
+  /* Gegenueberstellung der Kontrahenten (Julius 09.12.: "neben den
+     Highlights auch eine Gegenueberstellung"): die Werte des ganzen Spiels
+     je Spieler nebeneinander, der bessere leuchtet. Hier steht auch der
+     Average ueber alle Legs - in der Zaehltafel steht nur der des Legs.
+     Zu zweit gespiegelt (Wert | Zeile | Wert), ab drei Spielern je Spieler
+     eine Spalte. */
+  function ebGegenueberZeilen(map, ids) {
+    var komma = function (v) { return grossKomma(v, 1); };
+    var Z = [
+      ['Average', function (st) { return st.darts ? st.avg : null; }, komma],
+      ['First 9', function (st) { return st.first9Darts ? st.first9 : null; }, komma],
+      ['Ø Darts je Leg', function (st) { return st.dartsPerLeg || null; }, komma, true],
+      ['Bestes Leg', function (st) { return st.bestLeg || null; }, function (v) { return v + ' D'; }, true],
+      ['Höchste Aufnahme', function (st) { return st.highScore || null; }],
+      ['180er', function (st) { return st.s180; }],
+      ['140+', function (st) { return st.s140; }],
+      ['100+', function (st) { return st.s100; }],
+      ['Höchstes Finish', function (st) { return st.highCO || null; }],
+      ['Doppelquote', function (st) { return st.doubleAttempts ? st.doubleQuote : null; }, function (v, st) { return Math.round(v) + ' %<small>' + st.doubleHits + '/' + st.doubleAttempts + '</small>'; }]
+    ];
+    return Z.map(function (z) {
+      var werte = ids.map(function (id) { var st = map[id]; return st ? z[1](st) : null; });
+      /* Bester Wert: nur, wenn er sich von den anderen abhebt (nicht bei
+         Gleichstand aller und nicht bei lauter Nullen). */
+      var gute = [];
+      var zahlen = werte.filter(function (v) { return v !== null && isFinite(v); });
+      var bestW = zahlen.length ? (z[3] ? Math.min.apply(null, zahlen) : Math.max.apply(null, zahlen)) : null;
+      var alleGleich = zahlen.length === ids.length && zahlen.every(function (v) { return Math.abs(v - bestW) < 1e-9; });
+      if (bestW !== null && (z[3] || bestW > 0) && !alleGleich) {
+        werte.forEach(function (v, i) { if (v !== null && Math.abs(v - bestW) < 1e-9) gute.push(i); });
+      }
+      return {
+        t: z[0], gut: gute,
+        w: werte.map(function (v, i) { return v === null || !isFinite(v) ? '–' : z[2] ? z[2](v, map[ids[i]]) : String(v); })
+      };
+    });
+  }
+  function ebGegenueberHtml(m, ids, map) {
+    var zeilen = ebGegenueberZeilen(map, ids);
+    var sst = mehrereLegs(m) ? satzStand(m) : null;
+    var stand = function (id) { return sst ? (sst.gewinnSaetze > 1 ? sst.saetze[id] : sst.legs[id]) : legsWon(m, id); };
+    var standT = sst && sst.gewinnSaetze > 1 ? 'Sätze' : 'Legs';
+    var sieg = function (id) { return m.winner === id ? ' sieg' : ''; };
+    if (ids.length === 2) {
+      var A = ids[0], B = ids[1];
+      return '<div class="eb-vgl eb-vgl-2" role="table" aria-label="Gegenüberstellung">' +
+        '<div class="eb-vgl-kopf" role="row"><span class="eb-vgl-name' + sieg(A) + '" role="columnheader">' + esc(pname(A)) + '</span>' +
+          '<span class="eb-vgl-stand" role="columnheader"><b>' + stand(A) + ' : ' + stand(B) + '</b><small>' + standT + '</small></span>' +
+          '<span class="eb-vgl-name' + sieg(B) + '" role="columnheader">' + esc(pname(B)) + '</span></div>' +
+        zeilen.map(function (z) {
+          return '<div class="eb-vgl-zeile" role="row"><b class="' + (z.gut.indexOf(0) >= 0 ? 'gut' : '') + '" role="cell">' + z.w[0] + '</b>' +
+            '<span role="rowheader">' + esc(z.t) + '</span>' +
+            '<b class="' + (z.gut.indexOf(1) >= 0 ? 'gut' : '') + '" role="cell">' + z.w[1] + '</b></div>';
+        }).join('') + '</div>';
+    }
+    return '<div class="eb-vgl eb-vgl-n" role="table" aria-label="Gegenüberstellung" style="--eb-sp:' + ids.length + '">' +
+      '<div class="eb-vgl-kopf" role="row"><span role="columnheader"></span>' + ids.map(function (id) {
+        return '<span class="eb-vgl-name' + sieg(id) + '" role="columnheader">' + esc(pname(id)) + '<small>' + standT + ' ' + stand(id) + '</small></span>';
+      }).join('') + '</div>' +
+      zeilen.map(function (z) {
+        return '<div class="eb-vgl-zeile" role="row"><span role="rowheader">' + esc(z.t) + '</span>' + z.w.map(function (w, i) {
+          return '<b class="' + (z.gut.indexOf(i) >= 0 ? 'gut' : '') + '" role="cell">' + w + '</b>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+  }
   /* Rekord und persoenliche Bestleistungen gegen alles VOR diesem Spiel. */
   function ebVergleich(ids, map, ausschluss, bis, opt) {
     opt = opt || {};
@@ -37416,7 +37533,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<section class="eb-spalte eb-links"><span class="eb-kt">' + esc(c.linksTitel || 'Endstand') + '</span>' + c.links + '</section>' +
         '<section class="eb-spalte"><span class="eb-kt">Highlights</span><div class="eb-hl">' + ebKacheln(c.kacheln) + '</div></section>' +
         (c.vergleich === undefined ? '' : '<section class="eb-spalte eb-rechts">' + ebRechtsHtml(c.vergleich) + '</section>') +
-      '</div></div>';
+      '</div>' + (c.unten || '') + '</div>';
   }
   function ebEndstandHtml(reihen, n) {
     return '<div class="sg-liste eb-liste">' + reihen.map(function (r, i) {

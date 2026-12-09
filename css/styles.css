@@ -11591,6 +11591,43 @@ html[data-hell="1"] #screen-tournament.tn .sieger { text-shadow: none; }
 .eb-pb-w { font-family: var(--font-display); font-weight: 400; font-size: 26px; color: var(--t-text); white-space: nowrap; }
 .eb-pb-w i { font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: 14px; color: var(--t-gruen); margin-left: 8px; }
 .eb-leer { margin: 0; font-size: 14px; color: var(--t-leise); }
+/* Gegenueberstellung der Kontrahenten (Julius 09.12.): zu zweit gespiegelt
+   Wert | Zeile | Wert, ab drei Spielern je Spieler eine Spalte. Der bessere
+   Wert ist hell, der andere leise. */
+.eb-vgl { display: flex; flex-direction: column; min-width: 0; }
+.eb-vgl-2 { width: 100%; max-width: 560px; margin: 0 auto; }
+.eb-vgl-kopf, .eb-vgl-zeile { display: grid; align-items: baseline; gap: 12px; }
+.eb-vgl-2 .eb-vgl-kopf, .eb-vgl-2 .eb-vgl-zeile { grid-template-columns: minmax(0, 1fr) minmax(110px, auto) minmax(0, 1fr); }
+.eb-vgl-n .eb-vgl-kopf, .eb-vgl-n .eb-vgl-zeile { grid-template-columns: minmax(110px, 1.3fr) repeat(var(--eb-sp), minmax(0, 1fr)); }
+.eb-vgl-kopf { align-items: end; padding-bottom: 8px; }
+.eb-vgl-name { font-family: var(--font-display); font-weight: 400; font-size: 20px; text-transform: uppercase; color: var(--t-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-vgl-name.sieg { color: var(--t-text); }
+.eb-vgl-name small { display: block; font-family: var(--font-cond); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; color: var(--t-leise); }
+.eb-vgl-stand { display: flex; flex-direction: column; align-items: center; }
+.eb-vgl-stand b { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--t-text); white-space: nowrap; }
+.eb-vgl-stand small { font-family: var(--font-cond); font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+.eb-vgl-zeile { padding: 3px 0; border-top: 1px solid var(--t-linie); }
+.eb-vgl-zeile > span { font-size: 13px; color: var(--t-leise); }
+.eb-vgl-zeile b { font-family: var(--font-cond); font-weight: 700; font-size: 19px; color: var(--t-leise); white-space: nowrap; }
+.eb-vgl-zeile b small { margin-left: 5px; font-size: 13px; font-weight: 600; }
+.eb-vgl-zeile b.gut { color: var(--t-text); }
+.eb-vgl-2 .eb-vgl-kopf .eb-vgl-name:first-child, .eb-vgl-2 .eb-vgl-zeile b:first-child { text-align: right; }
+.eb-vgl-2 .eb-vgl-zeile > span { text-align: center; }
+.eb-vgl-n .eb-vgl-kopf .eb-vgl-name, .eb-vgl-n .eb-vgl-zeile b { text-align: center; }
+.eb-vgl-n .eb-vgl-kopf, .eb-vgl-n .eb-vgl-zeile { gap: 8px; }
+.eb-vgl-n .eb-vgl-name { font-size: 17px; }
+.eb-vgl-n .eb-vgl-zeile b small { display: none; }
+.eb-unten { padding-top: 4px; }
+.eb-unten .eb-vgl { overflow-x: auto; }
+/* Mit Gegenueberstellung wird die Seite laenger: das sonst feste
+   Spielende darf scrollen (iPad hoch, kleine iPads quer, ab fuenf
+   Spielern), und der Pokal-Kopf ist etwas kleiner. */
+#screen-summary.sieger #summary-box:has(.eb-vgl) { overflow-y: auto; overscroll-behavior: contain; }
+.eb:has(.eb-vgl) { gap: 16px; }
+.eb:has(.eb-vgl) .eb-bild { width: 120px; height: 84px; }
+.eb:has(.eb-vgl) .eb-bild::before { width: 200px; height: 200px; }
+.eb:has(.eb-vgl) .eb-svg { width: 80px; height: 80px; }
+.eb:has(.eb-vgl) .eb-kopf h1 { font-size: clamp(30px, 4.8vw, 52px); }
 .eb-ses { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .eb-ses-zahl { font-family: var(--font-display); font-weight: 400; font-size: 72px; line-height: 0.9; color: var(--t-text); }
 .eb-ses-diff { font-size: 13px; color: var(--t-leise); max-width: 170px; }
