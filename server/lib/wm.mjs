@@ -74,11 +74,13 @@ export function baueSpiele(daten, zeilen) {
       }
       m.live = !!z.live;
       if (m.live) m.liveLegs = [z.legs_a, z.legs_b];
-      if (z.quote_a && z.quote_b) m.quoten = [z.quote_a, z.quote_b];
+      if (z.quote_a && z.quote_b) { m.quoten = [z.quote_a, z.quote_b]; if (z.quote_stand) m.quoteStand = z.quote_stand; }
+      if (z.zeit) m.zeit = z.zeit;
+      if (z.ausfall) m.ausfall = true;
     }
     /* Ein Ergebnis zaehlt erst als Endstand, wenn es gueltig ist und das
        Spiel nicht mehr laeuft. */
-    m.fertig = !!(m.erg && !m.live && ergebnisGueltig(daten, m.runde, m.erg.a, m.erg.b));
+    m.fertig = !!(m.erg && !m.live && !m.ausfall && ergebnisGueltig(daten, m.runde, m.erg.a, m.erg.b));
     m.sieger = m.fertig ? (m.erg.a > m.erg.b ? m.a : m.b) : null;
     alle.push(m);
     nachId.set(m.id, m);
@@ -129,7 +131,7 @@ export function tippPunkte(daten, tipp, erg) {
 }
 
 export function zaehlt(daten, m) {
-  return m.start != null && m.start >= Date.parse(daten.tippStart);
+  return m.start != null && m.start >= Date.parse(daten.tippStart) && !m.ausfall;
 }
 
 export function tippOffen(daten, m, jetzt) {

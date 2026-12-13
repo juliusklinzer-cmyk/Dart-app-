@@ -82,7 +82,8 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       const o = {
         id: m.id, runde: m.runde, q: m.q, a: m.a, b: m.b, sa: m.sa, sb: m.sb, vonA: m.vonA || null, vonB: m.vonB || null,
         tag: m.tag, s: m.s, nr: m.nr, start: m.start, erg: m.erg || null, live: !!m.live, liveLegs: m.liveLegs || null,
-        quoten: m.start != null && t < m.start ? (m.quoten || null) : null,
+        quoten: m.start != null && t < m.start ? (m.quoten || null) : null, quoteStand: m.quoteStand || null,
+        zeit: m.zeit || null, ausfall: !!m.ausfall,
         fertig: m.fertig, sieger: m.sieger, zaehlt: W.zaehlt(daten, m), offen: W.tippOffen(daten, m, t)
       };
       const mt = meine.get(m.id);
@@ -208,6 +209,11 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       neu.session = body.s;
     }
     if (body.nr !== undefined) neu.nr = body.nr === null ? null : Math.max(1, Math.min(8, Number(body.nr) || 1));
+    if (body.ausfall !== undefined) neu.ausfall = body.ausfall ? 1 : 0;
+    if (body.zeit !== undefined) {
+      if (body.zeit !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.zeit))) throw new HttpFehler(400, 'Zeit als HH:MM.');
+      neu.zeit = body.zeit;
+    }
     if (body.erg !== undefined) {
       if (body.erg === null) {
         neu.saetze_a = null; neu.saetze_b = null; neu.avg_a = null; neu.avg_b = null; neu.verlauf = null; neu.statistik = null; neu.live = 0;
@@ -231,14 +237,26 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { ok: true });
   }
 
+  const ERG_FELDER = ['saetze_a', 'saetze_b', 'live', 'ausfall', 'a_name', 'b_name'];
   function schreibeSpiel(spielId, neu, von) {
-    db.prepare('INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, a_name, b_name, saetze_a, saetze_b, avg_a, avg_b, verlauf, statistik, live, legs_a, legs_b, quote_a, quote_b, quelle, geaendert_von, updated_at) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (wm_id, spiel_id) DO UPDATE SET ' +
+    const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, spielId) || {};
+    const jetztIso = new Date().toISOString();
+    db.prepare('INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, a_name, b_name, saetze_a, saetze_b, avg_a, avg_b, verlauf, statistik, live, legs_a, legs_b, quote_a, quote_b, quelle, geaendert_von, updated_at, ausfall, zeit, quote_stand) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (wm_id, spiel_id) DO UPDATE SET ' +
       'tag = excluded.tag, session = excluded.session, nr = excluded.nr, a_name = excluded.a_name, b_name = excluded.b_name, saetze_a = excluded.saetze_a, saetze_b = excluded.saetze_b, ' +
       'avg_a = excluded.avg_a, avg_b = excluded.avg_b, verlauf = excluded.verlauf, statistik = excluded.statistik, live = excluded.live, legs_a = excluded.legs_a, legs_b = excluded.legs_b, ' +
-      'quote_a = excluded.quote_a, quote_b = excluded.quote_b, quelle = excluded.quelle, geaendert_von = excluded.geaendert_von, updated_at = excluded.updated_at')
-      .run(daten.id, spielId, neu.tag, neu.session, neu.nr, neu.a_name, neu.b_name, neu.saetze_a, neu.saetze_b, neu.avg_a, neu.avg_b, neu.verlauf, neu.statistik || null, neu.live,
-        neu.legs_a, neu.legs_b, neu.quote_a, neu.quote_b, neu.quelle || 'hand', von, new Date().toISOString());
+      'quote_a = excluded.quote_a, quote_b = excluded.quote_b, quelle = excluded.quelle, geaendert_von = excluded.geaendert_von, updated_at = excluded.updated_at, ' +
+      'ausfall = excluded.ausfall, zeit = excluded.zeit, quote_stand = excluded.quote_stand')
+      .run(daten.id, spielId, neu.tag ?? null, neu.session ?? null, neu.nr ?? null, neu.a_name ?? null, neu.b_name ?? null, neu.saetze_a ?? null, neu.saetze_b ?? null, neu.avg_a ?? null, neu.avg_b ?? null,
+        neu.verlauf ?? null, neu.statistik || null, neu.live ? 1 : 0, neu.legs_a ?? null, neu.legs_b ?? null, neu.quote_a ?? null, neu.quote_b ?? null, neu.quelle || 'hand', von, jetztIso,
+        neu.ausfall ? 1 : 0, neu.zeit ?? null, neu.quote_stand ?? null);
+    /* Protokoll: jede Aenderung am Ergebnis (Saetze, live, Ausfall, Paarung). */
+    const geaendert = ERG_FELDER.some((k) => (alt[k] ?? null) !== (neu[k] === undefined ? null : (k === 'live' || k === 'ausfall' ? (neu[k] ? 1 : 0) : neu[k])));
+    if (geaendert) {
+      const bild = (z) => JSON.stringify(Object.fromEntries(ERG_FELDER.map((k) => [k, z[k] ?? null])));
+      db.prepare('INSERT INTO wm_spiel_log (wm_id, spiel_id, alt, neu, von, quelle, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(daten.id, spielId, alt.spiel_id ? bild(alt) : null, bild(neu), von || 'import', neu.quelle || 'hand', jetztIso);
+    }
   }
 
   /* Ergebnisse gesammelt eintragen (nach jeder Session, aus dem Match Centre
@@ -270,6 +288,24 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       const treffer = W.spielZuNamen(spiele(), e && e.a, e && e.b);
       if (!treffer) { aus.unbekannt.push(name); continue; }
       const m = treffer.spiel, dreh = treffer.gedreht;
+      const alt0 = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
+      /* Nur Anwurfzeit, Quoten oder Ausfall (ohne Saetze): vor dem Spiel. */
+      const meta = Object.assign({ tag: null, session: null, nr: null, a_name: null, b_name: null, verlauf: null, quote_a: null, quote_b: null }, alt0);
+      let metaNeu = false;
+      if (e.zeit !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.zeit)) && meta.zeit !== e.zeit) { meta.zeit = e.zeit; metaNeu = true; }
+      if (Array.isArray(e.quoten) && e.quoten.length === 2) {
+        let q = e.quoten.map((x) => Math.round(Number(String(x).replace(',', '.')) * 100) / 100);
+        if (dreh) q = [q[1], q[0]];
+        if (q.every((x) => x >= 1.01 && x <= 1000) && (meta.quote_a !== q[0] || meta.quote_b !== q[1])) {
+          meta.quote_a = q[0]; meta.quote_b = q[1]; meta.quote_stand = typeof e.quoteStand === 'string' ? e.quoteStand.slice(0, 40) : new Date(jetzt()).toISOString(); metaNeu = true;
+        }
+      }
+      if (e.ausfall !== undefined && !!e.ausfall !== !!meta.ausfall) { meta.ausfall = e.ausfall ? 1 : 0; metaNeu = true; }
+      if (e.sa === undefined && e.sb === undefined) {
+        if (metaNeu) { meta.quelle = alt0.quelle || (von === 'import' ? 'pdc' : 'hand'); schreibeSpiel(m.id, meta, von === 'import' ? null : von); aus.gespeichert.push(m.id); }
+        else aus.unveraendert.push(m.id);
+        continue;
+      }
       let a = Number(e.sa), b = Number(e.sb);
       if (dreh) [a, b] = [b, a];
       const live = !!e.live;
@@ -278,7 +314,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       if (st && dreh) st = { a: st.b, b: st.a };
       const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
       if (alt.quelle === 'hand' && alt.saetze_a != null && !alt.live && (alt.saetze_a !== a || alt.saetze_b !== b)) { aus.konflikt.push(name); continue; }
-      const neu = Object.assign({ tag: null, session: null, nr: null, a_name: null, b_name: null, verlauf: null, quote_a: null, quote_b: null }, alt);
+      const neu = Object.assign({}, meta);
       neu.saetze_a = a; neu.saetze_b = b; neu.live = live ? 1 : 0;
       neu.legs_a = live && e.legsA != null ? Number(e.legsA) : null;
       neu.legs_b = live && e.legsB != null ? Number(e.legsB) : null;
@@ -287,7 +323,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       neu.avg_b = st && st.b && st.b.avg != null ? st.b.avg : (alt.avg_b ?? null);
       neu.statistik = st ? JSON.stringify(st) : (alt.statistik || null);
       neu.quelle = von === 'import' ? 'pdc' : 'hand';
-      const gleich = alt.saetze_a === a && alt.saetze_b === b && !!alt.live === live && (alt.statistik || null) === neu.statistik;
+      const gleich = !metaNeu && alt.saetze_a === a && alt.saetze_b === b && !!alt.live === live && (alt.statistik || null) === neu.statistik;
       if (gleich) { aus.unveraendert.push(m.id); continue; }
       schreibeSpiel(m.id, neu, von === 'import' ? null : von);
       aus.gespeichert.push(m.id);

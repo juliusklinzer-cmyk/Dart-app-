@@ -273,3 +273,6 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tz.getippt .wm-tz-wahl { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); }
 .wm-tz-wahl:focus-visible { outline: 2px solid var(--wm-gold); outline-offset: 2px; }
 .wm-tz-wahl option { color: #062a1a; background: #f6faf3; font-size: 16px; }
+.wm-tz-zeit { grid-column: 1 / -1; justify-self: center; margin: 4px 0 -4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--wm-leiser); }
+.wm-tz-name small { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; color: var(--wm-leiser); }
+.wm-ausfall { font-size: 12px; font-weight: 700; color: var(--wm-rot); text-transform: uppercase; letter-spacing: .06em; }
