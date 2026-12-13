@@ -349,12 +349,15 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   async function zusatz() {
     const key = schluessel();
     const t = jetzt();
-    if (!key || t < zustand.pauseBis || !imFenster(t) || zustand.anfragenHeute > DECKEL_ZUSATZ) return null;
+    if (!key || t < zustand.pauseBis || zustand.anfragenHeute > DECKEL_ZUSATZ) return null;
+    /* Ausserhalb der Spielzeiten trotzdem abgleichen (Zuordnung, Endstaende, Rang),
+       nur seltener: hoechstens stuendlich je Art. */
+    const fenster = imFenster(t);
     const erledigt = [];
     const jobs = [['plan', () => planAbgleich(key)], ['prognose', () => prognoseAbgleich(key, t)], ['rangliste', () => ranglisteAbgleich(key)],
       ['quoten', async () => { await quotenAbgleich(key, t); await h2hAbgleich(key, t); }]];
     for (const [art, job] of jobs) {
-      if (t - zuletzt[art] < TAKTE[art]) continue;
+      if (t - zuletzt[art] < (fenster ? TAKTE[art] : Math.max(TAKTE[art], 60 * 60e3))) continue;
       zuletzt[art] = t;
       try { await job(); erledigt.push(art); } catch (e) {
         const s2 = e && e.status;
