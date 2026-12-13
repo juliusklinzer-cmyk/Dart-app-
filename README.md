@@ -2447,6 +2447,13 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Externe:** „Freunde einladen“ erzeugt einen Einladungslink (`art: 'wm'`). Wer
   ihn öffnet, meldet sich mit Name und E-Mail an, bekommt ein reines WM-Konto
   (`users.nur_wm`, Team „wm-gast“) und sieht nur diesen Bereich.
+- **Tippen und Sperre (13.12. abends):** Auswahl ist zuerst ein Entwurf („nicht gespeichert“), gespeichert
+  wird erst mit „Tipps speichern“. Tipp-Schluss ist der Beginn der Session nach Serverzeit; ab dann
+  lehnt der Server Speichern und Löschen ab (409), die Oberfläche kippt zur Sekunde auf „gesperrt“ und
+  verwirft nicht gespeicherte Entwürfe. Wird ein Spiel von Hand verlegt, bleibt die Sperre beim
+  ursprünglichen Termin; eine begonnene Session lässt sich nicht auf später verlegen.
+- **Einsatz:** Jeder Mitspieler zählt als bezahlt (Topf = Mitspieler × Einsatz). Unten in „Tippen“
+  steht einmal „Jetzt mit PayPal bezahlen“ / „Schon erledigt“; danach ist der Hinweis weg.
 - **Ergebnisse:** Team-Admins tragen sie im Spiel-Detail ein (`PUT /api/wm/spiel/:id`).
   Nach jeder Session überträgt ein Lauf die Ergebnisse samt Statistik aus dem PDC
   Match Centre per `POST /api/wm/import` (Bearer-Token, auf dem Server nur als

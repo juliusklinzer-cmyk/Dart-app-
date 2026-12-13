@@ -9,7 +9,7 @@
  *   PUT  /api/wm/bonus           { art: hf1..hf4|wm, spieler | null }
  *   PUT  /api/wm/spiel/:spiel    Ergebnis/Ansetzung pflegen (Team-Admin)
  *   PUT  /api/wm/bezahlt/:konto  { bezahlt } (Kassenwart oder Team-Admin)
- *   POST /api/wm/gemeldet  { gemeldet } (eigener Einsatz: „Ich habe bezahlt“)
+ *   POST /api/wm/gemeldet  { gemeldet } (Einsatz-Hinweis erledigt: PayPal oder „schon bezahlt“)
  *   GET  /api/wm/live          Status der Live-Stände (nur Betreiber)
  *   PUT  /api/wm/live          { schluessel } Bzzoiro-Schlüssel setzen/löschen (nur Betreiber;
  *                              der Schlüssel geht nie zurück an den Browser)
@@ -24,8 +24,9 @@ import { wmLive } from './wm-live.mjs';
 export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   let daten = null;
   try { daten = W.ladeWmDaten(); } catch (e) { console.error('[wm] js/wm-daten.js nicht lesbar:', e.message); }
-  /* Nur fuer Tests: feste Uhrzeit. */
-  const jetzt = () => (process.env.DARTS_WM_JETZT ? Date.parse(process.env.DARTS_WM_JETZT) : Date.now());
+  /* Nur fuer Tests: Uhr startet bei DARTS_WM_JETZT und laeuft dann normal weiter. */
+  const uhrStart = Date.now();
+  const jetzt = () => (process.env.DARTS_WM_JETZT ? Date.parse(process.env.DARTS_WM_JETZT) + (Date.now() - uhrStart) : Date.now());
 
   function brauchDaten() {
     if (!daten) throw new HttpFehler(503, 'Die WM-Daten fehlen auf dem Server.');
@@ -116,7 +117,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       spiele: spieleAus,
       ausgeschieden: Array.from(raus),
       paypal: (pp && pp.wert) || '',
-      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: !!(meinTeil || {}).bezahlt, gemeldet: !!(meinTeil || {}).gemeldet_at, darfPflegen: darfPflegen(u), darfKasse: darfKasse(u), betreiber: !!u.admin && !u.gast_konto,
+      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: true, zahlungErledigt: !!((meinTeil || {}).gemeldet_at || (meinTeil || {}).bezahlt), darfPflegen: darfPflegen(u), darfKasse: darfKasse(u), betreiber: !!u.admin && !u.gast_konto,
         darfBeitreten: t < Date.parse(daten.bonusSchluss) },
       bonus: { mein: bonusNach.get(u.id) || {}, offen: !bonusZu, stand: W.bonusStand(sp), alle: bonusAlle },
       rangliste: rl,
@@ -214,6 +215,13 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       neu.session = body.s;
     }
     if (body.nr !== undefined) neu.nr = body.nr === null ? null : Math.max(1, Math.min(8, Number(body.nr) || 1));
+    /* Eine Session, die schon begonnen hat, kann nicht verlegt werden: sonst
+       ginge ein gesperrtes Spiel (mit sichtbaren Tipps) wieder auf. */
+    if ((body.tag !== undefined || body.s !== undefined) && m.start != null && jetzt() >= m.start &&
+        (neu.tag !== (alt.tag ?? null) || neu.session !== (alt.session ?? null))) {
+      const neuStart = W.sessionBeginn(daten, neu.tag || m.tag, neu.session || m.s);
+      if (neuStart == null || neuStart > m.start) throw new HttpFehler(409, 'Die Session hat schon begonnen, das Spiel kann nicht mehr auf später verlegt werden.');
+    }
     if (body.ausfall !== undefined) neu.ausfall = body.ausfall ? 1 : 0;
     if (body.zeit !== undefined) {
       if (body.zeit !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.zeit))) throw new HttpFehler(400, 'Zeit als HH:MM.');
@@ -352,19 +360,16 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { ok: true });
   }
 
-  /* Spieler meldet „Ich habe bezahlt“. Kassenwart/Team-Admin: zaehlt sofort als bezahlt. */
+  /* Einsatz: Jeder, der mittippt, zaehlt als bezahlt (Julius 13.12.). Der
+     Spieler bestaetigt nur einmal „bezahlt“ (PayPal oder schon erledigt),
+     damit der Hinweis verschwindet. */
   async function gemeldetSetzen(req, res) {
     const u = verlangeNutzer(req);
     brauchDaten();
     const body = await leseJson(req, MAX_BODY_KLEIN);
-    const teil = teilnahme(u);
-    if (!teil) throw new HttpFehler(409, 'Du spielst noch nicht mit.');
+    if (!teilnahme(u)) throw new HttpFehler(409, 'Du spielst noch nicht mit.');
     const an = body.gemeldet !== false;
-    if (an && darfKasse(u)) {
-      db.prepare('UPDATE wm_teilnahme SET bezahlt = 1, gemeldet_at = ? WHERE wm_id = ? AND user_id = ?').run(new Date(jetzt()).toISOString(), daten.id, u.id);
-    } else if (!teil.bezahlt) {
-      db.prepare('UPDATE wm_teilnahme SET gemeldet_at = ? WHERE wm_id = ? AND user_id = ?').run(an ? new Date(jetzt()).toISOString() : null, daten.id, u.id);
-    }
+    db.prepare('UPDATE wm_teilnahme SET gemeldet_at = ? WHERE wm_id = ? AND user_id = ?').run(an ? new Date(jetzt()).toISOString() : null, daten.id, u.id);
     sendJson(res, 200, { ok: true });
   }
 
@@ -387,6 +392,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     const k = typeof body.schluessel === 'string' ? body.schluessel.trim() : '';
     if (k && !/^[A-Za-z0-9._-]{16,200}$/.test(k)) throw new HttpFehler(400, 'Das sieht nicht wie ein Bzzoiro-Schlüssel aus.');
     live.schluesselSetzen(k || null);
+    if (k) await live.pruefen();
     sendJson(res, 200, live.status());
   }
 

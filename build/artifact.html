@@ -12949,7 +12949,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
   #wm-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
   #screen-wm.active { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
-#wm-inhalt { padding: 8px 20px 40px; max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+#wm-inhalt { padding: 8px 28px 40px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 @media (max-width: 699px) { #wm-inhalt { padding: 4px 12px 24px; } }
 
 /* Spieltage */
@@ -13302,8 +13302,66 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-breiter small { font-size: 11px; font-weight: 600; color: var(--wm-leise); }
 .wm-bschluss { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(242, 230, 0, .14); color: var(--wm-text); font-size: 14px; }
 .wm-bschluss b { color: var(--wm-gold); }
-@media (min-width: 900px) { .wm-treiter, .wm-qhinweis, .wm-tliste, .wm-geld, .wm-gemeldet { max-width: 820px; margin-left: auto; margin-right: auto; } }
 .wm-fehler-text { color: #ff9a9a; font-weight: 600; }
+
+/* ---------- Speichern, Tipp-Schluss, Einsatz (Julius 13.12. abends) ---------- */
+.wm-gold { color: var(--wm-gold); }
+.wm-tzkopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
+.wm-tzschluss { color: var(--wm-gold); font-weight: 700; }
+.wm-tzkopf.zu .wm-tzschluss { color: var(--wm-leise); }
+.wm-tliste .wm-tz-rechts { grid-row: 1 / span 2; grid-column: 3; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; }
+.wm-tliste .wm-tz-rechts .wm-tz-wahl { width: 100%; }
+.wm-tz-st { font-size: 11px; color: var(--wm-leiser); text-align: center; white-space: nowrap; }
+.wm-tz-st.offen { color: var(--wm-gold); font-weight: 700; }
+.wm-tz-st.fehler { color: #ff9a9a; font-weight: 700; white-space: normal; }
+.wm-tz-wahl.entwurf { border-color: var(--wm-gold) !important; box-shadow: 0 0 0 1px var(--wm-gold); }
+.wm-tliste .wm-tz.entwurf { background: rgba(242, 230, 0, .07); }
+.wm-speichern { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; background: var(--wm-karte2); border: 2px solid var(--wm-gold); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.wm-speichern > span { flex: 1 1 180px; display: flex; flex-direction: column; }
+.wm-speichern small { font-size: 12px; color: var(--wm-leise); }
+.wm-speichern .wm-knopf { min-height: 44px; }
+@media (max-width: 699px) { .wm-speichern { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.wm-einsatz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0 16px; padding: 10px 12px; border-top: 1px solid var(--wm-linie); font-size: 14px; color: var(--wm-leise); }
+.wm-einsatz .wm-link { min-height: 44px; font-weight: 700; }
+
+/* Web und iPad: volle Breite, größere Schrift, mehr Luft. Dicht nur am Handy. */
+@media (min-width: 700px) {
+  .wm-tzkopf { padding: 10px 18px; font-size: 15px; }
+  .wm-tliste .wm-tz { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; padding: 12px 18px; gap: 4px 16px; }
+  .wm-tliste .wm-tz-name { font-size: 18px; min-height: 40px; }
+  .wm-tz-uhr { font-size: 14px; }
+  .wm-qk { font-size: 14px; height: 26px; }
+  .wm-tz-st { font-size: 13px; }
+  .wm-tz-fest b { font-size: 26px; }
+  .wm-tz-fest small { font-size: 13px; }
+  .wm-tliste .wm-tz-wahl { font-size: 18px; min-height: 48px; }
+  .wm-blatt > b, .wm-bl-mitte b { font-size: 19px; }
+  .wm-bl-mitte small { font-size: 12px; }
+  .wm-breiter { font-size: 17px; min-width: 120px; }
+  .wm-qhinweis, .wm-bschluss { font-size: 16px; padding: 10px 16px; }
+  .wm-seg button { font-size: 16px; min-height: 50px; }
+  .wm-tabelle { font-size: 17px; }
+  .wm-tabelle th { font-size: 14px; padding: 10px 8px; }
+  .wm-tabelle td { height: 52px; padding: 0 10px; }
+  .wm-tabelle .wm-fix { max-width: 240px; padding-left: 16px; }
+  .wm-tabelle th.wm-sp button { font-size: 14px; min-width: 64px; }
+  .wm-tabelle th .wm-zt { font-size: 12px; }
+  .wm-tkopf { font-size: 14px; }
+  .wm-rz { min-height: 60px; padding: 6px 18px; gap: 14px; }
+  .wm-rkopf { min-height: 40px; font-size: 14px; }
+  .wm-rkopf .wm-pl, .wm-rkopf .wm-zahl { font-size: 14px; }
+  .wm-pl { font-size: 22px; width: 44px; }
+  .wm-bw { width: 40px; font-size: 14px; }
+  .wm-rn b { font-size: 18px; }
+  .wm-rn small { font-size: 13px; }
+  .wm-rz .wm-zahl { width: 48px; font-size: 19px; }
+  .wm-rz .wm-g { width: 56px; }
+  .wm-session h3 { font-size: 14px; padding: 10px 16px; }
+  .wm-session .wm-karte { padding: 12px 16px; min-height: 60px; }
+  .wm-einsatz { font-size: 16px; }
+}
+.wm-tz .wm-tz-wahl.entwurf, .wm-tz.getippt .wm-tz-wahl.entwurf { background: rgba(242, 230, 0, .12); color: var(--wm-gold); border: 2px dashed var(--wm-gold) !important; box-shadow: none; }
 
 </style>
 <!-- Gemalter Streifen ganz oben, nur in der installierten App: seit iOS 26/27 legt
@@ -17411,8 +17469,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var W = {
     tab: 'plan', tag: null, detail: null, stand: null, quelle: null, laedt: false, fehler: '',
     versatz: 0, geladenAm: 0, bonusWahl: null, einladung: null, meldung: '', erkl: 0, einst: false,
-    aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null
+    aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null,
+    entwurf: {}, tippStatus: {}, speichert: false, sperrUhr: null
   };
+  window.addEventListener('beforeunload', function (ev) {
+    if (Object.keys(W.entwurf).length) { ev.preventDefault(); ev.returnValue = ''; }
+  });
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }
@@ -17435,6 +17497,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* "20.12., 13:45 Uhr" aus einem ISO-Zeitpunkt mit +01:00 */
   function zeitText(iso) { var t = iso.slice(0, 10), h = iso.slice(11, 16); return kurzDatum(t) + ', ' + h + ' Uhr'; }
   /* Beginn eines Spiels: Session-Beginn plus eine Stunde je Spiel davor. */
+  function relTag(iso) {
+    var h = heuteIso(), mo = heuteIso(jetzt() + 86400e3);
+    return iso === h ? 'Heute, ' : iso === mo ? 'Morgen, ' : '';
+  }
+  function dauerText(ms) {
+    var min = Math.max(1, Math.round(ms / 60000));
+    if (min < 60) return min + ' Min.';
+    var h = Math.floor(min / 60);
+    if (h < 48) return h + ' Std.' + (h < 6 && min % 60 ? ' ' + (min % 60) + ' Min.' : '');
+    return Math.round(h / 24) + ' Tagen';
+  }
+  /* Kopf einer Session in der Tippabgabe: wann Tipp-Schluss ist und ob schon zu. */
+  function sessionKopf(m) {
+    var z = sessionZeit(m.tag, m.s), t = jetzt();
+    var txt = relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + (m.s === 'N' ? 'Nachmittag' : 'Abend');
+    var zu = m.start != null && t >= m.start;
+    var rechts = !m.zaehlt ? 'zählt nicht' : zu ? '🔒 Tipp-Schluss war ' + z + ' Uhr' : 'Tipp-Schluss ' + z + ' Uhr · noch ' + dauerText(m.start - t);
+    return '<div class="wm-tzkopf' + (zu ? ' zu' : '') + '"><span>' + esc(txt) + '</span><span class="wm-tzschluss">' + esc(rechts) + '</span></div>';
+  }
   function spielZeit(m) {
     if (m.zeit) return m.zeit; /* offizielle Anwurfzeit laut PDC */
     var z = sessionZeit(m.tag, m.s);
@@ -17551,23 +17632,29 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Kompakte Tipp-Zeile (Julius 13.12.): Spieler links, Auswahl "– : –" in
      der Mitte, Spieler rechts. Nach der Wahl springt der Fokus zum naechsten Spiel. */
   function tippZeile(m) {
-    var e = ergebnisse(m.runde), mein = m.meinTipp, kann = offen(m) && W.stand.ich && W.stand.ich.dabei;
+    var e = ergebnisse(m.runde), gespeichert = m.meinTipp, kann = offen(m) && W.stand.ich && W.stand.ich.dabei;
+    var ent = kann ? W.entwurf[m.id] : undefined;
+    var mein = ent !== undefined ? ent : gespeichert;
+    var zustand = W.tippStatus[m.id];
     var rechts;
     if (kann) {
       var opts = '<option value=""' + (mein ? '' : ' selected') + '>– : –</option>' + e.a.concat(e.b.slice().reverse()).map(function (x) {
         var an = mein && mein.a === x[0] && mein.b === x[1];
         return '<option value="' + x[0] + ':' + x[1] + '"' + (an ? ' selected' : '') + '>' + x[0] + ' : ' + x[1] + '</option>';
       }).join('');
-      rechts = '<select class="wm-tz-wahl" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>';
+      rechts = '<span class="wm-tz-rechts"><select class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + '" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>' +
+        '<small class="wm-tz-st' + (ent !== undefined ? ' offen' : zustand && zustand.fehler ? ' fehler' : '') + '">' +
+        (ent !== undefined ? 'nicht gespeichert' : zustand && zustand.fehler ? esc(zustand.fehler) : gespeichert ? (zustand && zustand.ok ? 'gespeichert ✓' : 'gespeichert') : 'kein Tipp') + '</small></span>';
     } else {
       var p = m.meinePunkte;
+      mein = gespeichert;
       rechts = '<span class="wm-tz-fest"><b class="' + (p > 0 ? (p >= D.punkte.exakt ? 'exakt' : 'treffer') : '') + '">' + (mein ? mein.a + ':' + mein.b : '–') + (p > 0 ? '<sub>' + p + '</sub>' : '') + '</b>' +
-        (m.erg ? '<small>' + (m.live ? 'live ' : 'Ergebnis ') + ergHtml(m, 'mini') + '</small>' : '<small>' + (m.zaehlt ? 'gesperrt' : 'zählt nicht') + '</small>') + '</span>';
+        (m.erg ? '<small>' + (m.live ? 'live ' : 'Ergebnis ') + ergHtml(m, 'mini') + '</small>' : '<small>' + (!m.zaehlt ? 'zählt nicht' : m.start != null && jetzt() >= m.start ? '🔒 gesperrt' + (mein ? '' : ' · kein Tipp') : 'noch nicht tippbar') + '</small>') + '</span>';
     }
     function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
     var q = (m.tag && m.s ? '<span class="wm-tz-uhr">' + (m.zeit ? '' : 'ca. ') + esc(spielZeit(m)) + '</span>' : '') +
       (m.quoten && !begonnen(m) ? '<span class="wm-qk"><i>1</i>' + quote(m.quoten[0]) + '</span><span class="wm-qk"><i>2</i>' + quote(m.quoten[1]) + '</span>' : '');
-    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + '">' + name(m.a, m.fertig && m.sieger === m.a) + name(m.b, m.fertig && m.sieger === m.b) + rechts +
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a) + name(m.b, m.fertig && m.sieger === m.b) + rechts +
       (q ? '<div class="wm-tz-q">' + q + '</div>' : '') + '</div>';
   }
   document.addEventListener('change', function (ev) {
@@ -17576,11 +17663,60 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var alle = [].slice.call(document.querySelectorAll('.wm-tz-wahl'));
     var nach = alle[alle.indexOf(el) + 1];
     W.naechster = nach ? nach.id : null;
-    var t = el.value.split(':');
-    var btn = document.createElement('button');
-    btn.setAttribute('data-id', el.getAttribute('data-id')); btn.setAttribute('data-a', t[0]); btn.setAttribute('data-b', t[1]);
-    aktion('wm-tipp', btn);
+    entwurfSetzen(el.getAttribute('data-id'), el.value);
   });
+  /* Entwurf (noch nicht gespeichert). Gleich dem gespeicherten Tipp = kein Entwurf. */
+  function entwurfSetzen(id, wert) {
+    var m = spiel(id);
+    if (!m) return;
+    var t = wert ? wert.split(':').map(Number) : null;
+    var neu = t ? { a: t[0], b: t[1] } : null;
+    var alt = m.meinTipp || null;
+    if ((!neu && !alt) || (neu && alt && neu.a === alt.a && neu.b === alt.b)) delete W.entwurf[id];
+    else W.entwurf[id] = neu;
+    delete W.tippStatus[id];
+    zeichnen();
+  }
+  function entwuerfe() { return Object.keys(W.entwurf); }
+  /* Gesperrte Spiele verlieren ihren Entwurf: nach dem Tipp-Schluss wird nichts mehr gespeichert. */
+  function entwuerfePruefen() {
+    if (!W.stand) return;
+    entwuerfe().forEach(function (id) {
+      var m = spiel(id);
+      if (!m || !offen(m)) {
+        delete W.entwurf[id];
+        if (m) W.tippStatus[id] = { fehler: 'zu spät – nicht gespeichert' };
+        W.meldung = 'Tipp-Schluss: nicht gespeicherte Tipps sind verfallen.';
+      }
+    });
+  }
+  /* Alle Entwuerfe speichern. Der Server entscheidet (Serverzeit), was noch geht. */
+  function tippsSpeichern() {
+    entwuerfePruefen();
+    var ids = entwuerfe();
+    if (!ids.length || W.speichert) { zeichnen(); return; }
+    W.speichert = true; zeichnen();
+    var fehler = 0;
+    var kette = ids.reduce(function (pr, id) {
+      return pr.then(function () {
+        var t = W.entwurf[id];
+        return window.DartKonto.ruf('PUT', '/api/wm/tipp/' + id, t ? { a: t.a, b: t.b } : { a: null }).then(function () {
+          var m = spiel(id); if (m) m.meinTipp = t;
+          delete W.entwurf[id]; W.tippStatus[id] = { ok: true };
+        }, function (e) {
+          fehler++;
+          if (e && e.status === 409) { delete W.entwurf[id]; W.tippStatus[id] = { fehler: 'zu spät – nicht gespeichert' }; }
+          else W.tippStatus[id] = { fehler: (e && e.status) ? (e.message || 'abgelehnt') : 'kein Netz – noch nicht gespeichert' };
+        });
+      });
+    }, Promise.resolve());
+    kette.then(function () {
+      W.speichert = false;
+      W.meldung = fehler ? (ids.length - fehler) + ' von ' + ids.length + ' Tipps gespeichert. Bitte die markierten prüfen.' : (ids.length === 1 ? 'Tipp gespeichert.' : ids.length + ' Tipps gespeichert.');
+      if (!fehler && api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
+      return laden(true);
+    });
+  }
 
   function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
 
@@ -17676,9 +17812,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       html += '<p class="wm-hinweis">Dieses Spiel zählt nicht fürs Tippspiel – getippt wird ab der Session am ' + zeitText(D.tippStart) + '.</p>';
     } else if (offen(m)) {
       if (ich && ich.dabei) {
-        html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, m.meinTipp, true) +
-          '<p class="wm-klein">Tipp-Schluss: ' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Bis dahin änderbar.' +
-          (m.meinTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p></section>';
+        var dEnt = W.entwurf[m.id], dTipp = dEnt !== undefined ? dEnt : m.meinTipp, dSt = W.tippStatus[m.id];
+        html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, dTipp, true) +
+          '<p class="wm-klein">' + (dEnt !== undefined ? '<b class="wm-gold">Noch nicht gespeichert.</b> ' : dSt && dSt.fehler ? '<b class="wm-fehler-text">' + esc(dSt.fehler) + '</b> ' : m.meinTipp ? 'Gespeichert: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>. ' : 'Noch kein Tipp. ') +
+          'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session).' +
+          (dTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p>' +
+          (entwuerfe().length ? '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipp speichern') + '</button></div>' : '') + '</section>';
       } else if (ich && ich.darfBeitreten) {
         html += '<section class="wm-block"><p>Mittippen? Einsatz ' + euro(D.einsatz) + ', alles läuft hier in der App.</p><button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button></section>';
       }
@@ -17766,20 +17905,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         (ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button>' : '<p class="wm-hinweis">Beitreten ging bis zum Beginn von Runde 2.</p>') + '</section>';
       return html;
     }
-    /* Einsatz */
-    if (!ich.bezahlt && ich.gemeldet) {
-      html += '<p class="wm-ok wm-gemeldet">Du bist dabei · Zahlung gemeldet, der Kassenwart bestätigt sie noch. <button type="button" class="wm-link" data-action="wm-gemeldet" data-wert="0">Doch nicht bezahlt</button></p>';
-    } else if (!ich.bezahlt) {
-      html += '<section class="wm-block wm-geld"><h3>Einsatz ' + euro(D.einsatz) + ' · offen</h3>' +
-        '<p>Bitte per PayPal an die Mannschaftskasse, Verwendungszweck <b>„WM-Tippspiel ' + esc(ich.name) + '“</b>. Danach unten „Ich habe bezahlt“ tippen, der Kassenwart bestätigt es.</p>' +
-        '<div class="wm-geld-knoepfe">' +
-        (s.paypal && /^https:\/\//.test(s.paypal) ? '<a class="wm-knopf" href="' + esc(s.paypal) + '" target="_blank" rel="noopener">Mit PayPal zahlen</a>' : '') +
-        '<button type="button" class="wm-knopf leise" data-action="wm-gemeldet" data-wert="1">' + (ich.darfKasse ? 'Bezahlt – abhaken' : 'Ich habe bezahlt') + '</button></div>' +
-        (s.paypal && /^https:\/\//.test(s.paypal) ? '' : '<p class="wm-hinweis">Den PayPal-Link der Kasse hat noch niemand hinterlegt – frag den Kassenwart.</p>') +
-        '</section>';
-    } else {
-      html += '<p class="wm-ok">Du bist dabei · Einsatz bezahlt ✓</p>';
-    }
     /* Tippabgabe: Spieltage blaettern, Bonus als eigener Reiter daneben */
     var tage = D.tage.filter(function (t) { return s.spiele.some(function (m) { return m.tag === t.tag && m.a && m.b; }); });
     var offene = s.spiele.filter(offen);
@@ -17790,7 +17915,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     var ti = tage.map(function (t) { return t.tag; }).indexOf(W.tTag);
     html += '<div class="wm-treiter"><div class="wm-blatt' + (W.tBonus ? '' : ' an') + '"><button type="button" class="wm-bl" data-action="wm-t-tag" data-dir="-1"' + (ti > 0 ? '' : ' disabled') + ' aria-label="Tag zurück">◀</button>' +
-      '<button type="button" class="wm-bl-mitte" data-action="wm-t-bonus" data-wert="0"><b>' + (W.tTag ? wochentag(W.tTag) + ' ' + kurzDatum(W.tTag) : '–') + '</b><small>' + (W.tTag ? esc(rundeName((D.tage.filter(function (t) { return t.tag === W.tTag; })[0] || {}).runde)) : '') + '</small></button>' +
+      '<button type="button" class="wm-bl-mitte" data-action="wm-t-bonus" data-wert="0"><b>' + (W.tTag ? relTag(W.tTag) + wochentag(W.tTag) + ' ' + kurzDatum(W.tTag) : '–') + '</b><small>' + (W.tTag ? esc(rundeName((D.tage.filter(function (t) { return t.tag === W.tTag; })[0] || {}).runde)) : '') + '</small></button>' +
       '<button type="button" class="wm-bl" data-action="wm-t-tag" data-dir="1"' + (ti >= 0 && ti < tage.length - 1 ? '' : ' disabled') + ' aria-label="Tag vor">▶</button></div>' +
       '<button type="button" class="wm-breiter' + (W.tBonus ? ' an' : '') + '" data-action="wm-t-bonus" data-wert="1">Bonus<small>' + (W.stand.bonus && W.stand.bonus.offen ? 'bis ' + kurzDatum(D.bonusSchluss.slice(0, 10)) : 'zu') + '</small></button></div>';
     if (W.tBonus) {
@@ -17802,12 +17927,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var kopfVor = '';
       html += '<div class="wm-tliste">';
       amTag.forEach(function (m) {
-        var k = wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + (m.s === 'N' ? 'Nachmittag' : 'Abend') + ' ab ' + sessionZeit(m.tag, m.s) + ' Uhr';
-        if (k !== kopfVor) { kopfVor = k; html += '<div class="wm-tzkopf">' + esc(k) + '</div>'; }
+        var k = m.tag + m.s;
+        if (k !== kopfVor) { kopfVor = k; html += sessionKopf(m); }
         html += tippZeile(m);
       });
       if (!amTag.length) html += '<p class="wm-klein">An diesem Tag ist noch nichts angesetzt.</p>';
       html += '</div>';
+      var n = entwuerfe().length;
+      if (n || W.speichert) {
+        html += '<div class="wm-speichern" role="region" aria-label="Tipps speichern"><span><b>' + n + (n === 1 ? ' Tipp' : ' Tipps') + ' nicht gespeichert</b><small>Gespeichert wird nur bis zum Tipp-Schluss.</small></span>' +
+          '<button type="button" class="wm-knopf leise" data-action="wm-entwurf-weg"' + (W.speichert ? ' disabled' : '') + '>Verwerfen</button>' +
+          '<button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipps speichern') + '</button></div>';
+      }
+    }
+    /* Einsatz: jeder Mitspieler zahlt; einmal bestaetigen, dann ist der Hinweis weg. */
+    if (!ich.zahlungErledigt) {
+      var pp = s.paypal && /^https:\/\//.test(s.paypal) ? s.paypal : '';
+      html += '<div class="wm-einsatz"><span>Einsatz ' + euro(D.einsatz) + ' an die Mannschaftskasse</span>' +
+        (pp ? '<a class="wm-link" href="' + esc(pp) + '" target="_blank" rel="noopener" data-action="wm-gemeldet" data-wert="1">Jetzt mit PayPal bezahlen</a>' : '') +
+        '<button type="button" class="wm-link" data-action="wm-gemeldet" data-wert="1">Schon erledigt</button></div>';
     }
     /* Freunde einladen */
     if (!ich.nurWm && ich.darfBeitreten) {
@@ -17978,21 +18116,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (W.quelle === 'offline' || !ich) return '<p class="wm-leer">Die Tabelle gibt es mit Konto und Netz.</p>';
     var rl = s.rangliste || [];
     var t = s.topf || { summe: 0, bezahlt: 0, teilnehmer: 0, platz1: 0, platz2: 0 };
-    var html = '<section class="wm-topf"><div><small>Topf</small><b>' + euro(t.summe) + '</b><span>' + t.bezahlt + ' von ' + t.teilnehmer + ' bezahlt</span></div>' +
+    var html = '<section class="wm-topf"><div><small>Topf</small><b>' + euro(t.summe) + '</b><span>' + t.teilnehmer + ' Mitspieler × ' + euro(D.einsatz) + '</span></div>' +
       '<div><small>1. Platz</small><b>' + euro(t.platz1) + '</b></div><div><small>2. Platz</small><b>' + euro(t.platz2) + '</b><span>Einsatz zurück</span></div></section>';
     if (!rl.length) return html + '<p class="wm-leer">Noch niemand dabei. Sei die oder der Erste!</p>';
     var st = spieltage(), akt = aktuellerSpieltag(st), vorTag = platzVorTag(rl, akt);
     var vorher = W.platzVorher || {};
     html += '<p class="wm-tkopf">' + (akt ? 'P = Punkte am ' + esc(tagLabel(akt)) : '') + '</p>';
     html += '<div class="wm-rang" id="wm-rang"><div class="wm-rz wm-rkopf" aria-hidden="true"><span class="wm-pl">Pos</span><span class="wm-bw">+/-</span><span class="wm-rn">Name</span>' +
-      (ich.darfKasse ? '<span class="wm-bezk">€</span>' : '') + '<span class="wm-zahl">P</span><span class="wm-zahl">B</span><span class="wm-zahl wm-g">G</span></div>' + rl.map(function (z, i) {
+      '<span class="wm-zahl">P</span><span class="wm-zahl">B</span><span class="wm-zahl wm-g">G</span></div>' + rl.map(function (z, i) {
       var alt = vorher[z.id];
       var p = punkteAmTag(akt, z.id);
       return '<div class="wm-rz' + (z.id === ich.id ? ' ich' : '') + (z.platz === 1 ? ' erster' : '') + '" data-rang-id="' + esc(z.id) + '" data-alt="' + (alt && alt !== z.platz ? alt : '') + '" data-index="' + i + '">' +
         '<span class="wm-pl">' + z.platz + '.</span>' + bewegung(vorTag[z.id], z.platz) +
-        '<span class="wm-rn"><b>' + esc(z.name) + (z.bezahlt || ich.darfKasse ? '' : z.gemeldet ? ' <small class="wm-offen" title="Zahlung gemeldet">€…</small>' : ' <small class="wm-offen" title="Einsatz offen">€?</small>') + '</b>' +
+        '<span class="wm-rn"><b>' + esc(z.name) + '</b>' +
         '<small>' + z.exakt + '× exakt' + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
-        (ich.darfKasse ? '<button type="button" class="wm-bez' + (z.bezahlt ? ' an' : '') + '" data-action="wm-bezahlt" data-id="' + esc(z.id) + '" data-wert="' + (z.bezahlt ? 0 : 1) + '" aria-pressed="' + !!z.bezahlt + '" title="' + (z.bezahlt ? 'Einsatz bezahlt' : z.gemeldet ? 'Hat Zahlung gemeldet – tippen zum Bestätigen' : 'Einsatz offen – tippen zum Abhaken') + '">' + (z.bezahlt ? '€✓' : z.gemeldet ? '€…' : '€?') + '</button>' : '') +
         '<span class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</span><span class="wm-zahl">' + (z.bonusPunkte || 0) + '</span><span class="wm-zahl wm-g">' + z.punkte + '</span></div>';
     }).join('') + '</div>';
     if (s.bonus && s.bonus.stand && s.bonus.stand.halbfinalisten.length) {
@@ -18051,9 +18188,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var P = D.punkte;
     return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
-      '<li>Bis zum Tipp-Schluss kannst du deinen Tipp beliebig ändern oder löschen.</li>' +
+      '<li>Tipp auswählen und mit <b>„Tipps speichern“</b> abschicken. Gezählt wird nur, was gespeichert ist. Bis zum Tipp-Schluss kannst du jeden Tipp ändern oder löschen.</li>' +
       '<li><b>Tipp-Schluss ist der Beginn der Session</b> (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr), für alle Spiele dieser Session. Die PDC verschiebt die Anwurfzeiten oft kurzfristig; so kann garantiert niemand tippen, wenn ein Spiel schon läuft. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
+      '<li>Ein Tipp, der zum Tipp-Schluss noch nicht gespeichert ist, verfällt. Ab dem Tipp-Schluss nimmt der Server nichts mehr an, auch nicht aus einem offenen Fenster oder von einem zweiten Gerät.</li>' +
       '<li>Fremde Tipps sind bis zum Tipp-Schluss für niemanden sichtbar, danach für alle.</li>' +
+      '<li>Wird ein Spiel verlegt, bleibt der Tipp-Schluss beim ursprünglichen Termin. Eine begonnene Session kann nicht auf später verlegt werden.</li>' +
       '<li>Kein Tipp abgegeben: 0 Punkte, Nachtragen geht nicht. Niemand kann Tipps anderer eintragen oder ändern.</li>' +
       '<li>Spiele vor dem ' + zeitText(D.tippStart) + ' zählen für niemanden.</li></ul>' +
       '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li>' +
@@ -18061,8 +18200,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<li>Gewertet wird das offizielle Endergebnis der PDC. Gibt ein Spieler während des Spiels auf, zählt das Ergebnis, das die PDC wertet.</li>' +
       '<li>Fällt ein Spiel aus oder geht kampflos an einen Spieler (Walkover), zählt es für niemanden.</li></ul>' +
       '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen nur bis zum Abschluss der ersten Runde, also bis zum Anwurf von Runde 2 am <b>' + zeitText(D.bonusSchluss) + '</b>. Danach sind sie gesperrt (auch auf dem Server) und für alle sichtbar.</li></ul>' +
-      '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
-      '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Es zählen nur bezahlte Einsätze.</li>' +
+      '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld.</li>' +
+      '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Jeder, der mittippt, zahlt den Einsatz; abgehakt wird nichts.</li>' +
       '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
       '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet.</li>' +
       '<li>Während der Sessions zeigt die App, wenn verfügbar, den Live-Stand in Sätzen und Legs (ohne Gewähr). Gewertet wird immer das offizielle Endergebnis. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
@@ -18094,7 +18233,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var zeile = !st ? 'Status wird geladen …' :
       st.gesetzt ? 'Schlüssel hinterlegt seit ' + esc(new Date(st.seit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) + '.' +
         (st.letzteAbfrage ? ' Letzte Abfrage ' + esc(new Date(st.letzteAbfrage).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })) + ' Uhr, ' + st.letzteLive + ' WM-Spiel(e) live, ' + st.anfragenHeute + ' Anfragen heute.' : ' Abgefragt wird nur während der Sessions.') +
-        (st.letzterFehler ? ' <b class="wm-fehler-text">' + esc(st.letzterFehler) + '</b>' : '')
+        (st.letzterFehler ? ' <b class="wm-fehler-text">' + esc(st.letzterFehler) + '</b>' : '') +
+        (st.pruefung ? (st.pruefung.ok ? ' <b class="wm-gold">Prüfung: Schlüssel gültig, ' + (st.pruefung.wm ? 'WM gefunden (' + esc(st.pruefung.wm) + ').' : 'aber keine WM in der Turnierliste (' + st.pruefung.turniere + ' Turniere).') + '</b>' : ' <b class="wm-fehler-text">Prüfung: ' + esc(st.pruefung.fehler) + '</b>') : '')
       : 'Kein Schlüssel hinterlegt, Live-Stände sind aus.';
     return '<section class="wm-block"><h2>Live-Stände (nur Betreiber)</h2>' +
       '<p class="wm-klein">Mit einem Schlüssel von Bzzoiro Sports Data holt der Server während der Sessions alle 90 Sekunden Sätze und Legs. Der Schlüssel bleibt auf dem Server und wird nirgends angezeigt.</p>' +
@@ -18138,6 +18278,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var fokus = document.activeElement;
     if (vonLaden && fokus && box.contains(fokus) && /INPUT|SELECT|TEXTAREA/.test(fokus.tagName)) return;
     if (!W.stand) cacheLaden();
+    entwuerfePruefen();
+    sperrUhrStellen();
     var tabs = $('wm-tabs');
     if (tabs) tabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', !W.einst && b.getAttribute('data-tab') === W.tab); });
     var sub = $('wm-sub');
@@ -18180,6 +18322,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         try { if (nx.showPicker) nx.showPicker(); } catch (e) { /* ohne Nutzer-Geste nicht erlaubt */ }
       }
     }
+  }
+
+  /* Zum naechsten Tipp-Schluss (oder Bonus-Schluss) neu zeichnen, damit ein
+     gesperrtes Spiel sofort gesperrt aussieht, auch ohne Neuladen. */
+  function sperrUhrStellen() {
+    if (W.sperrUhr) { clearTimeout(W.sperrUhr); W.sperrUhr = null; }
+    if (!W.stand || !W.aktiv) return;
+    var t = jetzt(), naechste = Infinity;
+    W.stand.spiele.forEach(function (m) { if (m.start != null && m.start > t && m.start < naechste) naechste = m.start; });
+    var bs = Date.parse(D.bonusSchluss);
+    if (bs > t && bs < naechste) naechste = bs;
+    if (naechste === Infinity) return;
+    W.sperrUhr = setTimeout(function () {
+      W.sperrUhr = null;
+      var f = document.activeElement;
+      if (f && f.blur && /SELECT|INPUT/.test(f.tagName)) f.blur();
+      zeichnen(); laden(true);
+    }, Math.min(naechste - t + 500, 3600e3));
   }
 
   function betreten() {
@@ -18335,26 +18495,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'wm-dabei':
         senden('POST', '/api/wm/teilnahme', { dabei: true }, function () { W.tab = 'tipp'; W.detail = null; });
         break;
-      case 'wm-tipp': {
-        var m = spiel(id);
-        if (!m) break;
-        var a1 = Number(el.getAttribute('data-a')), b1 = Number(el.getAttribute('data-b'));
-        var alt = m.meinTipp;
-        if (alt && alt.a === a1 && alt.b === b1) break;
-        m.meinTipp = { a: a1, b: b1 };
-        zeichnen();
-        if (api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
-        window.DartKonto.ruf('PUT', '/api/wm/tipp/' + m.id, { a: a1, b: b1 }).catch(function (e) {
-          m.meinTipp = alt; W.meldung = (e && e.message) || 'Tipp nicht gespeichert.'; zeichnen(); laden(true);
-        });
+      case 'wm-tipp':
+        entwurfSetzen(id, el.getAttribute('data-a') + ':' + el.getAttribute('data-b'));
         break;
-      }
-      case 'wm-tipp-weg': {
-        var mw = spiel(id);
-        if (mw) { mw.meinTipp = null; zeichnen(); }
-        senden('PUT', '/api/wm/tipp/' + id, { a: null });
+      case 'wm-tipp-weg':
+        entwurfSetzen(id, '');
         break;
-      }
       case 'wm-bonus-auf': {
         var art = el.getAttribute('data-art');
         W.bonusWahl = W.bonusWahl === art ? null : art; zeichnen(); break;
@@ -18367,8 +18513,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         break;
       }
       case 'wm-gemeldet':
+        if (W.stand && W.stand.ich) W.stand.ich.zahlungErledigt = el.getAttribute('data-wert') === '1';
         senden('POST', '/api/wm/gemeldet', { gemeldet: el.getAttribute('data-wert') === '1' });
         break;
+      case 'wm-speichern': tippsSpeichern(); break;
+      case 'wm-entwurf-weg': W.entwurf = {}; W.tippStatus = {}; zeichnen(); break;
       case 'wm-bezahlt':
         senden('PUT', '/api/wm/bezahlt/' + encodeURIComponent(id), { bezahlt: el.getAttribute('data-wert') === '1' });
         break;
