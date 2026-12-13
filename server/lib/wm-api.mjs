@@ -9,6 +9,7 @@
  *   PUT  /api/wm/bonus           { art: hf1..hf4|wm, spieler | null }
  *   PUT  /api/wm/spiel/:spiel    Ergebnis/Ansetzung pflegen (Team-Admin)
  *   PUT  /api/wm/bezahlt/:konto  { bezahlt } (Kassenwart oder Team-Admin)
+ *   POST /api/wm/gemeldet  { gemeldet } (eigener Einsatz: „Ich habe bezahlt“)
  *
  * Gesperrt wird nach der Uhr des Servers, nie nach der des Geraets.
  */
@@ -33,7 +34,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   }
   function spiele() { return W.baueSpiele(daten, zeilen()); }
   function teilnahme(u) {
-    return db.prepare('SELECT bezahlt, team_id FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
+    return db.prepare('SELECT bezahlt, gemeldet_at, team_id FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
   }
   function darfPflegen(u) { return !!u && !u.gast_konto && (!!u.admin || istTeamAdmin(u)); }
   function darfKasse(u) { return !!u && !u.gast_konto && (!!u.kassenwart || istTeamAdmin(u)); }
@@ -53,7 +54,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     const team = (meinTeil && meinTeil.team_id) || teamVon(u);
     const pp = db.prepare("SELECT wert FROM kasse_konfig WHERE team_id = ? AND name = 'paypal'").get(team);
     const teiln = db.prepare(
-      "SELECT t.user_id AS id, t.bezahlt, u.display_name AS name, u.hue, u.kuerzel FROM wm_teilnahme t JOIN users u ON u.id = t.user_id " +
+      "SELECT t.user_id AS id, t.bezahlt, t.gemeldet_at, u.display_name AS name, u.hue, u.kuerzel FROM wm_teilnahme t JOIN users u ON u.id = t.user_id " +
       "WHERE t.wm_id = ? AND t.team_id = ? AND u.status = 'aktiv' AND (u.test = 0 OR ? = 1)"
     ).all(daten.id, team, u.test ? 1 : 0);
     const ids = new Set(teiln.map((x) => x.id));
@@ -111,7 +112,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       spiele: spieleAus,
       ausgeschieden: Array.from(raus),
       paypal: (pp && pp.wert) || '',
-      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: !!(meinTeil || {}).bezahlt, darfPflegen: darfPflegen(u), darfKasse: darfKasse(u),
+      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: !!(meinTeil || {}).bezahlt, gemeldet: !!(meinTeil || {}).gemeldet_at, darfPflegen: darfPflegen(u), darfKasse: darfKasse(u),
         darfBeitreten: t < Date.parse(daten.bonusSchluss) },
       bonus: { mein: bonusNach.get(u.id) || {}, offen: !bonusZu, stand: W.bonusStand(sp), alle: bonusAlle },
       rangliste: rl,
@@ -336,9 +337,25 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     brauchDaten();
     if (!darfKasse(u)) throw new HttpFehler(403, 'Den Einsatz hakt der Kassenwart oder ein Team-Admin ab.');
     const body = await leseJson(req, MAX_BODY_KLEIN);
-    const r = db.prepare('UPDATE wm_teilnahme SET bezahlt = ? WHERE wm_id = ? AND user_id = ? AND team_id = ?')
-      .run(body.bezahlt ? 1 : 0, daten.id, String(kontoId), teamVon(u));
+    const r = db.prepare('UPDATE wm_teilnahme SET bezahlt = ?, gemeldet_at = CASE WHEN ? = 1 THEN gemeldet_at ELSE NULL END WHERE wm_id = ? AND user_id = ? AND team_id = ?')
+      .run(body.bezahlt ? 1 : 0, body.bezahlt ? 1 : 0, daten.id, String(kontoId), teamVon(u));
     if (!r.changes) throw new HttpFehler(404, 'Diese Person spielt nicht mit.');
+    sendJson(res, 200, { ok: true });
+  }
+
+  /* Spieler meldet „Ich habe bezahlt“. Kassenwart/Team-Admin: zaehlt sofort als bezahlt. */
+  async function gemeldetSetzen(req, res) {
+    const u = verlangeNutzer(req);
+    brauchDaten();
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const teil = teilnahme(u);
+    if (!teil) throw new HttpFehler(409, 'Du spielst noch nicht mit.');
+    const an = body.gemeldet !== false;
+    if (an && darfKasse(u)) {
+      db.prepare('UPDATE wm_teilnahme SET bezahlt = 1, gemeldet_at = ? WHERE wm_id = ? AND user_id = ?').run(new Date(jetzt()).toISOString(), daten.id, u.id);
+    } else if (!teil.bezahlt) {
+      db.prepare('UPDATE wm_teilnahme SET gemeldet_at = ? WHERE wm_id = ? AND user_id = ?').run(an ? new Date(jetzt()).toISOString() : null, daten.id, u.id);
+    }
     sendJson(res, 200, { ok: true });
   }
 
@@ -350,6 +367,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     ['PUT', /^\/api\/wm\/bonus$/, bonusSetzen],
     ['POST', /^\/api\/wm\/import$/, importieren],
     ['PUT', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '$'), spielPflegen],
+    ['POST', /^\/api\/wm\/gemeldet$/, gemeldetSetzen],
     ['PUT', /^\/api\/wm\/bezahlt\/([A-Za-z0-9_-]{1,64})$/, bezahltSetzen]
   ];
 }

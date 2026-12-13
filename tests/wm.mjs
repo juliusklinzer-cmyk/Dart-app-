@@ -123,6 +123,21 @@ async function main() {
     ok(g.ich.dabei && g.rangliste.length === 4, 'Cara ist automatisch im Tippspiel der Mannschaft (4 Teilnehmende)');
     gleich((await cara.ruf('PUT', '/api/wm/tipp/r1-28', { a: 1, b: 3 })).status, 200, 'Cara tippt');
     gleich((await anna.ruf('PUT', '/api/wm/bezahlt/' + g.ich.id, { bezahlt: true })).status, 200, 'Admin hakt Caras Einsatz ab');
+    gleich((await dirk.ruf('POST', '/api/wm/gemeldet', { gemeldet: true })).status, 200, 'Dirk meldet: Ich habe bezahlt');
+    let gd = (await dirk.ruf('GET', '/api/wm')).daten;
+    ok(gd.ich.gemeldet === true && gd.ich.bezahlt === false, 'Dirk: gemeldet, aber noch nicht bestaetigt');
+    let ga = (await anna.ruf('GET', '/api/wm')).daten;
+    ok(ga.rangliste.find((z) => z.name === 'Dirk').gemeldet === true, 'Kassenwart sieht Dirk als gemeldet');
+    gleich(ga.topf.bezahlt, 1, 'gemeldet zaehlt noch nicht im Topf');
+    await dirk.ruf('POST', '/api/wm/gemeldet', { gemeldet: false });
+    gd = (await dirk.ruf('GET', '/api/wm')).daten;
+    gleich(gd.ich.gemeldet, false, 'Dirk nimmt die Meldung zurueck');
+    gleich((await anna.ruf('POST', '/api/wm/gemeldet', { gemeldet: true })).status, 200, 'Admin meldet eigenen Einsatz');
+    ga = (await anna.ruf('GET', '/api/wm')).daten;
+    gleich(ga.ich.bezahlt, true, 'Admin-Meldung zaehlt sofort als bezahlt');
+    await anna.ruf('PUT', '/api/wm/bezahlt/' + ga.ich.id, { bezahlt: false });
+    ga = (await anna.ruf('GET', '/api/wm')).daten;
+    ok(ga.ich.bezahlt === false && ga.ich.gemeldet === false, 'Zuruecksetzen loescht auch die Meldung');
     db.close();
   } finally { await stoppe(proc); }
 

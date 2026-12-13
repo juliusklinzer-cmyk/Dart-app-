@@ -171,7 +171,7 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
     });
     const wmRichtig = !!(bonus.wm && bs.weltmeister && bonus.wm === bs.weltmeister);
     if (wmRichtig) bonusPunkte += P.weltmeister;
-    return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: !!t.bezahlt,
+    return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: !!t.bezahlt, gemeldet: !t.bezahlt && !!t.gemeldet_at,
       punkte: punkte + bonusPunkte, spielPunkte: punkte, bonusPunkte, exakt, sieger, getippt, hfRichtig, wmRichtig };
   });
   zeilen.sort(function (x, y) {
