@@ -380,10 +380,15 @@
       return html;
     }
     /* Einsatz */
-    if (!ich.bezahlt) {
+    if (!ich.bezahlt && ich.gemeldet) {
+      html += '<p class="wm-ok wm-gemeldet">Du bist dabei · Zahlung gemeldet, der Kassenwart bestätigt sie noch. <button type="button" class="wm-link" data-action="wm-gemeldet" data-wert="0">Doch nicht bezahlt</button></p>';
+    } else if (!ich.bezahlt) {
       html += '<section class="wm-block wm-geld"><h3>Einsatz ' + euro(D.einsatz) + ' · offen</h3>' +
-        '<p>Bitte per PayPal an die Mannschaftskasse, Verwendungszweck <b>„WM-Tippspiel ' + esc(ich.name) + '“</b>. Der Kassenwart hakt es dann ab.</p>' +
-        (s.paypal && /^https:\/\//.test(s.paypal) ? '<a class="wm-knopf" href="' + esc(s.paypal) + '" target="_blank" rel="noopener">Mit PayPal zahlen</a>' : '<p class="wm-hinweis">Den PayPal-Link der Kasse hat noch niemand hinterlegt – frag den Kassenwart.</p>') +
+        '<p>Bitte per PayPal an die Mannschaftskasse, Verwendungszweck <b>„WM-Tippspiel ' + esc(ich.name) + '“</b>. Danach unten „Ich habe bezahlt“ tippen, der Kassenwart bestätigt es.</p>' +
+        '<div class="wm-geld-knoepfe">' +
+        (s.paypal && /^https:\/\//.test(s.paypal) ? '<a class="wm-knopf" href="' + esc(s.paypal) + '" target="_blank" rel="noopener">Mit PayPal zahlen</a>' : '') +
+        '<button type="button" class="wm-knopf leise" data-action="wm-gemeldet" data-wert="1">' + (ich.darfKasse ? 'Bezahlt – abhaken' : 'Ich habe bezahlt') + '</button></div>' +
+        (s.paypal && /^https:\/\//.test(s.paypal) ? '' : '<p class="wm-hinweis">Den PayPal-Link der Kasse hat noch niemand hinterlegt – frag den Kassenwart.</p>') +
         '</section>';
     } else {
       html += '<p class="wm-ok">Du bist dabei · Einsatz bezahlt ✓</p>';
@@ -466,8 +471,8 @@
         '<span class="wm-pl">' + z.platz + '.</span>' + kreis +
         '<span class="wm-rn"><b>' + esc(z.name) + '</b><small>' + z.exakt + '× exakt · ' + z.getippt + ' gewertet' + (z.bonusPunkte ? ' · Bonus ' + z.bonusPunkte : '') + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
         bew +
-        (ich.darfKasse ? '<button type="button" class="wm-bez' + (z.bezahlt ? ' an' : '') + '" data-action="wm-bezahlt" data-id="' + esc(z.id) + '" data-wert="' + (z.bezahlt ? 0 : 1) + '" aria-pressed="' + !!z.bezahlt + '">' + (z.bezahlt ? '€ ✓' : '€ offen') + '</button>'
-          : (z.bezahlt ? '' : '<span class="wm-offen" title="Einsatz offen">€?</span>')) +
+        (ich.darfKasse ? '<button type="button" class="wm-bez' + (z.bezahlt ? ' an' : '') + '" data-action="wm-bezahlt" data-id="' + esc(z.id) + '" data-wert="' + (z.bezahlt ? 0 : 1) + '" aria-pressed="' + !!z.bezahlt + '"' + (z.gemeldet ? ' title="Hat Zahlung gemeldet – tippen zum Bestätigen"' : '') + '>' + (z.bezahlt ? '€ ✓' : z.gemeldet ? '€ gemeldet' : '€ offen') + '</button>'
+          : (z.bezahlt ? '' : z.gemeldet ? '<span class="wm-offen" title="Zahlung gemeldet">€…</span>' : '<span class="wm-offen" title="Einsatz offen">€?</span>')) +
         '<span class="wm-pk">' + z.punkte + '</span></div>';
     }).join('') + '</div>';
     if (s.bonus && s.bonus.stand && s.bonus.stand.halbfinalisten.length) {
@@ -797,6 +802,9 @@
         senden('PUT', '/api/wm/bonus', { art: artB, spieler: name });
         break;
       }
+      case 'wm-gemeldet':
+        senden('POST', '/api/wm/gemeldet', { gemeldet: el.getAttribute('data-wert') === '1' });
+        break;
       case 'wm-bezahlt':
         senden('PUT', '/api/wm/bezahlt/' + encodeURIComponent(id), { bezahlt: el.getAttribute('data-wert') === '1' });
         break;
