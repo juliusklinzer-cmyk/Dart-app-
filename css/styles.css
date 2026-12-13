@@ -8369,12 +8369,13 @@ html.in-liga #screen-liga button.blitzt { animation: tastenblitz-druck 280ms cub
 .lg-zurueck .lg-marke, .setup-kopf #nav-liga span { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1; letter-spacing: 0.5px; text-transform: uppercase; background: var(--t-text); color: var(--t-bg); border-radius: 6px; padding: 5px 8px 4px; }
 @media (max-width: 699px) { .setup-kopf #nav-liga span { font: inherit; background: none; color: inherit; padding: 0; border-radius: 0; } }
 @media (min-width: 700px) and (max-height: 500px) { .setup-kopf #nav-liga span { font-size: 16px; } }
-/* Liga und WM fuehren in eigene Bereiche: ab dem Tablet ganz aussen rechts im
-   Hauptmenue, neben dem Zahnrad (Julius 13.12.). Am Handy bleibt die Leiste
-   unten in der Reihenfolge des HTML, WM in der Mitte. */
+/* Ab dem Tablet (Julius 13.12. spaet): WM als letzter normaler Menuepunkt
+   gleich nach Spieler, Liga als Umschalter ganz aussen rechts neben dem
+   Zahnrad. Am Handy bleibt die Leiste unten in der Reihenfolge des HTML,
+   WM in der Mitte. */
 @media (min-width: 700px) {
-  .setup-kopf #nav #nav-liga { order: 10; margin-left: auto; }
-  .setup-kopf #nav #nav-wm { order: 11; margin-right: 14px; }
+  .setup-kopf #nav #nav-wm { order: 9; }
+  .setup-kopf #nav #nav-liga { order: 10; margin-left: auto; margin-right: 14px; }
 }
 @media (min-width: 700px) { #liga-kopf .lg-zurueck { display: flex; } #liga-kopf .lg-logo { display: none; } }
 .lg-zahnrad { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; border: 0; background: var(--t-fl); color: var(--t-text); display: flex; align-items: center; justify-content: center; cursor: pointer; min-height: 0; }

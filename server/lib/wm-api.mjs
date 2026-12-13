@@ -59,7 +59,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     const team = (meinTeil && meinTeil.team_id) || teamVon(u);
     const pp = db.prepare("SELECT wert FROM kasse_konfig WHERE team_id = ? AND name = 'paypal'").get(team);
     const teiln = db.prepare(
-      "SELECT t.user_id AS id, t.bezahlt, t.gemeldet_at, u.display_name AS name, u.hue, u.kuerzel FROM wm_teilnahme t JOIN users u ON u.id = t.user_id " +
+      "SELECT t.user_id AS id, t.bezahlt, t.gemeldet_at, t.created_at AS seit, t.eingeladen_von, u.nur_wm, u.gast_konto, u.display_name AS name, u.hue, u.kuerzel FROM wm_teilnahme t JOIN users u ON u.id = t.user_id " +
       "WHERE t.wm_id = ? AND t.team_id = ? AND u.status = 'aktiv' AND (u.test = 0 OR ? = 1)"
     ).all(daten.id, team, u.test ? 1 : 0);
     const ids = new Set(teiln.map((x) => x.id));
@@ -131,6 +131,9 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
         darfBeitreten: t < Date.parse(daten.bonusSchluss) },
       bonus: { mein: bonusNach.get(u.id) || {}, offen: !bonusZu, stand: W.bonusStand(sp), alle: bonusAlle },
       rangliste: rl,
+      /* Wer kam wie dazu (gegen Doppelkonten) – nur fuer Admins. */
+      mitspieler: darfPflegen(u) ? teiln.map((x) => ({ id: x.id, name: x.name, seit: x.seit, gast: !!(x.nur_wm || x.gast_konto),
+        einladung: x.eingeladen_von ? (db.prepare('SELECT display_name FROM users WHERE id = ?').get(x.eingeladen_von) || {}).display_name || 'gelöschtes Konto' : null })) : null,
       topf: W.topf(daten, rl)
     });
   }
@@ -147,11 +150,11 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
         .run(daten.id, u.id, teamVon(u), jetztIso);
     } else {
       if (u.nur_wm) throw new HttpFehler(409, 'Mit einem Tippspiel-Konto bist du immer dabei. Zum Aufhören das Konto löschen.');
-      /* Austreten nur, solange noch kein eigener Tipp gesperrt ist. */
-      const sp = spiele();
-      const gesperrt = db.prepare('SELECT spiel_id FROM wm_tipp WHERE wm_id = ? AND user_id = ?').all(daten.id, u.id)
-        .some((r) => { const m = sp.find((x) => x.id === r.spiel_id); return m && m.start != null && t >= m.start && W.zaehlt(daten, m); });
-      if (gesperrt) throw new HttpFehler(409, 'Austreten geht nicht mehr: einer deiner Tipps ist schon gesperrt.');
+      /* Austreten nur nach versehentlichem Beitritt: wer schon einen Tipp
+         (oder Bonus-Tipp) gespeichert hat, bleibt dabei – kein Aussteigen,
+         wenn es schlecht laeuft (Julius 13.12.). */
+      const hatTipp = db.prepare('SELECT 1 FROM wm_tipp WHERE wm_id = ? AND user_id = ? UNION ALL SELECT 1 FROM wm_bonus WHERE wm_id = ? AND user_id = ? LIMIT 1').get(daten.id, u.id, daten.id, u.id);
+      if (hatTipp) throw new HttpFehler(409, 'Austreten geht nicht mehr: du hast schon getippt. Wer tippt, bleibt bis zum Ende dabei.');
       db.prepare('DELETE FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').run(daten.id, u.id);
       db.prepare('DELETE FROM wm_tipp WHERE wm_id = ? AND user_id = ?').run(daten.id, u.id);
       db.prepare('DELETE FROM wm_bonus WHERE wm_id = ? AND user_id = ?').run(daten.id, u.id);
@@ -260,19 +263,21 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { ok: true });
   }
 
-  const ERG_FELDER = ['saetze_a', 'saetze_b', 'live', 'ausfall', 'a_name', 'b_name'];
+  const ERG_FELDER = ['saetze_a', 'saetze_b', 'live', 'ausfall', 'a_name', 'b_name', 'tag', 'session'];
   function schreibeSpiel(spielId, neu, von) {
     const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, spielId) || {};
-    const jetztIso = new Date().toISOString();
-    db.prepare('INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, a_name, b_name, saetze_a, saetze_b, avg_a, avg_b, verlauf, statistik, live, legs_a, legs_b, quote_a, quote_b, quelle, geaendert_von, updated_at, ausfall, zeit, quote_stand) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (wm_id, spiel_id) DO UPDATE SET ' +
+    const jetztIso = new Date(jetzt()).toISOString();
+    /* Erster Stand = Spiel hat begonnen; bleibt fuer immer (auch wenn das Ergebnis geloescht wird). */
+    const begonnen = alt.begonnen_at || (neu.saetze_a != null && neu.saetze_b != null ? jetztIso : null);
+    db.prepare('INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, a_name, b_name, saetze_a, saetze_b, avg_a, avg_b, verlauf, statistik, live, legs_a, legs_b, quote_a, quote_b, quelle, geaendert_von, updated_at, ausfall, zeit, quote_stand, begonnen_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (wm_id, spiel_id) DO UPDATE SET ' +
       'tag = excluded.tag, session = excluded.session, nr = excluded.nr, a_name = excluded.a_name, b_name = excluded.b_name, saetze_a = excluded.saetze_a, saetze_b = excluded.saetze_b, ' +
       'avg_a = excluded.avg_a, avg_b = excluded.avg_b, verlauf = excluded.verlauf, statistik = excluded.statistik, live = excluded.live, legs_a = excluded.legs_a, legs_b = excluded.legs_b, ' +
       'quote_a = excluded.quote_a, quote_b = excluded.quote_b, quelle = excluded.quelle, geaendert_von = excluded.geaendert_von, updated_at = excluded.updated_at, ' +
-      'ausfall = excluded.ausfall, zeit = excluded.zeit, quote_stand = excluded.quote_stand')
+      'ausfall = excluded.ausfall, zeit = excluded.zeit, quote_stand = excluded.quote_stand, begonnen_at = excluded.begonnen_at')
       .run(daten.id, spielId, neu.tag ?? null, neu.session ?? null, neu.nr ?? null, neu.a_name ?? null, neu.b_name ?? null, neu.saetze_a ?? null, neu.saetze_b ?? null, neu.avg_a ?? null, neu.avg_b ?? null,
         neu.verlauf ?? null, neu.statistik || null, neu.live ? 1 : 0, neu.legs_a ?? null, neu.legs_b ?? null, neu.quote_a ?? null, neu.quote_b ?? null, neu.quelle || 'hand', von, jetztIso,
-        neu.ausfall ? 1 : 0, neu.zeit ?? null, neu.quote_stand ?? null);
+        neu.ausfall ? 1 : 0, neu.zeit ?? null, neu.quote_stand ?? null, begonnen);
     /* Protokoll: jede Aenderung am Ergebnis (Saetze, live, Ausfall, Paarung). */
     const geaendert = ERG_FELDER.some((k) => (alt[k] ?? null) !== (neu[k] === undefined ? null : (k === 'live' || k === 'ausfall' ? (neu[k] ? 1 : 0) : neu[k])));
     if (geaendert) {
@@ -413,9 +418,50 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, live.status());
   }
 
+  /* Protokoll fuer alle Mitspieler (Julius 13.12.: der Betreiber tippt selbst
+     mit, also muss jeder sehen koennen, wer wann was am Ergebnis gedreht hat).
+     Zwischenstaende aus dem Live-Abgleich fallen weg, Eingriffe von Hand nie. */
+  async function protokoll(req, res) {
+    const u = verlangeNutzer(req);
+    brauchDaten();
+    if (!teilnahme(u) && !darfPflegen(u)) throw new HttpFehler(403, 'Das Protokoll sehen die Mitspieler.');
+    const sp = new Map(spiele().map((m) => [m.id, m]));
+    const namen = new Map();
+    const nameVon = (id) => {
+      if (!namen.has(id)) { const r = db.prepare('SELECT display_name FROM users WHERE id = ?').get(id); namen.set(id, r ? r.display_name : 'gelöschtes Konto'); }
+      return namen.get(id);
+    };
+    const zeilen = db.prepare('SELECT spiel_id, alt, neu, von, quelle, at FROM wm_spiel_log WHERE wm_id = ? ORDER BY id DESC LIMIT 2000').all(daten.id);
+    const aus = [];
+    for (const z of zeilen) {
+      let a = null, n = null;
+      try { a = z.alt ? JSON.parse(z.alt) : null; n = z.neu ? JSON.parse(z.neu) : null; } catch (e) { continue; }
+      if (!n) continue;
+      const hand = z.von && z.von !== 'import';
+      if (n.live && !hand) continue;
+      const erg = (x) => (x && x.saetze_a != null && x.saetze_b != null ? x.saetze_a + ':' + x.saetze_b : null);
+      const ea = a && !a.live ? erg(a) : null, en = erg(n);
+      let art, text;
+      if (!!(a && a.ausfall) !== !!n.ausfall) { art = n.ausfall ? 'Ausfall' : 'wieder gewertet'; text = n.ausfall ? 'zählt für niemanden' : 'zählt wieder'; }
+      else if (en && n.live) { art = 'Zwischenstand'; text = en; }
+      else if (ea && !en) { art = 'Ergebnis gelöscht'; text = 'war ' + ea; }
+      else if (ea && en && ea !== en) { art = 'Korrektur'; text = ea + ' → ' + en; }
+      else if (en && !ea) { art = 'Ergebnis'; text = en; }
+      else if (a && ((a.tag || null) !== (n.tag || null) || (a.session || null) !== (n.session || null))) { art = 'Termin'; text = (n.tag || '–') + ' ' + (n.session === 'N' ? 'Nachmittag' : n.session === 'A' ? 'Abend' : ''); }
+      else if (a && ((a.a_name || null) !== (n.a_name || null) || (a.b_name || null) !== (n.b_name || null))) { art = 'Paarung'; text = (n.a_name || '?') + ' – ' + (n.b_name || '?'); }
+      else continue;
+      const m = sp.get(z.spiel_id);
+      aus.push({ at: z.at, spiel: z.spiel_id, paarung: m ? (m.a || '?') + ' – ' + (m.b || '?') : z.spiel_id, art, text,
+        von: hand ? nameVon(z.von) : z.quelle === 'live' ? 'Live-Daten' : 'PDC-Ergebnis', hand: !!hand });
+      if (aus.length >= 300) break;
+    }
+    sendJson(res, 200, { eintraege: aus });
+  }
+
   const SID = '([a-z0-9]{1,3}-[0-9]{2})';
   return [
     ['GET', /^\/api\/wm$/, holen],
+    ['GET', /^\/api\/wm\/protokoll$/, protokoll],
     ['POST', /^\/api\/wm\/teilnahme$/, teilnahmeSetzen],
     ['PUT', new RegExp('^\\/api\\/wm\\/tipp\\/' + SID + '$'), tippSetzen],
     ['PUT', /^\/api\/wm\/bonus$/, bonusSetzen],

@@ -389,8 +389,8 @@ export function createApi(db, config) {
     ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue), kontoTeam), new Date().toISOString(), gastKonto, kontoTeam, nurWm);
     if (nurWm) {
       const wd = wmDaten();
-      if (wd) db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at) VALUES (?, ?, ?, 0, ?)')
-        .run(wd.id, id, teamId, new Date().toISOString());
+      if (wd) db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at, eingeladen_von) VALUES (?, ?, ?, 0, ?, ?)')
+        .run(wd.id, id, teamId, new Date().toISOString(), einladung.created_by);
     }
     /* Ein WM-Link gilt fuer viele Konten - er wird nicht verbraucht. */
     if (einladung && einladung.art !== 'wm') {
