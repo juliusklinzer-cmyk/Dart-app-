@@ -8375,13 +8375,12 @@ html[data-hell="1"].t-bereich { color-scheme: light; }
 html.in-liga #screen-liga button.blitzt { animation: tastenblitz-druck 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { @keyframes tastenblitz-druck { from { opacity: 0.45; } } }
 .lg-info { flex: none; font-size: 14px; color: var(--t-leise); white-space: nowrap; }
-.lg-zum-spiel {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 16px 0 12px; border: 0; border-radius: 22px;
-  background: var(--t-fl); color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-linie); cursor: pointer;
-  font-family: var(--font-display); font-weight: 400; font-size: 16px; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;
-}
-/* Am Handy nur das Zeichen - die Liga-Reiter brauchen die Breite (Beschriftung im aria-label). */
-@media (max-width: 699px) { .lg-zum-spiel { width: 44px; padding: 0; justify-content: center; border-radius: 50%; } .lg-zum-spiel span { display: none; } }
+/* Zurueck-Pfeil wie im WM-Bereich (13.12.): ab dem Tablet an Stelle des Logos,
+   am Handy bleibt das Logo und unten die Leiste. Liga-Farben ueber --t-*. */
+.lg-zurueck { flex: none; display: none; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: var(--t-text); cursor: pointer; }
+.lg-zurueck .lg-pfeil { width: 44px; height: 44px; border-radius: 50%; background: var(--t-fl); box-shadow: inset 0 0 0 1px var(--t-linie); display: flex; align-items: center; justify-content: center; }
+.lg-zurueck .lg-marke { font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; background: var(--t-text); color: var(--t-bg); border-radius: 6px; padding: 2px 6px; }
+@media (min-width: 700px) { #liga-kopf .lg-zurueck { display: flex; } #liga-kopf .lg-logo { display: none; } }
 .lg-zahnrad { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; border: 0; background: var(--t-fl); color: var(--t-text); display: flex; align-items: center; justify-content: center; cursor: pointer; min-height: 0; }
 @media (max-width: 1099px) { .lg-info { display: none; } }
 @media (max-width: 699px) {
@@ -12594,7 +12593,7 @@ html[data-hell="1"].hell-alt #overlay:not(.lz):not(.la) .av.init { color: #fffff
 
 /* Liga am Handy hochkant (Julius 2.12.): dieselbe Leiste unten wie im Rest
    der App (SPIEL · LIGA · STATISTIK · SPIELER). Breiter bleibt sie weg -
-   dort hat die Liga ihre eigenen Reiter und "Zum Training". */
+   dort hat die Liga ihre eigenen Reiter und den Zurueck-Pfeil. */
 #liga-kopf #nav { display: none; }
 @media (max-width: 699px) {
   #liga-kopf #nav:not(.hidden) {
@@ -12609,7 +12608,6 @@ html[data-hell="1"].hell-alt #overlay:not(.lz):not(.la) .av.init { color: #fffff
   }
   #liga-kopf #nav button.active { color: var(--t-text); }
   #liga-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
-  #liga-kopf .lg-zum-spiel { display: none; }
 }
 
 /* Spielplan am Handy (2.12.): alle Karten gleich hoch, ohne weiche Unterkante. */
@@ -13613,6 +13611,9 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
        Reiter in Anton, rechts die Zeile zum Reiter und das Zahnrad (Liga-
        Einstellungen, darin hell oder dunkel). Farben ueber die Tokens --t-*. -->
   <header class="lb-kopf" id="liga-kopf">
+    <!-- Seit 13.12. wie die WM: ab dem Tablet an Stelle des Logos ein Zurueck-Pfeil
+         in die App, oben nur die Liga-Reiter. Am Handy bleibt das Logo, unten die Leiste. -->
+    <button type="button" class="lg-zurueck" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zur App"><span class="lg-pfeil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><span class="lg-marke">Liga</span></button>
     <button type="button" class="lg-logo" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zum Spiel"><span class="blink-logo" aria-hidden="true"></span></button>
     <nav class="lg-nav" id="liga-tabs" aria-label="Liga Bereiche">
       <button type="button" data-action="liga-tab" data-tab="plan" class="active">Spielplan</button>
@@ -13624,9 +13625,6 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
       <button type="button" data-action="liga-tab" data-tab="regeln">Regeln</button>
     </nav>
     <span class="lg-info" id="liga-sub"></span>
-    <!-- Zurueck in den Alltag: Training, Spiel, Statistik, Spieler (Julius 29.11.:
-         Liga und Training sind die zwei Bereiche, zwischen denen man wechselt). -->
-    <button type="button" class="lg-zum-spiel" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zum Training"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg><span>Zum Training</span></button>
     <button type="button" class="lg-zahnrad" data-action="liga-einst" aria-label="Einstellungen, zum Beispiel hell oder dunkel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
   </header>
 

@@ -504,6 +504,9 @@
        Reiter in Anton, rechts die Zeile zum Reiter und das Zahnrad (Liga-
        Einstellungen, darin hell oder dunkel). Farben ueber die Tokens --t-*. -->
   <header class="lb-kopf" id="liga-kopf">
+    <!-- Seit 13.12. wie die WM: ab dem Tablet an Stelle des Logos ein Zurueck-Pfeil
+         in die App, oben nur die Liga-Reiter. Am Handy bleibt das Logo, unten die Leiste. -->
+    <button type="button" class="lg-zurueck" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zur App"><span class="lg-pfeil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><span class="lg-marke">Liga</span></button>
     <button type="button" class="lg-logo" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zum Spiel"><span class="blink-logo" aria-hidden="true"></span></button>
     <nav class="lg-nav" id="liga-tabs" aria-label="Liga Bereiche">
       <button type="button" data-action="liga-tab" data-tab="plan" class="active">Spielplan</button>
@@ -515,9 +518,6 @@
       <button type="button" data-action="liga-tab" data-tab="regeln">Regeln</button>
     </nav>
     <span class="lg-info" id="liga-sub"></span>
-    <!-- Zurueck in den Alltag: Training, Spiel, Statistik, Spieler (Julius 29.11.:
-         Liga und Training sind die zwei Bereiche, zwischen denen man wechselt). -->
-    <button type="button" class="lg-zum-spiel" data-action="nav" data-screen="setup" aria-label="Liga verlassen, zurück zum Training"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg><span>Zum Training</span></button>
     <button type="button" class="lg-zahnrad" data-action="liga-einst" aria-label="Einstellungen, zum Beispiel hell oder dunkel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
   </header>
 
