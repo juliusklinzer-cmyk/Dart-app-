@@ -2461,7 +2461,7 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Spielerfotos (Migration `033`, `server/lib/wm-bilder.mjs`):** einmal pro Woche eine SPARQL-Abfrage an
   Wikidata (Darts-Spieler mit Bild), Abgleich mit dem WM-Feld, Urheber/Lizenz über die Commons-API, nur freie
   Lizenzen, Vorschau 240 px in `wm_bild`, ausgeliefert über `GET /api/wm/bild/:key` (Browser spricht nie mit
-  Wikimedia). Ohne Foto: Initialen und Flagge (Bzzoiro-Kürzel, SX = Schottland). Bildnachweis im Spiel-Detail.
+  Wikimedia). Ohne freies Foto: Spielerbild von Bzzoiro (`/img/darts/player/<id>/`, laut deren Lizenz nur zur Kennzeichnung), sonst Initialen und Flagge (Bzzoiro-Kürzel, SX = Schottland). Bildnachweis im Spiel-Detail.
   Karrierewerte (Average, Checkout-Quote, 180er/Spiel, Legs) je Spieler über `players/<id>/`. Abschalten: `DARTS_WM_BILDER_AUS=1`.
 - **Fairness (13.12. spät, Migration `032`):** Hat ein Spiel einen Stand (live oder Ende), bevor
   seine Session gesperrt ist, sperrt die ganze Session ab diesem Zeitpunkt (`wm_spiel.begonnen_at`,

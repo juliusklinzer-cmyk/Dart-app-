@@ -17896,8 +17896,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var f = (m.fotos || []).filter(Boolean);
     if (!f.length) return '';
     return '<p class="wm-klein wm-fotonachweis">Fotos: ' + f.map(function (x) {
-      return '<a href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(x.datei).replace(/ /g, '_')) + '" target="_blank" rel="noopener">' + esc(x.urheber) + (x.lizenz ? ', ' + esc(x.lizenz) : '') + '</a>';
-    }).join(' · ') + ' (Wikimedia Commons)</p>';
+      if (x.lizenz === 'Bzzoiro') return 'Bzzoiro Sports Data';
+      return '<a href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(x.datei).replace(/ /g, '_')) + '" target="_blank" rel="noopener">' + esc(x.urheber) + (x.lizenz ? ', ' + esc(x.lizenz) : '') + '</a> (Wikimedia Commons)';
+    }).join(' · ') + '</p>';
   }
 
   function karte(m) {
