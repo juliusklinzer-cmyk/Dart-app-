@@ -70,20 +70,21 @@ export function ligenAusStart(html) {
   const ligen = [];
   const re = /<option value="([^"]+)"[^>]*>\s*4er\s*-\s*(\d+)\.\s*Liga\s*<\/option>/g;
   let m;
-  while ((m = re.exec(html))) ligen.push({ nr: Number(m[2]), pfad: entschluesseln(m[1]) });
+  while ((m = re.exec(html))) ligen.push({ nr: Number(m[2]), pfad: entschluesseln(m[1]).replace(/^\.?\/+/, '') });
   return ligen;
 }
 export function startseiteAus(html) {
   const haupt = hauptteil(html);
   const news = [];
-  const bre = /<div class="ce_text block">([\s\S]*?)<\/div>/g;
+  /* Contao-Klassen: bis Nov. 2026 ce_text / ce_headline, seit Dez. 2026 content-text / content-headline. */
+  const bre = /<div class="(?:ce_text block|content-text)">([\s\S]*?)<\/div>/g;
   let m;
   while ((m = bre.exec(haupt))) {
     const t = /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(m[1]);
     const ab = absaetze(m[1]);
     if (t || ab.length) news.push({ titel: t ? text(t[1]) : '', text: ab });
   }
-  const willkommen = /<h2 class="ce_headline">([\s\S]*?)<\/h2>/.exec(haupt);
+  const willkommen = /<h2 class="(?:ce_headline|content-headline)">([\s\S]*?)<\/h2>/.exec(haupt);
   return { willkommen: willkommen ? text(willkommen[1]) : null, news, termine: termineAus(haupt) };
 }
 export function termineAus(html) {
@@ -112,12 +113,18 @@ export function artikelAus(html) {
 /* ---------- Downloads ---------- */
 export function downloadsAus(html) {
   const gruppen = [];
-  const re = /<div class="ce_downloads block">([\s\S]*?)<\/div>/g;
+  const re = /<div class="(?:ce_downloads block|content-downloads)">([\s\S]*?)<\/div>/g;
   let m;
   while ((m = re.exec(hauptteil(html)))) {
     const t = /<h\d[^>]*>([\s\S]*?)<\/h\d>/.exec(m[1]);
-    const dateien = [...m[1].matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<span class="size">\(([^)]*)\)<\/span><\/a>/g)]
-      .map((d) => ({ titel: text(d[2]), groesse: text(d[3]), url: absolut(d[1]) }));
+    /* Bis Nov. 2026 mit Groesse (<span class="size">), seit Dez. 2026 ohne. */
+    const dateien = [...m[1].matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)(?:<span class="size">\(([^)]*)\)<\/span>)?<\/a>/g)]
+      .map((d) => {
+        const datei = { titel: text(d[2]), url: absolut(d[1]) };
+        if (d[3]) datei.groesse = text(d[3]);
+        return datei;
+      })
+      .filter((d) => d.titel);
     if (dateien.length) gruppen.push({ titel: t ? text(t[1]) : 'Dateien', dateien });
   }
   return gruppen;
@@ -153,31 +160,49 @@ export function lokaleAus(html) {
 /* ---------- teams.html: Captains, Lokal, Telefon, Web je Team ---------- */
 export function teamUebersichtAus(html) {
   const teams = {};
-  const abschnitte = hauptteil(html).split(/<h2>([^<]*\d+\.\s*Liga[^<]*)<\/h2>/);
+  /* Ueberschrift je Liga: bis Nov. 2026 <h2>, seit Dez. 2026 <h3>. */
+  const abschnitte = hauptteil(html).split(/<h[23]>([^<]*\d+\.\s*Liga[^<]*)<\/h[23]>/);
   for (let i = 1; i < abschnitte.length; i += 2) {
     const ligaTitel = text(abschnitte[i]);
     const nr = Number((/(\d+)\.\s*Liga/.exec(ligaTitel) || [])[1]) || null;
     const saison = (/(\d{2}\/\d{2})\s*$/.exec(ligaTitel) || [])[1] || null;
-    const re = /<tr>\s*<td><a href='mannschaftsseite\/id\/(\d+)\.html'>([\s\S]*?)<\/a><\/td>([\s\S]*?)<\/tr>/g;
+    const re = /<tr>\s*<td>\s*<a href=['"]\/?mannschaftsseite\/(?:id\/)?(\d+)\.html['"]>([\s\S]*?)<\/a>\s*<\/td>([\s\S]*?)<\/tr>/g;
     let m;
     while ((m = re.exec(abschnitte[i + 1]))) {
-      const zellen = [...m[3].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((x) => x[1]);
-      const captains = [...(zellen[0] || '').matchAll(/<li>([\s\S]*?)(?=<li>|<\/ul>)/g)]
-        .map((x) => text(x[1])).filter(Boolean)
-        .map((x) => { const c = /^(TC-\d)\s+(.+)$/.exec(x); return c ? { rolle: c[1], name: c[2] } : { name: x }; });
-      const ort = [...(zellen[1] || '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => x[1]);
-      const t = { id: Number(m[1]), liga: nr, saison, captains };
-      for (const o of ort) {
-        const tel = /href='tel:([^']+)'/.exec(o);
-        if (tel) { t.telefon = text(o); continue; }
-        if (!t.lokal) {
-          t.lokal = text(o);
-          const web = /href='(https?:[^']+)'/.exec(o);
-          if (web) t.web = entschluesseln(web[1]);
-          continue;
+      const zellen = [...m[3].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1]);
+      const t = { id: Number(m[1]), liga: nr, saison, captains: [] };
+      if (/<li>/.test(m[3])) {
+        /* Bis Nov. 2026: Spalte Captains (Liste) und Spalte Spielort (Liste
+           mit Lokal, Adresse, Telefon). */
+        t.captains = [...(zellen[0] || '').matchAll(/<li>([\s\S]*?)(?=<li>|<\/ul>)/g)]
+          .map((x) => text(x[1])).filter(Boolean)
+          .map((x) => { const c = /^(TC-\d)\s+(.+)$/.exec(x); return c ? { rolle: c[1], name: c[2] } : { name: x }; });
+        const ort = [...(zellen[1] || '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => x[1]);
+        for (const o of ort) {
+          const tel = /href=['"]tel:([^'"]+)['"]/.exec(o);
+          if (tel) { t.telefon = text(o); continue; }
+          if (!t.lokal) {
+            t.lokal = text(o);
+            const web = /href=['"](https?:[^'"]+)['"]/.exec(o);
+            if (web) t.web = entschluesseln(web[1]);
+            continue;
+          }
+          const adr = text(o).replace(/\s*,\s*/g, ', ');
+          if (adr) t.adresse = adr;
         }
-        const adr = text(o).replace(/\s*,\s*/g, ', ');
-        if (adr) t.adresse = adr;
+      } else {
+        /* Seit Dez. 2026: nur noch Spalte Spielort mit Lokal, dann per <br>
+           Telefon- und Web-Link; keine Captains und keine Adresse (die kommt
+           von der Mannschaftsseite). */
+        t.ohneAdresse = true;
+        const ort = zellen[zellen.length - 1] || '';
+        const teile = ort.split(/<br\s*\/?>/i);
+        const lokal = text(teile[0]);
+        if (lokal) t.lokal = lokal;
+        const tel = /href=['"]tel:([^'"]+)['"]/.exec(ort);
+        if (tel) t.telefon = text(entschluesseln(tel[1]));
+        const web = /href=['"](https?:[^'"]+)['"]/.exec(ort);
+        if (web) t.web = entschluesseln(web[1]);
       }
       teams[text(m[2])] = t;
     }
@@ -299,11 +324,18 @@ export async function ligaGesamtLaden(opt) {
       }
       t.name = name;
       if (u.captains && u.captains.length) t.captains = u.captains;
+      else if (u.ohneAdresse && Array.isArray(t.spieler)) {
+        /* Neue Uebersicht ohne Captains: die stehen als TC-1/TC-2 in der Spielerliste. */
+        const tc = t.spieler.filter((s) => /^TC-\d$/.test(s.info || '')).map((s) => ({ rolle: s.info, name: s.name }))
+          .sort((a, b) => a.rolle.localeCompare(b.rolle));
+        if (tc.length) t.captains = tc;
+      }
       /* Lokal, Adresse, Telefon und Webseite gehoeren zusammen: wechselt ein
          Team das Lokal, darf die alte Nummer nicht stehen bleiben (Julius,
          25.11.: DC Lohhof). Ohne Lokal in der Uebersicht bleibt der alte Stand. */
       if (u.lokal) {
-        for (const feld of ['lokal', 'adresse', 'telefon', 'web']) {
+        /* Neue Uebersicht ohne Adresse: die Adresse der Mannschaftsseite bleibt. */
+        for (const feld of u.ohneAdresse ? ['lokal', 'telefon', 'web'] : ['lokal', 'adresse', 'telefon', 'web']) {
           if (u[feld]) t[feld] = u[feld];
           else delete t[feld];
         }
