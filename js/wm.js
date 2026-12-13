@@ -695,7 +695,9 @@
 
   /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
      Volle Fassung bei jedem Betreten (Julius 13.12.), Tippen ueberspringt. */
-  function intro(knopf, erzwingen) {
+  /* danach: wird aufgerufen, sobald der Grund den Bildschirm deckt (erst dann
+     den WM-Bereich zeigen, Julius 13.12.: nichts darf vorher aufblitzen). */
+  function intro(knopf, erzwingen, danach) {
     var alt = $('wm-intro');
     if (alt) alt.parentNode.removeChild(alt);
     var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -725,7 +727,11 @@
     document.body.appendChild(el);
     if (voll && api.tonAn() && lies(K_TON) !== '0') { try { sound(); } catch (e) { /* ohne Ton */ } }
     var dauer = voll ? 2500 : (reduziert ? 250 : 450);
+    var fertig = false;
+    var weiter = function () { if (fertig) return; fertig = true; if (danach) { try { danach(); } catch (e) { /* egal */ } } };
+    setTimeout(weiter, voll ? 680 : (reduziert ? 0 : 320));
     var weg = function () {
+      weiter();
       if (!el.parentNode) return;
       el.parentNode.removeChild(el);
     };

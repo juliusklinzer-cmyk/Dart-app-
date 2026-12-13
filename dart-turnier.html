@@ -17968,7 +17968,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
      Volle Fassung bei jedem Betreten (Julius 13.12.), Tippen ueberspringt. */
-  function intro(knopf, erzwingen) {
+  /* danach: wird aufgerufen, sobald der Grund den Bildschirm deckt (erst dann
+     den WM-Bereich zeigen, Julius 13.12.: nichts darf vorher aufblitzen). */
+  function intro(knopf, erzwingen, danach) {
     var alt = $('wm-intro');
     if (alt) alt.parentNode.removeChild(alt);
     var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17998,7 +18000,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     document.body.appendChild(el);
     if (voll && api.tonAn() && lies(K_TON) !== '0') { try { sound(); } catch (e) { /* ohne Ton */ } }
     var dauer = voll ? 2500 : (reduziert ? 250 : 450);
+    var fertig = false;
+    var weiter = function () { if (fertig) return; fertig = true; if (danach) { try { danach(); } catch (e) { /* egal */ } } };
+    setTimeout(weiter, voll ? 680 : (reduziert ? 0 : 320));
     var weg = function () {
+      weiter();
       if (!el.parentNode) return;
       el.parentNode.removeChild(el);
     };
@@ -42466,8 +42472,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         /* WM: Eingangs-Animation im selben Tipp starten (sonst kein Ton). */
         if (target === 'wm') {
           if (!window.DartWM) break;
-          if (S.screen !== 'wm') window.DartWM.intro(el);
-          S.screen = 'wm'; save(); render(); window.scrollTo(0, 0);
+          var wmZeigen = function () { S.screen = 'wm'; save(); render(); window.scrollTo(0, 0); };
+          /* Erst die Animation deckt den Bildschirm, dann wird der WM-Bereich gezeigt. */
+          if (S.screen !== 'wm') window.DartWM.intro(el, false, wmZeigen);
+          else wmZeigen();
           break;
         }
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
