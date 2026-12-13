@@ -233,6 +233,43 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-stat-kopf { font-size: 12px; color: var(--wm-leiser); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; }
 .wm-stat-kopf span:last-child, .wm-stat-zeile b:last-child { text-align: right; }
 .wm-stat-zeile { padding: 7px 0; border-top: 1px solid var(--wm-linie); font-variant-numeric: tabular-nums; }
-.wm-stat-zeile span { font-size: 13px; color: var(--wm-leise); text-align: center; min-width: 110px; }
-.wm-stat-zeile b { font-weight: 600; }
+.wm-stat-zeile span { font-size: 13px; color: var(--wm-leise); text-align: center; min-width: 76px; }
+.wm-stat-zeile b { font-weight: 600; white-space: nowrap; }
 .wm-stat-zeile b.vorn { color: var(--wm-gold); }
+
+/* LIVE am Menuepunkt WM waehrend der Sessions */
+#nav-wm { position: relative; }
+#nav-wm .nav-live { display: none; }
+#nav-wm.live .nav-live { display: inline-block; position: absolute; top: 6px; right: -14px; padding: 1px 4px; border-radius: 4px; background: #f2e600; color: #062a1a;
+  font: 700 9px/1.2 var(--font-body, Barlow, sans-serif); font-style: normal; letter-spacing: .04em; pointer-events: none; }
+@media (max-width: 699px) { #nav-wm.live .nav-live { top: 4px; right: calc(50% - 30px); } }
+
+/* Erklaerung: Bild je Karte, Karte faehrt rein */
+.wm-erkl-karte { position: relative; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #1c6a3b 0%, var(--wm-karte) 60%); animation: wm-erkl-rein .35s cubic-bezier(.2,.9,.3,1.2); }
+.wm-erkl h2 { font-size: 40px; line-height: 1; color: var(--wm-gold); }
+.wm-erkl p { color: var(--wm-text); }
+.wm-erkl-bild { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 130px; margin: 4px 0 6px; }
+.wm-erkl-bild.scheibe svg { width: 124px; height: 124px; }
+.wm-erkl-pfeil { animation: wm-erkl-pfeil .5s .15s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 62px 58px; }
+.wm-erkl-bild.chips span { font-family: var(--font-display); font-size: 34px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--wm-linie); color: var(--wm-leise); }
+.wm-erkl-bild.chips span.an { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); transform: scale(1.12) rotate(-3deg); animation: wm-erkl-tipp .5s .2s cubic-bezier(.3,1.6,.5,1) both; }
+.wm-erkl-bild.werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.wm-erkl-bild.werte b { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 14px; background: rgba(3, 23, 14, .55); border: 1px solid var(--wm-linie); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--wm-leise); text-align: center; }
+.wm-erkl-bild.werte i { font-style: normal; font-family: var(--font-display); font-size: 34px; color: var(--wm-gold); letter-spacing: 0; }
+.wm-erkl-bild.werte b:nth-child(1) { animation: wm-up .4s .05s both; } .wm-erkl-bild.werte b:nth-child(2) { animation: wm-up .4s .12s both; }
+.wm-erkl-bild.werte b:nth-child(3) { animation: wm-up .4s .19s both; } .wm-erkl-bild.werte b:nth-child(4) { animation: wm-up .4s .26s both; }
+@keyframes wm-erkl-rein { 0% { opacity: 0; transform: translateY(24px) scale(.96); } 100% { opacity: 1; transform: none; } }
+@keyframes wm-erkl-pfeil { 0% { opacity: 0; transform: translate(40px, -40px); } 100% { opacity: 1; transform: none; } }
+@keyframes wm-erkl-tipp { 0% { transform: scale(.6) rotate(-12deg); opacity: 0; } 100% { transform: scale(1.12) rotate(-3deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wm-erkl-karte, .wm-erkl-pfeil, .wm-erkl-bild * { animation: none !important; } }
+
+/* Kompakte Tipp-Zeile: Spieler links, Auswahl in der Mitte, Spieler rechts */
+.wm-tz { display: grid; grid-template-columns: minmax(0, 1fr) 86px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--wm-linie); }
+.wm-tz-name { border: 0; background: transparent; color: var(--wm-text); font: 600 15px/1.2 var(--font-body, Barlow, sans-serif); padding: 0; min-height: 44px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.wm-tz-name:last-child { text-align: left; }
+.wm-tz-name.sieg { color: var(--wm-gold); }
+.wm-tz-wahl { -webkit-appearance: none; appearance: none; width: 86px; height: 44px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-leiser);
+  font-family: var(--font-display); font-size: 22px; text-align: center; text-align-last: center; cursor: pointer; padding: 0 4px; }
+.wm-tz.getippt .wm-tz-wahl { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); }
+.wm-tz-wahl:focus-visible { outline: 2px solid var(--wm-gold); outline-offset: 2px; }
+.wm-tz-wahl option { color: #062a1a; background: #f6faf3; font-size: 16px; }

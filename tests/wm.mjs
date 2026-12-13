@@ -64,10 +64,10 @@ function stoppe(proc) { return new Promise((r) => { proc.on('exit', r); proc.kil
 async function main() {
   console.log('Regeln (server/lib/wm.mjs)');
   const d = W.ladeWmDaten();
-  gleich(W.tippPunkte(d, { a: 3, b: 1 }, { a: 3, b: 1 }), 4, 'exakt 3:1 = 4');
-  gleich(W.tippPunkte(d, { a: 3, b: 0 }, { a: 3, b: 1 }), 3, '3:0 bei 3:1 = 3 (knapp)');
-  gleich(W.tippPunkte(d, { a: 3, b: 2 }, { a: 3, b: 1 }), 3, '3:2 bei 3:1 = 3 (knapp)');
-  gleich(W.tippPunkte(d, { a: 4, b: 0 }, { a: 4, b: 3 }), 2, '4:0 bei 4:3 = 2 (nur Sieger)');
+  gleich(W.tippPunkte(d, { a: 3, b: 1 }, { a: 3, b: 1 }), 3, 'exakt 3:1 = 3');
+  gleich(W.tippPunkte(d, { a: 3, b: 0 }, { a: 3, b: 1 }), 2, '3:0 bei 3:1 = 2 (Sieger)');
+  gleich(W.tippPunkte(d, { a: 3, b: 2 }, { a: 3, b: 1 }), 2, '3:2 bei 3:1 = 2 (Sieger)');
+  gleich(W.tippPunkte(d, { a: 4, b: 0 }, { a: 4, b: 3 }), 2, '4:0 bei 4:3 = 2 (Sieger)');
   gleich(W.tippPunkte(d, { a: 1, b: 3 }, { a: 3, b: 1 }), 0, 'falscher Sieger = 0');
   ok(W.ergebnisGueltig(d, 'R1', 3, 2) && !W.ergebnisGueltig(d, 'R1', 3, 3) && !W.ergebnisGueltig(d, 'R1', 4, 0) && W.ergebnisGueltig(d, 'R3', 4, 0), 'gueltige Ergebnisse je Runde');
   const sp = W.baueSpiele(d, new Map());
@@ -138,12 +138,12 @@ async function main() {
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1, avgA: '95,5', avgB: 90 } })).status, 200, 'Anna traegt 3:1 ein');
     g = (await ben.ruf('GET', '/api/wm')).daten;
     const rl = g.rangliste.map((z) => z.name + ':' + z.punkte + ':' + z.platz);
-    gleich(rl.slice(0, 3), ['Anna:4:1', 'Ben:3:2', 'Cara:0:3'], 'Rangliste nach dem Ergebnis');
+    gleich(rl.slice(0, 3), ['Anna:3:1', 'Ben:2:2', 'Cara:0:3'], 'Rangliste nach dem Ergebnis');
     gleich(g.spiele.find((m) => m.id === 'r1-28').erg.avgA, 95.5, 'Average mit Komma uebernommen');
     gleich(g.topf.summe, 5, 'Topf: nur Caras Einsatz bezahlt');
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 1, b: 3 } })).status, 200, 'Korrektur auf 1:3');
     g = (await ben.ruf('GET', '/api/wm')).daten;
-    gleich(g.rangliste[0].name + ':' + g.rangliste[0].punkte, 'Cara:4', 'Korrektur wirkt sofort, nichts doppelt');
+    gleich(g.rangliste[0].name + ':' + g.rangliste[0].punkte, 'Cara:3', 'Korrektur wirkt sofort, nichts doppelt');
     gleich((await anna.ruf('POST', '/api/wm/teilnahme', { dabei: false })).status, 409, 'Austreten mit gesperrtem Tipp abgelehnt');
     /* Import (nach der Session, aus dem Match Centre) */
     gleich((await imp(null, { ergebnisse: [] })).status, 401, 'Import ohne Schluessel abgelehnt');

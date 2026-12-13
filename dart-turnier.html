@@ -13152,9 +13152,46 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-stat-kopf { font-size: 12px; color: var(--wm-leiser); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; }
 .wm-stat-kopf span:last-child, .wm-stat-zeile b:last-child { text-align: right; }
 .wm-stat-zeile { padding: 7px 0; border-top: 1px solid var(--wm-linie); font-variant-numeric: tabular-nums; }
-.wm-stat-zeile span { font-size: 13px; color: var(--wm-leise); text-align: center; min-width: 110px; }
-.wm-stat-zeile b { font-weight: 600; }
+.wm-stat-zeile span { font-size: 13px; color: var(--wm-leise); text-align: center; min-width: 76px; }
+.wm-stat-zeile b { font-weight: 600; white-space: nowrap; }
 .wm-stat-zeile b.vorn { color: var(--wm-gold); }
+
+/* LIVE am Menuepunkt WM waehrend der Sessions */
+#nav-wm { position: relative; }
+#nav-wm .nav-live { display: none; }
+#nav-wm.live .nav-live { display: inline-block; position: absolute; top: 6px; right: -14px; padding: 1px 4px; border-radius: 4px; background: #f2e600; color: #062a1a;
+  font: 700 9px/1.2 var(--font-body, Barlow, sans-serif); font-style: normal; letter-spacing: .04em; pointer-events: none; }
+@media (max-width: 699px) { #nav-wm.live .nav-live { top: 4px; right: calc(50% - 30px); } }
+
+/* Erklaerung: Bild je Karte, Karte faehrt rein */
+.wm-erkl-karte { position: relative; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #1c6a3b 0%, var(--wm-karte) 60%); animation: wm-erkl-rein .35s cubic-bezier(.2,.9,.3,1.2); }
+.wm-erkl h2 { font-size: 40px; line-height: 1; color: var(--wm-gold); }
+.wm-erkl p { color: var(--wm-text); }
+.wm-erkl-bild { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 130px; margin: 4px 0 6px; }
+.wm-erkl-bild.scheibe svg { width: 124px; height: 124px; }
+.wm-erkl-pfeil { animation: wm-erkl-pfeil .5s .15s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 62px 58px; }
+.wm-erkl-bild.chips span { font-family: var(--font-display); font-size: 34px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--wm-linie); color: var(--wm-leise); }
+.wm-erkl-bild.chips span.an { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); transform: scale(1.12) rotate(-3deg); animation: wm-erkl-tipp .5s .2s cubic-bezier(.3,1.6,.5,1) both; }
+.wm-erkl-bild.werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.wm-erkl-bild.werte b { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 14px; background: rgba(3, 23, 14, .55); border: 1px solid var(--wm-linie); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--wm-leise); text-align: center; }
+.wm-erkl-bild.werte i { font-style: normal; font-family: var(--font-display); font-size: 34px; color: var(--wm-gold); letter-spacing: 0; }
+.wm-erkl-bild.werte b:nth-child(1) { animation: wm-up .4s .05s both; } .wm-erkl-bild.werte b:nth-child(2) { animation: wm-up .4s .12s both; }
+.wm-erkl-bild.werte b:nth-child(3) { animation: wm-up .4s .19s both; } .wm-erkl-bild.werte b:nth-child(4) { animation: wm-up .4s .26s both; }
+@keyframes wm-erkl-rein { 0% { opacity: 0; transform: translateY(24px) scale(.96); } 100% { opacity: 1; transform: none; } }
+@keyframes wm-erkl-pfeil { 0% { opacity: 0; transform: translate(40px, -40px); } 100% { opacity: 1; transform: none; } }
+@keyframes wm-erkl-tipp { 0% { transform: scale(.6) rotate(-12deg); opacity: 0; } 100% { transform: scale(1.12) rotate(-3deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wm-erkl-karte, .wm-erkl-pfeil, .wm-erkl-bild * { animation: none !important; } }
+
+/* Kompakte Tipp-Zeile: Spieler links, Auswahl in der Mitte, Spieler rechts */
+.wm-tz { display: grid; grid-template-columns: minmax(0, 1fr) 86px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--wm-linie); }
+.wm-tz-name { border: 0; background: transparent; color: var(--wm-text); font: 600 15px/1.2 var(--font-body, Barlow, sans-serif); padding: 0; min-height: 44px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.wm-tz-name:last-child { text-align: left; }
+.wm-tz-name.sieg { color: var(--wm-gold); }
+.wm-tz-wahl { -webkit-appearance: none; appearance: none; width: 86px; height: 44px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-leiser);
+  font-family: var(--font-display); font-size: 22px; text-align: center; text-align-last: center; cursor: pointer; padding: 0 4px; }
+.wm-tz.getippt .wm-tz-wahl { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); }
+.wm-tz-wahl:focus-visible { outline: 2px solid var(--wm-gold); outline-offset: 2px; }
+.wm-tz-wahl option { color: #062a1a; background: #f6faf3; font-size: 16px; }
 
 </style>
 </head>
@@ -13182,7 +13219,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
   <button id="nav-online" class="hidden" data-action="nav" data-screen="online"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span>Online</span><i class="nav-punkt" aria-hidden="true"></i></button>
   <button data-action="nav" data-screen="liga"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v3M9 17h6l1 3.5H8z"/></svg><span>Liga</span></button>
   <!-- WM (Darts-WM 2026/27 mit Tippspiel): nur im Zeitfenster aus js/wm-daten.js sichtbar (app.js). -->
-  <button id="nav-wm" class="hidden" data-action="nav" data-screen="wm"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg><span>WM</span></button>
+  <button id="nav-wm" class="hidden" data-action="nav" data-screen="wm"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg><span>WM</span><i class="nav-live" aria-label="läuft gerade">LIVE</i></button>
   <button data-action="nav" data-screen="stats"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="15" width="3.5" height="6" rx=".6"/><rect x="10.25" y="11.5" width="3.5" height="9.5" rx=".6"/><rect x="17.5" y="8" width="3.5" height="13" rx=".6"/><path d="M3.5 10.5 9 6l4 2 6.5-5.2"/></svg><span>Statistik</span></button>
   <button data-action="nav" data-screen="players"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2c0-3.3 3.4-5.5 7.5-5.5s7.5 2.2 7.5 5.5v2Z"/></svg><span>Spieler</span></button>
 </nav>
@@ -17129,8 +17166,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       HF: { name: 'Halbfinale', saetze: 6 },
       F: { name: 'Finale', saetze: 7 }
     },
-    /* Punkte (Vorschlag aus dem Entwurf, von Julius am 13.12. freigegeben) */
-    punkte: { exakt: 4, knapp: 3, sieger: 2, halbfinalist: 5, weltmeister: 10 },
+    /* Punkte (Julius 13.12.: exakter Tipp 3, richtiger Sieger 2) */
+    punkte: { exakt: 3, sieger: 2, halbfinalist: 5, weltmeister: 10 },
     /* Turnierquoten vor Beginn (Paddy Power laut sportinglife.com) */
     favoriten: [
       { name: 'Luke Littler', quote: 2.25 },
@@ -17345,7 +17382,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (W.laedt) return W.laedt;
     W.laedt = window.DartKonto.ruf('GET', '/api/wm').then(function (s) {
       W.laedt = false;
-      W.versatz = (s.jetzt || Date.now()) - Date.now();
+      W.versatz = (s.jetzt || Date.now()) - Date.now(); setTimeout(navLive, 0);
       W.stand = s; W.quelle = 'server'; W.fehler = ''; W.geladenAm = Date.now();
       fertigMerken(s);
       schreib(K_STAND, JSON.stringify(s));
@@ -17396,6 +17433,31 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.b)) + '</span>' + e.b.map(chip).join('') + '</div>' +
       '</div>';
   }
+
+  /* Kompakte Tipp-Zeile (Julius 13.12.): Spieler links, Auswahl "– : –" in
+     der Mitte, Spieler rechts. Nach der Wahl springt der Fokus zum naechsten Spiel. */
+  function tippZeile(m) {
+    var e = ergebnisse(m.runde), mein = m.meinTipp;
+    var opts = '<option value=""' + (mein ? '' : ' selected') + '>– : –</option>' + e.a.concat(e.b.slice().reverse()).map(function (x) {
+      var an = mein && mein.a === x[0] && mein.b === x[1];
+      return '<option value="' + x[0] + ':' + x[1] + '"' + (an ? ' selected' : '') + '>' + x[0] + ' : ' + x[1] + '</option>';
+    }).join('');
+    function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + '">' + name(m.a, mein && mein.a > mein.b) +
+      '<select class="wm-tz-wahl" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>' +
+      name(m.b, mein && mein.b > mein.a) + '</div>';
+  }
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || !el.classList || !el.classList.contains('wm-tz-wahl') || !el.value) return;
+    var alle = [].slice.call(document.querySelectorAll('.wm-tz-wahl'));
+    var nach = alle[alle.indexOf(el) + 1];
+    W.naechster = nach ? nach.id : null;
+    var t = el.value.split(':');
+    var btn = document.createElement('button');
+    btn.setAttribute('data-id', el.getAttribute('data-id')); btn.setAttribute('data-a', t[0]); btn.setAttribute('data-b', t[1]);
+    aktion('wm-tipp', btn);
+  });
 
   function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
 
@@ -17499,6 +17561,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
     } else if (m.meinTipp) {
       html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
+    } else if (m.zaehlt && m.a && m.b && m.start != null && !m.erg && ich && ich.dabei) {
+      html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Für dieses Spiel geht kein Tipp mehr.</p>';
     } else if (!m.a || !m.b) {
       html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
     }
@@ -17600,7 +17664,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         tagVor = m.tag + m.s;
         html += '<h4>' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr</h4>';
       }
-      html += '<div class="wm-tippkarte"><button type="button" class="wm-tk-name" data-action="wm-detail" data-id="' + m.id + '">' + esc(m.a) + ' <i>–</i> ' + esc(m.b) + '</button>' + tippChips(m, m.meinTipp) + '</div>';
+      html += tippZeile(m);
     });
     html += '</section>';
     /* Freunde einladen */
@@ -17728,7 +17792,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
       '<li>Tipp-Schluss ist der Beginn der Session (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr). Danach sieht jede und jeder alle Tipps dieses Spiels.</li>' +
       '<li>Spiele davor zählen für niemanden.</li></ul>' +
-      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li><li><b>' + P.knapp + '</b> – richtiger Sieger und die Sätze des Verlierers um höchstens einen daneben</li>' +
+      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li>' +
       '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger</li></ul>' +
       '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + ').</li></ul>' +
       '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
@@ -17752,21 +17816,28 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ---------- Erklaerung beim ersten Oeffnen ---------- */
+  var SCHEIBE = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#03170e" stroke="#24633b" stroke-width="2"/>' +
+    '<circle cx="60" cy="60" r="44" fill="none" stroke="#f2e600" stroke-width="7"/><circle cx="60" cy="60" r="30" fill="none" stroke="#f6faf3" stroke-width="4"/>' +
+    '<circle cx="60" cy="60" r="16" fill="none" stroke="#8ee05a" stroke-width="7"/><circle cx="60" cy="60" r="5" fill="#ff6b6f"/>' +
+    '<g class="wm-erkl-pfeil"><path d="M62 58 L104 16" stroke="#f6faf3" stroke-width="4" stroke-linecap="round"/><path d="M98 10 L112 6 L108 20 Z" fill="#f2e600"/></g></svg>';
   var ERKL = [
-    ['Spielplan', 'Alle Spieltage oben zum Durchwischen. Gespielt: mit Ergebnis. Offen: mit Uhrzeit. Antippen zeigt Details.'],
-    ['Tippspiel', 'Jedes Spiel ab 14.12. exakt tippen, bis die Session beginnt. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + '.'],
-    ['Rangliste', 'Exakt 4, knapp 3, Sieger 2 Punkte. Platz 1 bekommt den Topf, Platz 2 den Einsatz zurück.']
+    ['Ally Pally ruft', 'Jeden Tag Darts', 'Alle Spiele, alle Ergebnisse, nach jeder Session mit Average, 180ern und Checkouts. Tage wischen, Spiel antippen, mitfiebern.',
+      '<div class="wm-erkl-bild scheibe">' + SCHEIBE + '</div>'],
+    ['Dein Tipp, dein Ruhm', 'Sätze tippen', 'Tipp jedes Spiel ab ' + kurzDatum(D.tippStart.slice(0, 10)) + ' bis die Session startet. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + ', Game on.',
+      '<div class="wm-erkl-bild chips"><span>3:0</span><span class="an">3:1</span><span>3:2</span></div>'],
+    ['Um den Topf', 'Punkte jagen', 'Platz 1 räumt den Topf ab (minus ' + euro(D.einsatz) + '), Platz 2 kriegt den Einsatz zurück. Wer am Ende oben steht, hat ein Jahr lang recht.',
+      '<div class="wm-erkl-bild werte"><b><i>' + D.punkte.exakt + '</i>exakt</b><b><i>' + D.punkte.sieger + '</i>Sieger</b><b><i>+' + D.punkte.halbfinalist + '</i>je HF</b><b><i>+' + D.punkte.weltmeister + '</i>Weltmeister</b></div>']
   ];
   function htmlErkl() {
     var i = W.erkl - 1, x = ERKL[i];
     var letzte = i === ERKL.length - 1;
     var punkte = ERKL.map(function (_, j) { return '<i class="' + (j === i ? 'an' : '') + '"></i>'; }).join('');
     var dabei = W.stand && W.stand.ich && W.stand.ich.dabei;
-    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte">' +
-      '<div class="wm-erkl-kopf"><span>' + esc(x[0]) + ' · ' + (i + 1) + '/' + ERKL.length + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
-      '<h2>' + esc(x[0]) + '</h2><p>' + esc(x[1]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
-      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Am Tippspiel teilnehmen</button>' : '') +
-      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? 'Los geht’s' : 'Weiter') + '</button>' +
+    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte" data-schritt="' + (i + 1) + '">' +
+      '<div class="wm-erkl-kopf"><span>' + (i + 1) + '/' + ERKL.length + ' · ' + esc(x[0]) + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
+      x[3] + '<h2>' + esc(x[1]) + '</h2><p>' + esc(x[2]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
+      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Ich bin dabei</button>' : '') +
+      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? (!dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? 'Erst mal nur zuschauen' : 'Game on') : 'Weiter') + '</button>' +
       '</div></div>';
   }
 
@@ -17810,6 +17881,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (W.tab === 'rang' && !W.einst && !W.detail) rangAnimieren();
     /* Ergebnis-Flip nur einmal zeigen */
     if (Object.keys(W.neuFertig).length) setTimeout(function () { W.neuFertig = {}; }, 1500);
+    /* Nach einem Tipp direkt zum naechsten Spiel */
+    if (W.naechster) {
+      var nx = $(W.naechster); W.naechster = null;
+      if (nx) {
+        try { nx.focus({ preventScroll: true }); } catch (e) { nx.focus(); }
+        nx.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        try { if (nx.showPicker) nx.showPicker(); } catch (e) { /* ohne Nutzer-Geste nicht erlaubt */ }
+      }
+    }
   }
 
   function betreten() {
@@ -17873,13 +17953,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
-     Volle Fassung einmal am Tag, sonst nur der Kreis. */
+     Volle Fassung bei jedem Betreten (Julius 13.12.), Tippen ueberspringt. */
   function intro(knopf, erzwingen) {
     var alt = $('wm-intro');
     if (alt) alt.parentNode.removeChild(alt);
     var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var heute = heuteIso(Date.now());
-    var voll = erzwingen || lies(K_INTRO) !== heute;
+    var voll = true; // Julius 13.12.: bei jedem Betreten die volle Animation (Ueberspringen per Tipp)
     if (reduziert) voll = false;
     schreib(K_INTRO, heute);
     var x = '50%', y = '93%';
@@ -18009,12 +18089,46 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
   }
 
+  /* LIVE am Menuepunkt: waehrend der Sessions (TV-Zeit), aus dem Spielplan.
+     Dauer = Spiele der Session x 1 Stunde (ohne Angabe 4 Spiele); das
+     Finale laeuft nur abends. */
+  function sessionsAm(tag) {
+    var n = {}, sp = (W.stand && W.stand.spiele) || D.r1;
+    sp.forEach(function (m) { if (m.tag === tag && m.s) n[m.s] = Math.max(n[m.s] || 0, m.nr || 1); });
+    if (!Object.keys(n).length) {
+      var t = null;
+      D.tage.forEach(function (x) { if (x.tag === tag) t = x; });
+      if (!t) return {};
+      if (t.runde === 'F' || t.runde === 'HF') n.A = 2; else if (t.runde === 'R1') return {}; else { n.N = 4; n.A = 4; }
+    }
+    return n;
+  }
+  function live() {
+    var t = jetzt(), heute = heuteIso(t), gestern = heuteIso(t - 864e5), ja = false;
+    [gestern, heute].forEach(function (tag) {
+      var n = sessionsAm(tag);
+      Object.keys(n).forEach(function (s) {
+        var z = sessionZeit(tag, s);
+        if (!z) return;
+        var a = Date.parse(tag + 'T' + z + ':00+01:00');
+        if (t >= a && t < a + n[s] * 36e5) ja = true;
+      });
+    });
+    return ja;
+  }
+  function navLive() {
+    var b = document.getElementById('nav-wm');
+    if (b) b.classList.toggle('live', sichtbar() && live());
+  }
+
   window.DartWM = {
     init: function (a) {
       for (var k in a) api[k] = a[k];
       /* Logo vorladen, damit es in der Animation sofort steht. */
       if (sichtbar()) { try { new Image().src = LOGO; } catch (e) { /* egal */ } }
+      navLive(); setInterval(navLive, 60000);
     },
+    live: live,
     sichtbar: sichtbar,
     rueckblick: rueckblick,
     render: render,

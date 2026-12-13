@@ -45,8 +45,8 @@
       HF: { name: 'Halbfinale', saetze: 6 },
       F: { name: 'Finale', saetze: 7 }
     },
-    /* Punkte (Vorschlag aus dem Entwurf, von Julius am 13.12. freigegeben) */
-    punkte: { exakt: 4, knapp: 3, sieger: 2, halbfinalist: 5, weltmeister: 10 },
+    /* Punkte (Julius 13.12.: exakter Tipp 3, richtiger Sieger 2) */
+    punkte: { exakt: 3, sieger: 2, halbfinalist: 5, weltmeister: 10 },
     /* Turnierquoten vor Beginn (Paddy Power laut sportinglife.com) */
     favoriten: [
       { name: 'Luke Littler', quote: 2.25 },

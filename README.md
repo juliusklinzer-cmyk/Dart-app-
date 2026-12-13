@@ -2423,15 +2423,15 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Aufbau:** eigenes Menü oben (Spielplan, Tippspiel, Rangliste, Regeln) und ein
   Zahnrad (Ton, Intro und Erklärung erneut, Einstellungen). Auf iPad/Web ersetzt ein
   Zurück-Pfeil das Logo; am Handy gibt es keinen Pfeil, die Leiste unten bleibt.
-  Farben: Grün/Gelb (`css/wm.css`).
-- **Intro:** beim ersten Öffnen am Tag mit WM-Logo (`icons/wm-logo.webp`, nur hier)
-  und Ton, danach kurz. „Weniger Bewegung“ des Systems wird beachtet. Beim allerersten
+  Farben: Grün/Gelb (`css/wm.css`). Während der Sessions (TV-Zeit laut Spielplan)
+  trägt der Menüpunkt ein gelbes „LIVE“.
+- **Intro:** bei jedem Öffnen mit WM-Logo (`icons/wm-logo.webp`, nur hier)
+  und Ton (abschaltbar), Tippen überspringt. „Weniger Bewegung“ des Systems wird beachtet. Beim allerersten
   Mal erklären drei Karten den Bereich.
 - **Spielplan:** Tagesleiste, Sessions 13:45 und 20:15 Uhr (Abweichungen in
   `sessionZeiten`), Spiele stündlich. Detail mit Ergebnis und Statistik je Spieler
   (Average, First 9, 180er, 140+, 100+, Checkouts, höchstes Finish).
-- **Tippspiel:** Einsatz 5 €. Punkte: exakt 4, richtiger Sieger mit Verlierer-Sätzen
-  ±1 = 3, richtiger Sieger 2. Bonus: +5 je richtigem Halbfinalisten (einer je
+- **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +5 je richtigem Halbfinalisten (einer je
   Viertel), +10 Weltmeister. Tipp-Schluss = Beginn der Session, Bonus-Schluss
   20.12., 13:45 Uhr. Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
   minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: Team-Admins
