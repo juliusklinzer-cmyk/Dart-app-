@@ -122,7 +122,7 @@ async function main() {
         { p: { value: 'http://www.wikidata.org/entity/Q4' }, bild: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Fremd.jpg' }, name: { value: 'Phil Taylor' } }] } };
       if (url.startsWith('https://commons.wikimedia.org/')) return { query: { pages: [
         { title: 'File:Luke Littler 2024.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/a.jpg', extmetadata: { Artist: { value: '<a href="x">Sandro Halank</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' } } }] },
-        { title: 'File:Krueger.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/b.jpg', extmetadata: { Artist: { value: 'Jemand' }, LicenseShortName: { value: 'CC BY 2.0' } } }] },
+        { title: 'File:Krueger.jpg', imageinfo: [{ thumburl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b.jpg/250px-b.jpg?utm_source=commons.wikimedia.org', extmetadata: { Artist: { value: 'Jemand' }, LicenseShortName: { value: 'CC BY 2.0' } } }] },
         { title: 'File:Unfrei.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/c.jpg', extmetadata: { Artist: { value: 'X' }, LicenseShortName: { value: 'Fair use' } } }] }] } };
       if (url === 'https://sports.bzzoiro.com/img/darts/player/77/') return { mime: 'image/png', fehlt: true, daten: Buffer.alloc(70) };
       if (art === 'bild') return { mime: 'image/jpeg', daten: jpg };

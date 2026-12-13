@@ -108,7 +108,7 @@ export function wmBilder({ db, namen, jetzt, holen }) {
       for (const [k, x] of passend) {
         const m = meta.get(x.datei);
         if (!m || !m.thumb) { stufe.ohneMeta++; continue; }
-        if (!FREI.test(m.lizenz) || !/^https:\/\/upload\.wikimedia\.org\//.test(m.thumb)) { stufe.unfrei++; continue; }
+        if (!FREI.test(m.lizenz) || !/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(m.thumb)) { stufe.unfrei++; continue; }
         if (alt.get(k) === x.datei) {
           db.prepare('UPDATE wm_bild SET urheber = ?, lizenz = ?, lizenz_url = ?, updated_at = ? WHERE name_key = ?').run(m.urheber, m.lizenz, m.lizenzUrl, t, k);
           ok++; continue;
