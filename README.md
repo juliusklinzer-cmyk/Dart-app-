@@ -2423,7 +2423,7 @@ der Punkt **WM**. Danach verschwindet er von selbst; der Verlauf bleibt als
 stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 `sessions`, `punkte`, `bonus`, `einsatz`).
 
-- **Aufbau:** eigenes Menü oben (Spielplan, Tippspiel, Rangliste, Regeln) und ein
+- **Aufbau:** eigenes Menü oben (Spielplan, Tippen, Übersicht, Tabelle, Regeln) und ein
   Zahnrad (Ton, Intro und Erklärung erneut, Einstellungen). Auf iPad/Web ersetzt ein
   Zurück-Pfeil das Logo; am Handy gibt es keinen Pfeil, die Leiste unten bleibt.
   Farben: Grün/Gelb (`css/wm.css`). Während der Sessions (TV-Zeit laut Spielplan)
@@ -2436,9 +2436,14 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   (Average, First 9, 180er, 140+, 100+, Checkouts, höchstes Finish).
 - **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +5 je richtigem Halbfinalisten (einer je
   Viertel), +10 Weltmeister. Tipp-Schluss = Beginn der Session, Bonus-Schluss
-  20.12., 13:45 Uhr. Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
-  minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: Team-Admins
-  haken „bezahlt“ ab, gezahlt wird an den PayPal-Link der Mannschaftskasse.
+  = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
+  minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: wer gezahlt hat,
+  tippt „Ich habe bezahlt“, der Kassenwart bestätigt (Admins haken sich selbst direkt ab).
+- **Tipprunden-Stil:** „Tippen“ blättert pro Spieltag (Bonus als eigener Reiter, Quoten als
+  Kästchen 1/2). „Übersicht“ zeigt die Tippübersicht je Spieltag (alle Tipps mit Punkten,
+  P/B/G) und die Gesamtübersicht (Punkte je Spieltag, Tagessieger gelb). „Tabelle“ ist die
+  Rangliste mit P (Spieltag), B, G und Platzpfeil seit dem letzten Spieltag. Die eigene Zeile
+  ist überall gelb. Ergebnisse: Sieger fett, Sieger-Score gelb.
 - **Externe:** „Freunde einladen“ erzeugt einen Einladungslink (`art: 'wm'`). Wer
   ihn öffnet, meldet sich mit Name und E-Mail an, bekommt ein reines WM-Konto
   (`users.nur_wm`, Team „wm-gast“) und sieht nur diesen Bereich.

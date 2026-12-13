@@ -29,12 +29,13 @@
     /* Tippspiel: zaehlt ab der ersten Session am 14.12.; Bonus-Tipps und
        Beitritt bis zum Beginn von Runde 2. */
     tippStart: '2026-12-14T20:15:00+01:00',
-    bonusSchluss: '2026-12-20T13:45:00+01:00',
+    /* Julius 13.12.: Bonus nur bis Abschluss Runde 1 = Anwurf Runde 2 (pdc.tv: 20.12., 12:30 UTC). */
+    bonusSchluss: '2026-12-20T13:30:00+01:00',
     einsatz: 5,
     /* Beginn der Sessions in MEZ (erstes Spiel laut pdc.tv, 13.12.); die Spiele
        folgen stuendlich. Ausnahmen je Tag in sessionZeiten. Am 14.12. nur abends. */
     sessions: { N: '13:45', A: '20:15' },
-    sessionZeiten: { '2027-01-03': { A: '21:00' } },
+    sessionZeiten: { '2026-12-20': { N: '13:30' }, '2027-01-03': { A: '21:00' } },
     /* Gewinnsaetze je Runde */
     runden: {
       R1: { name: 'Runde 1', saetze: 3 },
