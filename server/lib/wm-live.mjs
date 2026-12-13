@@ -11,6 +11,11 @@
  * ein Spiel aus der Liste, holt der Abgleich einmal sein Endergebnis.
  * Das offizielle Ergebnis bleibt das aus dem Match Centre der PDC: der
  * nächtliche Import überschreibt Live-Werte (Quelle 'live').
+ *
+ * Zusatzdaten (zusatz(), ebenfalls nur im Spielfenster, sparsam getaktet):
+ * Spielplan-Abgleich (Bzzoiro-ID je Spiel, Anwurf, Satzverlauf), Quoten je
+ * Buchmacher mit Bewegung, Direktvergleich, ELO-Prognose, PDC-Rangliste.
+ * Gespeichert in wm_bz / wm_bz_spieler (Migration 031).
  */
 import * as W from './wm.mjs';
 
@@ -18,9 +23,12 @@ const BASIS = 'https://sports.bzzoiro.com/darts/api/v2/';
 const TAKT_MS = 90e3;
 const PAUSE_BEI_FEHLER_MS = 15 * 60e3;
 const FERTIG = new Set(['finished', 'ended', 'completed']);
+const TAKTE = { plan: 3 * 3600e3, quoten: 60 * 60e3, prognose: 3 * 3600e3, rangliste: 24 * 3600e3 };
+const DECKEL_ZUSATZ = 2500; /* ab so vielen Anfragen am Tag nur noch Live-Stände */
 
 export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }) {
   const zustand = { letzteAbfrage: null, letzterFehler: null, letzteLive: 0, pauseBis: 0, anfragenHeute: 0, tag: '' };
+  const gemeldetUnbekannt = new Set();
   const beobachtet = new Map(); /* bzzoiro-id -> Versuche fürs Endergebnis */
 
   const holen = holeJson || async function (pfad, schluessel) {
@@ -45,7 +53,8 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   function status() {
     const z = db.prepare("SELECT updated_at FROM wm_konfig WHERE name = 'bzzoiro_key'").get();
     return { gesetzt: !!z, seit: z ? z.updated_at : null, letzteAbfrage: zustand.letzteAbfrage, letzterFehler: zustand.letzterFehler,
-      letzteLive: zustand.letzteLive, anfragenHeute: zustand.anfragenHeute, pruefung: z ? (zustand.pruefung || null) : null };
+      letzteLive: zustand.letzteLive, anfragenHeute: zustand.anfragenHeute, pruefung: z ? (zustand.pruefung || null) : null,
+      zugeordnet: zustand.zugeordnet ?? null, letzterZusatz: zustand.letzterZusatz || null, zusatzHinweis: zustand.zusatzHinweis || null };
   }
 
   /* Spielfenster: ein angesetztes, nicht fertiges Spiel, dessen Session in
@@ -65,8 +74,18 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   }
 
   function eintrag(d, live) {
-    const e = { a: name(d.player1), b: name(d.player2), sa: zahl(d.player1_sets), sb: zahl(d.player2_sets), live };
-    if (live) { e.legsA = zahl(d.player1_legs); e.legsB = zahl(d.player2_legs); }
+    /* Namen auf unsere Schreibweise bringen (Bzzoiro: "Frederick Krueger", wir: "Fred Krueger"). */
+    let a = name(d.player1), b = name(d.player2);
+    const t = W.spielZuNamenTolerant(spiele(), a, b);
+    if (t) { a = t.gedreht ? t.spiel.b : t.spiel.a; b = t.gedreht ? t.spiel.a : t.spiel.b; }
+    const e = { a, b, sa: zahl(d.player1_sets), sb: zahl(d.player2_sets), live };
+    if (live) {
+      /* Legs im laufenden Satz. Bzzoiro liefert teils den Stand des letzten
+         Satzes (z. B. 3 bei "first to 3") oder null: nur Plausibles zeigen. */
+      const bis = zahl(d.best_of_legs) ? Math.ceil(d.best_of_legs / 2) : 3;
+      const la = d.player1_legs == null ? 0 : zahl(d.player1_legs), lb = d.player2_legs == null ? 0 : zahl(d.player2_legs);
+      if (la !== undefined && lb !== undefined && la < bis && lb < bis && (d.player1_legs != null || d.player2_legs != null)) { e.legsA = la; e.legsB = lb; }
+    }
     if (e.sa === undefined || e.sb === undefined) return null;
     return e;
   }
@@ -86,13 +105,20 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
         const roh = eintrag(m, true);
         if (!roh) continue;
         /* Nur WM-Spiele (gleiche Namen wie im Spielplan); andere Turniere ignorieren. */
-        if (!W.spielZuNamen(spiele(), roh.a, roh.b)) continue;
+        if (!W.spielZuNamenTolerant(spiele(), roh.a, roh.b)) {
+          if (/world championship/i.test(String(m.tournament && m.tournament.name || '')) && !gemeldetUnbekannt.has(String(m.id))) {
+            gemeldetUnbekannt.add(String(m.id));
+            console.error('[wm-live] WM-Spiel nicht zugeordnet:', name(m.player1), '–', name(m.player2));
+          }
+          continue;
+        }
         let d = m;
         if (m.player1_legs === undefined) {
           try { d = Object.assign({}, m, await anfrage('matches/' + encodeURIComponent(m.id) + '/', key)); } catch (_) { d = m; }
         }
         const e = eintrag(d, true) || roh;
         eintragImportieren(e, 'live', aus);
+        infoMerken(d);
         wmLive++;
         jetztIds.add(String(m.id));
         beobachtet.set(String(m.id), 0);
@@ -103,6 +129,7 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
         try {
           const d = await anfrage('matches/' + encodeURIComponent(id) + '/', key);
           if (d && FERTIG.has(String(d.status))) {
+            infoMerken(d);
             const e = eintrag(d, false);
             if (e) eintragImportieren(e, 'live', aus);
             beobachtet.delete(id);
@@ -124,6 +151,240 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     return aus;
   }
 
+  /* ---------- Zusatzdaten ---------- */
+  const zuletzt = { plan: 0, quoten: 0, prognose: 0, rangliste: 0 };
+  function jsonOder(x) { try { return x ? JSON.parse(x) : null; } catch (_) { return null; } }
+  function bzZeile(spielId) { return db.prepare('SELECT * FROM wm_bz WHERE spiel_id = ?').get(spielId) || null; }
+  function bzNachId(bzId) { return db.prepare('SELECT * FROM wm_bz WHERE bz_id = ?').get(Number(bzId)) || null; }
+  /* Bzzoiro-Spiel unserem Spiel zuordnen (ueber die Namen). */
+  function zuordnen(d) {
+    if (!d || !d.id) return null;
+    const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
+    if (!t) return null;
+    db.prepare('INSERT INTO wm_bz (spiel_id, bz_id, gedreht) VALUES (?, ?, ?) ON CONFLICT (spiel_id) DO UPDATE SET bz_id = excluded.bz_id, gedreht = excluded.gedreht')
+      .run(t.spiel.id, Number(d.id), t.gedreht ? 1 : 0);
+    spielerMerken(d.player1); spielerMerken(d.player2);
+    return t;
+  }
+  function spielerMerken(p, extra) {
+    if (!p || typeof p !== 'object' || !p.name) return;
+    const k = W.namensSchluessel(p.name);
+    if (!k) return;
+    const alt = db.prepare('SELECT * FROM wm_bz_spieler WHERE name_key = ?').get(k) || {};
+    const elo = Number.isFinite(Number(p.elo_overall ?? p.elo)) && (p.elo_overall ?? p.elo) != null ? Math.round(Number(p.elo_overall ?? p.elo)) : (alt.elo ?? null);
+    const rang = extra && extra.rang != null ? extra.rang : (alt.rang ?? null);
+    db.prepare('INSERT INTO wm_bz_spieler (name_key, bz_id, name, land, elo, rang, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (name_key) DO UPDATE SET ' +
+      'bz_id = excluded.bz_id, name = excluded.name, land = excluded.land, elo = excluded.elo, rang = excluded.rang, updated_at = excluded.updated_at')
+      .run(k, p.id != null ? Number(p.id) : (alt.bz_id ?? null), String(p.name).slice(0, 80), p.country_code ? String(p.country_code).slice(0, 3) : (alt.land ?? null), elo, rang, new Date(jetzt()).toISOString());
+  }
+  /* Satzverlauf, Anwurf, aktueller Satz (Bzzoiro-Ausrichtung). */
+  function infoMerken(d) {
+    if (!d || !d.id) return;
+    let z = bzNachId(d.id);
+    if (!z) { if (!zuordnen(d)) return; z = bzNachId(d.id); if (!z) return; }
+    const alt = jsonOder(z.info) || {};
+    const saetze = typeof d.sets_detail === 'string' && d.sets_detail.trim()
+      ? d.sets_detail.split(',').map((x) => x.trim().split('-').map(Number)).filter((x) => x.length === 2 && x.every((n) => Number.isInteger(n) && n >= 0 && n < 20)).slice(0, 13)
+      : (alt.saetze || null);
+    const p1 = d.player1 && d.player1.id, p2 = d.player2 && d.player2.id;
+    const anwurf = d.first_to_throw_id == null ? (alt.anwurf ?? null) : (Number(d.first_to_throw_id) === Number(p1) ? 1 : Number(d.first_to_throw_id) === Number(p2) ? 2 : (alt.anwurf ?? null));
+    spielerMerken(d.player1); spielerMerken(d.player2);
+    const stat = (x) => {
+      if (!x || typeof x !== 'object') return null;
+      const f = (v, max) => { const n = Number(v); return v != null && Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 100) / 100 : null; };
+      const o = { avg: f(x.average, 180), coProz: f(x.checkout_pct, 100), s180: f(x['180s'], 99), s140: f(x['140_plus'], 999), s100: f(x['100_plus'], 999), coHoch: f(x.highest_checkout, 170) };
+      return Object.values(o).some((v) => v != null) ? o : null;
+    };
+    const st1 = stat(d.stats && d.stats.player1), st2 = stat(d.stats && d.stats.player2);
+    const info = {
+      stats: st1 || st2 ? [st1, st2] : (alt.stats || null),
+      runde: d.round_name ? String(d.round_name).slice(0, 40) : (alt.runde ?? null),
+      bestOfLegs: zahl(d.best_of_legs) ?? alt.bestOfLegs ?? null,
+      quoten: Number(d.odds_player1) >= 1.01 && Number(d.odds_player2) >= 1.01 ? [Number(d.odds_player1), Number(d.odds_player2)] : (alt.quoten || null),
+      status: d.status ? String(d.status).slice(0, 20) : (alt.status ?? null),
+      saetze, anwurf,
+      aktSatz: zahl(d.current_set) ?? alt.aktSatz ?? null,
+      bestOfSets: zahl(d.best_of_sets) ?? alt.bestOfSets ?? null,
+      beginn: typeof d.match_date === 'string' ? d.match_date.slice(0, 30) : (alt.beginn ?? null)
+    };
+    db.prepare('UPDATE wm_bz SET info = ?, info_at = ? WHERE bz_id = ?').run(JSON.stringify(info), new Date(jetzt()).toISOString(), Number(d.id));
+  }
+  function liste(r) { return Array.isArray(r) ? r : (r && Array.isArray(r.results) ? r.results : []); }
+  async function turnierId(key) {
+    if (zustand.turnier) return zustand.turnier;
+    const l = liste(await anfrage('tournaments/?limit=200', key));
+    const wm = l.find((x) => /world championship/i.test(String(x && x.name || '')) && !/women|youth|senior|wdf|bdo|world cup/i.test(String(x.name)));
+    if (wm) zustand.turnier = wm.id;
+    return zustand.turnier || null;
+  }
+  async function planAbgleich(key) {
+    const tid = await turnierId(key);
+    if (!tid) { zustand.zusatzHinweis = 'WM nicht in der Turnierliste gefunden.'; return; }
+    let n = 0;
+    for (let off = 0; off < 400; off += 200) {
+      const r = await anfrage('matches/?tournament=' + encodeURIComponent(tid) + '&limit=200&offset=' + off, key);
+      const l = liste(r);
+      for (const d of l) {
+        if (!zuordnen(d)) continue;
+        n++;
+        infoMerken(d);
+        /* Endstand gleich mitnehmen, falls noch keiner da ist (offiziell bleibt PDC). */
+        if (FERTIG.has(String(d.status))) {
+          const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
+          if (t && !t.spiel.erg) { const e = eintrag(d, false); if (e) eintragImportieren(e, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] }); }
+        }
+        if (d.status === 'walkover') {
+          const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
+          if (t && !t.spiel.ausfall) eintragImportieren({ a: t.spiel.a, b: t.spiel.b, ausfall: true }, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] });
+        }
+      }
+      if (!r || !r.next || l.length < 200) break;
+    }
+    zustand.zugeordnet = n;
+  }
+  /* Kommende Spiele (Tipp-Schluss in den naechsten 36 Stunden), nach Startzeit. */
+  function kommende(t, stunden) {
+    return spiele().filter((m) => m.a && m.b && m.start != null && !m.fertig && !m.live && !m.ausfall && m.start > t - 6 * 3600e3 && m.start < t + stunden * 3600e3)
+      .sort((x, y) => x.start - y.start);
+  }
+  async function quotenAbgleich(key, t) {
+    let n = 0;
+    for (const m of kommende(t, 36)) {
+      if (n >= 24) break;
+      const z = bzZeile(m.id);
+      if (!z) continue;
+      if (m.start <= t) continue; /* laufende/gesperrte Spiele: Quoten bleiben wie zum Tipp-Schluss */
+      n++;
+      const r = await anfrage('matches/' + encodeURIComponent(z.bz_id) + '/odds/', key);
+      const bm = Array.isArray(r && r.bookmakers) ? r.bookmakers : [];
+      const kurz = bm.map((b) => ({ n: String(b.bookmaker || b.bookmaker_slug || '').slice(0, 40), q1: Number(b.odds_player1), q2: Number(b.odds_player2),
+        m1: b.movement_player1 || null, m2: b.movement_player2 || null, at: b.updated_at || null }))
+        .filter((b) => b.n && b.q1 >= 1.01 && b.q2 >= 1.01 && b.q1 < 1000 && b.q2 < 1000).slice(0, 30);
+      /* Zusatzmaerkte (Over/Under Legs, 180er) kurz merken */
+      const maerkte = (Array.isArray(r && r.markets) ? r.markets : []).filter((x) => x && x.market_kind === 'OU').slice(0, 6).map((x) => {
+        const preise = Array.isArray(x.prices) ? x.prices : [];
+        return { fam: String(x.market_family || '').slice(0, 30), linie: x.market_line ?? null, anzahl: preise.length };
+      });
+      db.prepare('UPDATE wm_bz SET quoten = ?, quoten_at = ? WHERE spiel_id = ?').run(JSON.stringify({ quelle: r && r.source || null, bm: kurz, maerkte }), new Date(t).toISOString(), m.id);
+      if (kurz.length) {
+        const mittel = (k) => Math.round((kurz.reduce((s2, b) => s2 + b[k], 0) / kurz.length) * 100) / 100;
+        const q = z.gedreht ? [mittel('q2'), mittel('q1')] : [mittel('q1'), mittel('q2')];
+        eintragImportieren({ a: m.a, b: m.b, quoten: q, quoteStand: 'Ø ' + kurz.length + ' Buchmacher · ' + new Date(t).toISOString() }, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] });
+      }
+    }
+  }
+  async function h2hAbgleich(key, t) {
+    let n = 0;
+    for (const m of kommende(t, 48)) {
+      if (n >= 12) break;
+      const z = bzZeile(m.id);
+      if (!z || z.h2h_at) continue;
+      n++;
+      const r = await anfrage('matches/' + encodeURIComponent(z.bz_id) + '/h2h/', key);
+      const h = {
+        n: zahl(r && r.total_matches) ?? 0, s1: zahl(r && r.player1_wins) ?? 0, s2: zahl(r && r.player2_wins) ?? 0,
+        avg1: Number.isFinite(Number(r && r.player1_avg)) && r.player1_avg != null ? Math.round(Number(r.player1_avg) * 100) / 100 : null,
+        avg2: Number.isFinite(Number(r && r.player2_avg)) && r.player2_avg != null ? Math.round(Number(r.player2_avg) * 100) / 100 : null,
+        letzte: (Array.isArray(r && r.recent_matches) ? r.recent_matches : []).slice(0, 6).map((x) => ({
+          datum: String(x.date || '').slice(0, 10), turnier: String(x.tournament && x.tournament.name || '').slice(0, 60), runde: String(x.round_name || '').slice(0, 30),
+          sieger: x.winner === 'player1' ? 1 : x.winner === 'player2' ? 2 : null, s1: zahl(x.player1_sets) ?? null, s2: zahl(x.player2_sets) ?? null }))
+      };
+      db.prepare('UPDATE wm_bz SET h2h = ?, h2h_at = ? WHERE spiel_id = ?').run(JSON.stringify(h), new Date(t).toISOString(), m.id);
+    }
+  }
+  async function prognoseAbgleich(key, t) {
+    for (let off = 0; off < 400; off += 200) {
+      const r = await anfrage('predictions/?upcoming=true&limit=200&offset=' + off, key);
+      const l = liste(r);
+      for (const p of l) {
+        const mt = p && p.match;
+        if (!mt || !mt.id) continue;
+        let z = bzNachId(mt.id);
+        if (!z) { if (!zuordnen(mt)) continue; z = bzNachId(mt.id); }
+        if (!z) continue;
+        spielerMerken(mt.player1); spielerMerken(mt.player2);
+        const pr = { p1: Number(p.prob_player1_wins), p2: Number(p.prob_player2_wins), stufe: p.confidence ? String(p.confidence).slice(0, 12) : null };
+        if (!(pr.p1 >= 0 && pr.p1 <= 100 && pr.p2 >= 0 && pr.p2 <= 100)) continue;
+        db.prepare('UPDATE wm_bz SET prognose = ?, prognose_at = ? WHERE bz_id = ?').run(JSON.stringify(pr), new Date(t).toISOString(), Number(mt.id));
+      }
+      if (!r || !r.next || l.length < 200) break;
+    }
+  }
+  async function ranglisteAbgleich(key) {
+    for (let off = 0; off < 200; off += 200) {
+      const l = liste(await anfrage('rankings/?type=PDC&limit=200&offset=' + off, key));
+      for (const x of l) if (x && x.player) spielerMerken(x.player, { rang: zahl(x.position) ?? null });
+    }
+  }
+  /* Ein Durchgang Zusatzdaten: jede Art nur, wenn ihr Takt um ist. Fehler je Art einzeln. */
+  async function zusatz() {
+    const key = schluessel();
+    const t = jetzt();
+    if (!key || t < zustand.pauseBis || !imFenster(t) || zustand.anfragenHeute > DECKEL_ZUSATZ) return null;
+    const erledigt = [];
+    const jobs = [['plan', () => planAbgleich(key)], ['prognose', () => prognoseAbgleich(key, t)], ['rangliste', () => ranglisteAbgleich(key)],
+      ['quoten', async () => { await quotenAbgleich(key, t); await h2hAbgleich(key, t); }]];
+    for (const [art, job] of jobs) {
+      if (t - zuletzt[art] < TAKTE[art]) continue;
+      zuletzt[art] = t;
+      try { await job(); erledigt.push(art); } catch (e) {
+        const s2 = e && e.status;
+        console.error('[wm-live] Zusatz ' + art + ':', (e && e.message) || e);
+        if (s2 === 401 || s2 === 402 || s2 === 429) { zustand.pauseBis = t + PAUSE_BEI_FEHLER_MS; zustand.letzterFehler = 'Zusatzdaten: HTTP ' + s2; break; }
+      }
+    }
+    zustand.letzterZusatz = new Date(t).toISOString();
+    return erledigt;
+  }
+
+  /* Fuer GET /api/wm: kompakte Zusatzdaten je Spiel in UNSERER Ausrichtung (a/b). */
+  function fuerSpiele() {
+    const aus = new Map();
+    for (const z of db.prepare('SELECT * FROM wm_bz').all()) {
+      const g = !!z.gedreht;
+      const dreh = (x, y) => (g ? [y, x] : [x, y]);
+      const info = jsonOder(z.info), q = jsonOder(z.quoten), h = jsonOder(z.h2h), p = jsonOder(z.prognose);
+      const o = {};
+      if (info) {
+        if (info.saetze) o.saetze = info.saetze.map((x) => dreh(x[0], x[1]));
+        if (info.anwurf) o.anwurf = (info.anwurf === 1) !== g ? 'a' : 'b';
+        if (info.aktSatz != null) o.aktSatz = info.aktSatz;
+        if (info.stats) o.stats = dreh(info.stats[0], info.stats[1]);
+        if (info.bestOfLegs) o.bestOfLegs = info.bestOfLegs;
+        if (info.status) o.status = info.status;
+        if (info.quoten) o.liveQuoten = dreh(info.quoten[0], info.quoten[1]);
+      }
+      if (p) o.prognose = dreh(Math.round(p.p1), Math.round(p.p2));
+      if (q && q.bm && q.bm.length) {
+        const trend = (k) => { const c = { SHORTENING: 0, DRIFTING: 0 }; q.bm.forEach((b) => { if (c[b[k]] != null) c[b[k]]++; }); return c.SHORTENING > c.DRIFTING ? 'fallend' : c.DRIFTING > c.SHORTENING ? 'steigend' : null; };
+        o.trend = dreh(trend('m1'), trend('m2'));
+        o.buchmacher = q.bm.length;
+      }
+      if (h && h.n) o.h2h = { n: h.n, siege: dreh(h.s1, h.s2) };
+      aus.set(z.spiel_id, o);
+    }
+    return aus;
+  }
+  /* Fuer GET /api/wm/spiel/:id/mehr: alles zu einem Spiel. */
+  function fuerSpiel(spielId) {
+    const z = bzZeile(spielId);
+    if (!z) return null;
+    const g = !!z.gedreht;
+    const dreh = (x, y) => (g ? [y, x] : [x, y]);
+    const q = jsonOder(z.quoten), h = jsonOder(z.h2h);
+    return {
+      buchmacher: q && q.bm ? q.bm.map((b) => ({ n: b.n, q: dreh(b.q1, b.q2), m: dreh(b.m1, b.m2) })) : [],
+      quotenStand: z.quoten_at || null,
+      h2h: h ? { n: h.n, siege: dreh(h.s1, h.s2), avg: dreh(h.avg1, h.avg2),
+        letzte: (h.letzte || []).map((x) => ({ datum: x.datum, turnier: x.turnier, runde: x.runde, sieger: x.sieger == null ? null : ((x.sieger === 1) !== g ? 'a' : 'b'), saetze: dreh(x.s1, x.s2) })) } : null
+    };
+  }
+  function spielerDaten() {
+    const aus = {};
+    for (const z of db.prepare('SELECT * FROM wm_bz_spieler').all()) aus[z.name_key] = { rang: z.rang ?? null, elo: z.elo ?? null, land: z.land || null };
+    return aus;
+  }
+
   /* Einmal pruefen (beim Speichern des Schluessels): gueltig, Darts frei,
      steht die WM in der Turnierliste? Kostet eine Anfrage. */
   async function pruefen() {
@@ -133,6 +394,7 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
       const r = await anfrage('tournaments/?limit=200', key);
       const liste = Array.isArray(r) ? r : (r && Array.isArray(r.results) ? r.results : []);
       const wm = liste.find((x) => /world championship/i.test(String(x && x.name || '')) && /pdc|26|27/i.test(String(x && x.name || '')));
+      if (wm) zustand.turnier = wm.id;
       zustand.pruefung = { ok: true, wm: wm ? String(wm.name) : null, turniere: liste.length, at: new Date(jetzt()).toISOString() };
       zustand.letzterFehler = null;
     } catch (e) {
@@ -149,9 +411,9 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     setInterval(function () {
       if (laeuft) return;
       laeuft = true;
-      takt().catch((e) => console.error('[wm-live]', e)).finally(() => { laeuft = false; });
+      takt().then(() => zusatz()).catch((e) => console.error('[wm-live]', e)).finally(() => { laeuft = false; });
     }, TAKT_MS).unref();
   }
 
-  return { takt, starten, status, schluesselSetzen, pruefen, imFenster, _wmId: wmId };
+  return { takt, zusatz, starten, status, schluesselSetzen, pruefen, imFenster, fuerSpiele, fuerSpiel, spielerDaten, _wmId: wmId };
 }

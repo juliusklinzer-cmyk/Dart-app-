@@ -84,6 +84,10 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     const raus = ausgeschieden(sp);
     const ichDabei = ids.has(u.id);
 
+    /* Zusatzdaten von Bzzoiro (falls Schluessel da): Live-Verlauf, Prognose, Quoten-Trend, Rang/ELO. */
+    const bzMap = live ? live.fuerSpiele() : new Map();
+    const spl = live ? live.spielerDaten() : {};
+    const spInfo = (n) => (n ? spl[W.namensSchluessel(n)] || null : null);
     const spieleAus = sp.map(function (m) {
       const o = {
         id: m.id, runde: m.runde, q: m.q, a: m.a, b: m.b, sa: m.sa, sb: m.sb, vonA: m.vonA || null, vonB: m.vonB || null,
@@ -92,6 +96,12 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
         zeit: m.zeit || null, ausfall: !!m.ausfall,
         fertig: m.fertig, sieger: m.sieger, zaehlt: W.zaehlt(daten, m), offen: W.tippOffen(daten, m, t)
       };
+      const bz = Object.assign({}, bzMap.get(m.id) || {});
+      const ia = spInfo(m.a), ib = spInfo(m.b);
+      if (ia || ib) { bz.rang = [ia && ia.rang, ib && ib.rang]; bz.elo = [ia && ia.elo, ib && ib.elo]; bz.land = [ia && ia.land, ib && ib.land]; }
+      /* Quoten/Prognose nur bis zum Tipp-Schluss (danach zaehlt der Ausgang). */
+      if (!(m.start != null && t < m.start)) { delete bz.trend; }
+      if (Object.keys(bz).length) o.bz = bz;
       const mt = meine.get(m.id);
       if (mt) { o.meinTipp = mt; if (m.fertig && o.zaehlt) o.meinePunkte = W.tippPunkte(daten, mt, m.erg); }
       /* Fremde Tipps erst nach der Sperre (Beginn der Session). */
@@ -382,6 +392,13 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     if (!live) throw new HttpFehler(503, 'Die WM-Daten fehlen auf dem Server.');
     return u;
   }
+  async function spielMehr(req, res, spielId) {
+    verlangeNutzer(req);
+    brauchDaten();
+    const m = spiele().find((x) => x.id === spielId);
+    if (!m) throw new HttpFehler(404, 'Dieses Spiel gibt es nicht.');
+    sendJson(res, 200, (live && live.fuerSpiel(m.id)) || { buchmacher: [], h2h: null });
+  }
   async function liveStatus(req, res) {
     verlangeBetreiber(req);
     sendJson(res, 200, live.status());
@@ -406,6 +423,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     ['PUT', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '$'), spielPflegen],
     ['POST', /^\/api\/wm\/gemeldet$/, gemeldetSetzen],
     ['GET', /^\/api\/wm\/live$/, liveStatus],
+    ['GET', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '\\/mehr$'), spielMehr],
     ['PUT', /^\/api\/wm\/live$/, liveSetzen],
     ['PUT', /^\/api\/wm\/bezahlt\/([A-Za-z0-9_-]{1,64})$/, bezahltSetzen]
   ];

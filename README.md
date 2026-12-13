@@ -2466,6 +2466,11 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   Tabelle `wm_konfig`, Migration `030`). Der Schlüssel geht nie an einen Browser
   zurück. Live-Werte haben die Quelle `live`; der nächtliche PDC-Import
   überschreibt sie mit dem offiziellen Ergebnis. Abschalten: `DARTS_WM_LIVE_AUS=1`.
+- **Zusatzdaten von Bzzoiro (13.12.):** Spielplan-Abgleich (Namen tolerant: „Fred“/„Frederick“),
+  Satzverlauf, Anwurf, Live-Statistik (falls geliefert), Quoten je Buchmacher mit Trend (Ø ersetzt den
+  OddsPortal-Nachtrag), Direktvergleich, ELO-Prognose, PDC-Rang. Tabellen `wm_bz`, `wm_bz_spieler`
+  (Migration 031), Detail über `GET /api/wm/spiel/:id/mehr`. Abfragen nur im Spielfenster, je Art eigener
+  Takt (Plan 3 h, Quoten/H2H 1 h, Prognose 3 h, Rang 24 h), ab 2500 Anfragen am Tag nur noch Live.
 - **Server:** `server/lib/wm.mjs` (Wertung), `server/lib/wm-api.mjs` (Wege),
   `server/lib/wm-live.mjs` (Live-Stände), Migration `027_wm.sql`. Tests: `npm run test:wm`.
 

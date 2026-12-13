@@ -32,7 +32,7 @@
     tab: 'plan', tag: null, detail: null, stand: null, quelle: null, laedt: false, fehler: '',
     versatz: 0, geladenAm: 0, bonusWahl: null, einladung: null, meldung: '', erkl: 0, einst: false,
     aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null,
-    entwurf: {}, tippStatus: {}, speichert: false, sperrUhr: null
+    entwurf: {}, tippStatus: {}, speichert: false, sperrUhr: null, mehr: {}, mehrLaedt: {}
   };
   window.addEventListener('beforeunload', function (ev) {
     if (Object.keys(W.entwurf).length) { ev.preventDefault(); ev.returnValue = ''; }
@@ -215,7 +215,8 @@
     }
     function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
     var q = (m.tag && m.s ? '<span class="wm-tz-uhr">' + (m.zeit ? '' : 'ca. ') + esc(spielZeit(m)) + '</span>' : '') +
-      (m.quoten && !begonnen(m) ? '<span class="wm-qk"><i>1</i>' + quote(m.quoten[0]) + '</span><span class="wm-qk"><i>2</i>' + quote(m.quoten[1]) + '</span>' : '');
+      (m.quoten && !begonnen(m) ? '<span class="wm-qk"><i>1</i>' + quote(m.quoten[0]) + pfeil(m, 0) + '</span><span class="wm-qk"><i>2</i>' + quote(m.quoten[1]) + pfeil(m, 1) + '</span>' : '') +
+      (m.bz && m.bz.prognose && !begonnen(m) ? '<span class="wm-tz-prog" title="ELO-Prognose">' + m.bz.prognose[0] + ':' + m.bz.prognose[1] + ' %</span>' : '');
     return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a) + name(m.b, m.fertig && m.sieger === m.b) + rechts +
       (q ? '<div class="wm-tz-q">' + q + '</div>' : '') + '</div>';
   }
@@ -274,7 +275,8 @@
     }, Promise.resolve());
     kette.then(function () {
       W.speichert = false;
-      W.meldung = fehler ? (ids.length - fehler) + ' von ' + ids.length + ' Tipps gespeichert. Bitte die markierten prüfen.' : (ids.length === 1 ? 'Tipp gespeichert.' : ids.length + ' Tipps gespeichert.');
+      /* Erfolg zeigt nur die Zeile („gespeichert ✓“), keine Meldung oben (Julius 13.12.). */
+      if (fehler) W.meldung = (ids.length - fehler) + ' von ' + ids.length + ' Tipps gespeichert. Die markierten bitte prüfen.';
       if (!fehler && api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
       return laden(true);
     });
@@ -287,7 +289,7 @@
     var mitte;
     if (m.ausfall) mitte = '<span class="wm-ausfall">fällt aus</span>';
     else if (fertig) mitte = ergHtml(m, W.neuFertig[m.id] ? 'wm-neu' : '');
-    else if (live) mitte = '<span class="wm-live">LIVE</span>' + ergHtml(m) + (m.liveLegs && m.liveLegs[0] != null ? '<small>Legs ' + m.liveLegs[0] + ':' + m.liveLegs[1] + '</small>' : '');
+    else if (live) mitte = '<span class="wm-live">LIVE</span>' + ergHtml(m) + liveZusatz(m);
     else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
     function seite(name, seed, gewonnen, verloren) {
       return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
@@ -304,6 +306,16 @@
       seite(m.b, m.sb, fertig && m.sieger === m.b, fertig && m.sieger !== m.b) + '</span>' +
       (unten ? '<span class="wm-unten">' + unten + '</span>' : '') + '</button>';
   }
+
+  /* Legs im laufenden Satz und Satznummer, soweit geliefert. */
+  function liveZusatz(m) {
+    var bz = m.bz || {}, t = [];
+    if (m.liveLegs && m.liveLegs[0] != null) t.push('Legs ' + m.liveLegs[0] + ':' + m.liveLegs[1]);
+    var satz = bz.aktSatz || (m.erg ? m.erg.a + m.erg.b + 1 : null);
+    if (satz && satz <= 2 * saetze(m.runde) - 1) t.push(satz + '. Satz');
+    return t.map(function (x) { return '<small class="wm-lz">' + esc(x) + '</small>'; }).join('');
+  }
+  function liveSpiele() { return W.stand ? W.stand.spiele.filter(function (m) { return m.live && m.erg; }) : []; }
 
   /* ---------- Spielplan ---------- */
   function standardTag() {
@@ -340,7 +352,9 @@
     if (ohne.length && W.quelle !== 'offline') {
       ohneHtml = '<section class="wm-session wm-ohne"><h3>' + esc(rundeName(tagInfo.runde)) + ' · noch ohne Termin</h3>' + ohne.map(karte).join('') + '</section>';
     }
-    return '<div class="wm-tage" id="wm-tage">' + leiste + '</div>' +
+    var jetztLive = liveSpiele();
+    var liveKopf = jetztLive.length ? '<section class="wm-session wm-jetzt-live"><h3><span class="wm-live">LIVE</span> Jetzt am Board <span class="wm-nur-gross">antippen für alle Werte</span></h3>' + jetztLive.map(karte).join('') + '</section>' : '';
+    return liveKopf + '<div class="wm-tage" id="wm-tage">' + leiste + '</div>' +
       '<div class="wm-tagkopf"><h2>' + wochentag(W.tag, true) + ', ' + kurzDatum(W.tag) + '</h2><span>' + esc(rundeName(tagInfo.runde)) + '</span></div>' +
       sess + ohneHtml;
   }
@@ -358,14 +372,16 @@
         (avg ? '<span class="wm-avg">Ø ' + String(avg).replace('.', ',') + '</span>' : '') + '</div>';
     }
     var vonText = function (von) { return von && von.length ? 'Sieger ' + von.map(nachname).map(esc).join(' / ') : ''; };
-    var mitte = m.erg ? ergHtml(m, 'gross') + (m.live ? '<span class="wm-live">LIVE</span>' : '<small>Endstand</small>')
+    var mitte = m.erg ? ergHtml(m, 'gross') + (m.live ? '<span class="wm-live">LIVE</span>' + liveZusatz(m) : '<small>Endstand</small>')
       : '<span class="wm-zeit gross">' + (m.tag && m.s ? esc(sessionZeit(m.tag, m.s)) : '–') + '</span><small>' + (m.start ? 'Session-Beginn' : '') + '</small>';
     var html = kopf + '<div class="wm-detail"><p class="wm-dinfo">' + esc(info) + '</p>' +
       '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a) +
       '<div class="wm-dmitte">' + mitte + '</div>' +
       seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b) + '</div>';
-    if (m.quoten) html += '<p class="wm-quoten">Quoten: ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b> · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b></p>';
+    if (m.quoten) html += '<p class="wm-quoten">Quoten' + (m.quoteStand && /Buchmacher/.test(m.quoteStand) ? ' (' + esc(m.quoteStand.split(' · ')[0]) + ')' : '') + ': ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b>' + pfeil(m, 0) + ' · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b>' + pfeil(m, 1) + '</p>';
     if (m.erg && m.erg.statistik) html += htmlStatistik(m);
+    else if (m.bz && m.bz.stats) html += htmlBzStatistik(m);
+    html += htmlMehr(m);
 
     /* Tippen */
     if (W.quelle === 'offline') {
@@ -399,6 +415,78 @@
     if (ich && ich.darfPflegen && m.a && m.b) html += htmlPflege(m);
     else if (ich && ich.darfPflegen && !m.tag) html += htmlAnsetzen(m);
     return html + '</div>';
+  }
+
+  /* Quoten-Trend: fallend = mehr Geld auf diesen Spieler. */
+  function pfeil(m, i) {
+    var t = m.bz && m.bz.trend && m.bz.trend[i];
+    return t === 'fallend' ? '<i class="wm-trend runter" title="Quote fällt">▼</i>' : t === 'steigend' ? '<i class="wm-trend hoch" title="Quote steigt">▲</i>' : '';
+  }
+  /* Live-Statistik von Bzzoiro (falls geliefert); offiziell kommt sie nach dem Spiel von der PDC. */
+  function htmlBzStatistik(m) {
+    var a = m.bz.stats[0] || {}, b = m.bz.stats[1] || {};
+    function z(v, nk, proz) { return v == null ? '–' : (nk ? Number(v).toFixed(2).replace('.', ',') : proz ? Number(v).toFixed(1).replace('.', ',') : String(v)) + (proz ? ' %' : ''); }
+    var zeilen = [['Average', z(a.avg, 1), z(b.avg, 1), a.avg, b.avg], ['180er', z(a.s180), z(b.s180), a.s180, b.s180], ['140+', z(a.s140), z(b.s140), a.s140, b.s140],
+      ['100+', z(a.s100), z(b.s100), a.s100, b.s100], ['Checkout-Quote', z(a.coProz, 0, 1), z(b.coProz, 0, 1), a.coProz, b.coProz], ['Höchstes Finish', z(a.coHoch), z(b.coHoch), a.coHoch, b.coHoch]]
+      .filter(function (r) { return r[1] !== '–' || r[2] !== '–'; });
+    if (!zeilen.length) return '';
+    return '<section class="wm-block wm-stat"><h3>Statistik ' + (m.live ? '<span class="wm-live">LIVE</span>' : '') + '</h3><div class="wm-stat-kopf"><span>' + esc(nachname(m.a)) + '</span><span></span><span>' + esc(nachname(m.b)) + '</span></div>' +
+      zeilen.map(function (r) {
+        var ba = r[3] != null && r[4] != null && r[3] > r[4], bb = r[3] != null && r[4] != null && r[4] > r[3];
+        return '<div class="wm-stat-zeile"><b class="' + (ba ? 'vorn' : '') + '">' + esc(r[1]) + '</b><span>' + esc(r[0]) + '</span><b class="' + (bb ? 'vorn' : '') + '">' + esc(r[2]) + '</b></div>';
+      }).join('') + '</section>';
+  }
+  /* Alles Weitere zu einem Spiel: Satzverlauf, Anwurf, Spieler (Rang, ELO),
+     Prognose, Quoten je Buchmacher, Direktvergleich. */
+  function htmlMehr(m) {
+    if (!m.a || !m.b) return '';
+    var bz = m.bz || {}, html = '';
+    var na = esc(nachname(m.a)), nb = esc(nachname(m.b));
+    if (m.live) {
+      html += '<p class="wm-klein wm-livehinweis">Live-Stand aktualisiert sich von selbst. Average, 180er und Checkouts zeigt die App live, sobald die Datenquelle sie liefert; sicher kommen sie nach dem Spiel aus dem PDC Match Centre.</p>';
+    }
+    if (bz.saetze && bz.saetze.length) {
+      html += '<section class="wm-block"><h3>Satzverlauf</h3><div class="wm-saetze">' + bz.saetze.map(function (x, i) {
+        return '<span class="' + (x[0] > x[1] ? 'a' : x[1] > x[0] ? 'b' : '') + '"><small>' + (i + 1) + '.</small><b>' + x[0] + ':' + x[1] + '</b></span>';
+      }).join('') + '</div><p class="wm-klein">Legs je Satz, ' + na + ' zuerst.</p></section>';
+    }
+    var zeilen = [];
+    if (bz.rang && (bz.rang[0] || bz.rang[1])) zeilen.push(['PDC-Rangliste', bz.rang[0] ? '#' + bz.rang[0] : '–', bz.rang[1] ? '#' + bz.rang[1] : '–', bz.rang[0] && bz.rang[1] ? bz.rang[0] < bz.rang[1] : null]);
+    if (bz.elo && (bz.elo[0] || bz.elo[1])) zeilen.push(['ELO', bz.elo[0] || '–', bz.elo[1] || '–', bz.elo[0] && bz.elo[1] ? bz.elo[0] > bz.elo[1] : null]);
+    if (bz.land && (bz.land[0] || bz.land[1])) zeilen.push(['Land', bz.land[0] || '–', bz.land[1] || '–', null]);
+    if (bz.anwurf) zeilen.push(['Anwurf', bz.anwurf === 'a' ? '●' : '', bz.anwurf === 'b' ? '●' : '', null]);
+    if (zeilen.length) {
+      html += '<section class="wm-block wm-stat"><h3>Spieler</h3><div class="wm-stat-kopf"><span>' + na + '</span><span></span><span>' + nb + '</span></div>' + zeilen.map(function (r) {
+        return '<div class="wm-stat-zeile"><b class="' + (r[3] === true ? 'vorn' : '') + '">' + esc(r[1]) + '</b><span>' + esc(r[0]) + '</span><b class="' + (r[3] === false ? 'vorn' : '') + '">' + esc(r[2]) + '</b></div>';
+      }).join('') + '</section>';
+    }
+    if (bz.prognose && !m.fertig) {
+      html += '<section class="wm-block"><h3>Prognose (ELO)</h3><div class="wm-prog"><span style="width:' + bz.prognose[0] + '%"><b>' + na + ' ' + bz.prognose[0] + ' %</b></span><span style="width:' + bz.prognose[1] + '%"><b>' + bz.prognose[1] + ' % ' + nb + '</b></span></div><p class="wm-klein">Siegwahrscheinlichkeit aus dem ELO-Modell der Datenquelle, nur zur Info.</p></section>';
+    }
+    /* Buchmacher und Direktvergleich werden einmal nachgeladen. */
+    var mehr = W.mehr[m.id];
+    if (!mehr && !W.mehrLaedt[m.id] && window.DartKonto && W.quelle === 'server') {
+      W.mehrLaedt[m.id] = true;
+      window.DartKonto.ruf('GET', '/api/wm/spiel/' + m.id + '/mehr').then(function (d) { W.mehr[m.id] = d || {}; W.mehrLaedt[m.id] = false; if (W.detail === m.id) zeichnen(); }, function () { W.mehrLaedt[m.id] = false; });
+    }
+    if (mehr && mehr.h2h && mehr.h2h.n) {
+      var h = mehr.h2h;
+      html += '<section class="wm-block wm-stat"><h3>Direktvergleich</h3><div class="wm-stat-kopf"><span>' + na + '</span><span></span><span>' + nb + '</span></div>' +
+        '<div class="wm-stat-zeile"><b class="' + (h.siege[0] > h.siege[1] ? 'vorn' : '') + '">' + h.siege[0] + '</b><span>Siege (' + h.n + ' Duelle)</span><b class="' + (h.siege[1] > h.siege[0] ? 'vorn' : '') + '">' + h.siege[1] + '</b></div>' +
+        (h.avg && (h.avg[0] || h.avg[1]) ? '<div class="wm-stat-zeile"><b class="' + (h.avg[0] > h.avg[1] ? 'vorn' : '') + '">' + (h.avg[0] ? String(h.avg[0]).replace('.', ',') : '–') + '</b><span>Average in den Duellen</span><b class="' + (h.avg[1] > h.avg[0] ? 'vorn' : '') + '">' + (h.avg[1] ? String(h.avg[1]).replace('.', ',') : '–') + '</b></div>' : '') +
+        (h.letzte && h.letzte.length ? '<div class="wm-h2h">' + h.letzte.map(function (x) {
+          return '<div><span>' + esc(x.datum ? kurzDatum(x.datum) + x.datum.slice(0, 4) : '') + '</span><span>' + esc(x.turnier) + (x.runde ? ' · ' + esc(x.runde) : '') + '</span><b>' + (x.saetze[0] != null ? x.saetze[0] + ':' + x.saetze[1] : '') + '</b><i>' + (x.sieger === 'a' ? na : x.sieger === 'b' ? nb : '') + '</i></div>';
+        }).join('') + '</div>' : '') + '</section>';
+    } else if (mehr && mehr.h2h) {
+      html += '<p class="wm-klein">Direktvergleich: die beiden haben noch nie gegeneinander gespielt.</p>';
+    }
+    if (mehr && mehr.buchmacher && mehr.buchmacher.length && !begonnen(m)) {
+      function pf(x) { return x === 'SHORTENING' ? ' <i class="wm-trend runter">▼</i>' : x === 'DRIFTING' ? ' <i class="wm-trend hoch">▲</i>' : ''; }
+      html += '<section class="wm-block"><h3>Quoten je Buchmacher</h3><div class="wm-buch"><div class="kopf"><span></span><b>' + na + '</b><b>' + nb + '</b></div>' +
+        mehr.buchmacher.map(function (b) { return '<div><span>' + esc(b.n) + '</span><b>' + b.q[0] + pf(b.m[0]) + '</b><b>' + b.q[1] + pf(b.m[1]) + '</b></div>'; }).join('') +
+        '</div><p class="wm-klein">▼ Quote fällt (mehr Geld auf den Spieler), ▲ steigt. Stand ' + (mehr.quotenStand ? new Date(mehr.quotenStand).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + '. Nur zur Info.</p></section>';
+    }
+    return html;
   }
 
   /* Spiel-Statistik (nach der Session aus dem Match Centre uebernommen) */
@@ -910,7 +998,11 @@
     W.tagNeu = true;
     cacheLaden();
     laden(true);
-    if (!W.timer) W.timer = setInterval(function () { if (W.aktiv && !document.hidden) laden(true); }, TAKT);
+    /* Laeuft ein Spiel, alle 20 s neu laden (Live-Stand), sonst jede Minute. */
+    if (!W.timer) W.timer = setInterval(function () {
+      if (!W.aktiv || document.hidden) return;
+      if (liveSpiele().length || Date.now() - W.geladenAm >= TAKT) laden(true);
+    }, 20000);
     if (lies(K_ERKL) !== '1' && !W.erkl) W.erkl = 1;
   }
   function verlassen() {

@@ -253,8 +253,29 @@ export function statistikSaeubern(roh) {
   return Object.keys(aus).length ? aus : null;
 }
 /* Spiel zu zwei Namen finden (Reihenfolge egal); dreht die Seiten, wenn noetig. */
-function namensSchluessel(n) {
+export function namensSchluessel(n) {
   return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+}
+/* Wie spielZuNamen, aber tolerant fuer andere Schreibweisen der Vornamen
+   ("Fred" / "Frederick", "Van" / "van"): erst exakt, dann ueber beide
+   Nachnamen (letztes Wort), nur wenn genau ein Spiel passt. */
+function nachnameSchluessel(n) {
+  const t = String(n || '').trim().split(/\s+/);
+  return namensSchluessel(t[t.length - 1]);
+}
+export function spielZuNamenTolerant(spiele, a, b) {
+  const genau = spielZuNamen(spiele, a, b);
+  if (genau) return genau;
+  const na = nachnameSchluessel(a), nb = nachnameSchluessel(b);
+  if (!na || !nb) return null;
+  const treffer = [];
+  for (const m of spiele) {
+    if (!m.a || !m.b) continue;
+    const ma = nachnameSchluessel(m.a), mb = nachnameSchluessel(m.b);
+    if (ma === na && mb === nb) treffer.push({ spiel: m, gedreht: false });
+    else if (ma === nb && mb === na) treffer.push({ spiel: m, gedreht: true });
+  }
+  return treffer.length === 1 ? treffer[0] : null;
 }
 export function spielZuNamen(spiele, a, b) {
   const ka = namensSchluessel(a), kb = namensSchluessel(b);

@@ -8136,8 +8136,11 @@
       tz = Math.max(1, Math.min(bw >= 2400 ? 1.8 : 1.5, Math.floor(tz * 100) / 100));
       if (tz !== tZoomJetzt) { tZoomJetzt = tz; de.style.setProperty('--t-zoom', String(tz)); }
     }
+    /* WM-Bereich: Statusleiste (Uhr, Akku) im WM-Gruen (Julius 13.12.). */
+    var wm = S.screen === 'wm';
+    if (de.classList.contains('in-wm') !== wm) { de.classList.toggle('in-wm', wm); statusleisteNeu(); }
     var tc = document.querySelector('meta[name="theme-color"]');
-    var farbe = w === '1' ? '#f6f3f1' : '#0d0a0b';
+    var farbe = wm ? '#062a1a' : w === '1' ? '#f6f3f1' : '#0d0a0b';
     if (tc && tc.getAttribute('content') !== farbe) tc.setAttribute('content', farbe);
   }
   function darstellungKnoepfe() {
