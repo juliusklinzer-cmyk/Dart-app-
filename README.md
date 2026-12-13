@@ -2434,8 +2434,8 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Spielplan:** Tagesleiste, Sessions 13:45 und 20:15 Uhr (Abweichungen in
   `sessionZeiten`), Spiele stündlich. Detail mit Ergebnis und Statistik je Spieler
   (Average, First 9, 180er, 140+, 100+, Checkouts, höchstes Finish).
-- **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +5 je richtigem Halbfinalisten (einer je
-  Viertel), +10 Weltmeister. Tipp-Schluss = Beginn der Session, Bonus-Schluss
+- **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +3 je richtigem Halbfinalisten (einer je
+  Viertel), +6 Weltmeister (Julius 13.12., vorher 5/10). Tipp-Schluss = Beginn der Session, Bonus-Schluss
   = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
   minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: wer gezahlt hat,
   tippt „Ich habe bezahlt“, der Kassenwart bestätigt (Admins haken sich selbst direkt ab).
