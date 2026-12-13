@@ -2573,6 +2573,14 @@ App-Icon. Die App setzt dann `apple-touch-icon` und `icon` auf
 bleibt das Okki-Icon. Wirksam wird das Icon erst, wenn man die App neu zum
 Home-Bildschirm hinzufügt.
 
+**Anmeldeseite:** Formular, Logo und Name stehen in einer Spalte von höchstens
+440 px in der Mitte (am Tablet und im Browser auch senkrecht mittig, am Handy
+bildschirmbreit). Oben steht das Logo des Teams, das sich auf diesem Gerät zuletzt
+angemeldet hat (gemerkt in `localStorage` unter `darts.loginTeam`, das Bild unter
+`darts.teamLogo`), darunter sein Kurzname. Ein Team ohne eigenes Logo bekommt das
+Okki-Logo über seinem Namen; ein frisches Gerät (und eines, auf dem bisher nur
+WM-Tipp-Gäste angemeldet waren) zeigt Okki-Logo und „Okki Liga“.
+
 Das alte Blink-180-Logo liegt als `icons/blink180.webp` (Kopfzeile, Live-Seite,
 Webseite) und `icons/blink180-touch.png`. `tools/make-icons.mjs` rechnet es aus
 `assets/blink180.jpeg` und überschreibt dabei die Okki-Icons, also danach
