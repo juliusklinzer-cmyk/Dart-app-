@@ -100,10 +100,11 @@ async function rangAuf() {
 /* Navigation: die Reiter stehen in jedem Kopf (Setup, Turnier, Rangliste, Liga, Spieler). */
 async function navTo(screen) {
   /* Die Liga ist ein eigener Bereich ohne Hauptnavigation (Redesign
-     Nov. 2026): heraus geht es ueber das Logo. */
+     Nov. 2026): heraus geht es ueber das Logo (Handy) bzw. seit 13.12.
+     ab dem Tablet ueber den Zurueck-Pfeil wie im WM-Bereich. */
   if (await page.evaluate(() => window.__dart && window.__dart.state().screen === 'liga')) {
     if (screen === 'liga') return;
-    await page.locator('#liga-kopf .lg-logo').click();
+    await page.locator('#liga-kopf .lg-logo:visible, #liga-kopf .lg-zurueck:visible').first().click();
   }
   /* Das Ligaspiel (Redesign Nov. 2026) hat ebenfalls keine Hauptnavigation:
      Spielende -> Zur Uebersicht -> Ligaspiel verlassen. */
@@ -4527,8 +4528,13 @@ await gruppe('Liga: alle Spiele des Spieltags', async () => {
 {
   await navTo('liga');
   await page.evaluate(() => { const D = window.__dart; D.ui().ligaTab = 'plan'; D.ui().ligaWahl = 'st01'; D.render(); });
-  check('die Liga ist ein eigener Bereich: am Handy hochkant nur die Leiste unten (seit 2.12.), das Logo fuehrt zurueck, dazu das Zahnrad',
-    (page.viewportSize().width < 700 ? (await page.locator('#liga-kopf #nav:not(.hidden)').count()) === 1 : !(await visible('#nav'))) && (await page.locator('#liga-kopf .lg-logo[data-action="nav"][data-screen="setup"]').count()) === 1 && (await page.locator('#liga-kopf [data-action="liga-einst"]').count()) === 1);
+  {
+    const schmal = page.viewportSize().width < 700;
+    check('die Liga ist ein eigener Bereich: am Handy hochkant das Logo und die Leiste unten (seit 2.12.), breiter wie die WM nur die Liga-Reiter und der Zurueck-Pfeil statt Logo (13.12.), dazu das Zahnrad',
+      (schmal ? (await page.locator('#liga-kopf #nav:not(.hidden)').count()) === 1 && (await visible('#liga-kopf .lg-logo')) && !(await visible('#liga-kopf .lg-zurueck'))
+        : !(await visible('#nav')) && (await visible('#liga-kopf .lg-zurueck[data-action="nav"][data-screen="setup"]')) && !(await visible('#liga-kopf .lg-logo')))
+      && (await page.locator('#liga-kopf .lg-zum-spiel').count()) === 0 && (await page.locator('#liga-kopf [data-action="liga-einst"]').count()) === 1);
+  }
   check('die Liga-Zeile nennt Liga und Saison und traegt die sechs Reiter',
     (await textKlein('#liga-sub')).includes('liga 5') && (await page.locator('#liga-tabs button').count()) === 6);
   check('unsere Spieltag-Karte zeigt keine fremden Spiele mehr', (await page.locator('#liga-karte .lk-runde').count()) === 0);
