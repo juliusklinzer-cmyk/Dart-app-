@@ -529,3 +529,58 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 @media (min-width: 700px) { .wm-ava.gross { width: 96px; height: 96px; } }
 .wm-dmitte .wm-lz { font-size: 15px; font-weight: 700; color: var(--wm-text); }
 @media (min-width: 700px) { .wm-dmitte .wm-lz { font-size: 18px; } }
+
+/* ---------- Spielplan aufgeraeumt (Julius 13.12. spaet) ----------
+   Jede Zeile: Foto bzw. Initialen mit Flagge, Name, darunter PDC-Rang und
+   Land; in der Mitte Ergebnis, LIVE oder die Anwurfzeit (leise, kein
+   Spielstand-Look). Handy kompakt, ab Tablet groesser und luftiger. */
+.wm-session .wm-karte { padding: 10px 12px; min-height: 64px; gap: 4px; }
+.wm-session .wm-karte .wm-zeile { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 10px; }
+.wm-karte .wm-spieler { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: normal; overflow: visible; }
+.wm-karte .wm-spieler.rechts { flex-direction: row-reverse; text-align: right; }
+.wm-karte.ist-live .wm-spieler:last-child { flex-direction: row-reverse; }
+.wm-karte .wm-spieler .wm-ava, .wm-karte.ist-live .wm-spieler:last-child .wm-ava { margin: 0; }
+.wm-sn { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.wm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-rg { display: flex; gap: 6px; align-items: baseline; min-width: 0; margin: 0; font-size: 12px; font-weight: 500; color: var(--wm-leiser); white-space: nowrap; overflow: hidden; }
+.wm-spieler.rechts .wm-rg { justify-content: flex-end; }
+.wm-rg b { font-weight: 700; color: var(--wm-leise); font-variant-numeric: tabular-nums; }
+.wm-spieler small.wm-rg { margin-left: 0; }
+.wm-ava.plan { width: 36px; height: 36px; }
+.wm-ava.plan b { font-size: 13px; }
+.wm-ava.plan i { font-size: 13px; right: -5px; bottom: -4px; }
+.wm-spieler.raus .wm-ava img { filter: grayscale(.6); opacity: .7; }
+.wm-spieler.raus .wm-ava b { opacity: .7; }
+.wm-zeit.plan { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--wm-karte2); font-family: var(--font-body); font-weight: 700; font-size: 15px; color: var(--wm-leise); font-variant-numeric: tabular-nums; }
+.wm-zeit.plan small { font-size: 11px; font-weight: 600; color: var(--wm-leiser); }
+.wm-session .wm-unten { justify-content: center; }
+.wm-session .wm-mein { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.05); font-size: 12px; }
+.wm-session .wm-mein.offen { background: transparent; box-shadow: inset 0 0 0 1px rgba(242,230,0,.45); font-weight: 600; }
+.wm-tage { gap: 6px; padding: 10px 0 14px; }
+.wm-tag { min-height: 58px; transition: background-color .15s, border-color .15s; }
+.wm-tagkopf { margin: 8px 0 2px; }
+.wm-session h3 { display: flex; align-items: baseline; gap: 8px; }
+@media (max-width: 699px) {
+  .wm-session .wm-karte { padding: 9px 10px; min-height: 58px; }
+  .wm-session .wm-karte .wm-zeile { grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr); gap: 6px; }
+  .wm-karte .wm-spieler { gap: 7px; font-size: 14px; }
+  .wm-ava.plan { width: 28px; height: 28px; }
+  .wm-ava.plan b { font-size: 11px; }
+  .wm-ava.plan i { font-size: 11px; right: -4px; bottom: -3px; }
+  .wm-rg { font-size: 11px; }
+  .wm-land { display: none; }
+  .wm-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; overflow-wrap: anywhere; }
+  .wm-zeit.plan { padding: 3px 8px; font-size: 13px; }
+  .wm-zeit.plan small { display: none; }
+  .wm-session .wm-erg { font-size: 20px; }
+}
+@media (min-width: 700px) {
+  .wm-session .wm-karte { padding: 12px 18px; min-height: 72px; }
+  .wm-session .wm-karte .wm-zeile { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); gap: 16px; }
+  .wm-ava.plan { width: 44px; height: 44px; }
+  .wm-ava.plan b { font-size: 15px; }
+  .wm-ava.plan i { font-size: 15px; }
+  .wm-karte .wm-spieler { font-size: 17px; gap: 12px; }
+  .wm-rg { font-size: 13px; }
+  .wm-session .wm-erg { font-size: 28px; }
+}

@@ -373,9 +373,18 @@
     if (m.ausfall) mitte = '<span class="wm-ausfall">fällt aus</span>';
     else if (fertig) mitte = ergHtml(m, W.neuFertig[m.id] ? 'wm-neu' : '');
     else if (live) mitte = '<span class="wm-live">LIVE</span>' + ergHtml(m) + liveZusatz(m);
-    else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
+    else if (m.tag && m.s) mitte = '<span class="wm-zeit plan">' + esc(spielZeit(m)) + '<small>Uhr</small></span>';
+    else mitte = '<span class="wm-zeit plan">–</span>';
+    /* Spielplan (Julius 13.12.): je Spieler Foto bzw. Initialen mit Flagge und PDC-Rang. */
     function seite(name, seed, gewonnen, verloren, i) {
-      return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (live ? ava(m, i, 'klein') : '') + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
+      var rang = m.bz && m.bz.rang ? m.bz.rang[i] : null;
+      var land = m.bz && m.bz.land ? landName(m.bz.land[i]) : '';
+      var zusatz = rang ? '#' + rang : (seed ? 'Setzplatz ' + seed : '');
+      return '<span class="wm-spieler' + (i ? ' rechts' : '') + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' +
+        (name ? ava(m, i, 'plan') : '<span class="wm-ava leer plan" aria-hidden="true"><b>?</b></span>') +
+        '<span class="wm-sn"><span class="wm-name">' + (name ? esc(name) : '<em>offen</em>') + '</span>' +
+        (zusatz || land ? '<small class="wm-rg">' + (zusatz ? '<b>' + esc(zusatz) + '</b>' : '') + (land ? '<span class="wm-land">' + esc(land) + '</span>' : '') + '</small>' : '') +
+        '</span></span>';
     }
     var unten = '';
     if (m.meinTipp) {
