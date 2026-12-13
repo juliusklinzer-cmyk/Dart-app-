@@ -478,11 +478,11 @@
      die Zusagen liegen auf dem Server – ohne Server bleibt der Spielplan
      lesbar, nur das Eintragen entfällt. -->
 <!-- ============ WM (Darts-WM 2026/27 mit Tippspiel, js/wm.js) ============ -->
-<!-- Eigener Bereich wie die Liga: oben nur die WM-Reiter, an Stelle des Logos
-     ein Zurueck-Pfeil in die App (am Handy nicht, dort steht unten die Leiste). -->
+<!-- Eigener Bereich wie die Liga: oben nur die WM-Reiter, ganz rechts nach dem
+     Zahnrad ein X zum Schliessen, zurueck in die App (Julius 13.12.; am Handy
+     nicht, dort steht unten die Leiste). -->
 <section id="screen-wm" class="screen">
   <header class="lb-kopf" id="wm-kopf">
-    <button type="button" class="wm-zurueck" data-action="nav" data-screen="setup" aria-label="WM verlassen, zurück zur App"><span class="wm-pfeil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></button>
     <span class="wm-logo-kopf" id="wm-logo-kopf" role="img" aria-label="Darts-WM"></span>
     <nav class="lg-nav" id="wm-tabs" aria-label="WM Bereiche">
       <button type="button" data-action="wm-tab" data-tab="plan" class="active">Spielplan</button>
@@ -493,6 +493,7 @@
     </nav>
     <span class="lg-info" id="wm-sub"></span>
     <button type="button" class="lg-zahnrad" data-action="wm-einst" aria-label="WM-Einstellungen, zum Beispiel Sound beim Start"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
+    <button type="button" class="wm-zurueck" data-action="nav" data-screen="setup" aria-label="WM schließen, zurück zur App"><span class="wm-pfeil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
   </header>
   <div id="wm-inhalt"></div>
 </section>
