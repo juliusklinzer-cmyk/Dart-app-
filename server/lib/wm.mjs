@@ -77,6 +77,7 @@ export function baueSpiele(daten, zeilen) {
       if (z.quote_a && z.quote_b) { m.quoten = [z.quote_a, z.quote_b]; if (z.quote_stand) m.quoteStand = z.quote_stand; }
       if (z.zeit) m.zeit = z.zeit;
       if (z.ausfall) m.ausfall = true;
+      if (z.begonnen_at) m.begonnen = Date.parse(z.begonnen_at);
     }
     /* Ein Ergebnis zaehlt erst als Endstand, wenn es gueltig ist und das
        Spiel nicht mehr laeuft. */
@@ -123,6 +124,27 @@ export function baueSpiele(daten, zeilen) {
     if (plan != null && m.start != null && plan < m.start) m.start = plan;
     delete m.planTag; delete m.planS;
   });
+  /* Frueher Start (Julius 13.12.): Hat ein Spiel einer Session schon einen
+     Stand, bevor ihr Tipp-Schluss erreicht ist (Session vorverlegt, falsche
+     Zeit), sperrt die ganze Session ab diesem Zeitpunkt. Der Tipp-Schluss
+     liegt so nie nach dem tatsaechlichen Start. */
+  const frueh = new Map();
+  alle.forEach((m) => {
+    if (m.begonnen == null || !m.tag || !m.s) return;
+    const k = m.tag + m.s;
+    if (!frueh.has(k) || m.begonnen < frueh.get(k)) frueh.set(k, m.begonnen);
+  });
+  alle.forEach((m) => {
+    /* Ob ein Spiel zaehlt, haengt am geplanten Termin, nicht am fruehen Start. */
+    m.planStart = m.start;
+    /* Nur ein Stand am selben Tag zaehlt als frueher Start (hoechstens 6 Std.
+       vor dem Plan). Ein Stand Tage vorher waere eine falsche Zuordnung. */
+    const nah = (x) => x != null && m.start != null && x < m.start && x >= m.start - 6 * 3600e3;
+    const b = m.tag && m.s ? frueh.get(m.tag + m.s) : null;
+    if (nah(b)) m.start = b;
+    if (nah(m.begonnen)) m.start = m.begonnen;
+    delete m.begonnen;
+  });
   return alle;
 }
 
@@ -137,7 +159,8 @@ export function tippPunkte(daten, tipp, erg) {
 }
 
 export function zaehlt(daten, m) {
-  return m.start != null && m.start >= Date.parse(daten.tippStart) && !m.ausfall;
+  const plan = m.planStart !== undefined ? m.planStart : m.start;
+  return plan != null && plan >= Date.parse(daten.tippStart) && !m.ausfall;
 }
 
 export function tippOffen(daten, m, jetzt) {
@@ -194,8 +217,10 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
 
 /* Topf: Jeder, der mittippt, zaehlt als bezahlt (Julius 13.12.), also
    Mitspieler x Einsatz. Platz 2 bekommt den Einsatz zurueck, Platz 1
-   den Rest. Teilen sich mehrere einen Platz, wird geteilt (auf 50 Cent
-   abgerundet, der Rest bleibt in der Kasse). */
+   den Rest. Gleichstand nach allen Kriterien (Punkte, exakte Tipps,
+   Weltmeister, Halbfinalisten): Mehrere Erste teilen den ganzen Topf, dann
+   gibt es keinen Zweiten; mehrere Zweite teilen den Einsatz-Rueckfluss
+   (auf 50 Cent abgerundet, der Rest bleibt in der Kasse). */
 export function topf(daten, zeilen) {
   const bezahlt = zeilen.filter((z) => z.bezahlt);
   const summe = bezahlt.length * daten.einsatz;

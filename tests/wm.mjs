@@ -80,6 +80,23 @@ async function main() {
     ok(!W.zaehlt(d, r46) && !W.tippOffen(d, r46, Date.parse('2026-12-13T10:00:00+01:00')), 'Spiel vom 13.12. ist nie tippbar');
     const r44 = sp.find((m) => m.id === 'r1-44'), r28b = W.baueSpiele(d, new Map([['r1-28', { tag: '2026-12-16', session: 'A' }]])).find((m) => m.id === 'r1-28');
     ok(r44.start != null && r28b.start === st, 'von Hand verlegtes Spiel behaelt den urspruenglichen Tipp-Schluss');
+    /* Frueher Start: ein Stand vor dem Tipp-Schluss sperrt die ganze Session ab diesem Zeitpunkt */
+    const frueh = Date.parse('2026-12-14T19:58:00+01:00');
+    const spF = W.baueSpiele(d, new Map([['r1-28', { saetze_a: 1, saetze_b: 0, live: 1, begonnen_at: new Date(frueh).toISOString() }]]));
+    const gleicheSession = spF.filter((m) => m.tag === r28.tag && m.s === r28.s), anderes = gleicheSession.find((m) => m.id !== 'r1-28');
+    ok(gleicheSession.length > 1 && gleicheSession.every((m) => m.start === frueh) && !W.tippOffen(d, anderes, frueh + 1000) && W.tippOffen(d, anderes, frueh - 1000),
+      'Spiel laeuft 17 Min. zu frueh: ganze Session ab dem ersten Stand gesperrt');
+    const spS = W.baueSpiele(d, new Map([['r1-28', { begonnen_at: '2026-12-14T21:30:00+01:00' }]]));
+    ok(spS.find((m) => m.id === 'r1-28').start === st, 'spaeter Stand verschiebt den Tipp-Schluss nie nach hinten');
+    const spX = W.baueSpiele(d, new Map([['r1-28', { begonnen_at: '2026-12-12T21:00:00+01:00' }]]));
+    ok(spX.find((m) => m.id === 'r1-28').start === st, 'Stand zwei Tage vorher (falsche Zuordnung) sperrt nicht');
+  }
+  {
+    const z = (id, platz) => ({ id, platz, bezahlt: true });
+    const a1 = W.auszahlung(d, [z('a', 1), z('b', 1), z('c', 3), z('d', 4)]);
+    ok(a1.get('a') === 10 && a1.get('b') === 10 && !a1.has('c'), 'zwei Erste teilen den ganzen Topf (20 €), kein Zweiter');
+    const a2 = W.auszahlung(d, [z('a', 1), z('b', 2), z('c', 2), z('d', 4)]);
+    ok(a2.get('a') === 15 && a2.get('b') === 2.5 && a2.get('c') === 2.5 && !a2.has('d'), 'zwei Zweite teilen den einen Einsatz');
   }
   const r201 = sp.find((m) => m.id === 'r2-01');
   gleich([r201.a, r201.b], ['Luke Littler', 'Adam Sevada'], 'Runde 2 aus dem Turnierbaum (Sieger 1 und 2)');

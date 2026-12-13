@@ -32,11 +32,19 @@
     tab: 'plan', tag: null, detail: null, stand: null, quelle: null, laedt: false, fehler: '',
     versatz: 0, geladenAm: 0, bonusWahl: null, einladung: null, meldung: '', erkl: 0, einst: false,
     aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null,
-    entwurf: {}, tippStatus: {}, speichert: false, sperrUhr: null, mehr: {}, mehrLaedt: {}
+    entwurf: {}, tippStatus: {}, speichert: false, sperrUhr: null, mehr: {}, mehrLaedt: {}, tzAuf: null, bonusEntwurf: {}, bonusStatus: {}
   };
   window.addEventListener('beforeunload', function (ev) {
-    if (Object.keys(W.entwurf).length) { ev.preventDefault(); ev.returnValue = ''; }
+    if (Object.keys(W.entwurf).length || Object.keys(W.bonusEntwurf).length) { ev.preventDefault(); ev.returnValue = ''; }
   });
+  /* Tipp-Auswahl schliesst bei Tipp daneben und mit Escape. */
+  document.addEventListener('click', function (ev) {
+    if (!W.tzAuf) return;
+    var t = ev.target;
+    if (t && t.closest && (t.closest('.wm-tz-pop') || t.closest('.wm-tz-wahl'))) return;
+    W.tzAuf = null; zeichnen();
+  }, true);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && W.tzAuf) { W.tzAuf = null; zeichnen(); } });
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }
@@ -200,13 +208,17 @@
     var zustand = W.tippStatus[m.id];
     var rechts;
     if (kann) {
-      var opts = '<option value=""' + (mein ? '' : ' selected') + '>– : –</option>' + e.a.concat(e.b.slice().reverse()).map(function (x) {
+      /* Eigene Auswahl statt <select>: klappt direkt unter dem Feld auf
+         (iOS zeigt das native Auswahlrad sonst unten am Bildschirm). */
+      var auf = W.tzAuf === m.id;
+      var pop = auf ? '<span class="wm-tz-pop" role="listbox" aria-label="Ergebnis wählen">' + e.a.concat(e.b.slice().reverse()).map(function (x) {
         var an = mein && mein.a === x[0] && mein.b === x[1];
-        return '<option value="' + x[0] + ':' + x[1] + '"' + (an ? ' selected' : '') + '>' + x[0] + ' : ' + x[1] + '</option>';
-      }).join('');
-      rechts = '<span class="wm-tz-rechts"><select class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + '" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>' +
-        '<small class="wm-tz-st' + (ent !== undefined ? ' offen' : zustand && zustand.fehler ? ' fehler' : '') + '">' +
-        (ent !== undefined ? 'nicht gespeichert' : zustand && zustand.fehler ? esc(zustand.fehler) : gespeichert ? (zustand && zustand.ok ? 'gespeichert ✓' : 'gespeichert') : 'kein Tipp') + '</small></span>';
+        return '<button type="button" role="option" aria-selected="' + !!an + '" class="' + (an ? 'an' : '') + '" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="' + x[0] + ':' + x[1] + '">' + x[0] + ' : ' + x[1] + '</button>';
+      }).join('') + (mein ? '<button type="button" class="weg" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="">Tipp löschen</button>' : '') + '</span>' : '';
+      /* Gespeichert = der Tipp steht schlicht im Feld (Julius 13.12.); markiert wird nur „geändert, nicht gespeichert“ und Fehler. */
+      var stText = ent !== undefined ? 'nicht gespeichert' : zustand && zustand.fehler ? esc(zustand.fehler) : '';
+      rechts = '<span class="wm-tz-rechts"><button type="button" class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + (auf ? ' auf' : '') + '" id="wm-tz-' + m.id + '" data-action="wm-tz-auf" data-id="' + m.id + '" aria-haspopup="listbox" aria-expanded="' + auf + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + (mein ? mein.a + ' : ' + mein.b : '– : –') + '</button>' + pop +
+        (stText ? '<small class="wm-tz-st' + (ent !== undefined ? ' offen' : ' fehler') + '">' + stText + '</small>' : '') + '</span>';
     } else {
       var p = m.meinePunkte;
       mein = gespeichert;
@@ -220,14 +232,6 @@
     return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a) + name(m.b, m.fertig && m.sieger === m.b) + rechts +
       (q ? '<div class="wm-tz-q">' + q + '</div>' : '') + '</div>';
   }
-  document.addEventListener('change', function (ev) {
-    var el = ev.target;
-    if (!el || !el.classList || !el.classList.contains('wm-tz-wahl') || !el.value) return;
-    var alle = [].slice.call(document.querySelectorAll('.wm-tz-wahl'));
-    var nach = alle[alle.indexOf(el) + 1];
-    W.naechster = nach ? nach.id : null;
-    entwurfSetzen(el.getAttribute('data-id'), el.value);
-  });
   /* Entwurf (noch nicht gespeichert). Gleich dem gespeicherten Tipp = kein Entwurf. */
   function entwurfSetzen(id, wert) {
     var m = spiel(id);
@@ -241,9 +245,22 @@
     zeichnen();
   }
   function entwuerfe() { return Object.keys(W.entwurf); }
+  /* Eine Speicher-Leiste fuer Spiel- und Bonus-Tipps (beide nur per „Speichern“). */
+  function speicherLeiste() {
+    var n = entwuerfe().length + Object.keys(W.bonusEntwurf).length;
+    if (!n && !W.speichert) return '';
+    return '<div class="wm-speichern" role="region" aria-label="Tipps speichern"><span><b>' + n + (n === 1 ? ' Tipp' : ' Tipps') + ' nicht gespeichert</b><small>Gespeichert wird nur bis zum Tipp-Schluss.</small></span>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-entwurf-weg"' + (W.speichert ? ' disabled' : '') + '>Verwerfen</button>' +
+      '<button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipps speichern') + '</button></div>';
+  }
   /* Gesperrte Spiele verlieren ihren Entwurf: nach dem Tipp-Schluss wird nichts mehr gespeichert. */
   function entwuerfePruefen() {
     if (!W.stand) return;
+    if (Object.keys(W.bonusEntwurf).length && D.bonusSchluss && jetzt() >= Date.parse(D.bonusSchluss)) {
+      Object.keys(W.bonusEntwurf).forEach(function (k) { W.bonusStatus[k] = { fehler: 'zu spät – nicht gespeichert' }; });
+      W.bonusEntwurf = {};
+      W.meldung = 'Bonus-Schluss: nicht gespeicherte Bonus-Tipps sind verfallen.';
+    }
     entwuerfe().forEach(function (id) {
       var m = spiel(id);
       if (!m || !offen(m)) {
@@ -256,8 +273,8 @@
   /* Alle Entwuerfe speichern. Der Server entscheidet (Serverzeit), was noch geht. */
   function tippsSpeichern() {
     entwuerfePruefen();
-    var ids = entwuerfe();
-    if (!ids.length || W.speichert) { zeichnen(); return; }
+    var ids = entwuerfe(), bonusArten = Object.keys(W.bonusEntwurf);
+    if ((!ids.length && !bonusArten.length) || W.speichert) { zeichnen(); return; }
     W.speichert = true; zeichnen();
     var fehler = 0;
     var kette = ids.reduce(function (pr, id) {
@@ -265,7 +282,7 @@
         var t = W.entwurf[id];
         return window.DartKonto.ruf('PUT', '/api/wm/tipp/' + id, t ? { a: t.a, b: t.b } : { a: null }).then(function () {
           var m = spiel(id); if (m) m.meinTipp = t;
-          delete W.entwurf[id]; W.tippStatus[id] = { ok: true };
+          delete W.entwurf[id]; delete W.tippStatus[id];
         }, function (e) {
           fehler++;
           if (e && e.status === 409) { delete W.entwurf[id]; W.tippStatus[id] = { fehler: 'zu spät – nicht gespeichert' }; }
@@ -273,10 +290,25 @@
         });
       });
     }, Promise.resolve());
+    kette = bonusArten.reduce(function (pr, art) {
+      return pr.then(function () {
+        var nameB = W.bonusEntwurf[art];
+        return window.DartKonto.ruf('PUT', '/api/wm/bonus', { art: art, spieler: nameB }).then(function () {
+          var b = W.stand.bonus;
+          if (b) { b.mein = b.mein || {}; if (nameB) b.mein[art] = nameB; else delete b.mein[art]; }
+          delete W.bonusEntwurf[art]; delete W.bonusStatus[art];
+        }, function (e) {
+          fehler++;
+          if (e && e.status === 409) { delete W.bonusEntwurf[art]; W.bonusStatus[art] = { fehler: 'zu spät – nicht gespeichert' }; }
+          else W.bonusStatus[art] = { fehler: (e && e.status) ? (e.message || 'abgelehnt') : 'kein Netz – noch nicht gespeichert' };
+        });
+      });
+    }, kette);
+    var gesamt = ids.length + bonusArten.length;
     kette.then(function () {
       W.speichert = false;
-      /* Erfolg zeigt nur die Zeile („gespeichert ✓“), keine Meldung oben (Julius 13.12.). */
-      if (fehler) W.meldung = (ids.length - fehler) + ' von ' + ids.length + ' Tipps gespeichert. Die markierten bitte prüfen.';
+      /* Erfolg: keine Meldung, der Tipp steht einfach im Feld (Julius 13.12.). */
+      if (fehler) W.meldung = (gesamt - fehler) + ' von ' + gesamt + ' Tipps gespeichert. Die markierten bitte prüfen.';
       if (!fehler && api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
       return laden(true);
     });
@@ -392,7 +424,7 @@
       if (ich && ich.dabei) {
         var dEnt = W.entwurf[m.id], dTipp = dEnt !== undefined ? dEnt : m.meinTipp, dSt = W.tippStatus[m.id];
         html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, dTipp, true) +
-          '<p class="wm-klein">' + (dEnt !== undefined ? '<b class="wm-gold">Noch nicht gespeichert.</b> ' : dSt && dSt.fehler ? '<b class="wm-fehler-text">' + esc(dSt.fehler) + '</b> ' : m.meinTipp ? 'Gespeichert: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>. ' : 'Noch kein Tipp. ') +
+          '<p class="wm-klein">' + (dEnt !== undefined ? '<span class="wm-gold">Noch nicht gespeichert.</span> ' : dSt && dSt.fehler ? '<b class="wm-fehler-text">' + esc(dSt.fehler) + '</b> ' : m.meinTipp ? 'Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>. ' : 'Noch kein Tipp. ') +
           'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session).' +
           (dTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p>' +
           (entwuerfe().length ? '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipp speichern') + '</button></div>' : '') + '</section>';
@@ -571,7 +603,6 @@
     if (W.tBonus) {
       html += htmlBonus();
     } else {
-      html += '<p class="wm-qhinweis">Quoten zur Info für deine Tipps' + (ohne ? ' · <b>' + ohne + ' offen ohne Tipp</b>' : '') + '</p>';
       var amTag = s.spiele.filter(function (m) { return m.tag === W.tTag && m.a && m.b; })
         .sort(function (x, y) { return (x.s === y.s ? 0 : x.s === 'N' ? -1 : 1) || (x.nr || 9) - (y.nr || 9); });
       var kopfVor = '';
@@ -583,12 +614,14 @@
       });
       if (!amTag.length) html += '<p class="wm-klein">An diesem Tag ist noch nichts angesetzt.</p>';
       html += '</div>';
-      var n = entwuerfe().length;
-      if (n || W.speichert) {
-        html += '<div class="wm-speichern" role="region" aria-label="Tipps speichern"><span><b>' + n + (n === 1 ? ' Tipp' : ' Tipps') + ' nicht gespeichert</b><small>Gespeichert wird nur bis zum Tipp-Schluss.</small></span>' +
-          '<button type="button" class="wm-knopf leise" data-action="wm-entwurf-weg"' + (W.speichert ? ' disabled' : '') + '>Verwerfen</button>' +
-          '<button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipps speichern') + '</button></div>';
-      }
+      html += '<p class="wm-qhinweis">Quoten zur Info für deine Tipps' + (ohne ? ' · <b>' + ohne + ' offen ohne Tipp</b>' : '') + '</p>';
+      html += speicherLeiste();
+    }
+    /* Freunde einladen */
+    if (!ich.nurWm && ich.darfBeitreten) {
+      html += '<section class="wm-block"><h3>Freunde einladen</h3><p class="wm-klein">Auch wer nicht in der Mannschaft ist, kann mittippen: Link schicken, Name und E-Mail eintragen, fertig. Diese Konten sehen nur den WM-Bereich.</p>' +
+        (W.einladung ? '<div class="wm-link-box"><input id="wm-einl" type="text" readonly value="' + esc(W.einladung) + '"><button type="button" class="wm-knopf" data-action="wm-einl-teilen">' + (navigator.share ? 'Teilen' : 'Kopieren') + '</button></div>'
+          : '<button type="button" class="wm-knopf leise" data-action="wm-einladen">Einladungs-Link erzeugen</button>') + '</section>';
     }
     /* Einsatz: jeder Mitspieler zahlt; einmal bestaetigen, dann ist der Hinweis weg. */
     if (!ich.zahlungErledigt) {
@@ -596,12 +629,6 @@
       html += '<div class="wm-einsatz"><span>Einsatz ' + euro(D.einsatz) + ' an die Mannschaftskasse</span>' +
         (pp ? '<a class="wm-link" href="' + esc(pp) + '" target="_blank" rel="noopener" data-action="wm-gemeldet" data-wert="1">Jetzt mit PayPal bezahlen</a>' : '') +
         '<button type="button" class="wm-link" data-action="wm-gemeldet" data-wert="1">Schon erledigt</button></div>';
-    }
-    /* Freunde einladen */
-    if (!ich.nurWm && ich.darfBeitreten) {
-      html += '<section class="wm-block"><h3>Freunde einladen</h3><p class="wm-klein">Auch wer nicht in der Mannschaft ist, kann mittippen: Link schicken, Name und E-Mail eintragen, fertig. Diese Konten sehen nur den WM-Bereich.</p>' +
-        (W.einladung ? '<div class="wm-link-box"><input id="wm-einl" type="text" readonly value="' + esc(W.einladung) + '"><button type="button" class="wm-knopf" data-action="wm-einl-teilen">' + (navigator.share ? 'Teilen' : 'Kopieren') + '</button></div>'
-          : '<button type="button" class="wm-knopf leise" data-action="wm-einladen">Einladungs-Link erzeugen</button>') + '</section>';
     }
     return html;
   }
@@ -615,15 +642,16 @@
       '<p class="wm-bschluss">' + (b.offen ? 'Möglich bis zum Abschluss der ersten Runde: <b>' + wochentag(D.bonusSchluss.slice(0, 10), true) + ', ' + zeitText(D.bonusSchluss) + '</b> (Anwurf Runde 2). Danach gesperrt.' : 'Gesperrt seit Anwurf Runde 2 (' + zeitText(D.bonusSchluss) + ').') + '</p>' +
       '<p class="wm-klein">+' + D.punkte.halbfinalist + ' je richtigem Halbfinalisten (einer pro Turnierviertel), +' + D.punkte.weltmeister + ' für den Weltmeister.</p>';
     arten.forEach(function (x) {
-      var wahl = mein[x[0]];
+      var bEnt = b.offen ? W.bonusEntwurf[x[0]] : undefined, bSt = W.bonusStatus[x[0]];
+      var wahl = bEnt !== undefined ? bEnt : mein[x[0]];
       var stand = '';
       if (wahl && b.stand) {
         if (x[0] === 'wm' && b.stand.weltmeister) stand = b.stand.weltmeister === wahl ? ' ✓' : ' ✗';
         else if (x[0] !== 'wm' && b.stand.halbfinalisten.indexOf(wahl) >= 0) stand = ' ✓';
         else if (raus[wahl]) stand = ' ✗';
       }
-      html += '<button type="button" class="wm-bonus' + (W.bonusWahl === x[0] ? ' an' : '') + '" data-action="wm-bonus-auf" data-art="' + x[0] + '"' + (b.offen ? '' : ' disabled') + '>' +
-        '<span>' + x[1] + '</span><b>' + (wahl ? esc(wahl) + stand : (b.offen ? 'wählen' : '–')) + '</b></button>';
+      html += '<button type="button" class="wm-bonus' + (W.bonusWahl === x[0] ? ' an' : '') + (bEnt !== undefined ? ' entwurf' : '') + '" data-action="wm-bonus-auf" data-art="' + x[0] + '"' + (b.offen ? '' : ' disabled') + '>' +
+        '<span>' + x[1] + (bEnt !== undefined ? '<small class="wm-tz-st offen">nicht gespeichert</small>' : bSt && bSt.fehler ? '<small class="wm-tz-st fehler">' + esc(bSt.fehler) + '</small>' : '') + '</span><b>' + (wahl ? esc(wahl) + stand : (b.offen ? 'wählen' : '–')) + '</b></button>';
       if (W.bonusWahl === x[0] && b.offen) {
         var q = x[0] === 'wm' ? 0 : Number(x[0].slice(2));
         var namen = [];
@@ -634,6 +662,7 @@
         }).join('') + (wahl ? '<button type="button" class="wm-link" data-action="wm-bonus" data-art="' + x[0] + '" data-name="">Auswahl löschen</button>' : '') + '</div>';
       }
     });
+    html += speicherLeiste();
     if (b.alle) {
       html += '<details class="wm-alle"><summary>Bonus-Tipps aller</summary>' + b.alle.map(function (p) {
         var t = p.tipps || {};
@@ -843,6 +872,8 @@
       '<li>Ein Tipp, der zum Tipp-Schluss noch nicht gespeichert ist, verfällt. Ab dem Tipp-Schluss nimmt der Server nichts mehr an, auch nicht aus einem offenen Fenster oder von einem zweiten Gerät.</li>' +
       '<li>Fremde Tipps sind bis zum Tipp-Schluss für niemanden sichtbar, danach für alle.</li>' +
       '<li>Wird ein Spiel verlegt, bleibt der Tipp-Schluss beim ursprünglichen Termin. Eine begonnene Session kann nicht auf später verlegt werden.</li>' +
+      '<li>Läuft ein Spiel früher als geplant (Session vorgezogen, falsche Zeit), ist die ganze Session ab dem ersten Stand gesperrt. Der Tipp-Schluss liegt nie nach dem tatsächlichen Start.</li>' +
+      '<li>Es zählt immer die Uhr des Servers, nie die Uhr deines Handys.</li>' +
       '<li>Kein Tipp abgegeben: 0 Punkte, Nachtragen geht nicht. Niemand kann Tipps anderer eintragen oder ändern.</li>' +
       '<li>Spiele vor dem ' + zeitText(D.tippStart) + ' zählen für niemanden.</li></ul>' +
       '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li>' +
@@ -852,11 +883,26 @@
       '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen nur bis zum Abschluss der ersten Runde, also bis zum Anwurf von Runde 2 am <b>' + zeitText(D.bonusSchluss) + '</b>. Danach sind sie gesperrt (auch auf dem Server) und für alle sichtbar.</li></ul>' +
       '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld.</li>' +
       '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Jeder, der mittippt, zahlt den Einsatz; abgehakt wird nichts.</li>' +
-      '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
-      '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet.</li>' +
+      '<li>Gleichstand bei den Punkten: zuerst zählen mehr exakte Tipps, dann der richtige Weltmeister, dann mehr richtige Halbfinalisten.</li>' +
+      '<li>Bleibt es danach gleich: Mehrere Erste teilen sich den ganzen Topf, einen Platz 2 gibt es dann nicht. Mehrere Zweite teilen sich den einen Einsatz. Geteilt wird auf 50 Cent abgerundet, der Rest bleibt in der Kasse.</li>' +
+      '<li>Einstieg geht bis zum ' + zeitText(D.bonusSchluss) + '. Verpasste Spiele zählen 0 Punkte. Wer schon getippt hat, bleibt bis zum Ende dabei; ein Ausstieg mit Rückzahlung ist nicht vorgesehen.</li></ul>' +
+      '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet. Das Protokoll unten sehen alle Mitspieler.</li>' +
       '<li>Während der Sessions zeigt die App, wenn verfügbar, den Live-Stand in Sätzen und Legs (ohne Gewähr). Gewertet wird immer das offizielle Endergebnis. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
       '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
-      '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>';
+      '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>' +
+      htmlProtokoll();
+  }
+  /* Protokoll: jede Eintragung, Korrektur, Verlegung und jeder Ausfall, mit Zeit und Person. */
+  function htmlProtokoll() {
+    var html = '<section class="wm-block wm-protokoll"><h3>Protokoll der Ergebnisse</h3>';
+    if (!W.protokoll) return html + '<p class="wm-klein">Wer hat wann welches Ergebnis eingetragen oder geändert? Hier steht alles, auch jeder Eingriff von Hand.</p>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-protokoll"' + (W.protokollLaedt ? ' disabled' : '') + '>' + (W.protokollLaedt ? 'Lädt …' : 'Protokoll zeigen') + '</button></section>';
+    if (!W.protokoll.length) return html + '<p class="wm-klein">Noch keine Einträge.</p></section>';
+    return html + '<div class="wm-prot-liste">' + W.protokoll.map(function (e) {
+      var d = new Date(e.at);
+      return '<div class="wm-prot' + (e.hand ? ' hand' : '') + '"><span class="wm-prot-zeit">' + kurzDatum(d.toISOString().slice(0, 10)) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</span>' +
+        '<span class="wm-prot-was"><b>' + esc(e.art) + '</b> ' + esc(e.text) + '<small>' + esc(e.paarung) + '</small></span><span class="wm-prot-von">' + esc(e.von) + '</span></div>';
+    }).join('') + '</div></section>';
   }
 
   /* ---------- Einstellungen (Zahnrad) ---------- */
@@ -868,7 +914,17 @@
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
       '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
       (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>' +
-      htmlLiveEinst();
+      htmlMitspielerEinst() + htmlLiveEinst();
+  }
+  /* Nur Admins: wer spielt mit, seit wann, über wessen Einladung (gegen Doppelkonten). */
+  function htmlMitspielerEinst() {
+    var l = W.stand && W.stand.mitspieler;
+    if (!l) return '';
+    return '<section class="wm-block"><h2>Mitspieler (' + l.length + ')</h2><p class="wm-klein">Wer über welchen Einladungslink kam. Sieht nur ein Admin.</p>' +
+      l.slice().sort(function (a, b) { return String(a.seit).localeCompare(String(b.seit)); }).map(function (x) {
+        return '<div class="wm-tippzeile"><span>' + esc(x.name) + (x.gast ? ' <small class="wm-gast-tag">Gast</small>' : '') + '</span><small>' +
+          (x.einladung ? 'Einladung von ' + esc(x.einladung) : x.gast ? 'Gast-Code' : 'Mannschaft') + (x.seit ? ' · seit ' + kurzDatum(String(x.seit).slice(0, 10)) : '') + '</small></div>';
+      }).join('') + '</section>';
   }
 
   /* Nur Betreiber: Schlüssel für Live-Stände (Bzzoiro). Der Server gibt ihn nie zurück. */
@@ -969,8 +1025,15 @@
       if (nx) {
         try { nx.focus({ preventScroll: true }); } catch (e) { nx.focus(); }
         nx.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        try { if (nx.showPicker) nx.showPicker(); } catch (e) { /* ohne Nutzer-Geste nicht erlaubt */ }
       }
+    }
+    /* Offene Auswahl: passt sie nicht unter das Feld, klappt sie nach oben. */
+    var popEl = box.querySelector('.wm-tz-pop');
+    if (popEl) {
+      var leiste = box.querySelector('.wm-speichern');
+      var unten = window.innerHeight - (leiste ? leiste.getBoundingClientRect().height + 16 : 0) - (window.innerWidth < 700 ? 76 : 0);
+      var pr = popEl.getBoundingClientRect(), feldR = popEl.parentNode.getBoundingClientRect();
+      if (pr.bottom > unten && feldR.top - pr.height > 70) popEl.classList.add('oben');
     }
   }
 
@@ -1015,6 +1078,8 @@
 
   function render(aktiv) {
     if (!aktiv) { verlassen(); return; }
+    var lk = $('wm-logo-kopf');
+    if (lk && !lk.firstChild) { var im = new Image(); im.src = LOGO; im.alt = ''; im.decoding = 'async'; lk.appendChild(im); }
     betreten();
     zeichnen();
   }
@@ -1113,6 +1178,11 @@
         zeichnen(); window.scrollTo(0, 0); break;
       case 'wm-ue-art': W.ueArt = el.getAttribute('data-art'); zeichnen(); break;
       case 'wm-ue-tag': W.ueTag = (W.ueTag || 0) + Number(el.getAttribute('data-dir')); zeichnen(); break;
+      case 'wm-protokoll':
+        W.protokollLaedt = true; zeichnen();
+        window.DartKonto.ruf('GET', '/api/wm/protokoll').then(function (d) { W.protokoll = d.eintraege || []; }, function (e) { W.meldung = (e && e.message) || 'Protokoll nicht erreichbar.'; })
+          .then(function () { W.protokollLaedt = false; zeichnen(); });
+        break;
       case 'wm-t-bonus': W.tBonus = el.getAttribute('data-wert') === '1'; W.bonusWahl = null; zeichnen(); break;
       case 'wm-t-tag': {
         var tl = D.tage.filter(function (t) { return W.stand.spiele.some(function (m) { return m.tag === t.tag && m.a && m.b; }); }).map(function (t) { return t.tag; });
@@ -1152,6 +1222,16 @@
       case 'wm-tipp':
         entwurfSetzen(id, el.getAttribute('data-a') + ':' + el.getAttribute('data-b'));
         break;
+      case 'wm-tz-auf':
+        W.tzAuf = W.tzAuf === id ? null : id; zeichnen(); break;
+      case 'wm-tz-setzen': {
+        var alleW = [].slice.call(document.querySelectorAll('.wm-tz-wahl'));
+        var nachW = alleW[alleW.indexOf($('wm-tz-' + id)) + 1];
+        W.tzAuf = null;
+        if (el.getAttribute('data-wert') && nachW) W.naechster = nachW.id;
+        entwurfSetzen(id, el.getAttribute('data-wert'));
+        break;
+      }
       case 'wm-tipp-weg':
         entwurfSetzen(id, '');
         break;
@@ -1160,10 +1240,12 @@
         W.bonusWahl = W.bonusWahl === art ? null : art; zeichnen(); break;
       }
       case 'wm-bonus': {
+        /* Nur Entwurf; gespeichert wird mit „Tipps speichern“ (Julius 13.12.). */
         var artB = el.getAttribute('data-art'), name = el.getAttribute('data-name') || null;
-        if (W.stand.bonus) { W.stand.bonus.mein = W.stand.bonus.mein || {}; if (name) W.stand.bonus.mein[artB] = name; else delete W.stand.bonus.mein[artB]; }
+        var altB = (W.stand.bonus && W.stand.bonus.mein && W.stand.bonus.mein[artB]) || null;
+        if (name === altB) delete W.bonusEntwurf[artB]; else W.bonusEntwurf[artB] = name;
+        delete W.bonusStatus[artB];
         W.bonusWahl = null; zeichnen();
-        senden('PUT', '/api/wm/bonus', { art: artB, spieler: name });
         break;
       }
       case 'wm-gemeldet':
@@ -1171,7 +1253,7 @@
         senden('POST', '/api/wm/gemeldet', { gemeldet: el.getAttribute('data-wert') === '1' });
         break;
       case 'wm-speichern': tippsSpeichern(); break;
-      case 'wm-entwurf-weg': W.entwurf = {}; W.tippStatus = {}; zeichnen(); break;
+      case 'wm-entwurf-weg': W.entwurf = {}; W.tippStatus = {}; W.bonusEntwurf = {}; W.bonusStatus = {}; W.tzAuf = null; zeichnen(); break;
       case 'wm-bezahlt':
         senden('PUT', '/api/wm/bezahlt/' + encodeURIComponent(id), { bezahlt: el.getAttribute('data-wert') === '1' });
         break;

@@ -13,7 +13,6 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 #screen-wm .lg-nav button.active { box-shadow: inset 0 -3px 0 var(--wm-gold); }
 .wm-zurueck { flex: none; display: flex; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: var(--wm-text); cursor: pointer; }
 .wm-zurueck .wm-pfeil { width: 44px; height: 44px; border-radius: 50%; background: var(--wm-karte); box-shadow: inset 0 0 0 1px var(--wm-linie); display: flex; align-items: center; justify-content: center; }
-.wm-zurueck .wm-marke { font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: .1em; background: var(--wm-gold); color: var(--wm-bg); border-radius: 6px; padding: 2px 6px; }
 /* Am Handy kein Pfeil (Julius 13.12.): unten steht die normale Leiste. */
 @media (max-width: 699px) { .wm-zurueck { display: none; } }
 body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
@@ -139,7 +138,10 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 /* Bonus */
 .wm-bonus { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0 0 6px; padding: 0 14px; border-radius: 12px;
   border: 1px solid var(--wm-linie); background: var(--wm-karte2); color: var(--wm-text); font-size: 15px; cursor: pointer; text-align: left; }
-.wm-bonus b { color: var(--wm-gold); }
+.wm-bonus b { color: var(--wm-text); }
+.wm-bonus > span { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.wm-bonus.entwurf { border-style: dashed; border-color: var(--wm-gold); }
+.wm-bonus.entwurf b { color: var(--wm-gold); }
 .wm-bonus.an { border-color: var(--wm-gold); }
 .wm-bonus:disabled { cursor: default; opacity: .9; }
 .wm-auswahl { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 12px; }
@@ -270,9 +272,18 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tz-name.sieg { color: var(--wm-gold); }
 .wm-tz-wahl { -webkit-appearance: none; appearance: none; width: 86px; height: 44px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-leiser);
   font-family: var(--font-display); font-size: 22px; text-align: center; text-align-last: center; cursor: pointer; padding: 0 4px; }
-.wm-tz.getippt .wm-tz-wahl { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); }
+.wm-tz.getippt .wm-tz-wahl { color: var(--wm-text); }
 .wm-tz-wahl:focus-visible { outline: 2px solid var(--wm-gold); outline-offset: 2px; }
-.wm-tz-wahl option { color: #062a1a; background: #f6faf3; font-size: 16px; }
+.wm-tz-wahl.auf { border-color: var(--wm-text); }
+/* Eigene Tipp-Auswahl direkt unter dem Feld (klappt nahe am unteren Rand nach oben) */
+.wm-tz-rechts { position: relative; }
+.wm-tz-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 168px; max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border-radius: 12px; background: #f6faf3; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.wm-tz-pop.oben { top: auto; bottom: calc(100% + 4px); }
+.wm-tz-pop button { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: #062a1a; font: 400 19px/1 var(--font-display); cursor: pointer; touch-action: manipulation; }
+.wm-tz-pop button:hover, .wm-tz-pop button:focus-visible { background: rgba(6,42,26,.1); outline: none; }
+.wm-tz-pop button.an { background: #062a1a; color: #fff; }
+.wm-tz-pop button.weg { grid-column: 1 / -1; font: 600 14px/1 var(--font-body, Barlow, sans-serif); color: #8a1c1c; }
 .wm-tz-zeit { grid-column: 1 / -1; justify-self: center; margin: 4px 0 -4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--wm-leiser); }
 .wm-tz-name small { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; color: var(--wm-leiser); }
 .wm-ausfall { font-size: 12px; font-weight: 700; color: var(--wm-rot); text-transform: uppercase; letter-spacing: .06em; }
@@ -308,7 +319,9 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-qhinweis { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: rgba(242, 230, 0, .14); color: var(--wm-gold); font-size: 14px; }
 .wm-qhinweis b { color: var(--wm-text); }
 /* Tippabgabe: Zeilen unter Datum/Uhrzeit */
-.wm-tliste { background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.wm-tliste { background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 14px; margin-bottom: 12px; }
+.wm-tliste > :first-child { border-radius: 13px 13px 0 0; }
+.wm-tliste > :last-child { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
 .wm-tzkopf { padding: 7px 12px; background: var(--wm-karte2); font-size: 13px; font-weight: 700; color: var(--wm-leise); letter-spacing: .02em; }
 .wm-tliste .wm-tz { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 86px; gap: 2px 10px; padding: 8px 12px; border-top: 1px solid var(--wm-linie); }
 .wm-tliste .wm-tzkopf + .wm-tz { border-top: 0; }
@@ -396,10 +409,10 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tliste .wm-tz-rechts { grid-row: 1 / span 2; grid-column: 3; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; }
 .wm-tliste .wm-tz-rechts .wm-tz-wahl { width: 100%; }
 .wm-tz-st { font-size: 11px; color: var(--wm-leiser); text-align: center; white-space: nowrap; }
-.wm-tz-st.offen { color: var(--wm-gold); font-weight: 700; }
+.wm-tz-st.offen { color: var(--wm-gold); opacity: .85; }
 .wm-tz-st.fehler { color: #ff9a9a; font-weight: 700; white-space: normal; }
-.wm-tz-wahl.entwurf { border-color: var(--wm-gold) !important; box-shadow: 0 0 0 1px var(--wm-gold); }
-.wm-tliste .wm-tz.entwurf { background: rgba(242, 230, 0, .07); }
+/* Geändert, noch nicht gespeichert: dezent (gestrichelter Rand, gelbe Zahl) – gespeichert ist schlicht. */
+.wm-tz-wahl.entwurf { border: 1px dashed var(--wm-gold) !important; color: var(--wm-gold) !important; }
 .wm-speichern { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; background: var(--wm-karte2); border: 2px solid var(--wm-gold); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 .wm-speichern > span { flex: 1 1 180px; display: flex; flex-direction: column; }
@@ -445,7 +458,6 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
   .wm-session .wm-karte { padding: 12px 16px; min-height: 60px; }
   .wm-einsatz { font-size: 16px; }
 }
-.wm-tz .wm-tz-wahl.entwurf, .wm-tz.getippt .wm-tz-wahl.entwurf { background: rgba(242, 230, 0, .12); color: var(--wm-gold); border: 2px dashed var(--wm-gold) !important; box-shadow: none; }
 /* Statusleiste und Rand oben im WM-Gruen (installierte App, iPad/iPhone) */
 html.in-wm, html.in-wm body { background: #062a1a; }
 @media (display-mode: standalone) { html.in-wm .ios-oben { background: #062a1a; } }
@@ -478,3 +490,18 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 @media (min-width: 700px) { .wm-h2h > div, .wm-buch > div { font-size: 17px; } .wm-saetze b { font-size: 22px; } .wm-tz-prog { font-size: 14px; } }
 .wm-lz { display: block; white-space: nowrap; }
 @media (max-width: 699px) { .wm-nur-gross { display: none; } }
+/* WM-Logo oben links statt des gelben Tags (Julius 13.12.). Am Web/iPad sitzt
+   der Zurueck-Pfeil links davor im Rand, das Logo buendig ueber dem Inhalt. */
+.wm-logo-kopf { flex: none; display: flex; align-items: center; height: 56px; }
+.wm-logo-kopf img { height: 52px; width: auto; display: block; }
+#wm-kopf { gap: 20px; }
+@media (min-width: 700px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
+@media (max-width: 699px) { .wm-logo-kopf { height: 48px; } .wm-logo-kopf img { height: 42px; } #wm-kopf { gap: 14px; } }
+/* Protokoll der Ergebnisse (für alle Mitspieler) */
+.wm-prot-liste { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wm-prot { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--wm-linie); font-size: 14px; }
+.wm-prot-zeit { color: var(--wm-leise); font-variant-numeric: tabular-nums; }
+.wm-prot-was small { display: block; color: var(--wm-leise); font-size: 12px; }
+.wm-prot-von { color: var(--wm-leise); font-size: 13px; text-align: right; }
+.wm-prot.hand .wm-prot-von { color: var(--wm-gold); font-weight: 700; }
+.wm-gast-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--wm-linie); color: var(--wm-leise); }

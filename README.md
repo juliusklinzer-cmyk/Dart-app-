@@ -2452,6 +2452,17 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   lehnt der Server Speichern und Löschen ab (409), die Oberfläche kippt zur Sekunde auf „gesperrt“ und
   verwirft nicht gespeicherte Entwürfe. Wird ein Spiel von Hand verlegt, bleibt die Sperre beim
   ursprünglichen Termin; eine begonnene Session lässt sich nicht auf später verlegen.
+  Die Auswahl klappt als eigene Liste direkt unter dem Feld auf (nahe am Rand nach oben).
+  Bonus-Tipps sind ebenso Entwürfe und laufen über dieselbe Speichern-Leiste. Gespeicherte
+  Tipps stehen schlicht im Feld; markiert (gestrichelt, gelb) ist nur Ungespeichertes.
+- **Fairness (13.12. spät, Migration `032`):** Hat ein Spiel einen Stand (live oder Ende), bevor
+  seine Session gesperrt ist, sperrt die ganze Session ab diesem Zeitpunkt (`wm_spiel.begonnen_at`,
+  nie zurückgesetzt, nur bis 6 Std. vor Plan gegen Fehlzuordnungen). Ob ein Spiel zählt, hängt
+  weiter am geplanten Termin. `GET /api/wm/protokoll` zeigt allen Mitspielern jede Eintragung,
+  Korrektur, Verlegung und jeden Ausfall mit Zeit und Person (Live-Zwischenstände nur von Hand).
+  Admins sehen unter WM › Zahnrad, wer über wessen Einladung kam (`wm_teilnahme.eingeladen_von`).
+  Austreten geht nur, solange man nichts gespeichert hat. Gleichstand nach allen Kriterien:
+  mehrere Erste teilen den ganzen Topf (kein Zweiter), mehrere Zweite teilen den Einsatz.
 - **Einsatz:** Jeder Mitspieler zählt als bezahlt (Topf = Mitspieler × Einsatz). Unten in „Tippen“
   steht einmal „Jetzt mit PayPal bezahlen“ / „Schon erledigt“; danach ist der Hinweis weg.
 - **Ergebnisse:** Team-Admins tragen sie im Spiel-Detail ein (`PUT /api/wm/spiel/:id`).
