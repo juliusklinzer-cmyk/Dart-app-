@@ -277,7 +277,8 @@ Konradson statt Michi stand sonst auf der falschen Seite, 8:8 statt 7:9).
 und dunkel):** Die Liga ist ein eigener Bereich ohne Hauptnavigation. Oben das
 seit 13.12. wie im WM-Bereich ein Zurück-Pfeil mit der Marke „Liga“ an Stelle des Logos (zurück in die App),
 daneben nur die Liga-Reiter; der frühere Knopf **Zum Training** ist damit weg. Am Handy hochkant bleibt
-es wie seit 2.12.: oben das Logo, unten die Leiste wie im Rest der App (Spiel · Liga · Statistik · Spieler). Dann die Reiter in Versalien, rechts die Zeile zum
+es wie seit 2.12.: oben das Logo, unten die Leiste wie im Rest der App (Spiel · Liga · Statistik · Spieler). Das weiße Liga-Schild
+ist so groß wie die Reiter, und ab dem Tablet trägt auch der Eintrag „Liga“ im Hauptmenü dieses Schild. Dann die Reiter in Versalien, rechts die Zeile zum
 Reiter („SDM 4er Liga 5 · Saison 2026/27“) und das Zahnrad: es öffnet seit
 29.11. die Einstellungen der App im Bereich **Team** (siehe Einstellungen unten). Die Farben kommen aus
 Tokens `--t-*` in `css/styles.css`, umgeschaltet über `html[data-hell]`; der Rest
