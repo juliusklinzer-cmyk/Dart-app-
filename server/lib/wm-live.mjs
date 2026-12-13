@@ -20,10 +20,10 @@
 import * as W from './wm.mjs';
 
 const BASIS = 'https://sports.bzzoiro.com/darts/api/v2/';
-const TAKT_MS = 90e3;
+const TAKT_MS = 45e3;
 const PAUSE_BEI_FEHLER_MS = 15 * 60e3;
 const FERTIG = new Set(['finished', 'ended', 'completed']);
-const TAKTE = { plan: 3 * 3600e3, quoten: 60 * 60e3, prognose: 3 * 3600e3, rangliste: 24 * 3600e3 };
+const TAKTE = { plan: 15 * 60e3, quoten: 60 * 60e3, prognose: 3 * 3600e3, rangliste: 24 * 3600e3 };
 const DECKEL_ZUSATZ = 2500; /* ab so vielen Anfragen am Tag nur noch Live-Stände */
 
 export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }) {
@@ -217,13 +217,25 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     if (wm) zustand.turnier = wm.id;
     return zustand.turnier || null;
   }
+  /* Alle Seiten einer Liste (die API kappt limit; weiter, solange "next" da ist). */
+  async function seiten(pfad, key, max) {
+    const aus = [];
+    let off = 0;
+    for (let i = 0; i < (max || 10); i++) {
+      const r = await anfrage(pfad + (pfad.includes('?') ? '&' : '?') + 'limit=100&offset=' + off, key);
+      const l = liste(r);
+      aus.push(...l);
+      if (!r || !r.next || !l.length) break;
+      off += l.length;
+    }
+    return aus;
+  }
   async function planAbgleich(key) {
     const tid = await turnierId(key);
     if (!tid) { zustand.zusatzHinweis = 'WM nicht in der Turnierliste gefunden.'; return; }
     let n = 0;
-    for (let off = 0; off < 400; off += 200) {
-      const r = await anfrage('matches/?tournament=' + encodeURIComponent(tid) + '&limit=200&offset=' + off, key);
-      const l = liste(r);
+    {
+      const l = await seiten('matches/?tournament=' + encodeURIComponent(tid), key, 15);
       for (const d of l) {
         if (!zuordnen(d)) continue;
         n++;
@@ -238,7 +250,6 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
           if (t && !t.spiel.ausfall) eintragImportieren({ a: t.spiel.a, b: t.spiel.b, ausfall: true }, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] });
         }
       }
-      if (!r || !r.next || l.length < 200) break;
     }
     zustand.zugeordnet = n;
   }
@@ -293,9 +304,8 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     }
   }
   async function prognoseAbgleich(key, t) {
-    for (let off = 0; off < 400; off += 200) {
-      const r = await anfrage('predictions/?upcoming=true&limit=200&offset=' + off, key);
-      const l = liste(r);
+    {
+      const l = await seiten('predictions/?upcoming=true', key, 5);
       for (const p of l) {
         const mt = p && p.match;
         if (!mt || !mt.id) continue;
@@ -307,13 +317,22 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
         if (!(pr.p1 >= 0 && pr.p1 <= 100 && pr.p2 >= 0 && pr.p2 <= 100)) continue;
         db.prepare('UPDATE wm_bz SET prognose = ?, prognose_at = ? WHERE bz_id = ?').run(JSON.stringify(pr), new Date(t).toISOString(), Number(mt.id));
       }
-      if (!r || !r.next || l.length < 200) break;
     }
   }
   async function ranglisteAbgleich(key) {
-    for (let off = 0; off < 200; off += 200) {
-      const l = liste(await anfrage('rankings/?type=PDC&limit=200&offset=' + off, key));
-      for (const x of l) if (x && x.player) spielerMerken(x.player, { rang: zahl(x.position) ?? null });
+    /* ?type=PDC liefert nichts; ohne Filter kommt die Order of Merit (ranking_type "pdc_oom"). */
+    for (const x of await seiten('rankings/', key, 3)) if (x && x.player && (!x.ranking_type || x.ranking_type === 'pdc_oom')) spielerMerken(x.player, { rang: zahl(x.position) ?? null });
+    /* Karrierewerte (Average, Checkout-Quote, 180er je Spiel, Legs gewonnen)
+       nur fuer Spieler, die wir schon kennen (WM-Feld). */
+    /* Je Lauf hoechstens 60 Spieler einzeln (players/<id>/), zuerst die ohne Werte. */
+    const offen = db.prepare('SELECT name_key, bz_id FROM wm_bz_spieler WHERE bz_id IS NOT NULL ORDER BY (karriere IS NOT NULL), updated_at LIMIT 60').all();
+    const n = (x, max) => { const v = Number(x); return Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v * 10) / 10 : null; };
+    for (const z of offen) {
+      let p;
+      try { p = await anfrage('players/' + encodeURIComponent(z.bz_id) + '/', key); } catch (e) { if (e && e.status === 404) continue; throw e; }
+      if (!p || typeof p !== 'object') continue;
+      const kr = { avg: n(p.avg_average, 180), co: n(p.avg_checkout_pct, 100), s180: n(p.avg_180s, 50), legs: n(p.legs_won_pct, 100) };
+      if (Object.values(kr).some((v) => v != null)) db.prepare('UPDATE wm_bz_spieler SET karriere = ? WHERE name_key = ?').run(JSON.stringify(kr), z.name_key);
     }
   }
   /* Ein Durchgang Zusatzdaten: jede Art nur, wenn ihr Takt um ist. Fehler je Art einzeln. */
@@ -381,7 +400,7 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   }
   function spielerDaten() {
     const aus = {};
-    for (const z of db.prepare('SELECT * FROM wm_bz_spieler').all()) aus[z.name_key] = { rang: z.rang ?? null, elo: z.elo ?? null, land: z.land || null };
+    for (const z of db.prepare('SELECT * FROM wm_bz_spieler').all()) aus[z.name_key] = { name: z.name, rang: z.rang ?? null, elo: z.elo ?? null, land: z.land || null, karriere: jsonOder(z.karriere) };
     return aus;
   }
 

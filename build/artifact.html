@@ -12997,7 +12997,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-mein.offen { color: var(--wm-gold); font-weight: 700; }
 .wm-mein.leise { color: var(--wm-leiser); }
 @keyframes wm-flip { 0% { transform: rotateX(90deg); opacity: 0; } 60% { transform: rotateX(-15deg); opacity: 1; } 100% { transform: rotateX(0); } }
-.wm-erg.wm-neu { animation: wm-flip .7s cubic-bezier(.2,.9,.2,1) both; color: var(--wm-gold); }
+.wm-erg.wm-neu { animation: wm-flip .7s cubic-bezier(.2,.9,.2,1) both; }
 
 /* Detail */
 .wm-zurueck-text { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 4px; margin: 4px 0 8px; border: 0; background: transparent; color: var(--wm-text); font-weight: 700; font-size: 15px; cursor: pointer; }
@@ -13207,7 +13207,9 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 
 /* ---------- Tipprunden-Stil (Julius 13.12.): dicht, tabellarisch ---------- */
 /* Ergebnis: Sieger-Score gelb, Verlierer weiss */
-.wm-erg .wm-sg { color: var(--wm-gold); }
+/* Nur der Sieger-Score gelb, der Verlierer-Score weiss – ueberall (Julius 13.12.) */
+.wm-erg > span { color: var(--wm-text); }
+.wm-erg > span.wm-sg { color: var(--wm-gold); }
 .wm-erg.klein { font-size: 15px; display: block; margin-top: 2px; }
 .wm-erg.mini { font-size: 14px; }
 .wm-spieler.sieg, .wm-tz-name.sieg, .wm-dseite.sieg b, .wm-fett { font-weight: 800; color: var(--wm-text); }
@@ -13412,7 +13414,7 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-logo-kopf { flex: none; display: flex; align-items: center; height: 56px; }
 .wm-logo-kopf img { height: 52px; width: auto; display: block; }
 #wm-kopf { gap: 20px; }
-@media (min-width: 700px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
+@media (min-width: 1100px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
 @media (max-width: 699px) { .wm-logo-kopf { height: 48px; } .wm-logo-kopf img { height: 42px; } #wm-kopf { gap: 14px; } }
 /* Protokoll der Ergebnisse (für alle Mitspieler) */
 .wm-prot-liste { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -13422,6 +13424,25 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-prot-von { color: var(--wm-leise); font-size: 13px; text-align: right; }
 .wm-prot.hand .wm-prot-von { color: var(--wm-gold); font-weight: 700; }
 .wm-gast-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--wm-linie); color: var(--wm-leise); }
+/* Spielerfotos (Wikimedia Commons) bzw. Initialen mit Flagge */
+.wm-ava { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wm-karte2); box-shadow: inset 0 0 0 1px var(--wm-linie); vertical-align: middle; }
+.wm-ava img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.wm-ava b { font: 400 13px/1 var(--font-display); color: var(--wm-leise); letter-spacing: .5px; }
+.wm-ava i { position: absolute; right: -4px; bottom: -3px; font-style: normal; font-size: 13px; line-height: 1; }
+.wm-ava.gross { width: 76px; height: 76px; margin-bottom: 6px; }
+.wm-ava.gross b { font-size: 26px; }
+.wm-ava.gross i { font-size: 20px; right: -2px; bottom: -2px; }
+.wm-ava.klein { width: 30px; height: 30px; margin-right: 8px; }
+.wm-tz-name { display: inline-flex; align-items: center; min-width: 0; }
+.wm-tz-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-spieler .wm-ava.klein { margin-right: 6px; }
+.wm-karte.ist-live .wm-spieler { display: inline-flex; align-items: center; }
+.wm-karte.ist-live .wm-spieler:last-child { flex-direction: row-reverse; }
+.wm-karte.ist-live .wm-spieler:last-child .wm-ava { margin: 0 0 0 6px; }
+.wm-fotonachweis a { color: var(--wm-leise); }
+@media (min-width: 700px) { .wm-ava.gross { width: 96px; height: 96px; } }
+.wm-dmitte .wm-lz { font-size: 15px; font-weight: 700; color: var(--wm-text); }
+@media (min-width: 700px) { .wm-dmitte .wm-lz { font-size: 18px; } }
 
 </style>
 <!-- Gemalter Streifen ganz oben, nur in der installierten App: seit iOS 26/27 legt
@@ -17536,6 +17557,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   window.addEventListener('beforeunload', function (ev) {
     if (Object.keys(W.entwurf).length || Object.keys(W.bonusEntwurf).length) { ev.preventDefault(); ev.returnValue = ''; }
   });
+  document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'wm-nk') { W.nkSpiel = ev.target.value || null; zeichnen(); }
+  });
   /* Tipp-Auswahl schliesst bei Tipp daneben und mit Escape. */
   document.addEventListener('click', function (ev) {
     if (!W.tzAuf) return;
@@ -17724,11 +17748,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       rechts = '<span class="wm-tz-fest"><b class="' + (p > 0 ? (p >= D.punkte.exakt ? 'exakt' : 'treffer') : '') + '">' + (mein ? mein.a + ':' + mein.b : '–') + (p > 0 ? '<sub>' + p + '</sub>' : '') + '</b>' +
         (m.erg ? '<small>' + (m.live ? 'live ' : 'Ergebnis ') + ergHtml(m, 'mini') + '</small>' : '<small>' + (!m.zaehlt ? 'zählt nicht' : m.start != null && jetzt() >= m.start ? '🔒 gesperrt' + (mein ? '' : ' · kein Tipp') : 'noch nicht tippbar') + '</small>') + '</span>';
     }
-    function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
+    function name(n, sieg, i) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + ava(m, i, 'klein wm-nur-gross') + '<span>' + esc(n) + '</span></button>'; }
     var q = (m.tag && m.s ? '<span class="wm-tz-uhr">' + (m.zeit ? '' : 'ca. ') + esc(spielZeit(m)) + '</span>' : '') +
       (m.quoten && !begonnen(m) ? '<span class="wm-qk"><i>1</i>' + quote(m.quoten[0]) + pfeil(m, 0) + '</span><span class="wm-qk"><i>2</i>' + quote(m.quoten[1]) + pfeil(m, 1) + '</span>' : '') +
       (m.bz && m.bz.prognose && !begonnen(m) ? '<span class="wm-tz-prog" title="ELO-Prognose">' + m.bz.prognose[0] + ':' + m.bz.prognose[1] + ' %</span>' : '');
-    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a) + name(m.b, m.fertig && m.sieger === m.b) + rechts +
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a, 0) + name(m.b, m.fertig && m.sieger === m.b, 1) + rechts +
       (q ? '<div class="wm-tz-q">' + q + '</div>' : '') + '</div>';
   }
   /* Entwurf (noch nicht gespeichert). Gleich dem gespeicherten Tipp = kein Entwurf. */
@@ -17815,6 +17839,53 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
 
+  /* ---------- Spielerfotos (Wikimedia Commons, freie Lizenz) ---------- */
+  var FLAGGE3 = { ENG: '\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F', SCO: '\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F',
+    WAL: '\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73\uDB40\uDC7F', WLS: '\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73\uDB40\uDC7F' };
+  var ISO3 = { NED: 'NL', NLD: 'NL', GER: 'DE', DEU: 'DE', BEL: 'BE', AUT: 'AT', POL: 'PL', IRL: 'IE', NIR: 'GB', GBR: 'GB', AUS: 'AU', NZL: 'NZ', USA: 'US', CAN: 'CA', RSA: 'ZA', ZAF: 'ZA', JPN: 'JP', CHN: 'CN', PHI: 'PH', PHL: 'PH',
+    SWE: 'SE', DEN: 'DK', DNK: 'DK', NOR: 'NO', FIN: 'FI', LTU: 'LT', LAT: 'LV', LVA: 'LV', EST: 'EE', CZE: 'CZ', SVK: 'SK', HUN: 'HU', CRO: 'HR', HRV: 'HR', POR: 'PT', PRT: 'PT', ESP: 'ES', FRA: 'FR', ITA: 'IT', SUI: 'CH', CHE: 'CH',
+    BRA: 'BR', ARG: 'AR', IND: 'IN', HKG: 'HK', SGP: 'SG', MAS: 'MY', MYS: 'MY', THA: 'TH', KOR: 'KR', BAH: 'BH', BHR: 'BH', ISR: 'IL', GIB: 'GI', BUL: 'BG', BGR: 'BG', ROU: 'RO', SRB: 'RS', SLO: 'SI', SVN: 'SI', GRE: 'GR', GRC: 'GR', UKR: 'UA', KEN: 'KE' };
+  /* Bzzoiro nutzt eigene Kuerzel fuer die britischen Landesteile (SX = Schottland). */
+  var BZ_LAND = { SX: 'SCO', SC: 'SCO', SCT: 'SCO', EN: 'ENG', WA: 'WAL', WL: 'WAL', NI: 'GB', NIR: 'GB', XE: 'ENG', XS: 'SCO', XW: 'WAL' };
+  var LANDNAME = { SCO: 'Schottland', ENG: 'England', WAL: 'Wales', GB: 'Nordirland', NL: 'Niederlande', DE: 'Deutschland', BE: 'Belgien', AT: 'Österreich', PL: 'Polen', IE: 'Irland', AU: 'Australien', NZ: 'Neuseeland',
+    US: 'USA', CA: 'Kanada', ZA: 'Südafrika', JP: 'Japan', CN: 'China', PH: 'Philippinen', SE: 'Schweden', DK: 'Dänemark', NO: 'Norwegen', FI: 'Finnland', LT: 'Litauen', LV: 'Lettland', CZ: 'Tschechien', HU: 'Ungarn',
+    HR: 'Kroatien', PT: 'Portugal', ES: 'Spanien', FR: 'Frankreich', IT: 'Italien', CH: 'Schweiz', HK: 'Hongkong', SG: 'Singapur', MY: 'Malaysia', TH: 'Thailand', KR: 'Südkorea', BH: 'Bahrain', IL: 'Israel', GI: 'Gibraltar',
+    BG: 'Bulgarien', RO: 'Rumänien', RS: 'Serbien', SI: 'Slowenien', GR: 'Griechenland', UA: 'Ukraine', KE: 'Kenia', IN: 'Indien', BR: 'Brasilien', AR: 'Argentinien', EE: 'Estland', SK: 'Slowakei' };
+  function landKurz(c) {
+    c = String(c || '').toUpperCase().replace(/^GB-/, '');
+    c = BZ_LAND[c] || c;
+    if (c.length === 3 && !FLAGGE3[c]) c = ISO3[c] || c;
+    return c;
+  }
+  function landName(c) { var k = landKurz(c); return LANDNAME[k] || k || ''; }
+  function flagge(c) {
+    c = landKurz(c);
+    if (FLAGGE3[c]) return FLAGGE3[c];
+    if (c.length === 3) c = ISO3[c] || '';
+    if (!/^[A-Z]{2}$/.test(c)) return '';
+    return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65);
+  }
+  function initialen(n) {
+    var t = String(n || '').trim().split(/\s+/);
+    return ((t[0] || '').charAt(0) + (t.length > 1 ? t[t.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  /* Foto oder (ohne freies Bild) Initialen mit Flagge. i = 0 fuer a, 1 fuer b. */
+  function ava(m, i, klasse) {
+    var n = i ? m.b : m.a;
+    if (!n) return '';
+    var f = m.fotos && m.fotos[i], land = m.bz && m.bz.land && m.bz.land[i];
+    var fl = flagge(land);
+    if (f) return '<span class="wm-ava ' + (klasse || '') + '"><img src="/api/wm/bild/' + f.k + '?v=' + f.v + '" alt="" loading="lazy" decoding="async">' + (fl ? '<i>' + fl + '</i>' : '') + '</span>';
+    return '<span class="wm-ava leer ' + (klasse || '') + '" aria-hidden="true"><b>' + esc(initialen(n)) + '</b>' + (fl ? '<i>' + fl + '</i>' : '') + '</span>';
+  }
+  function fotoNachweis(m) {
+    var f = (m.fotos || []).filter(Boolean);
+    if (!f.length) return '';
+    return '<p class="wm-klein wm-fotonachweis">Fotos: ' + f.map(function (x) {
+      return '<a href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(x.datei).replace(/ /g, '_')) + '" target="_blank" rel="noopener">' + esc(x.urheber) + (x.lizenz ? ', ' + esc(x.lizenz) : '') + '</a>';
+    }).join(' · ') + ' (Wikimedia Commons)</p>';
+  }
+
   function karte(m) {
     var fertig = m.fertig, live = m.live && m.erg;
     var mitte;
@@ -17822,8 +17893,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     else if (fertig) mitte = ergHtml(m, W.neuFertig[m.id] ? 'wm-neu' : '');
     else if (live) mitte = '<span class="wm-live">LIVE</span>' + ergHtml(m) + liveZusatz(m);
     else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
-    function seite(name, seed, gewonnen, verloren) {
-      return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
+    function seite(name, seed, gewonnen, verloren, i) {
+      return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (live ? ava(m, i, 'klein') : '') + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
     }
     var unten = '';
     if (m.meinTipp) {
@@ -17832,9 +17903,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       unten = '<span class="wm-mein offen">Noch nicht getippt</span>';
     }
     return '<button type="button" class="wm-karte' + (live ? ' ist-live' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' +
-      '<span class="wm-zeile">' + seite(m.a, m.sa, fertig && m.sieger === m.a, fertig && m.sieger !== m.a) +
+      '<span class="wm-zeile">' + seite(m.a, m.sa, fertig && m.sieger === m.a, fertig && m.sieger !== m.a, 0) +
       '<span class="wm-mitte">' + mitte + '</span>' +
-      seite(m.b, m.sb, fertig && m.sieger === m.b, fertig && m.sieger !== m.b) + '</span>' +
+      seite(m.b, m.sb, fertig && m.sieger === m.b, fertig && m.sieger !== m.b, 1) + '</span>' +
       (unten ? '<span class="wm-unten">' + unten + '</span>' : '') + '</button>';
   }
 
@@ -17876,7 +17947,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         ms.map(karte).join('') + '</section>';
     }).join('');
     if (sess && amTag.length && amTag.every(function (m) { return !m.zaehlt && m.start != null; }) && W.quelle !== 'offline') sess = '<p class="wm-klein">Diese Spiele zählen nicht fürs Tippspiel (vor dem Tippstart am ' + zeitText(D.tippStart) + ').</p>' + sess;
-    if (!sess) sess = '<p class="wm-leer">Für diesen Tag sind noch keine Begegnungen angesetzt.' + (s.ich && s.ich.darfPflegen ? ' Unten kannst du Spiele ansetzen.' : ' Sie erscheinen, sobald ein Team-Admin sie einträgt.') + '</p>';
+    if (!sess) sess = '<p class="wm-leer">Für diesen Tag sind noch keine Begegnungen angesetzt.' + ' Sie erscheinen automatisch, sobald die PDC sie ansetzt.' + '</p>';
     /* Spiele der Runde dieses Tages ohne Termin */
     var ohne = s.spiele.filter(function (m) { return m.runde === tagInfo.runde && !m.tag; });
     var ohneHtml = '';
@@ -17898,21 +17969,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var kopf = '<button type="button" class="wm-zurueck-text" data-action="wm-detail-zu">' + PFEIL + '<span>' + (m.tag ? wochentag(m.tag) + ' ' + kurzDatum(m.tag) : 'Zurück') + '</span></button>';
     var info = rundeName(m.runde) + ' · Best of ' + (2 * saetze(m.runde) - 1) + ' Sätze' +
       (m.tag ? ' · ' + wochentag(m.tag, true) + ', ' + kurzDatum(m.tag) + (m.s ? ', ' + sessionZeit(m.tag, m.s) + ' Uhr' + (m.nr ? ' (Spiel ' + m.nr + ', ' + (m.zeit ? 'Anwurf ' : 'ca. ') + spielZeit(m) + ' Uhr)' : '') : '') : ' · Termin folgt');
-    function seite(name, seed, avg, gew) {
-      return '<div class="wm-dseite' + (gew ? ' sieg' : '') + '"><b>' + (name ? esc(name) : '<em>' + '</em>') + '</b>' + (seed ? '<small>Gesetzt ' + seed + '</small>' : '<small>&nbsp;</small>') +
+    function seite(name, seed, avg, gew, i) {
+      return '<div class="wm-dseite' + (gew ? ' sieg' : '') + '">' + ava(m, i, 'gross') + '<b>' + (name ? esc(name) : '<em>' + '</em>') + '</b>' + (seed ? '<small>Gesetzt ' + seed + '</small>' : '<small>&nbsp;</small>') +
         (avg ? '<span class="wm-avg">Ø ' + String(avg).replace('.', ',') + '</span>' : '') + '</div>';
     }
     var vonText = function (von) { return von && von.length ? 'Sieger ' + von.map(nachname).map(esc).join(' / ') : ''; };
     var mitte = m.erg ? ergHtml(m, 'gross') + (m.live ? '<span class="wm-live">LIVE</span>' + liveZusatz(m) : '<small>Endstand</small>')
       : '<span class="wm-zeit gross">' + (m.tag && m.s ? esc(sessionZeit(m.tag, m.s)) : '–') + '</span><small>' + (m.start ? 'Session-Beginn' : '') + '</small>';
     var html = kopf + '<div class="wm-detail"><p class="wm-dinfo">' + esc(info) + '</p>' +
-      '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a) +
+      '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a, 0) +
       '<div class="wm-dmitte">' + mitte + '</div>' +
-      seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b) + '</div>';
+      seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b, 1) + '</div>';
     if (m.quoten) html += '<p class="wm-quoten">Quoten' + (m.quoteStand && /Buchmacher/.test(m.quoteStand) ? ' (' + esc(m.quoteStand.split(' · ')[0]) + ')' : '') + ': ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b>' + pfeil(m, 0) + ' · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b>' + pfeil(m, 1) + '</p>';
     if (m.erg && m.erg.statistik) html += htmlStatistik(m);
     else if (m.bz && m.bz.stats) html += htmlBzStatistik(m);
-    html += htmlMehr(m);
+    html += htmlMehr(m) + fotoNachweis(m);
 
     /* Tippen */
     if (W.quelle === 'offline') {
@@ -17943,8 +18014,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         return '<div class="wm-tippzeile' + (ich && t.id === ich.id ? ' ich' : '') + '"><span>' + esc(t.name) + '</span><b>' + t.a + ':' + t.b + '</b><i class="' + (t.punkte > 0 ? 'plus' : '') + '">' + (t.punkte == null ? '' : punkteText(t.punkte)) + '</i></div>';
       }).join('') + '</div></section>';
     }
-    if (ich && ich.darfPflegen && m.a && m.b) html += htmlPflege(m);
-    else if (ich && ich.darfPflegen && !m.tag) html += htmlAnsetzen(m);
     return html + '</div>';
   }
 
@@ -17974,7 +18043,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var bz = m.bz || {}, html = '';
     var na = esc(nachname(m.a)), nb = esc(nachname(m.b));
     if (m.live) {
-      html += '<p class="wm-klein wm-livehinweis">Live-Stand aktualisiert sich von selbst. Average, 180er und Checkouts zeigt die App live, sobald die Datenquelle sie liefert; sicher kommen sie nach dem Spiel aus dem PDC Match Centre.</p>';
+      html += '<p class="wm-klein wm-livehinweis">Aktualisiert sich alle 20 Sekunden von selbst. Live liefert unsere Datenquelle nur <b>Sätze und Legs</b>. Restpunkte, geworfene Pfeile, Live-Average und wer gerade wirft gibt es dort nicht. Average, 180er und Checkouts des Spiels kommen nach dem Spiel aus dem PDC Match Centre. Zum Vergleich stehen unten die Karrierewerte.</p>';
     }
     if (bz.saetze && bz.saetze.length) {
       html += '<section class="wm-block"><h3>Satzverlauf</h3><div class="wm-saetze">' + bz.saetze.map(function (x, i) {
@@ -17984,7 +18053,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var zeilen = [];
     if (bz.rang && (bz.rang[0] || bz.rang[1])) zeilen.push(['PDC-Rangliste', bz.rang[0] ? '#' + bz.rang[0] : '–', bz.rang[1] ? '#' + bz.rang[1] : '–', bz.rang[0] && bz.rang[1] ? bz.rang[0] < bz.rang[1] : null]);
     if (bz.elo && (bz.elo[0] || bz.elo[1])) zeilen.push(['ELO', bz.elo[0] || '–', bz.elo[1] || '–', bz.elo[0] && bz.elo[1] ? bz.elo[0] > bz.elo[1] : null]);
-    if (bz.land && (bz.land[0] || bz.land[1])) zeilen.push(['Land', bz.land[0] || '–', bz.land[1] || '–', null]);
+    if (bz.land && (bz.land[0] || bz.land[1])) zeilen.push(['Land', (flagge(bz.land[0]) + ' ' + (landName(bz.land[0]) || '–')).trim(), (flagge(bz.land[1]) + ' ' + (landName(bz.land[1]) || '–')).trim(), null]);
+    var kr = bz.karriere || [null, null];
+    function kz(feld, text, einheit) {
+      var x = kr[0] && kr[0][feld], y = kr[1] && kr[1][feld];
+      if (x == null && y == null) return;
+      var f = function (v) { return v == null ? '–' : String(v).replace('.', ',') + (einheit || ''); };
+      zeilen.push([text, f(x), f(y), x != null && y != null && x !== y ? x > y : null]);
+    }
+    kz('avg', 'Karriere-Average'); kz('co', 'Checkout-Quote', ' %'); kz('s180', '180er pro Spiel'); kz('legs', 'Legs gewonnen', ' %');
     if (bz.anwurf) zeilen.push(['Anwurf', bz.anwurf === 'a' ? '●' : '', bz.anwurf === 'b' ? '●' : '', null]);
     if (zeilen.length) {
       html += '<section class="wm-block wm-stat"><h3>Spieler</h3><div class="wm-stat-kopf"><span>' + na + '</span><span></span><span>' + nb + '</span></div>' + zeilen.map(function (r) {
@@ -18049,7 +18126,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Ergebnis von Hand (Team-Admin): so lange keine Datenquelle angeschlossen ist. */
   function htmlPflege(m) {
     var e = m.erg || {};
-    return '<section class="wm-block wm-pflege"><h3>Ergebnis eintragen <small>(nur Team-Admins)</small></h3>' +
+    return '<section class="wm-block wm-pflege"><h3>' + esc(m.a) + ' – ' + esc(m.b) + '</h3>' +
       '<div class="wm-felder">' +
       '<label>' + esc(nachname(m.a)) + ' Sätze<input id="wm-pa" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.a != null ? e.a : '') + '"></label>' +
       '<label>' + esc(nachname(m.b)) + ' Sätze<input id="wm-pb" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.b != null ? e.b : '') + '"></label>' +
@@ -18066,7 +18143,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   function htmlAnsetzen(m, innen) {
     var opt = D.tage.map(function (t) { return '<option value="' + t.tag + '"' + (m.tag === t.tag ? ' selected' : '') + '>' + wochentag(t.tag) + ' ' + kurzDatum(t.tag) + ' · ' + esc(t.runde) + '</option>'; }).join('');
-    var inhalt = '<h3>' + (innen ? 'Termin' : 'Ansetzen <small>(nur Team-Admins)</small>') + '</h3><div class="wm-felder">' +
+    var inhalt = '<h3>' + (innen ? 'Termin' : 'Ansetzen') + '</h3><div class="wm-felder">' +
       '<label>Tag<select id="wm-st"><option value="">–</option>' + opt + '</select></label>' +
       '<label>Session<select id="wm-ss"><option value="N"' + (m.s === 'N' ? ' selected' : '') + '>Nachmittag</option><option value="A"' + (m.s === 'A' ? ' selected' : '') + '>Abend</option></select></label>' +
       '<label>Spiel Nr.<input id="wm-sn" type="number" inputmode="numeric" min="1" max="8" value="' + (m.nr || '') + '"></label></div>' +
@@ -18413,7 +18490,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
       '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
       (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>' +
-      htmlMitspielerEinst() + htmlLiveEinst();
+      htmlMitspielerEinst() + htmlLiveEinst() + htmlNotkorrektur();
+  }
+  /* Notweg nur fuer den Betreiber, falls PDC-Import und Live-Abgleich ausfallen.
+     Nie in der Spielansicht; jeder Eingriff steht im Protokoll fuer alle. */
+  function htmlNotkorrektur() {
+    var ich = W.stand && W.stand.ich;
+    if (!ich || !ich.betreiber) return '';
+    var opts = W.stand.spiele.filter(function (m) { return m.a && m.b; }).map(function (m) {
+      return '<option value="' + m.id + '"' + (W.nkSpiel === m.id ? ' selected' : '') + '>' + (m.tag ? kurzDatum(m.tag) + ' ' : '') + esc(m.a) + ' – ' + esc(m.b) + (m.erg ? ' (' + m.erg.a + ':' + m.erg.b + (m.live ? ' live' : '') + ')' : '') + '</option>';
+    }).join('');
+    var m = W.nkSpiel ? spiel(W.nkSpiel) : null;
+    return '<section class="wm-block"><h2>Notkorrektur (nur Betreiber)</h2><p class="wm-klein">Ergebnisse kommen automatisch. Nur falls Import und Live-Daten ausfallen. Jeder Eingriff steht für alle sichtbar im Protokoll.</p>' +
+      '<label class="wm-feld">Spiel<select id="wm-nk" data-action="wm-nk"><option value="">– wählen –</option>' + opts + '</select></label></section>' +
+      (m ? htmlPflege(m) : '');
   }
   /* Nur Admins: wer spielt mit, seit wann, über wessen Einladung (gegen Doppelkonten). */
   function htmlMitspielerEinst() {

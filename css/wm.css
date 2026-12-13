@@ -80,7 +80,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-mein.offen { color: var(--wm-gold); font-weight: 700; }
 .wm-mein.leise { color: var(--wm-leiser); }
 @keyframes wm-flip { 0% { transform: rotateX(90deg); opacity: 0; } 60% { transform: rotateX(-15deg); opacity: 1; } 100% { transform: rotateX(0); } }
-.wm-erg.wm-neu { animation: wm-flip .7s cubic-bezier(.2,.9,.2,1) both; color: var(--wm-gold); }
+.wm-erg.wm-neu { animation: wm-flip .7s cubic-bezier(.2,.9,.2,1) both; }
 
 /* Detail */
 .wm-zurueck-text { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 4px; margin: 4px 0 8px; border: 0; background: transparent; color: var(--wm-text); font-weight: 700; font-size: 15px; cursor: pointer; }
@@ -290,7 +290,9 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 
 /* ---------- Tipprunden-Stil (Julius 13.12.): dicht, tabellarisch ---------- */
 /* Ergebnis: Sieger-Score gelb, Verlierer weiss */
-.wm-erg .wm-sg { color: var(--wm-gold); }
+/* Nur der Sieger-Score gelb, der Verlierer-Score weiss – ueberall (Julius 13.12.) */
+.wm-erg > span { color: var(--wm-text); }
+.wm-erg > span.wm-sg { color: var(--wm-gold); }
 .wm-erg.klein { font-size: 15px; display: block; margin-top: 2px; }
 .wm-erg.mini { font-size: 14px; }
 .wm-spieler.sieg, .wm-tz-name.sieg, .wm-dseite.sieg b, .wm-fett { font-weight: 800; color: var(--wm-text); }
@@ -495,7 +497,7 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-logo-kopf { flex: none; display: flex; align-items: center; height: 56px; }
 .wm-logo-kopf img { height: 52px; width: auto; display: block; }
 #wm-kopf { gap: 20px; }
-@media (min-width: 700px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
+@media (min-width: 1100px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
 @media (max-width: 699px) { .wm-logo-kopf { height: 48px; } .wm-logo-kopf img { height: 42px; } #wm-kopf { gap: 14px; } }
 /* Protokoll der Ergebnisse (für alle Mitspieler) */
 .wm-prot-liste { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -505,3 +507,22 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-prot-von { color: var(--wm-leise); font-size: 13px; text-align: right; }
 .wm-prot.hand .wm-prot-von { color: var(--wm-gold); font-weight: 700; }
 .wm-gast-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--wm-linie); color: var(--wm-leise); }
+/* Spielerfotos (Wikimedia Commons) bzw. Initialen mit Flagge */
+.wm-ava { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wm-karte2); box-shadow: inset 0 0 0 1px var(--wm-linie); vertical-align: middle; }
+.wm-ava img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.wm-ava b { font: 400 13px/1 var(--font-display); color: var(--wm-leise); letter-spacing: .5px; }
+.wm-ava i { position: absolute; right: -4px; bottom: -3px; font-style: normal; font-size: 13px; line-height: 1; }
+.wm-ava.gross { width: 76px; height: 76px; margin-bottom: 6px; }
+.wm-ava.gross b { font-size: 26px; }
+.wm-ava.gross i { font-size: 20px; right: -2px; bottom: -2px; }
+.wm-ava.klein { width: 30px; height: 30px; margin-right: 8px; }
+.wm-tz-name { display: inline-flex; align-items: center; min-width: 0; }
+.wm-tz-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-spieler .wm-ava.klein { margin-right: 6px; }
+.wm-karte.ist-live .wm-spieler { display: inline-flex; align-items: center; }
+.wm-karte.ist-live .wm-spieler:last-child { flex-direction: row-reverse; }
+.wm-karte.ist-live .wm-spieler:last-child .wm-ava { margin: 0 0 0 6px; }
+.wm-fotonachweis a { color: var(--wm-leise); }
+@media (min-width: 700px) { .wm-ava.gross { width: 96px; height: 96px; } }
+.wm-dmitte .wm-lz { font-size: 15px; font-weight: 700; color: var(--wm-text); }
+@media (min-width: 700px) { .wm-dmitte .wm-lz { font-size: 18px; } }

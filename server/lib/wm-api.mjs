@@ -20,6 +20,7 @@ import { HttpFehler, sendJson, leseJson, MAX_BODY_KLEIN } from './http.mjs';
 import crypto from 'node:crypto';
 import * as W from './wm.mjs';
 import { wmLive } from './wm-live.mjs';
+import { wmBilder } from './wm-bilder.mjs';
 
 export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   let daten = null;
@@ -42,6 +43,10 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     return db.prepare('SELECT bezahlt, gemeldet_at, team_id FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
   }
   function darfPflegen(u) { return !!u && !u.gast_konto && (!!u.admin || istTeamAdmin(u)); }
+  /* Ergebnisse kommen aus PDC-Import und Live-Abgleich. Von Hand nur der
+     Betreiber als Notweg (Julius 13.12.: sonst kann jeder Ergebnisse eintragen);
+     jeder Eingriff steht im Protokoll fuer alle. */
+  function darfKorrigieren(u) { return !!u && !!u.admin && !u.gast_konto; }
   function darfKasse(u) { return !!u && !u.gast_konto && (!!u.kassenwart || istTeamAdmin(u)); }
   function ausgeschieden(sp) {
     const raus = new Set();
@@ -87,7 +92,10 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     /* Zusatzdaten von Bzzoiro (falls Schluessel da): Live-Verlauf, Prognose, Quoten-Trend, Rang/ELO. */
     const bzMap = live ? live.fuerSpiele() : new Map();
     const spl = live ? live.spielerDaten() : {};
-    const spInfo = (n) => (n ? spl[W.namensSchluessel(n)] || null : null);
+    const splMap = new Map(Object.entries(spl));
+    const spInfo = (n) => (n ? W.spielerFinden(splMap, n) : null);
+    const fotos = bilder ? bilder.liste() : new Map();
+    const foto = (n) => { const f = n ? fotos.get(W.namensSchluessel(n)) : null; return f ? { k: f.k, v: f.v, urheber: f.urheber, lizenz: f.lizenz, datei: f.datei } : null; };
     const spieleAus = sp.map(function (m) {
       const o = {
         id: m.id, runde: m.runde, q: m.q, a: m.a, b: m.b, sa: m.sa, sb: m.sb, vonA: m.vonA || null, vonB: m.vonB || null,
@@ -98,7 +106,12 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       };
       const bz = Object.assign({}, bzMap.get(m.id) || {});
       const ia = spInfo(m.a), ib = spInfo(m.b);
-      if (ia || ib) { bz.rang = [ia && ia.rang, ib && ib.rang]; bz.elo = [ia && ia.elo, ib && ib.elo]; bz.land = [ia && ia.land, ib && ib.land]; }
+      if (ia || ib) {
+        bz.rang = [ia && ia.rang, ib && ib.rang]; bz.elo = [ia && ia.elo, ib && ib.elo]; bz.land = [ia && ia.land, ib && ib.land];
+        if ((ia && ia.karriere) || (ib && ib.karriere)) bz.karriere = [(ia && ia.karriere) || null, (ib && ib.karriere) || null];
+      }
+      const fa = foto(m.a), fb = foto(m.b);
+      if (fa || fb) o.fotos = [fa, fb];
       /* Quoten/Prognose nur bis zum Tipp-Schluss (danach zaehlt der Ausgang). */
       if (!(m.start != null && t < m.start)) { delete bz.trend; }
       if (Object.keys(bz).length) o.bz = bz;
@@ -212,7 +225,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   async function spielPflegen(req, res, spielId) {
     const u = verlangeNutzer(req);
     brauchDaten();
-    if (!darfPflegen(u)) throw new HttpFehler(403, 'Ergebnisse pflegen nur Team-Admins.');
+    if (!darfKorrigieren(u)) throw new HttpFehler(403, 'Ergebnisse kommen automatisch. Korrigieren darf nur der Betreiber.');
     const body = await leseJson(req, MAX_BODY_KLEIN);
     const m = spiele().find((x) => x.id === spielId);
     if (!m) throw new HttpFehler(404, 'Dieses Spiel gibt es nicht.');
@@ -302,7 +315,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       if (crypto.timingSafeEqual(ist, Buffer.from(soll, 'hex'))) return 'import';
     }
     const u = verlangeNutzer(req);
-    if (!darfPflegen(u)) throw new HttpFehler(403, 'Ergebnisse pflegen nur Team-Admins.');
+    if (!darfKorrigieren(u)) throw new HttpFehler(403, 'Ergebnisse kommen automatisch. Korrigieren darf nur der Betreiber.');
     return u.id;
   }
   /* Ein Eintrag (aus dem Import oder vom Live-Abgleich); Ergebnis landet in aus. */
@@ -458,10 +471,23 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { eintraege: aus });
   }
 
+  /* Spielerfotos (Wikimedia Commons, freie Lizenz), aus der eigenen Datenbank ausgeliefert. */
+  const bilder = daten && process.env.NODE_ENV !== 'test' && process.env.DARTS_WM_BILDER_AUS !== '1'
+    ? wmBilder({ db, jetzt, namen: () => Array.from(new Set(spiele().flatMap((m) => [m.a, m.b]).filter(Boolean))) }) : null;
+  if (bilder) bilder.starten();
+  async function fotoHolen(req, res, key) {
+    verlangeNutzer(req);
+    const b = bilder && bilder.bild(key);
+    if (!b) throw new HttpFehler(404, 'Kein Foto.');
+    res.writeHead(200, { 'Content-Type': b.mime, 'Content-Length': b.bild.length, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
+    res.end(Buffer.from(b.bild));
+  }
+
   const SID = '([a-z0-9]{1,3}-[0-9]{2})';
   return [
     ['GET', /^\/api\/wm$/, holen],
     ['GET', /^\/api\/wm\/protokoll$/, protokoll],
+    ['GET', /^\/api\/wm\/bild\/([a-z]{2,60})$/, fotoHolen],
     ['POST', /^\/api\/wm\/teilnahme$/, teilnahmeSetzen],
     ['PUT', new RegExp('^\\/api\\/wm\\/tipp\\/' + SID + '$'), tippSetzen],
     ['PUT', /^\/api\/wm\/bonus$/, bonusSetzen],

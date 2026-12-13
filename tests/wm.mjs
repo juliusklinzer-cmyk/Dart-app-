@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../server/lib/password.mjs';
 import * as W from '../server/lib/wm.mjs';
 import { wmLive } from '../server/lib/wm-live.mjs';
+import { wmBilder } from '../server/lib/wm-bilder.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = Number(process.env.TEST_PORT) || 3197;
@@ -104,6 +105,39 @@ async function main() {
   gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
   gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');
 
+  console.log('Spielerfotos (server/lib/wm-bilder.mjs, Wikimedia gemockt)');
+  {
+    const m = new Map([['frederickkrueger', { name: 'Frederick Krueger' }], ['lukelittler', { name: 'Luke Littler' }], ['jonnyclayton', { name: 'Jonny Clayton' }], ['jamesclayton', { name: 'James Clayton' }]]);
+    ok(W.spielerFinden(m, 'Fred Krueger').name === 'Frederick Krueger' && W.spielerFinden(m, 'Luke Littler').name === 'Luke Littler', 'Spieler tolerant gefunden (Fred/Frederick)');
+    ok(W.spielerFinden(m, 'J. Clayton') === null, 'mehrdeutig (zwei J. Clayton) = kein Treffer');
+    const bdb = new DatabaseSync(':memory:');
+    for (const f of ['030_wm_konfig.sql', '031_wm_bz.sql', '033_wm_bilder.sql']) bdb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', f), 'utf8'));
+    const jpg = Buffer.alloc(2000, 7), urls = [];
+    const holen = async (url, art) => {
+      urls.push(url);
+      if (url.startsWith('https://query.wikidata.org/')) return { results: { bindings: [
+        { p: { value: 'http://www.wikidata.org/entity/Q1' }, bild: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Luke%20Littler%202024.jpg' }, name: { value: 'Luke Littler' } },
+        { p: { value: 'http://www.wikidata.org/entity/Q2' }, bild: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Krueger.jpg' }, name: { value: 'Frederick Krueger' }, alts: { value: 'Fred Krueger' } },
+        { p: { value: 'http://www.wikidata.org/entity/Q3' }, bild: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Unfrei.jpg' }, name: { value: 'Rob Cross' } },
+        { p: { value: 'http://www.wikidata.org/entity/Q4' }, bild: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Fremd.jpg' }, name: { value: 'Phil Taylor' } }] } };
+      if (url.startsWith('https://commons.wikimedia.org/')) return { query: { pages: [
+        { title: 'File:Luke Littler 2024.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/a.jpg', extmetadata: { Artist: { value: '<a href="x">Sandro Halank</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' } } }] },
+        { title: 'File:Krueger.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/b.jpg', extmetadata: { Artist: { value: 'Jemand' }, LicenseShortName: { value: 'CC BY 2.0' } } }] },
+        { title: 'File:Unfrei.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/c.jpg', extmetadata: { Artist: { value: 'X' }, LicenseShortName: { value: 'Fair use' } } }] }] } };
+      if (art === 'bild') return { mime: 'image/jpeg', daten: jpg };
+      throw new Error('unerwartet ' + url);
+    };
+    const B = wmBilder({ db: bdb, jetzt: () => Date.parse('2026-12-14T12:00:00Z'), namen: () => ['Luke Littler', 'Fred Krueger', 'Rob Cross', 'Gerwyn Price'], holen });
+    const z = await B.abgleich();
+    const l = B.liste();
+    ok(z.treffer === 2 && l.has('lukelittler') && l.has('fredkrueger') && !l.has('robcross') && !l.has('philtaylor'), 'zwei freie Fotos fürs WM-Feld (Fred tolerant), unfreie Lizenz und Fremde ausgelassen');
+    ok(l.get('lukelittler').urheber === 'Sandro Halank' && l.get('lukelittler').lizenz === 'CC BY-SA 4.0', 'Urheber ohne HTML und Lizenz gespeichert');
+    ok(B.bild('lukelittler').bild.length === 2000 && urls.filter((u) => u.startsWith('https://query.wikidata.org/')).length === 1, 'Bild in der DB, genau eine SPARQL-Abfrage');
+    const vorher = urls.length;
+    await B.abgleich();
+    ok(urls.filter((u, i) => i >= vorher && u.startsWith('https://upload.')).length === 0, 'zweiter Abgleich lädt unveränderte Bilder nicht neu');
+  }
+
   console.log('Live-Stände (server/lib/wm-live.mjs, Bzzoiro gemockt)');
   {
     const ldb = new DatabaseSync(':memory:');
@@ -140,15 +174,18 @@ async function main() {
     /* Zusatzdaten: Zuordnung tolerant, Ausrichtung gedreht, Quoten/H2H/Prognose/Rang */
     {
       const zdb = new DatabaseSync(':memory:');
-      for (const f of ['030_wm_konfig.sql', '031_wm_bz.sql']) zdb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', f), 'utf8'));
+      for (const f of ['030_wm_konfig.sql', '031_wm_bz.sql', '033_wm_bilder.sql']) zdb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', f), 'utf8'));
       const tz = Date.parse('2026-12-14T20:10:00+01:00');
       const imp = [];
       const P1 = { id: 11, name: 'Haruki Muramatsu', country_code: 'JP', elo_overall: 1500 }, P2 = { id: 12, name: 'Kimberly Huybrechts', country_code: 'BE', elo_overall: 1700 };
       const ant = {
         'tournaments/?limit=200': { results: [{ id: 7, name: 'Women\'s World Championship' }, { id: 213, name: 'PDC World Championship 26/27' }] },
-        'matches/?tournament=213&limit=200&offset=0': { count: 1, next: null, results: [{ id: 950, player1: P1, player2: P2, status: 'scheduled', sets_detail: null, first_to_throw_id: 12, best_of_sets: 5, best_of_legs: 5, stats: { player1: { average: null }, player2: { average: null } } }] },
-        'predictions/?upcoming=true&limit=200&offset=0': { results: [{ match: { id: 950, player1: P1, player2: P2 }, prob_player1_wins: 30, prob_player2_wins: 70, confidence: 'high' }] },
-        'rankings/?type=PDC&limit=200&offset=0': { results: [{ position: 21, player: P2 }, { position: 64, player: P1 }] },
+        'matches/?tournament=213&limit=100&offset=0': { count: 2, next: 'x', results: [{ id: 950, player1: P1, player2: P2, status: 'scheduled', sets_detail: null, first_to_throw_id: 12, best_of_sets: 5, best_of_legs: 5, stats: { player1: { average: null }, player2: { average: null } } }] },
+        'matches/?tournament=213&limit=100&offset=1': { count: 2, next: null, results: [{ id: 6939, player1: { id: 1, name: 'Lukas Wenig' }, player2: { id: 2, name: 'Vicky Pruim' }, status: 'finished', player1_sets: 3, player2_sets: 0, winner_id: 1, best_of_sets: 5, best_of_legs: 5 }] },
+        'predictions/?upcoming=true&limit=100&offset=0': { results: [{ match: { id: 950, player1: P1, player2: P2 }, prob_player1_wins: 30, prob_player2_wins: 70, confidence: 'high' }] },
+        'rankings/?limit=100&offset=0': { results: [{ position: 21, ranking_type: 'pdc_oom', player: P2 }, { position: 64, ranking_type: 'pdc_oom', player: P1 }, { position: 1, ranking_type: 'andere', player: P1 }] },
+        'players/12/': { id: 12, name: 'Kimberly Huybrechts', avg_average: 94.37, avg_checkout_pct: 38.2, avg_180s: 3.1, legs_won_pct: 55 },
+        'players/11/': { id: 11, name: 'Haruki Muramatsu' },
         'matches/950/odds/': { source: 'multi', bookmakers: [{ bookmaker: 'Bet365', odds_player1: 3.0, odds_player2: 1.4, movement_player1: 'DRIFTING', movement_player2: 'SHORTENING' }, { bookmaker: 'Unibet', odds_player1: 2.8, odds_player2: 1.44, movement_player1: 'DRIFTING', movement_player2: 'STABLE' }] },
         'matches/950/h2h/': { total_matches: 2, player1_wins: 0, player2_wins: 2, player1_avg: 88.5, player2_avg: 95.25, recent_matches: [{ date: '2025-05-01', tournament: { name: 'Players Championship 9' }, round_name: 'Last 64', winner: 'player2', player1_sets: 2, player2_sets: 6 }] }
       };
@@ -166,6 +203,9 @@ async function main() {
       ok(zf.buchmacher.length === 2 && zf.buchmacher[0].q[0] === 1.4 && zf.h2h.siege[0] === 2 && zf.h2h.avg[0] === 95.25 && zf.h2h.letzte[0].sieger === 'a', 'Buchmacher und Direktvergleich gedreht');
       const spd = Z.spielerDaten();
       ok(spd.kimberlyhuybrechts && spd.kimberlyhuybrechts.rang === 21 && spd.harukimuramatsu.elo === 1500, 'Rangliste und ELO gemerkt');
+      const wenig = imp.find((e) => e.a === 'Lukas Wenig' && e.sa === 3 && e.sb === 0 && !e.live);
+      ok(!!wenig, 'verpasstes Endergebnis (Seite 2 der Liste, nie live gesehen) wird nachgeholt');
+      ok(spd.kimberlyhuybrechts.karriere && spd.kimberlyhuybrechts.karriere.avg === 94.4 && spd.kimberlyhuybrechts.karriere.co === 38.2 && !spd.harukimuramatsu.karriere, 'Karrierewerte nur für bekannte WM-Spieler');
       gleich(await Z.zusatz(), [], 'zweiter Durchgang gleich danach: nichts (Takte)');
       zdb.close();
     }
@@ -198,6 +238,8 @@ async function main() {
     ok((await anna.ruf('GET', '/api/wm')).daten.ich.betreiber === true && (await ben.ruf('GET', '/api/wm')).daten.ich.betreiber === false, 'betreiber-Flag nur fuer Anna');
     gleich((await anna.ruf('PUT', '/api/wm/live', { schluessel: '' })).daten.gesetzt, false, 'Live-Schluessel geloescht');
     db.prepare("UPDATE users SET admin = 0 WHERE email = 'anna@test.de'").run();
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1 } })).status, 403, 'Team-Admin (nicht Betreiber) darf keine Ergebnisse eintragen');
+    db.prepare("UPDATE users SET admin = 1 WHERE email = 'anna@test.de'").run();
     gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 1 })).status, 403, 'Tipp ohne Teilnahme abgelehnt');
     gleich((await anna.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Anna nimmt teil');
     gleich((await ben.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Ben nimmt teil');

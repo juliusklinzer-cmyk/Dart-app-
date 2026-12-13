@@ -2455,6 +2455,14 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   Die Auswahl klappt als eigene Liste direkt unter dem Feld auf (nahe am Rand nach oben).
   Bonus-Tipps sind ebenso Entwürfe und laufen über dieselbe Speichern-Leiste. Gespeicherte
   Tipps stehen schlicht im Feld; markiert (gestrichelt, gelb) ist nur Ungespeichertes.
+- **Ergebnisse nur automatisch (13.12. nachts):** PDC-Import und Bzzoiro (Spielplan-Abgleich alle 15 min,
+  alle Seiten, holt auch nie live gesehene Endstände nach). Von Hand nur der Betreiber (`users.admin`) als
+  Notweg unter WM › Zahnrad › „Notkorrektur“, nie in der Spielansicht; alles steht im Protokoll.
+- **Spielerfotos (Migration `033`, `server/lib/wm-bilder.mjs`):** einmal pro Woche eine SPARQL-Abfrage an
+  Wikidata (Darts-Spieler mit Bild), Abgleich mit dem WM-Feld, Urheber/Lizenz über die Commons-API, nur freie
+  Lizenzen, Vorschau 240 px in `wm_bild`, ausgeliefert über `GET /api/wm/bild/:key` (Browser spricht nie mit
+  Wikimedia). Ohne Foto: Initialen und Flagge (Bzzoiro-Kürzel, SX = Schottland). Bildnachweis im Spiel-Detail.
+  Karrierewerte (Average, Checkout-Quote, 180er/Spiel, Legs) je Spieler über `players/<id>/`. Abschalten: `DARTS_WM_BILDER_AUS=1`.
 - **Fairness (13.12. spät, Migration `032`):** Hat ein Spiel einen Stand (live oder Ende), bevor
   seine Session gesperrt ist, sperrt die ganze Session ab diesem Zeitpunkt (`wm_spiel.begonnen_at`,
   nie zurückgesetzt, nur bis 6 Std. vor Plan gegen Fehlzuordnungen). Ob ein Spiel zählt, hängt
@@ -2471,7 +2479,7 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   SHA-256 in `DARTS_WM_IMPORT_HASH`). Der Import überschreibt kein abweichendes
   Hand-Ergebnis, sondern meldet einen Konflikt. Live Wurf für Wurf gibt es nicht.
 - **Live-Stände (Sätze und Legs):** `server/lib/wm-live.mjs` fragt während der
-  Sessions alle 90 s Bzzoiro Sports Data ab (`/darts/api/v2/matches/live/`, Header
+  Sessions alle 45 s Bzzoiro Sports Data ab (`/darts/api/v2/matches/live/`, Header
   `Authorization: Token …`). Aktiv nur, wenn der Betreiber (`users.admin`) unter
   WM › Zahnrad › „Live-Stände“ einen Schlüssel speichert (`PUT /api/wm/live`,
   Tabelle `wm_konfig`, Migration `030`). Der Schlüssel geht nie an einen Browser

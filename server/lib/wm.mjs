@@ -281,6 +281,23 @@ export function statistikSaeubern(roh) {
 export function namensSchluessel(n) {
   return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 }
+/* Eintrag zu einem Spielernamen in einer Map name_key -> x finden: erst
+   exakt, sonst eindeutig ueber Nachname + gleichen Anfangsbuchstaben des
+   Vornamens ("Fred" / "Frederick Krueger"). */
+export function spielerFinden(map, name) {
+  const k = namensSchluessel(name);
+  if (!k) return null;
+  if (map.has(k)) return map.get(k);
+  const t = String(name).trim().split(/\s+/);
+  const nn = namensSchluessel(t[t.length - 1]), v = namensSchluessel(t[0]).slice(0, 1);
+  let treffer = null, n = 0;
+  for (const [key, x] of map) {
+    if (!x || !x.name) continue;
+    const u = String(x.name).trim().split(/\s+/);
+    if (namensSchluessel(u[u.length - 1]) === nn && namensSchluessel(u[0]).slice(0, 1) === v) { treffer = x; n++; }
+  }
+  return n === 1 ? treffer : null;
+}
 /* Wie spielZuNamen, aber tolerant fuer andere Schreibweisen der Vornamen
    ("Fred" / "Frederick", "Van" / "van"): erst exakt, dann ueber beide
    Nachnamen (letztes Wort), nur wenn genau ein Spiel passt. */
