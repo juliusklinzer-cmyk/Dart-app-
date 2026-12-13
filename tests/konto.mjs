@@ -629,6 +629,19 @@ async function main() {
       await tobi.page.waitForSelector('[data-action="konto-login"]', { timeout: 10000 });
       check('nach dem Neustart bleibt zu',
         await tobi.page.evaluate(() => document.body.classList.contains('gesperrt')));
+      /* Anmeldeseite (13.12.): das zuletzt hier angemeldete Team steht oben,
+         in einer schmalen Spalte statt ueber die volle Breite. */
+      const kopf = await tobi.page.evaluate(() => ({
+        team: JSON.parse(localStorage.getItem('darts.loginTeam') || 'null'),
+        wort: document.querySelector('#konto-kopf .wort').textContent.trim(),
+        titel: document.title
+      }));
+      check('das Gerät merkt sich das Team für die Anmeldeseite', !!(kopf.team && kopf.team.id && kopf.team.name), JSON.stringify(kopf.team));
+      check('die Anmeldeseite zeigt den Teamnamen', kopf.team && kopf.wort === (kopf.team.kurz || kopf.team.name), kopf.wort);
+      await tobi.page.setViewportSize({ width: 1366, height: 1024 });
+      const breite = await tobi.page.evaluate(() => document.querySelector('#konto-inhalt .konto-karte').getBoundingClientRect().width);
+      check('am iPad quer ist das Formular schmal (≤ 440 px)', breite > 300 && breite <= 440, String(breite));
+      await tobi.page.setViewportSize({ width: 390, height: 844 });
 
     });
     await gruppe('Session übersteht einen Neustart der App', async () => {
