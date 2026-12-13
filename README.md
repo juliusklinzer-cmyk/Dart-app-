@@ -2452,8 +2452,15 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   Match Centre per `POST /api/wm/import` (Bearer-Token, auf dem Server nur als
   SHA-256 in `DARTS_WM_IMPORT_HASH`). Der Import überschreibt kein abweichendes
   Hand-Ergebnis, sondern meldet einen Konflikt. Live Wurf für Wurf gibt es nicht.
+- **Live-Stände (Sätze und Legs):** `server/lib/wm-live.mjs` fragt während der
+  Sessions alle 90 s Bzzoiro Sports Data ab (`/darts/api/v2/matches/live/`, Header
+  `Authorization: Token …`). Aktiv nur, wenn der Betreiber (`users.admin`) unter
+  WM › Zahnrad › „Live-Stände“ einen Schlüssel speichert (`PUT /api/wm/live`,
+  Tabelle `wm_konfig`, Migration `030`). Der Schlüssel geht nie an einen Browser
+  zurück. Live-Werte haben die Quelle `live`; der nächtliche PDC-Import
+  überschreibt sie mit dem offiziellen Ergebnis. Abschalten: `DARTS_WM_LIVE_AUS=1`.
 - **Server:** `server/lib/wm.mjs` (Wertung), `server/lib/wm-api.mjs` (Wege),
-  Migration `027_wm.sql`. Tests: `npm run test:wm`.
+  `server/lib/wm-live.mjs` (Live-Stände), Migration `027_wm.sql`. Tests: `npm run test:wm`.
 
 ## Technik
 
