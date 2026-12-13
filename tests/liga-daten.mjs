@@ -154,5 +154,44 @@ console.log('\nLiga-Import: Beispielseiten der Ligaleitung');
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* Wegwerf-Ordner */ }
 }
 
+console.log('\nLiga-Import: neues Seitenformat der Ligaleitung (seit Dez. 2026)');
+{
+  const { spielplanAus, spielberichtAus, teamAus, tabelleAusSeite, einzelAusSeite } = await import('../server/lib/liga-import.mjs');
+  const zelle = (k, inhalt) => "<td class='spiel " + k + " w-25'>\n  " + inhalt + '\n</td>';
+  const zeile = (am, heim, gast, ort, rest) => '<tr>\n' + zelle('am', am) + zelle('home', heim) + zelle('away', gast) + zelle('ort', ort) + rest + '</tr>\n';
+  const team = (id, name) => '<a href="/mannschaftsseite/id/' + id + '.html">' + name + '</a>';
+  const html = '<h3>1. Spieltag</h3><div class="table-responsive"><table class="spielplan table table-hover"><tbody>' +
+    zeile('Mi. 09.12.2026', team(257, 'Treff ma nix'), team(262, 'Blink 180'), 'Fiakerstüberl',
+      "<td class='spiel score'>\n <a href=\"/spielberichte/2332.html\">14:2</a>\n</td><td class='spiel legs'>\n (28:10 Legs) </td>") +
+    zeile('Fr. 18.12.2026', team(263, 'Dart Artists Germering II'), team(259, 'TSV Oberpframmern'), 'Cobblers Irish Pub', '<td colspan="2" class="empty-score">\n</td>') +
+    zeile('', team(261, 'TSV Dachau 1865 4'), 'Spielfrei', '', '') +
+    '</tbody></table></div><h3>2. Spieltag</h3><table><tbody>' +
+    zeile('Mo. 11.01.2027', team(262, 'Blink 180'), team(259, 'TSV Oberpframmern'), 'Bar Sehnsucht', '<td colspan="2" class="empty-score"></td>') + '</tbody></table>';
+  const sp = spielplanAus(html);
+  const s1 = sp.runden.st01[0];
+  check('Spielplan: Zeilen ohne class="spiel" werden gelesen', sp.runden.st01.length === 3 && sp.runden.st02.length === 1);
+  check('Spielplan: Ergebnis, Legs "(28:10 Legs)" und Bericht-Link ohne /id/', s1.tag === '2026-12-09' && s1.einzel === '14:2' && s1.legs === '28:10' && s1.bericht === 2332);
+  check('Spielplan: offenes Spiel und Spielfrei', !sp.runden.st01[1].einzel && sp.runden.st01[2].gast === null && sp.teamIds['Blink 180'] === 262);
+
+  const einzelZeile = (i, a, b, x, y) => '<tr class="spiel-' + i + ' einzel">\n<td class="' + (x > y ? 'winner' : 'loser') + '">' + a + '</td>\n<td class="' + (x > y ? 'loser' : 'winner') + '">' + b + '</td>\n<td class="score">' + x + ':' + y + '</td>\n</tr>\n';
+  const bericht = '<h2>Spiele</h2><table class="table"><thead><tr><th>A</th><th>B</th><th></th></tr></thead><tbody>' +
+    Array.from({ length: 16 }, (_, i) => einzelZeile(i + 1, '(H' + (i % 4 + 1) + ') Heim' + (i % 4), i === 3 ? '(G4) &#40;1 * Gast&#41; Tim Steidinger' : '(G' + (i % 4 + 1) + ') Gast' + (i % 4), 2, i % 2)).join('') +
+    '</tbody><tfoot><tr class="final-result table-active"><td>Gesamtergebnis</td><td colspan="2" class="score gesamt">16:0 Spiele (32:8 Legs)</td></tr></tfoot></table>' +
+    '<h2>Highlights</h2><table><thead><tr><th>Spieler</th><th>Team</th><th>180</th><th>Shortleg</th><th>Highfinish</th></tr></thead><tbody><tr>\n<td>Heim0</td>\n<td>Alpha</td>\n<td>1</td>\n<td></td>\n<td>121</td>\n</tr></tbody></table>';
+  const b = spielberichtAus(bericht, 2332);
+  check('Spielbericht: 16 Einzel mit Position "(H1) Name" und Gast "(G4) (1 * Gast) Name"',
+    b.partien && b.partien.length === 16 && b.partien[0][0] === 'Heim0' && b.partien[0][1] === 'Gast0' && b.partien[0][2] === 2 && b.partien[3][1] === '*Tim Steidinger');
+  check('Spielbericht: Highlights', b.highlights.length === 1 && b.highlights[0].s180 === 1 && b.highlights[0].highfinish[0] === 121);
+
+  const t = teamAus('<div class="content-spielortinfo">\n<h2>Bar Sehnsucht</h2>\n<div class="address">\nAmalienstraße 26<br>\n80333 München\n<br/>\n(<a target="_blank" class="link-spielortinfo" href="https://maps"><!--\n-->Adresse in Google Maps öffnen<!--\n--></a>)\n</div></div>' +
+    '<h2>Spielerliste Blink 180</h2><table><thead><tr><th>Name</th><th>Info</th></tr></thead><tbody><tr>\n<td>Michael Schmeiß</td> <td>TC-1</td> </tr><tr>\n<td>&#40;1 * Gast&#41; Deniz Firat</td> <td></td> </tr></tbody></table>', 262);
+  check('Mannschaftsseite: Lokal unter <h2>, Adresse ohne Maps-Link, Spieler', t.lokal === 'Bar Sehnsucht' && t.adresse === 'Amalienstraße 26, 80333 München' && t.spieler.length === 2 && t.spieler[0].info === 'TC-1' && t.spieler[1].name === '*Deniz Firat');
+
+  const tab = tabelleAusSeite('<table><thead><tr><th class="rank">Platz</th><th class="team">Mannschaft</th></tr></thead><tbody><tr>\n<td class="rank">2</td> <td class="team"><a href=\'/mannschaftsseite/262.html\'>Blink 180</a></td> <td class="team-matches">6</td> <td class="won">3</td> <td class="draw">1</td> <td class="lost">2</td> <td class="legs">112:119</td> <td class="player-matches">46\n :50</td> <td class="points">7</td> </tr></tbody></table>');
+  check('Tabelle der Ligaleitung mit Zellklassen', tab.length === 1 && tab[0].team === 'Blink 180' && tab[0].punkte === 7 && tab[0].einzel === '46:50' && tab[0].legs === '112:119');
+  const ez = einzelAusSeite('<tbody><tr class="male">\n<td>6</td> <td>Lenas Becker</td> <td><a href=\'/mannschaftsseite/262.html\'>Blink 180</a></td> <td>30 : 22</td> <td>12 : 8</td> <td>24</td></tr></tbody>');
+  check('Einzelrangliste mit <tr class="male">', ez.length === 1 && ez[0].name === 'Lenas Becker' && ez[0].spiele === '12:8');
+}
+
 console.log(fehler ? '\n' + fehler + ' Fehler' : '\nAlle Liga-Daten-Tests bestanden');
 process.exit(fehler ? 1 : 0);
