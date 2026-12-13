@@ -477,10 +477,13 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-saetze span.b { box-shadow: inset -3px 0 0 var(--wm-gold); }
 .wm-saetze small { font-size: 11px; color: var(--wm-leise); }
 .wm-saetze b { font-size: 18px; }
-.wm-prog { display: flex; height: 40px; border-radius: 10px; overflow: hidden; border: 1px solid var(--wm-linie); }
+.wm-prog { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--wm-linie); }
+.wm-prog-kopf { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 15px; }
+.wm-prog-kopf span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-prog-kopf span:first-child b { color: var(--wm-gold); }
 .wm-prog span { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
-.wm-prog span:first-child { background: var(--wm-gold); color: var(--wm-bg); padding-left: 10px; }
-.wm-prog span:last-child { background: var(--wm-karte2); justify-content: flex-end; padding-right: 10px; }
+.wm-prog span:first-child { background: var(--wm-gold); }
+.wm-prog span:last-child { background: var(--wm-text); opacity: .35; }
 .wm-h2h { margin-top: 8px; display: flex; flex-direction: column; }
 .wm-h2h > div { display: grid; grid-template-columns: 80px minmax(0, 1fr) 50px 90px; gap: 8px; padding: 8px 0; border-top: 1px solid var(--wm-linie); font-size: 14px; align-items: center; }
 .wm-h2h span:nth-child(2) { color: var(--wm-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -497,7 +500,7 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-logo-kopf { flex: none; display: flex; align-items: center; height: 56px; }
 .wm-logo-kopf img { height: 52px; width: auto; display: block; }
 #wm-kopf { gap: 20px; }
-@media (min-width: 1100px) { #wm-kopf .wm-zurueck { margin-left: -44px; margin-right: -8px; } }
+#wm-kopf .wm-zurueck { order: 99; }
 @media (max-width: 699px) { .wm-logo-kopf { height: 48px; } .wm-logo-kopf img { height: 42px; } #wm-kopf { gap: 14px; } }
 /* Protokoll der Ergebnisse (für alle Mitspieler) */
 .wm-prot-liste { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }

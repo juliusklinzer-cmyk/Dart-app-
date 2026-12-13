@@ -212,9 +212,19 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   function liste(r) { return Array.isArray(r) ? r : (r && Array.isArray(r.results) ? r.results : []); }
   async function turnierId(key) {
     if (zustand.turnier) return zustand.turnier;
-    const l = liste(await anfrage('tournaments/?limit=200', key));
-    const wm = l.find((x) => /world championship/i.test(String(x && x.name || '')) && !/women|youth|senior|wdf|bdo|world cup/i.test(String(x.name)));
-    if (wm) zustand.turnier = wm.id;
+    /* Die Liste enthaelt auch alte WMs ("PDC World Championship 2025", "25/26").
+       Unsere: Saison aus dem ersten Spieltag (2026 -> "26/27" oder "2027"),
+       sonst die aktive mit der hoechsten id. Nie einfach den ersten Treffer. */
+    const l = await seiten('tournaments/', key, 5);
+    const wms = l.filter((x) => /world championship/i.test(String(x && x.name || '')) && !/women|youth|senior|wdf|bdo|world cup|junior/i.test(String(x.name)));
+    const tage = spiele().map((m) => m.tag).filter(Boolean).sort();
+    const y = tage.length ? Number(tage[0].slice(0, 4)) : new Date(jetzt()).getUTCFullYear();
+    const yy = String(y % 100).padStart(2, '0'), yy1 = String((y + 1) % 100).padStart(2, '0');
+    const saison = new RegExp('\\b(' + yy + '\\s*/\\s*' + yy1 + '|' + (y + 1) + ')\\b');
+    const wm = wms.find((x) => saison.test(String(x.name))) ||
+      wms.filter((x) => x.is_active !== false).sort((a, b) => Number(b.id) - Number(a.id))[0];
+    if (wm) { zustand.turnier = wm.id; zustand.turnierName = String(wm.name); }
+    zustand.turnierAnzahl = l.length;
     return zustand.turnier || null;
   }
   /* Alle Seiten einer Liste (die API kappt limit; weiter, solange "next" da ist). */
@@ -410,11 +420,9 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     const key = schluessel();
     if (!key) return null;
     try {
-      const r = await anfrage('tournaments/?limit=200', key);
-      const liste = Array.isArray(r) ? r : (r && Array.isArray(r.results) ? r.results : []);
-      const wm = liste.find((x) => /world championship/i.test(String(x && x.name || '')) && /pdc|26|27/i.test(String(x && x.name || '')));
-      if (wm) zustand.turnier = wm.id;
-      zustand.pruefung = { ok: true, wm: wm ? String(wm.name) : null, turniere: liste.length, at: new Date(jetzt()).toISOString() };
+      zustand.turnier = null; zustand.turnierName = null;
+      const id = await turnierId(key);
+      zustand.pruefung = { ok: true, wm: id ? zustand.turnierName : null, turniere: zustand.turnierAnzahl || 0, at: new Date(jetzt()).toISOString() };
       zustand.letzterFehler = null;
     } catch (e) {
       const s = e && e.status;
