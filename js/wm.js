@@ -56,6 +56,7 @@
   function zeitText(iso) { var t = iso.slice(0, 10), h = iso.slice(11, 16); return kurzDatum(t) + ', ' + h + ' Uhr'; }
   /* Beginn eines Spiels: Session-Beginn plus eine Stunde je Spiel davor. */
   function spielZeit(m) {
+    if (m.zeit) return m.zeit; /* offizielle Anwurfzeit laut PDC */
     var z = sessionZeit(m.tag, m.s);
     if (!z) return '';
     var p = z.split(':'), h = Number(p[0]) + Math.max(0, (m.nr || 1) - 1);
@@ -175,10 +176,11 @@
       var an = mein && mein.a === x[0] && mein.b === x[1];
       return '<option value="' + x[0] + ':' + x[1] + '"' + (an ? ' selected' : '') + '>' + x[0] + ' : ' + x[1] + '</option>';
     }).join('');
-    function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
-    return '<div class="wm-tz' + (mein ? ' getippt' : '') + '">' + name(m.a, mein && mein.a > mein.b) +
+    function name(n, sieg, q) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + (q ? '<small>' + Number(q).toFixed(2).replace('.', ',') + '</small>' : '') + '</button>'; }
+    var zeit = m.tag && m.s ? '<span class="wm-tz-zeit">' + (m.zeit ? '' : 'ca. ') + esc(spielZeit(m)) + '</span>' : '';
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + '">' + zeit + name(m.a, mein && mein.a > mein.b, m.quoten && m.quoten[0]) +
       '<select class="wm-tz-wahl" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>' +
-      name(m.b, mein && mein.b > mein.a) + '</div>';
+      name(m.b, mein && mein.b > mein.a, m.quoten && m.quoten[1]) + '</div>';
   }
   document.addEventListener('change', function (ev) {
     var el = ev.target;
@@ -197,7 +199,8 @@
   function karte(m) {
     var fertig = m.fertig, live = m.live && m.erg;
     var mitte;
-    if (fertig) mitte = '<span class="wm-erg' + (W.neuFertig[m.id] ? ' wm-neu' : '') + '">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>';
+    if (m.ausfall) mitte = '<span class="wm-ausfall">fällt aus</span>';
+    else if (fertig) mitte = '<span class="wm-erg' + (W.neuFertig[m.id] ? ' wm-neu' : '') + '">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>';
     else if (live) mitte = '<span class="wm-live">LIVE</span><span class="wm-erg">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>' + (m.liveLegs && m.liveLegs[0] != null ? '<small>Legs ' + m.liveLegs[0] + ':' + m.liveLegs[1] + '</small>' : '');
     else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
     function seite(name, seed, gewonnen, verloren) {
@@ -264,7 +267,7 @@
     var s = W.stand, ich = s.ich;
     var kopf = '<button type="button" class="wm-zurueck-text" data-action="wm-detail-zu">' + PFEIL + '<span>' + (m.tag ? wochentag(m.tag) + ' ' + kurzDatum(m.tag) : 'Zurück') + '</span></button>';
     var info = rundeName(m.runde) + ' · Best of ' + (2 * saetze(m.runde) - 1) + ' Sätze' +
-      (m.tag ? ' · ' + wochentag(m.tag, true) + ', ' + kurzDatum(m.tag) + (m.s ? ', ' + sessionZeit(m.tag, m.s) + ' Uhr' + (m.nr ? ' (Spiel ' + m.nr + ', ca. ' + spielZeit(m) + ' Uhr)' : '') : '') : ' · Termin folgt');
+      (m.tag ? ' · ' + wochentag(m.tag, true) + ', ' + kurzDatum(m.tag) + (m.s ? ', ' + sessionZeit(m.tag, m.s) + ' Uhr' + (m.nr ? ' (Spiel ' + m.nr + ', ' + (m.zeit ? 'Anwurf ' : 'ca. ') + spielZeit(m) + ' Uhr)' : '') : '') : ' · Termin folgt');
     function seite(name, seed, avg, gew) {
       return '<div class="wm-dseite' + (gew ? ' sieg' : '') + '"><b>' + (name ? esc(name) : '<em>' + '</em>') + '</b>' + (seed ? '<small>Gesetzt ' + seed + '</small>' : '<small>&nbsp;</small>') +
         (avg ? '<span class="wm-avg">Ø ' + String(avg).replace('.', ',') + '</span>' : '') + '</div>';
@@ -523,16 +526,21 @@
     var P = D.punkte;
     return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
-      '<li>Tipp-Schluss ist der Beginn der Session (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr). Danach sieht jede und jeder alle Tipps dieses Spiels.</li>' +
-      '<li>Spiele davor zählen für niemanden.</li></ul>' +
+      '<li>Bis zum Tipp-Schluss kannst du deinen Tipp beliebig ändern oder löschen.</li>' +
+      '<li><b>Tipp-Schluss ist der Beginn der Session</b> (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr), für alle Spiele dieser Session. Die PDC verschiebt die Anwurfzeiten oft kurzfristig; so kann garantiert niemand tippen, wenn ein Spiel schon läuft. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
+      '<li>Fremde Tipps sind bis zum Tipp-Schluss für niemanden sichtbar, danach für alle.</li>' +
+      '<li>Kein Tipp abgegeben: 0 Punkte, Nachtragen geht nicht. Niemand kann Tipps anderer eintragen oder ändern.</li>' +
+      '<li>Spiele vor dem ' + zeitText(D.tippStart) + ' zählen für niemanden.</li></ul>' +
       '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li>' +
-      '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger</li></ul>' +
-      '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + ').</li></ul>' +
+      '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger oder kein Tipp</li>' +
+      '<li>Gewertet wird das offizielle Endergebnis der PDC. Gibt ein Spieler während des Spiels auf, zählt das Ergebnis, das die PDC wertet.</li>' +
+      '<li>Fällt ein Spiel aus oder geht kampflos an einen Spieler (Walkover), zählt es für niemanden.</li></ul>' +
+      '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + '), danach sind sie gesperrt und für alle sichtbar.</li></ul>' +
       '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
       '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Es zählen nur bezahlte Einsätze.</li>' +
       '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
-      '<h3>Ergebnisse</h3><ul><li>Ergebnisse tragen Team-Admins nach jedem Spiel von Hand ein. Korrekturen wirken sofort, die Punkte werden neu gerechnet.</li>' +
-      '<li>Live-Stände Wurf für Wurf gibt es (noch) nicht.</li></ul>' +
+      '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet.</li>' +
+      '<li>Live-Stände Wurf für Wurf gibt es nicht. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
       '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
       '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>';
   }

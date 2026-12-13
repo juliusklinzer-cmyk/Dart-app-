@@ -161,6 +161,23 @@ async function main() {
     gleich([s15.erg.a, s15.erg.b, s15.erg.avgA, s15.erg.statistik.a.coHoch, s15.erg.statistik.a.f9], [3, 1, 97.4, 144, 104.7], 'Import dreht die Seiten passend zum Spielplan');
     im = await imp(IMPORT_TOKEN, { ergebnisse: [{ a: 'Rob Cross', b: 'Derek Coulson', sa: 3, sb: 1, statistik: { a: { avg: '97,4', f9: 104.7, s180: 4, s140: 9, s100: 20, coVers: 24, coTreffer: 10, coHoch: 144 }, b: { avg: 88.1 } } }] });
     gleich(im.daten.unveraendert, ['r1-15'], 'zweiter Import desselben Stands aendert nichts');
+    /* Kicktipp-Regeln (Julius 13.12.) */
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: null })).status, 409, 'Tipp loeschen nach Sessionbeginn gesperrt');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: 3, b: 0 })).status, 409, 'auch das 3. Spiel der Session ist ab Sessionbeginn gesperrt');
+    gleich((await anna.ruf('PUT', '/api/wm/tipp/' + 'r1-28', { a: 3, b: 1, user: 'Ben' })).status, 409, 'auch Admins koennen nach der Sperre nichts tippen');
+    const mitLog = new DatabaseSync(dbDatei);
+    const log = mitLog.prepare("SELECT alt, neu, von FROM wm_spiel_log WHERE spiel_id = 'r1-28' ORDER BY id").all();
+    gleich(log.length, 2, 'Ergebnis-Protokoll: Eintrag und Korrektur stehen drin');
+    ok(JSON.parse(log[1].alt).saetze_a === 3 && JSON.parse(log[1].neu).saetze_a === 1 && !!log[1].von, 'Protokoll zeigt alt, neu und wer');
+    mitLog.close();
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { ausfall: true })).status, 200, 'Spiel als Ausfall markiert');
+    g = (await ben.ruf('GET', '/api/wm')).daten;
+    ok(g.rangliste.every((z) => z.spielPunkte === 0 || z.name !== 'Cara') && g.spiele.find((m) => m.id === 'r1-28').ausfall, 'Ausfall zaehlt fuer niemanden');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { ausfall: false })).status, 200, 'Ausfall zurueckgenommen');
+    im = await imp(IMPORT_TOKEN, { ergebnisse: [{ a: 'Michael Smith', b: 'Brody Klinge', zeit: '22:30', quoten: ['1,40', 2.9] }] });
+    gleich(im.daten.gespeichert, ['r1-40'], 'Import: Anwurfzeit und Quoten ohne Ergebnis');
+    g = (await ben.ruf('GET', '/api/wm')).daten;
+    gleich(g.spiele.find((m) => m.id === 'r1-40').zeit, '22:30', 'offizielle Anwurfzeit kommt an');
   } finally { await stoppe(proc); }
 
   console.log('\n' + (geprueft - fehler) + ' von ' + geprueft + ' Pruefungen ok');
