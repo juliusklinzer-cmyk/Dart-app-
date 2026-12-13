@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../server/lib/password.mjs';
 import * as W from '../server/lib/wm.mjs';
+import { wmLive } from '../server/lib/wm-live.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = Number(process.env.TEST_PORT) || 3197;
@@ -78,6 +79,45 @@ async function main() {
   gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
   gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');
 
+  console.log('Live-Stände (server/lib/wm-live.mjs, Bzzoiro gemockt)');
+  {
+    const ldb = new DatabaseSync(':memory:');
+    ldb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', '030_wm_konfig.sql'), 'utf8'));
+    const t0 = Date.parse('2026-12-14T20:40:00+01:00');
+    const lsp = W.baueSpiele(d, new Map());
+    const rufe = [], importe = [];
+    const antworten = {
+      'matches/live/?limit=50': { count: 2, results: [
+        { id: 900, status: 'live', player1: { name: 'Haruki Muramatsu' }, player2: { name: 'Kim Huybrechts' }, player1_sets: 1, player2_sets: 2 },
+        { id: 901, status: 'live', player1: { name: 'Max Muster' }, player2: { name: 'Erika Muster' }, player1_sets: 0, player2_sets: 0 }] },
+      'matches/900/': { id: 900, status: 'live', player1_sets: 1, player2_sets: 2, player1_legs: 2, player2_legs: 1 }
+    };
+    const L = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => t0,
+      eintragImportieren: (e, von, aus) => { importe.push([e, von]); aus.gespeichert.push('x'); },
+      holeJson: async (pfad, key) => { rufe.push([pfad, key]); if (!antworten[pfad]) { const f = new Error('HTTP 404'); f.status = 404; throw f; } return antworten[pfad]; } });
+    gleich(await L.takt(), null, 'ohne Schluessel keine Abfrage');
+    gleich(rufe.length, 0, 'ohne Schluessel kein Aufruf bei Bzzoiro');
+    L.schluesselSetzen('test-schluessel-1234567890');
+    ok(L.status().gesetzt && !('wert' in L.status()) && !JSON.stringify(L.status()).includes('test-schluessel'), 'Status verraet den Schluessel nicht');
+    await L.takt();
+    gleich(rufe.map((r) => r[0]), ['matches/live/?limit=50', 'matches/900/'], 'Liste + Einzelansicht nur fuer das WM-Spiel');
+    ok(rufe.every((r) => r[1] === 'test-schluessel-1234567890'), 'Schluessel geht an Bzzoiro');
+    gleich(importe.map((x) => [x[0].a, x[0].sa, x[0].sb, x[0].legsA, x[0].legsB, x[0].live, x[1]]), [['Haruki Muramatsu', 1, 2, 2, 1, true, 'live']], 'Live-Stand mit Legs, fremdes Turnier ignoriert');
+    antworten['matches/live/?limit=50'] = { count: 0, results: [] };
+    antworten['matches/900/'] = { id: 900, status: 'finished', player1: { name: 'Haruki Muramatsu' }, player2: { name: 'Kim Huybrechts' }, player1_sets: 1, player2_sets: 3 };
+    importe.length = 0;
+    await L.takt();
+    gleich(importe.map((x) => [x[0].sa, x[0].sb, x[0].live]), [[1, 3, false]], 'verschwundenes Spiel: Endergebnis nachgeholt');
+    const vorher = rufe.length;
+    const L2 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => Date.parse('2026-12-14T09:00:00+01:00'), eintragImportieren: () => {}, holeJson: async () => { rufe.push(['?']); return []; } });
+    await L2.takt();
+    gleich(rufe.length, vorher, 'ausserhalb der Sessions keine Abfrage');
+    const L3 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => t0, eintragImportieren: () => {}, holeJson: async () => { const f = new Error('HTTP 402'); f.status = 402; throw f; } });
+    await L3.takt();
+    ok(/402/.test(L3.status().letzterFehler), 'Fehler 402 wird als Status gemeldet');
+    ldb.close();
+  }
+
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-wm-'));
   const dbDatei = path.join(tmp, 'test.db');
   let proc = await starte(dbDatei, '2026-12-14T10:00:00+01:00');
@@ -88,6 +128,15 @@ async function main() {
     gleich((await ben.ruf('POST', '/api/register', { invite: CODE, email: 'ben@test.de', name: 'Ben', password: 'geheim-1234567' })).status, 201, 'Ben registriert');
     const db = new DatabaseSync(dbDatei);
     db.prepare("UPDATE users SET rolle = 'admin' WHERE email = 'anna@test.de'").run();
+    gleich((await ben.ruf('GET', '/api/wm/live')).status, 403, 'Live-Schluessel: nur Betreiber');
+    gleich((await ben.ruf('PUT', '/api/wm/live', { schluessel: 'x'.repeat(30) })).status, 403, 'Live-Schluessel setzen: nur Betreiber');
+    db.prepare("UPDATE users SET admin = 1 WHERE email = 'anna@test.de'").run();
+    gleich((await anna.ruf('PUT', '/api/wm/live', { schluessel: 'kurz' })).status, 400, 'Live-Schluessel: Unsinn abgelehnt');
+    const ls = await anna.ruf('PUT', '/api/wm/live', { schluessel: 'abcdef0123456789abcdef' });
+    ok(ls.status === 200 && ls.daten.gesetzt && !JSON.stringify(ls.daten).includes('abcdef0123'), 'Live-Schluessel gespeichert, Antwort ohne Schluessel');
+    ok((await anna.ruf('GET', '/api/wm')).daten.ich.betreiber === true && (await ben.ruf('GET', '/api/wm')).daten.ich.betreiber === false, 'betreiber-Flag nur fuer Anna');
+    gleich((await anna.ruf('PUT', '/api/wm/live', { schluessel: '' })).daten.gesetzt, false, 'Live-Schluessel geloescht');
+    db.prepare("UPDATE users SET admin = 0 WHERE email = 'anna@test.de'").run();
     gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 1 })).status, 403, 'Tipp ohne Teilnahme abgelehnt');
     gleich((await anna.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Anna nimmt teil');
     gleich((await ben.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Ben nimmt teil');

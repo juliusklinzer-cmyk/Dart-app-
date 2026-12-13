@@ -13303,6 +13303,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-bschluss { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(242, 230, 0, .14); color: var(--wm-text); font-size: 14px; }
 .wm-bschluss b { color: var(--wm-gold); }
 @media (min-width: 900px) { .wm-treiter, .wm-qhinweis, .wm-tliste, .wm-geld, .wm-gemeldet { max-width: 820px; margin-left: auto; margin-right: auto; } }
+.wm-fehler-text { color: #ff9a9a; font-weight: 600; }
 
 </style>
 <!-- Gemalter Streifen ganz oben, nur in der installierten App: seit iOS 26/27 legt
@@ -18064,7 +18065,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Es zählen nur bezahlte Einsätze.</li>' +
       '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
       '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet.</li>' +
-      '<li>Live-Stände Wurf für Wurf gibt es nicht. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
+      '<li>Während der Sessions zeigt die App, wenn verfügbar, den Live-Stand in Sätzen und Legs (ohne Gewähr). Gewertet wird immer das offizielle Endergebnis. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
       '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
       '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>';
   }
@@ -18077,7 +18078,30 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<label class="wm-check"><input type="checkbox" data-action="wm-ton"' + (tonAus ? '' : ' checked') + '> Sound beim Start</label>' +
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
       '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
-      (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>';
+      (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>' +
+      htmlLiveEinst();
+  }
+
+  /* Nur Betreiber: Schlüssel für Live-Stände (Bzzoiro). Der Server gibt ihn nie zurück. */
+  function htmlLiveEinst() {
+    var ich = W.stand && W.stand.ich;
+    if (!ich || !ich.betreiber) return '';
+    var st = W.liveSt;
+    if (!st && !W.liveLaedt && window.DartKonto) {
+      W.liveLaedt = true;
+      window.DartKonto.ruf('GET', '/api/wm/live').then(function (d) { W.liveSt = d; W.liveLaedt = false; zeichnen(); }, function () { W.liveLaedt = false; });
+    }
+    var zeile = !st ? 'Status wird geladen …' :
+      st.gesetzt ? 'Schlüssel hinterlegt seit ' + esc(new Date(st.seit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) + '.' +
+        (st.letzteAbfrage ? ' Letzte Abfrage ' + esc(new Date(st.letzteAbfrage).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })) + ' Uhr, ' + st.letzteLive + ' WM-Spiel(e) live, ' + st.anfragenHeute + ' Anfragen heute.' : ' Abgefragt wird nur während der Sessions.') +
+        (st.letzterFehler ? ' <b class="wm-fehler-text">' + esc(st.letzterFehler) + '</b>' : '')
+      : 'Kein Schlüssel hinterlegt, Live-Stände sind aus.';
+    return '<section class="wm-block"><h2>Live-Stände (nur Betreiber)</h2>' +
+      '<p class="wm-klein">Mit einem Schlüssel von Bzzoiro Sports Data holt der Server während der Sessions alle 90 Sekunden Sätze und Legs. Der Schlüssel bleibt auf dem Server und wird nirgends angezeigt.</p>' +
+      '<p class="wm-klein">' + zeile + '</p>' +
+      '<div class="wm-felder"><label>API-Schlüssel<input id="wm-live-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (st && st.gesetzt ? 'neuen Schlüssel einfügen' : 'Schlüssel einfügen') + '"></label></div>' +
+      '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-live-key">Speichern</button>' +
+      (st && st.gesetzt ? '<button type="button" class="wm-knopf leise" data-action="wm-live-key-weg">Schlüssel löschen</button>' : '') + '</div></section>';
   }
 
   /* ---------- Erklaerung beim ersten Oeffnen ---------- */
@@ -18291,6 +18315,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'wm-einst': W.einst = !W.einst; W.detail = null; zeichnen(); break;
       case 'wm-ton': schreib(K_TON, el.checked ? null : '0'); break;
+      case 'wm-live-key':
+      case 'wm-live-key-weg': {
+        var feld = $('wm-live-key');
+        var wert = a === 'wm-live-key' ? (feld ? feld.value.trim() : '') : '';
+        if (a === 'wm-live-key' && !wert) { W.meldung = 'Bitte erst den Schlüssel einfügen.'; zeichnen(); break; }
+        if (feld) feld.value = '';
+        window.DartKonto.ruf('PUT', '/api/wm/live', { schluessel: wert }).then(function (d) {
+          W.liveSt = d; W.meldung = wert ? 'Schlüssel gespeichert.' : 'Schlüssel gelöscht.'; zeichnen();
+        }, function (e) { W.meldung = (e && e.message) || 'Das hat nicht geklappt.'; zeichnen(); });
+        break;
+      }
       case 'wm-intro-nochmal': intro(el, true); break;
       case 'wm-erkl-nochmal': W.einst = false; W.erkl = 1; zeichnen(); break;
       case 'wm-erkl-weiter': W.erkl++; zeichnen(); break;

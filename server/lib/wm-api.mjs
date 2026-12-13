@@ -10,12 +10,16 @@
  *   PUT  /api/wm/spiel/:spiel    Ergebnis/Ansetzung pflegen (Team-Admin)
  *   PUT  /api/wm/bezahlt/:konto  { bezahlt } (Kassenwart oder Team-Admin)
  *   POST /api/wm/gemeldet  { gemeldet } (eigener Einsatz: „Ich habe bezahlt“)
+ *   GET  /api/wm/live          Status der Live-Stände (nur Betreiber)
+ *   PUT  /api/wm/live          { schluessel } Bzzoiro-Schlüssel setzen/löschen (nur Betreiber;
+ *                              der Schlüssel geht nie zurück an den Browser)
  *
  * Gesperrt wird nach der Uhr des Servers, nie nach der des Geraets.
  */
 import { HttpFehler, sendJson, leseJson, MAX_BODY_KLEIN } from './http.mjs';
 import crypto from 'node:crypto';
 import * as W from './wm.mjs';
+import { wmLive } from './wm-live.mjs';
 
 export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   let daten = null;
@@ -112,7 +116,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       spiele: spieleAus,
       ausgeschieden: Array.from(raus),
       paypal: (pp && pp.wert) || '',
-      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: !!(meinTeil || {}).bezahlt, gemeldet: !!(meinTeil || {}).gemeldet_at, darfPflegen: darfPflegen(u), darfKasse: darfKasse(u),
+      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: !!(meinTeil || {}).bezahlt, gemeldet: !!(meinTeil || {}).gemeldet_at, darfPflegen: darfPflegen(u), darfKasse: darfKasse(u), betreiber: !!u.admin && !u.gast_konto,
         darfBeitreten: t < Date.parse(daten.bonusSchluss) },
       bonus: { mein: bonusNach.get(u.id) || {}, offen: !bonusZu, stand: W.bonusStand(sp), alle: bonusAlle },
       rangliste: rl,
@@ -278,57 +282,62 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     if (!darfPflegen(u)) throw new HttpFehler(403, 'Ergebnisse pflegen nur Team-Admins.');
     return u.id;
   }
+  /* Ein Eintrag (aus dem Import oder vom Live-Abgleich); Ergebnis landet in aus. */
+  function eintragImportieren(e, von, aus) {
+    const auto = von === 'import' || von === 'live';
+    const autoQuelle = von === 'live' ? 'live' : 'pdc';
+    const name = (e && e.a) + ' – ' + (e && e.b);
+    const treffer = W.spielZuNamen(spiele(), e && e.a, e && e.b);
+    if (!treffer) { aus.unbekannt.push(name); return; }
+    const m = treffer.spiel, dreh = treffer.gedreht;
+    const alt0 = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
+    /* Nur Anwurfzeit, Quoten oder Ausfall (ohne Saetze): vor dem Spiel. */
+    const meta = Object.assign({ tag: null, session: null, nr: null, a_name: null, b_name: null, verlauf: null, quote_a: null, quote_b: null }, alt0);
+    let metaNeu = false;
+    if (e.zeit !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.zeit)) && meta.zeit !== e.zeit) { meta.zeit = e.zeit; metaNeu = true; }
+    if (Array.isArray(e.quoten) && e.quoten.length === 2) {
+      let q = e.quoten.map((x) => Math.round(Number(String(x).replace(',', '.')) * 100) / 100);
+      if (dreh) q = [q[1], q[0]];
+      if (q.every((x) => x >= 1.01 && x <= 1000) && (meta.quote_a !== q[0] || meta.quote_b !== q[1])) {
+        meta.quote_a = q[0]; meta.quote_b = q[1]; meta.quote_stand = typeof e.quoteStand === 'string' ? e.quoteStand.slice(0, 40) : new Date(jetzt()).toISOString(); metaNeu = true;
+      }
+    }
+    if (e.ausfall !== undefined && !!e.ausfall !== !!meta.ausfall) { meta.ausfall = e.ausfall ? 1 : 0; metaNeu = true; }
+    if (e.sa === undefined && e.sb === undefined) {
+      if (metaNeu) { meta.quelle = alt0.quelle || (auto ? autoQuelle : 'hand'); schreibeSpiel(m.id, meta, auto ? null : von); aus.gespeichert.push(m.id); }
+      else aus.unveraendert.push(m.id);
+      return;
+    }
+    let a = Number(e.sa), b = Number(e.sb);
+    if (dreh) [a, b] = [b, a];
+    const live = !!e.live;
+    if (live ? !(Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0) : !W.ergebnisGueltig(daten, m.runde, a, b)) { aus.ungueltig.push(name); return; }
+    let st = W.statistikSaeubern(e.statistik);
+    if (st && dreh) st = { a: st.b, b: st.a };
+    const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
+    if (alt.quelle === 'hand' && alt.saetze_a != null && !alt.live && (alt.saetze_a !== a || alt.saetze_b !== b)) { aus.konflikt.push(name); return; }
+    const neu = Object.assign({}, meta);
+    neu.saetze_a = a; neu.saetze_b = b; neu.live = live ? 1 : 0;
+    neu.legs_a = live && e.legsA != null ? Number(e.legsA) : null;
+    neu.legs_b = live && e.legsB != null ? Number(e.legsB) : null;
+    if (dreh) [neu.legs_a, neu.legs_b] = [neu.legs_b, neu.legs_a];
+    neu.avg_a = st && st.a && st.a.avg != null ? st.a.avg : (alt.avg_a ?? null);
+    neu.avg_b = st && st.b && st.b.avg != null ? st.b.avg : (alt.avg_b ?? null);
+    neu.statistik = st ? JSON.stringify(st) : (alt.statistik || null);
+    neu.quelle = auto ? autoQuelle : 'hand';
+    const gleich = !metaNeu && alt.saetze_a === a && alt.saetze_b === b && !!alt.live === live && (alt.statistik || null) === neu.statistik && (alt.legs_a ?? null) === neu.legs_a && (alt.legs_b ?? null) === neu.legs_b;
+    if (gleich) { aus.unveraendert.push(m.id); return; }
+    schreibeSpiel(m.id, neu, auto ? null : von);
+    aus.gespeichert.push(m.id);
+  }
+
   async function importieren(req, res) {
     brauchDaten();
     const von = importErlaubt(req);
     const body = await leseJson(req, 256 * 1024);
     const liste = Array.isArray(body.ergebnisse) ? body.ergebnisse.slice(0, 200) : [];
     const aus = { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] };
-    for (const e of liste) {
-      const name = (e && e.a) + ' – ' + (e && e.b);
-      const treffer = W.spielZuNamen(spiele(), e && e.a, e && e.b);
-      if (!treffer) { aus.unbekannt.push(name); continue; }
-      const m = treffer.spiel, dreh = treffer.gedreht;
-      const alt0 = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
-      /* Nur Anwurfzeit, Quoten oder Ausfall (ohne Saetze): vor dem Spiel. */
-      const meta = Object.assign({ tag: null, session: null, nr: null, a_name: null, b_name: null, verlauf: null, quote_a: null, quote_b: null }, alt0);
-      let metaNeu = false;
-      if (e.zeit !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.zeit)) && meta.zeit !== e.zeit) { meta.zeit = e.zeit; metaNeu = true; }
-      if (Array.isArray(e.quoten) && e.quoten.length === 2) {
-        let q = e.quoten.map((x) => Math.round(Number(String(x).replace(',', '.')) * 100) / 100);
-        if (dreh) q = [q[1], q[0]];
-        if (q.every((x) => x >= 1.01 && x <= 1000) && (meta.quote_a !== q[0] || meta.quote_b !== q[1])) {
-          meta.quote_a = q[0]; meta.quote_b = q[1]; meta.quote_stand = typeof e.quoteStand === 'string' ? e.quoteStand.slice(0, 40) : new Date(jetzt()).toISOString(); metaNeu = true;
-        }
-      }
-      if (e.ausfall !== undefined && !!e.ausfall !== !!meta.ausfall) { meta.ausfall = e.ausfall ? 1 : 0; metaNeu = true; }
-      if (e.sa === undefined && e.sb === undefined) {
-        if (metaNeu) { meta.quelle = alt0.quelle || (von === 'import' ? 'pdc' : 'hand'); schreibeSpiel(m.id, meta, von === 'import' ? null : von); aus.gespeichert.push(m.id); }
-        else aus.unveraendert.push(m.id);
-        continue;
-      }
-      let a = Number(e.sa), b = Number(e.sb);
-      if (dreh) [a, b] = [b, a];
-      const live = !!e.live;
-      if (live ? !(Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0) : !W.ergebnisGueltig(daten, m.runde, a, b)) { aus.ungueltig.push(name); continue; }
-      let st = W.statistikSaeubern(e.statistik);
-      if (st && dreh) st = { a: st.b, b: st.a };
-      const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
-      if (alt.quelle === 'hand' && alt.saetze_a != null && !alt.live && (alt.saetze_a !== a || alt.saetze_b !== b)) { aus.konflikt.push(name); continue; }
-      const neu = Object.assign({}, meta);
-      neu.saetze_a = a; neu.saetze_b = b; neu.live = live ? 1 : 0;
-      neu.legs_a = live && e.legsA != null ? Number(e.legsA) : null;
-      neu.legs_b = live && e.legsB != null ? Number(e.legsB) : null;
-      if (dreh) [neu.legs_a, neu.legs_b] = [neu.legs_b, neu.legs_a];
-      neu.avg_a = st && st.a && st.a.avg != null ? st.a.avg : (alt.avg_a ?? null);
-      neu.avg_b = st && st.b && st.b.avg != null ? st.b.avg : (alt.avg_b ?? null);
-      neu.statistik = st ? JSON.stringify(st) : (alt.statistik || null);
-      neu.quelle = von === 'import' ? 'pdc' : 'hand';
-      const gleich = !metaNeu && alt.saetze_a === a && alt.saetze_b === b && !!alt.live === live && (alt.statistik || null) === neu.statistik;
-      if (gleich) { aus.unveraendert.push(m.id); continue; }
-      schreibeSpiel(m.id, neu, von === 'import' ? null : von);
-      aus.gespeichert.push(m.id);
-    }
+    for (const e of liste) eintragImportieren(e, von, aus);
     sendJson(res, 200, aus);
   }
 
@@ -359,6 +368,28 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { ok: true });
   }
 
+  /* Live-Stände (Bzzoiro). Nur der Betreiber (users.admin) sieht/setzt das. */
+  const live = daten ? wmLive({ db, wmId: daten.id, spiele, eintragImportieren, jetzt }) : null;
+  if (live) live.starten();
+  function verlangeBetreiber(req) {
+    const u = verlangeNutzer(req);
+    if (!u.admin || u.gast_konto) throw new HttpFehler(403, 'Das darf nur der Betreiber der App.');
+    if (!live) throw new HttpFehler(503, 'Die WM-Daten fehlen auf dem Server.');
+    return u;
+  }
+  async function liveStatus(req, res) {
+    verlangeBetreiber(req);
+    sendJson(res, 200, live.status());
+  }
+  async function liveSetzen(req, res) {
+    verlangeBetreiber(req);
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const k = typeof body.schluessel === 'string' ? body.schluessel.trim() : '';
+    if (k && !/^[A-Za-z0-9._-]{16,200}$/.test(k)) throw new HttpFehler(400, 'Das sieht nicht wie ein Bzzoiro-Schlüssel aus.');
+    live.schluesselSetzen(k || null);
+    sendJson(res, 200, live.status());
+  }
+
   const SID = '([a-z0-9]{1,3}-[0-9]{2})';
   return [
     ['GET', /^\/api\/wm$/, holen],
@@ -368,6 +399,8 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     ['POST', /^\/api\/wm\/import$/, importieren],
     ['PUT', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '$'), spielPflegen],
     ['POST', /^\/api\/wm\/gemeldet$/, gemeldetSetzen],
+    ['GET', /^\/api\/wm\/live$/, liveStatus],
+    ['PUT', /^\/api\/wm\/live$/, liveSetzen],
     ['PUT', /^\/api\/wm\/bezahlt\/([A-Za-z0-9_-]{1,64})$/, bezahltSetzen]
   ];
 }
