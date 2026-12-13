@@ -1,0 +1,262 @@
+/*
+ * Darts-WM mit Tippspiel (Reiter "WM", Julius 13.12.2026).
+ *
+ * Die festen Daten (Auslosung, Spielplan Runde 1, Format, Fristen) stehen in
+ * js/wm-daten.js - einem Browser-Skript, das hier wie js/liga-daten.js mit
+ * einem leeren window geladen wird. Alles, was sich im Turnier aendert
+ * (Ergebnisse, Ansetzungen ab Runde 2, Live-Stand, Quoten), liegt in der
+ * Tabelle wm_spiel und kommt von Hand (Team-Admins in der App) oder spaeter
+ * aus einer Datenquelle (siehe quelleAbgleich unten).
+ *
+ * Punkte und Rangliste werden bei jedem Abruf neu gerechnet - nichts wird
+ * gespeichert, also kann auch nichts doppelt zaehlen, und eine Korrektur
+ * eines Ergebnisses wirkt sofort ueberall.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const APP_DIR = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+const RUNDEN = ['R1', 'R2', 'R3', 'R4', 'VF', 'HF', 'F'];
+const PRAEFIX = { R1: 'r1', R2: 'r2', R3: 'r3', R4: 'r4', VF: 'vf', HF: 'hf', F: 'f' };
+export const BONUS_ARTEN = ['hf1', 'hf2', 'hf3', 'hf4', 'wm'];
+
+export function ladeWmDaten(appDir) {
+  const datei = path.join(appDir || APP_DIR, 'js', 'wm-daten.js');
+  const fenster = {};
+  vm.runInNewContext(fs.readFileSync(datei, 'utf8'), { window: fenster, globalThis: fenster }, { filename: datei });
+  return fenster.WM_DATEN || null;
+}
+
+/* Beginn einer Session als Zeitstempel (ms). Die WM liegt ganz in der
+   Winterzeit, deshalb fest +01:00. */
+export function sessionBeginn(daten, tag, s) {
+  if (!tag || !s) return null;
+  const extra = daten.sessionZeiten && daten.sessionZeiten[tag];
+  const zeit = (extra && extra[s]) || daten.sessions[s];
+  if (!zeit) return null;
+  const t = Date.parse(tag + 'T' + zeit + ':00+01:00');
+  return Number.isFinite(t) ? t : null;
+}
+
+function rundeVonId(id) {
+  const p = String(id).split('-')[0];
+  return RUNDEN.find((r) => PRAEFIX[r] === p) || null;
+}
+
+/* Gueltiges Ergebnis einer Runde: genau einer hat die Gewinnsaetze. */
+export function ergebnisGueltig(daten, runde, a, b) {
+  const n = daten.runden[runde] && daten.runden[runde].saetze;
+  if (!n || !Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
+  return (a === n && b < n) || (b === n && a < n);
+}
+
+/* Alle Spiele: Runde 1 aus den festen Daten, danach der Turnierbaum.
+   zeilen = wm_spiel-Zeilen (Map spiel_id -> Zeile). */
+export function baueSpiele(daten, zeilen) {
+  const alle = [];
+  const nachId = new Map();
+  function mische(m) {
+    const z = zeilen.get(m.id);
+    if (z) {
+      if (z.tag) m.tag = z.tag;
+      if (z.session) m.s = z.session;
+      if (z.nr != null) m.nr = z.nr;
+      if (z.a_name) m.a = z.a_name;
+      if (z.b_name) m.b = z.b_name;
+      if (z.saetze_a != null && z.saetze_b != null) {
+        m.erg = { a: z.saetze_a, b: z.saetze_b, avgA: z.avg_a, avgB: z.avg_b };
+        if (z.verlauf) { try { m.erg.saetze = JSON.parse(z.verlauf); } catch (e) { /* egal */ } }
+        if (z.statistik) { try { m.erg.statistik = JSON.parse(z.statistik); } catch (e) { /* egal */ } }
+      } else if (z.saetze_a === null && z.saetze_b === null && z.quelle === 'hand-geloescht') {
+        delete m.erg;
+      }
+      m.live = !!z.live;
+      if (m.live) m.liveLegs = [z.legs_a, z.legs_b];
+      if (z.quote_a && z.quote_b) m.quoten = [z.quote_a, z.quote_b];
+    }
+    /* Ein Ergebnis zaehlt erst als Endstand, wenn es gueltig ist und das
+       Spiel nicht mehr laeuft. */
+    m.fertig = !!(m.erg && !m.live && ergebnisGueltig(daten, m.runde, m.erg.a, m.erg.b));
+    m.sieger = m.fertig ? (m.erg.a > m.erg.b ? m.a : m.b) : null;
+    alle.push(m);
+    nachId.set(m.id, m);
+  }
+  daten.r1.forEach(function (x) {
+    const m = { id: x.id, runde: 'R1', q: x.q, a: x.a, b: x.b, sa: x.sa || null, sb: null, tag: x.tag, s: x.s, nr: x.nr };
+    if (x.erg) m.erg = Object.assign({}, x.erg);
+    mische(m);
+  });
+  /* Setzplaetze fuer spaetere Runden nachschlagen */
+  const setz = new Map();
+  daten.r1.forEach((x) => { if (x.sa) setz.set(x.a, x.sa); });
+  let vorher = daten.r1.map((x) => x.id);
+  for (let r = 1; r < RUNDEN.length; r++) {
+    const runde = RUNDEN[r];
+    const jetzt = [];
+    for (let j = 0; j < vorher.length / 2; j++) {
+      const v1 = nachId.get(vorher[2 * j]), v2 = nachId.get(vorher[2 * j + 1]);
+      const id = PRAEFIX[runde] + '-' + String(j + 1).padStart(2, '0');
+      const m = {
+        id, runde, q: v1.q === v2.q ? v1.q : null,
+        a: v1.sieger, b: v2.sieger,
+        vonA: v1.sieger ? null : [v1.a, v1.b].filter(Boolean), vonB: v2.sieger ? null : [v2.a, v2.b].filter(Boolean),
+        vonIds: [v1.id, v2.id], tag: null, s: null, nr: null
+      };
+      mische(m);
+      m.sa = m.a ? setz.get(m.a) || null : null;
+      m.sb = m.b ? setz.get(m.b) || null : null;
+      jetzt.push(id);
+    }
+    vorher = jetzt;
+  }
+  /* Setzplatz auch fuer b in Runde 1 (ungesetzt) */
+  alle.forEach((m) => {
+    m.start = sessionBeginn(daten, m.tag, m.s);
+  });
+  return alle;
+}
+
+/* Punkte fuer einen Tipp. */
+export function tippPunkte(daten, tipp, erg) {
+  if (!tipp || !erg) return 0;
+  const P = daten.punkte;
+  if (tipp.a === erg.a && tipp.b === erg.b) return P.exakt;
+  const tSieg = tipp.a > tipp.b ? 'a' : 'b', eSieg = erg.a > erg.b ? 'a' : 'b';
+  if (tSieg !== eSieg) return 0;
+  const tVerl = Math.min(tipp.a, tipp.b), eVerl = Math.min(erg.a, erg.b);
+  if (Math.abs(tVerl - eVerl) <= 1) return P.knapp;
+  return P.sieger;
+}
+
+export function zaehlt(daten, m) {
+  return m.start != null && m.start >= Date.parse(daten.tippStart);
+}
+
+export function tippOffen(daten, m, jetzt) {
+  return !!(m.a && m.b && m.start != null && zaehlt(daten, m) && jetzt < m.start && !m.fertig && !m.live);
+}
+
+/* Halbfinalisten (Sieger der Viertelfinals) und Weltmeister, soweit bekannt. */
+export function bonusStand(spiele) {
+  const hf = spiele.filter((m) => m.runde === 'VF' && m.sieger).map((m) => m.sieger);
+  const vfFertig = spiele.filter((m) => m.runde === 'VF').every((m) => m.fertig);
+  const fin = spiele.find((m) => m.runde === 'F');
+  return { halbfinalisten: hf, alleHf: vfFertig, weltmeister: fin && fin.sieger ? fin.sieger : null };
+}
+
+/* Rangliste: Punkte, dann exakte Tipps, dann Weltmeister richtig, dann
+   richtige Halbfinalisten. Gleichstand = gleicher Platz. */
+export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachNutzer) {
+  const bs = bonusStand(spiele);
+  const P = daten.punkte;
+  const gewertet = spiele.filter((m) => m.fertig && zaehlt(daten, m));
+  const zeilen = teilnehmer.map(function (t) {
+    const tipps = tippsNachNutzer.get(t.id) || new Map();
+    let punkte = 0, exakt = 0, sieger = 0, getippt = 0;
+    gewertet.forEach(function (m) {
+      const tp = tipps.get(m.id);
+      if (!tp) return;
+      getippt++;
+      const p = tippPunkte(daten, tp, m.erg);
+      punkte += p;
+      if (p === P.exakt) exakt++;
+      if (p > 0) sieger++;
+    });
+    const bonus = bonusNachNutzer.get(t.id) || {};
+    let bonusPunkte = 0, hfRichtig = 0;
+    ['hf1', 'hf2', 'hf3', 'hf4'].forEach(function (k) {
+      if (bonus[k] && bs.halbfinalisten.indexOf(bonus[k]) >= 0) { bonusPunkte += P.halbfinalist; hfRichtig++; }
+    });
+    const wmRichtig = !!(bonus.wm && bs.weltmeister && bonus.wm === bs.weltmeister);
+    if (wmRichtig) bonusPunkte += P.weltmeister;
+    return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: !!t.bezahlt,
+      punkte: punkte + bonusPunkte, spielPunkte: punkte, bonusPunkte, exakt, sieger, getippt, hfRichtig, wmRichtig };
+  });
+  zeilen.sort(function (x, y) {
+    return y.punkte - x.punkte || y.exakt - x.exakt || (y.wmRichtig - x.wmRichtig) || y.hfRichtig - x.hfRichtig || x.name.localeCompare(y.name, 'de');
+  });
+  let platz = 0;
+  zeilen.forEach(function (z, i) {
+    const v = zeilen[i - 1];
+    if (!v || v.punkte !== z.punkte || v.exakt !== z.exakt || v.wmRichtig !== z.wmRichtig || v.hfRichtig !== z.hfRichtig) platz = i + 1;
+    z.platz = platz;
+  });
+  return zeilen;
+}
+
+/* Topf: Bezahlte x Einsatz. Platz 2 bekommt den Einsatz zurueck, Platz 1
+   den Rest. Teilen sich mehrere einen Platz, wird geteilt (auf 50 Cent
+   abgerundet, der Rest bleibt in der Kasse). */
+export function topf(daten, zeilen) {
+  const bezahlt = zeilen.filter((z) => z.bezahlt);
+  const summe = bezahlt.length * daten.einsatz;
+  const res = { summe, bezahlt: bezahlt.length, teilnehmer: zeilen.length, platz1: 0, platz2: 0 };
+  if (bezahlt.length < 2) { res.platz1 = summe; return res; }
+  res.platz2 = daten.einsatz;
+  res.platz1 = summe - daten.einsatz;
+  return res;
+}
+
+export function teilen(betrag, anzahl) {
+  if (anzahl <= 1) return betrag;
+  return Math.floor((betrag / anzahl) * 2) / 2;
+}
+
+/* Wer bekaeme wie viel, wenn jetzt Schluss waere (nur Bezahlte). Teilen sich
+   mehrere Platz 1, bekommen sie zusammen den ganzen Topf. */
+export function auszahlung(daten, zeilen) {
+  const t = topf(daten, zeilen);
+  const bez = zeilen.filter((z) => z.bezahlt);
+  const aus = new Map();
+  if (!bez.length || !t.summe) return aus;
+  const erstePl = bez[0].platz;
+  const erste = bez.filter((z) => z.platz === erstePl);
+  if (erste.length > 1 || bez.length < 2) {
+    erste.forEach((z) => aus.set(z.id, teilen(t.summe, erste.length)));
+    return aus;
+  }
+  aus.set(erste[0].id, t.platz1);
+  const rest = bez.filter((z) => z.platz !== erstePl);
+  const zweitePl = rest[0].platz;
+  const zweite = rest.filter((z) => z.platz === zweitePl);
+  zweite.forEach((z) => aus.set(z.id, teilen(t.platz2, zweite.length)));
+  return aus;
+}
+
+/* Statistik eines Spiels (wie im Match Centre von pdc.tv): je Spieler
+   avg, f9 (First 9), s180, s140, s100, coVers, coTreffer, coHoch. Alles
+   Unbekannte faellt weg; nur Zahlen in vernuenftigen Grenzen. */
+const STAT_FELDER = { avg: [0, 180], f9: [0, 180], s180: [0, 99], s140: [0, 199], s100: [0, 299], coVers: [0, 299], coTreffer: [0, 99], coHoch: [2, 170] };
+export function statistikSaeubern(roh) {
+  if (!roh || typeof roh !== 'object') return null;
+  const aus = {};
+  for (const seite of ['a', 'b']) {
+    const q = roh[seite];
+    if (!q || typeof q !== 'object') continue;
+    const z = {};
+    for (const [k, [min, max]] of Object.entries(STAT_FELDER)) {
+      if (q[k] === undefined || q[k] === null || q[k] === '') continue;
+      const n = Number(String(q[k]).replace(',', '.'));
+      if (Number.isFinite(n) && n >= min && n <= max) z[k] = Math.round(n * 100) / 100;
+    }
+    if (Object.keys(z).length) aus[seite] = z;
+  }
+  return Object.keys(aus).length ? aus : null;
+}
+/* Spiel zu zwei Namen finden (Reihenfolge egal); dreht die Seiten, wenn noetig. */
+function namensSchluessel(n) {
+  return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+}
+export function spielZuNamen(spiele, a, b) {
+  const ka = namensSchluessel(a), kb = namensSchluessel(b);
+  if (!ka || !kb) return null;
+  for (const m of spiele) {
+    if (!m.a || !m.b) continue;
+    const ma = namensSchluessel(m.a), mb = namensSchluessel(m.b);
+    if (ma === ka && mb === kb) return { spiel: m, gedreht: false };
+    if (ma === kb && mb === ka) return { spiel: m, gedreht: true };
+  }
+  return null;
+}

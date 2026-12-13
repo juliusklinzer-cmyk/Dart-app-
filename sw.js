@@ -6,11 +6,12 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v275';
+var CACHE = 'dart-turnier-v276';
 var ASSETS = [
   './',
   './index.html',
   './css/styles.css',
+  './css/wm.css',
   './js/liga-sdm.js',
   './js/liga-daten.js',
   './js/app.js',
@@ -22,6 +23,8 @@ var ASSETS = [
   './js/auth.js',
   './js/sync.js',
   './js/autodarts.js',
+  './js/wm-daten.js',
+  './js/wm.js',
   './manifest.webmanifest',
   './icons/icon-192.webp',
   './icons/sehnsucht.webp',
@@ -30,6 +33,7 @@ var ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/blink180.webp',
   './icons/1860.webp',
+  './icons/wm-logo.webp',
   './fonts/anton-400.woff2',
   './fonts/barlow-condensed-600.woff2',
   './fonts/barlow-condensed-700.woff2',

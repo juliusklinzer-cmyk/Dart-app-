@@ -304,6 +304,15 @@
     mitteilungenStand = null;
     setzeSchranke(false);
     merkeServer(nutzer);
+    /* Tipp-Gast (Einladung zum WM-Tippspiel): nur der WM-Bereich - keine
+       Spielerliste, kein Abgleich der Spiele, der Server sagt dazu ohnehin 403. */
+    if (nutzer && nutzer.nurWm) {
+      roster = [];
+      ansicht = 'konto';
+      letzterSchluessel = null;
+      D.setScreen('wm');
+      return Promise.resolve();
+    }
     return holeRoster().then(function () {
       if (window.DartSync) window.DartSync.angemeldet(nutzer);
       /* Vorauswahl fuer den Spielstart: nur ich - oder das letzte Spiel des Abends. */
@@ -494,7 +503,9 @@
           ? '<p class="hint konto-einladung">' + (einladung.unsicher
               ? 'Du bist eingeladen – leg dir ein Konto an.'
               : 'Einladung von <b>' + esc(einladung.von || 'der Mannschaft') + '</b> – ' +
-                (einladung.art === 'mitglied' ? 'als Vereinsmitglied' : 'als Gast (mitspielen und Statistik, keine Liga)') + '. Leg dir ein Konto an.') + '</p>' +
+                (einladung.art === 'wm' ? 'zum <b>WM-Tippspiel</b>. Mit diesem Konto siehst du nur den WM-Bereich: Spielplan, deine Tipps und die Rangliste'
+                  : einladung.art === 'mitglied' ? 'als Vereinsmitglied' : 'als Gast (mitspielen und Statistik, keine Liga)') + '. Leg dir ein Konto an.') + '</p>' +
+            (einladung.art === 'wm' && !einladung.unsicher ? '<p class="hint">Wir speichern nur Name, E-Mail und deine Tipps, damit das Tippspiel läuft. Andere Mitspielende sehen deinen Namen, deine Tipps (ab Spielbeginn) und deine Punkte. Löschen kannst du das Konto jederzeit unter Einstellungen › Konto.</p>' : '') +
             '<input id="konto-invite" type="hidden" value="' + esc(einladung.token) + '">'
           : (einladung && einladung.gueltig === false
               ? '<p class="hint fehler">Dieser Einladungs-Link ist abgelaufen oder schon benutzt. Lass dir einen neuen schicken – oder nimm den Einladungscode aus der Gruppe.</p>'
@@ -1086,7 +1097,7 @@
         // War angemeldet. Der Abend läuft weiter, der Abgleich holt später auf.
         setzeSchranke(false);
         nutzer = m.nutzer;
-        if (window.DartSync) window.DartSync.angemeldet(nutzer);
+        if (window.DartSync && !nutzer.nurWm) window.DartSync.angemeldet(nutzer);
         window.__dart.render();
       } else {
         setzeSchranke(true);

@@ -29,7 +29,9 @@ const css = read('css/styles.css')
   // es hier auch nur einmal in der Datei, egal an wie vielen Stellen es
   // angezeigt wird.
   .replace(/url\('\.\.\/icons\/([^']+)'\)/g,
-    (_, datei) => "url('" + einbetten('icons/' + datei, 'image/webp') + "')");
+    (_, datei) => "url('" + einbetten('icons/' + datei, 'image/webp') + "')")
+  // Reiter "WM" (css/wm.css) haengt einfach hinten an.
+  + '\n' + read('css/wm.css');
 // js/kamera.js bleibt bewusst draussen: die Kamera-Kopplung braucht den
 // Server als Vermittler - in der Einzeldatei gaebe es nur einen toten Knopf.
 // Die Checkout-Engine liegt doppelt im Buendel: als Skript auf der Seite und
@@ -43,7 +45,11 @@ const quelltext = (t) => JSON.stringify(t).replace(/<\//g, '<\\/');
    wuerde das Inline-Skript im Buendel beenden. */
 const js = [read('js/liga-sdm.js').replace(/<\//g, '<\\/'), read('js/liga-daten.js'), read('js/sound.js'), engineSrc,
   'window.__CHECKOUT_ENGINE_SRC = ' + quelltext(engineSrc) + ';\nwindow.__CHECKOUT_WORKER_SRC = ' + quelltext(workerSrc) + ';',
-  read('js/checkout.js'), read('js/app.js')]
+  read('js/checkout.js'),
+  /* Reiter "WM": ohne Server nur der Spielplan aus js/wm-daten.js; das Logo
+     der Eingangs-Animation kommt eingebettet (keine Nachbardatei). */
+  read('js/wm-daten.js').replace(/<\//g, '<\\/'), read('js/wm.js').replace("'icons/wm-logo.webp'", () => JSON.stringify(einbetten('icons/wm-logo.webp', 'image/webp'))),
+  read('js/app.js')]
   // Ohne Nachbardateien gibt es keinen Service Worker zu registrieren. Der
   // Block (mit Update-Logik, eigene Funktionen darin) endet mit der
   // schliessenden Klammer auf Einrueckung 2 vor dem Test-Kommentar.

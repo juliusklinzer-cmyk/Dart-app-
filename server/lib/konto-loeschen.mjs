@@ -33,7 +33,7 @@ export function kontoLoeschen(db, userId) {
     const jetzt = new Date().toISOString();
 
     for (const t of ['sessions', 'push_abos', 'benachrichtigungen', 'mitteilung_log', 'mail_log',
-      'passwort_resets', 'liga_zusagen']) {
+      'passwort_resets', 'liga_zusagen', 'wm_tipp', 'wm_bonus', 'wm_teilnahme']) {
       db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(userId);
     }
     /* Offene Turniere: aus der Teilnehmerliste raus. Beendete behalten ihn,

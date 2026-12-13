@@ -1,0 +1,169 @@
+/*
+ * Test des Reiters "WM" (Tippspiel): Punkte, Sperren, Rangliste, Topf,
+ * Tipp-Gaeste per Einladungslink. Startet den Server zweimal gegen eine
+ * Wegwerf-Datenbank, jeweils mit fester Uhrzeit (DARTS_WM_JETZT).
+ *
+ * Aufruf: npm run test:wm
+ */
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hashPassword } from '../server/lib/password.mjs';
+import * as W from '../server/lib/wm.mjs';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const PORT = Number(process.env.TEST_PORT) || 3197;
+const BASIS = 'http://127.0.0.1:' + PORT;
+const CODE = 'wm-test-einladung';
+let fehler = 0, geprueft = 0;
+function ok(b, was) { geprueft++; if (b) console.log('  ok   ' + was); else { fehler++; console.log('  FEHL ' + was); } }
+function gleich(ist, soll, was) { ok(JSON.stringify(ist) === JSON.stringify(soll), was + (JSON.stringify(ist) === JSON.stringify(soll) ? '' : ' (war: ' + JSON.stringify(ist) + ', erwartet: ' + JSON.stringify(soll) + ')')); }
+
+function geraet() {
+  let cookie = '';
+  return {
+    async ruf(methode, pfad, body) {
+      const kopf = { 'X-Darts-App': '1' };
+      if (cookie) kopf.Cookie = cookie;
+      if (body !== undefined) kopf['Content-Type'] = 'application/json';
+      const res = await fetch(BASIS + pfad, { method: methode, headers: kopf, body: body === undefined ? undefined : JSON.stringify(body) });
+      for (const c of (res.headers.getSetCookie ? res.headers.getSetCookie() : [])) { const p = c.split(';')[0]; cookie = p.endsWith('=') ? '' : p; }
+      let daten = null; try { daten = await res.json(); } catch (e) { /* leer */ }
+      return { status: res.status, daten };
+    }
+  };
+}
+
+const IMPORT_TOKEN = 'wm-import-test-token';
+async function imp(token, body) {
+  const r = await fetch(BASIS + '/api/wm/import', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
+  return { status: r.status, daten: await r.json().catch(() => ({})) };
+}
+async function starte(dbDatei, jetzt) {
+  const proc = spawn(process.execPath, [path.join(ROOT, 'server', 'main.mjs')], {
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DARTS_DB: dbDatei, DARTS_INVITE_HASH: hashPassword(CODE),
+      DARTS_SECURE_COOKIES: '0', DARTS_WM_JETZT: jetzt,
+      DARTS_WM_IMPORT_HASH: crypto.createHash('sha256').update(IMPORT_TOKEN).digest('hex'), DARTS_LIGA_JETZT_TEST: '1', NODE_ENV: 'test' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  proc.stdout.on('data', () => {});
+  proc.stderr.on('data', (d) => process.stderr.write(d));
+  for (let i = 0; i < 100; i++) {
+    if (proc.exitCode !== null) throw new Error('Server abgestuerzt');
+    try { if ((await fetch(BASIS + '/api/ping')).ok) return proc; } catch (e) { /* noch nicht */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('Server kam nicht hoch');
+}
+function stoppe(proc) { return new Promise((r) => { proc.on('exit', r); proc.kill(); }); }
+
+async function main() {
+  console.log('Regeln (server/lib/wm.mjs)');
+  const d = W.ladeWmDaten();
+  gleich(W.tippPunkte(d, { a: 3, b: 1 }, { a: 3, b: 1 }), 4, 'exakt 3:1 = 4');
+  gleich(W.tippPunkte(d, { a: 3, b: 0 }, { a: 3, b: 1 }), 3, '3:0 bei 3:1 = 3 (knapp)');
+  gleich(W.tippPunkte(d, { a: 3, b: 2 }, { a: 3, b: 1 }), 3, '3:2 bei 3:1 = 3 (knapp)');
+  gleich(W.tippPunkte(d, { a: 4, b: 0 }, { a: 4, b: 3 }), 2, '4:0 bei 4:3 = 2 (nur Sieger)');
+  gleich(W.tippPunkte(d, { a: 1, b: 3 }, { a: 3, b: 1 }), 0, 'falscher Sieger = 0');
+  ok(W.ergebnisGueltig(d, 'R1', 3, 2) && !W.ergebnisGueltig(d, 'R1', 3, 3) && !W.ergebnisGueltig(d, 'R1', 4, 0) && W.ergebnisGueltig(d, 'R3', 4, 0), 'gueltige Ergebnisse je Runde');
+  const sp = W.baueSpiele(d, new Map());
+  gleich(sp.length, 127, '127 Spiele (64 + 32 + 16 + 8 + 4 + 2 + 1)');
+  const r201 = sp.find((m) => m.id === 'r2-01');
+  gleich([r201.a, r201.b], ['Luke Littler', 'Adam Sevada'], 'Runde 2 aus dem Turnierbaum (Sieger 1 und 2)');
+  ok(!W.zaehlt(d, sp.find((m) => m.id === 'r1-01')), 'Spiel vom 11.12. zaehlt nicht (vor Tippstart)');
+  gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
+  gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-wm-'));
+  const dbDatei = path.join(tmp, 'test.db');
+  let proc = await starte(dbDatei, '2026-12-14T10:00:00+01:00');
+  try {
+    console.log('API vor der Session (14.12., 10:00)');
+    const anna = geraet(), ben = geraet();
+    gleich((await anna.ruf('POST', '/api/register', { invite: CODE, email: 'anna@test.de', name: 'Anna', password: 'geheim-1234567' })).status, 201, 'Anna registriert');
+    gleich((await ben.ruf('POST', '/api/register', { invite: CODE, email: 'ben@test.de', name: 'Ben', password: 'geheim-1234567' })).status, 201, 'Ben registriert');
+    const db = new DatabaseSync(dbDatei);
+    db.prepare("UPDATE users SET rolle = 'admin' WHERE email = 'anna@test.de'").run();
+    gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 1 })).status, 403, 'Tipp ohne Teilnahme abgelehnt');
+    gleich((await anna.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Anna nimmt teil');
+    gleich((await ben.ruf('POST', '/api/wm/teilnahme', { dabei: true })).status, 200, 'Ben nimmt teil');
+    gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 1 })).status, 200, 'Anna tippt Huybrechts 3:1');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 0 })).status, 200, 'Ben tippt 3:0');
+    gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 3 })).status, 400, 'ungueltiges Ergebnis 3:3 abgelehnt');
+    gleich((await anna.ruf('PUT', '/api/wm/tipp/r1-01', { a: 3, b: 0 })).status, 409, 'Spiel vor Tippstart nicht tippbar');
+    gleich((await anna.ruf('PUT', '/api/wm/bonus', { art: 'hf1', spieler: 'Luke Littler' })).status, 200, 'Bonus: Littler in Viertel 1');
+    gleich((await anna.ruf('PUT', '/api/wm/bonus', { art: 'hf2', spieler: 'Luke Littler' })).status, 400, 'Bonus: falsches Viertel abgelehnt');
+    gleich((await anna.ruf('PUT', '/api/wm/bonus', { art: 'hf1', spieler: 'James Wade' })).status, 409, 'Bonus: ausgeschiedener Spieler abgelehnt');
+    let g = (await ben.ruf('GET', '/api/wm')).daten;
+    const s28 = g.spiele.find((m) => m.id === 'r1-28');
+    ok(s28.offen && s28.meinTipp && s28.meinTipp.b === 0, 'Ben sieht seinen offenen Tipp');
+    ok(!s28.tipps, 'fremde Tipps vor der Sperre unsichtbar');
+    gleich(g.ich.darfPflegen, false, 'Ben darf keine Ergebnisse pflegen');
+    gleich((await ben.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1 } })).status, 403, 'Ergebnis pflegen ohne Admin abgelehnt');
+
+    console.log('WM-Einladung und Tipp-Gast');
+    const e = await ben.ruf('POST', '/api/einladungen', { art: 'wm' });
+    ok(e.status === 201 && /^e_/.test(e.daten.token), 'Ben erzeugt WM-Link');
+    const e2 = await ben.ruf('POST', '/api/einladungen', { art: 'wm' });
+    gleich(e2.daten.token, e.daten.token, 'zweiter Abruf liefert denselben Link');
+    const cara = geraet(), dirk = geraet();
+    gleich((await cara.ruf('POST', '/api/register', { invite: e.daten.token, email: 'cara@test.de', name: 'Cara', password: 'geheim-1234567' })).status, 201, 'Cara registriert ueber WM-Link');
+    gleich((await dirk.ruf('POST', '/api/register', { invite: e.daten.token, email: 'dirk@test.de', name: 'Dirk', password: 'geheim-1234567' })).status, 201, 'Dirk nutzt denselben Link');
+    const me = (await cara.ruf('GET', '/api/me')).daten;
+    ok(me && (me.nutzer || me).nurWm === true, 'Cara ist Tipp-Gast (nurWm)');
+    gleich((await cara.ruf('GET', '/api/users')).status, 403, 'Tipp-Gast sieht keine Spielerliste');
+    gleich((await cara.ruf('GET', '/api/kasse')).status, 403, 'Tipp-Gast sieht keine Kasse');
+    const ul = (await ben.ruf('GET', '/api/users')).daten;
+    ok(JSON.stringify(ul).indexOf('Cara') < 0, 'Tipp-Gast steht in keiner Mannschaftsliste');
+    g = (await cara.ruf('GET', '/api/wm')).daten;
+    ok(g.ich.dabei && g.rangliste.length === 4, 'Cara ist automatisch im Tippspiel der Mannschaft (4 Teilnehmende)');
+    gleich((await cara.ruf('PUT', '/api/wm/tipp/r1-28', { a: 1, b: 3 })).status, 200, 'Cara tippt');
+    gleich((await anna.ruf('PUT', '/api/wm/bezahlt/' + g.ich.id, { bezahlt: true })).status, 200, 'Admin hakt Caras Einsatz ab');
+    db.close();
+  } finally { await stoppe(proc); }
+
+  proc = await starte(dbDatei, '2026-12-14T20:30:00+01:00');
+  try {
+    console.log('API nach Sessionbeginn (14.12., 20:30)');
+    const anna = geraet(), ben = geraet();
+    await anna.ruf('POST', '/api/login', { email: 'anna@test.de', password: 'geheim-1234567' });
+    await ben.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' });
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 2 })).status, 409, 'Tipp nach Sessionbeginn gesperrt');
+    let g = (await ben.ruf('GET', '/api/wm')).daten;
+    gleich((g.spiele.find((m) => m.id === 'r1-28').tipps || []).length, 3, 'nach der Sperre sieht Ben alle drei Tipps');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1, avgA: '95,5', avgB: 90 } })).status, 200, 'Anna traegt 3:1 ein');
+    g = (await ben.ruf('GET', '/api/wm')).daten;
+    const rl = g.rangliste.map((z) => z.name + ':' + z.punkte + ':' + z.platz);
+    gleich(rl.slice(0, 3), ['Anna:4:1', 'Ben:3:2', 'Cara:0:3'], 'Rangliste nach dem Ergebnis');
+    gleich(g.spiele.find((m) => m.id === 'r1-28').erg.avgA, 95.5, 'Average mit Komma uebernommen');
+    gleich(g.topf.summe, 5, 'Topf: nur Caras Einsatz bezahlt');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 1, b: 3 } })).status, 200, 'Korrektur auf 1:3');
+    g = (await ben.ruf('GET', '/api/wm')).daten;
+    gleich(g.rangliste[0].name + ':' + g.rangliste[0].punkte, 'Cara:4', 'Korrektur wirkt sofort, nichts doppelt');
+    gleich((await anna.ruf('POST', '/api/wm/teilnahme', { dabei: false })).status, 409, 'Austreten mit gesperrtem Tipp abgelehnt');
+    /* Import (nach der Session, aus dem Match Centre) */
+    gleich((await imp(null, { ergebnisse: [] })).status, 401, 'Import ohne Schluessel abgelehnt');
+    gleich((await imp('falsch', { ergebnisse: [] })).status, 401, 'Import mit falschem Schluessel abgelehnt');
+    let im = await imp(IMPORT_TOKEN, { ergebnisse: [
+      { a: 'Derek Coulson', b: 'Rob Cross', sa: 1, sb: 3, statistik: { a: { avg: 88.1 }, b: { avg: '97,4', f9: 104.7, s180: 4, s140: 9, s100: 20, coVers: 24, coTreffer: 10, coHoch: 144 } } },
+      { a: 'Kim Huybrechts', b: 'Haruki Muramatsu', sa: 3, sb: 0 },
+      { a: 'Niemand', b: 'Keiner', sa: 3, sb: 0 },
+      { a: 'Ross Smith', b: 'Rusty-Jake Rodriguez', sa: 3, sb: 3 }
+    ] });
+    gleich(im.status, 200, 'Import mit Schluessel');
+    gleich([im.daten.gespeichert, im.daten.konflikt, im.daten.unbekannt.length, im.daten.ungueltig.length], [['r1-15'], ['Kim Huybrechts – Haruki Muramatsu'], 1, 1], 'Import: gespeichert, Konflikt mit Handeintrag, unbekannt, ungueltig');
+    g = (await ben.ruf('GET', '/api/wm')).daten;
+    const s15 = g.spiele.find((m) => m.id === 'r1-15');
+    gleich([s15.erg.a, s15.erg.b, s15.erg.avgA, s15.erg.statistik.a.coHoch, s15.erg.statistik.a.f9], [3, 1, 97.4, 144, 104.7], 'Import dreht die Seiten passend zum Spielplan');
+    im = await imp(IMPORT_TOKEN, { ergebnisse: [{ a: 'Rob Cross', b: 'Derek Coulson', sa: 3, sb: 1, statistik: { a: { avg: '97,4', f9: 104.7, s180: 4, s140: 9, s100: 20, coVers: 24, coTreffer: 10, coHoch: 144 }, b: { avg: 88.1 } } }] });
+    gleich(im.daten.unveraendert, ['r1-15'], 'zweiter Import desselben Stands aendert nichts');
+  } finally { await stoppe(proc); }
+
+  console.log('\n' + (geprueft - fehler) + ' von ' + geprueft + ' Pruefungen ok');
+  process.exit(fehler ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

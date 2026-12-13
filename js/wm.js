@@ -1,0 +1,796 @@
+/*
+ * Reiter "WM": Darts-WM 2026/27 mit Tippspiel (Entwurf "WM", 13.12.2026).
+ *
+ * Eigener Bereich wie die Liga: oben nur die WM-Reiter (Spielplan,
+ * Tippspiel, Rangliste, Regeln), an Stelle des Logos ein Zurueck-Pfeil in
+ * die App (am Handy nicht - dort steht unten die normale Leiste).
+ *
+ * Daten: GET /api/wm (server/lib/wm-api.mjs). Ohne Server (Doppelklick,
+ * Einzeldatei) zeigt der Reiter nur Runde 1 aus js/wm-daten.js, ohne Tipps.
+ * Gesperrt und gerechnet wird immer auf dem Server; hier nur angezeigt.
+ *
+ * Sichtbar im Menue von WM_DATEN.menueAb bis menueBis (zwei Wochen nach
+ * dem Finale), danach nur noch als Rueckblick in der Statistik.
+ */
+(function () {
+  'use strict';
+  var D = window.WM_DATEN;
+  if (!D) return;
+
+  var K_STAND = 'okki-wm-stand';
+  var K_INTRO = 'okki-wm-intro';
+  var K_ERKL = 'okki-wm-erklaert';
+  var K_TON = 'okki-wm-ton';
+  var K_PLATZ = 'okki-wm-platz';
+  var K_FERTIG = 'okki-wm-fertig';
+  var TAKT = 60000;
+  /* Offizielles WM-Logo (Julius 13.12.): nur in der Eingangs-Animation. */
+  var LOGO = 'icons/wm-logo.webp';
+
+  var api = { tonAn: function () { return true; }, render: function () {}, zu: function () {} };
+  var W = {
+    tab: 'plan', tag: null, detail: null, stand: null, quelle: null, laedt: false, fehler: '',
+    versatz: 0, geladenAm: 0, bonusWahl: null, einladung: null, meldung: '', erkl: 0, einst: false,
+    aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null
+  };
+
+  function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function jetzt() { return Date.now() + W.versatz; }
+  function heuteIso(t) {
+    var d = new Date(t == null ? jetzt() : t);
+    try { return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var WT_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  function tagDatum(iso) { return new Date(iso + 'T12:00:00'); }
+  function kurzDatum(iso) { var p = iso.split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.'; }
+  function wochentag(iso, lang) { return (lang ? WT_LANG : WT)[tagDatum(iso).getDay()]; }
+  function sessionZeit(tag, s) {
+    var x = D.sessionZeiten && D.sessionZeiten[tag];
+    return (x && x[s]) || D.sessions[s] || '';
+  }
+  /* "20.12., 13:45 Uhr" aus einem ISO-Zeitpunkt mit +01:00 */
+  function zeitText(iso) { var t = iso.slice(0, 10), h = iso.slice(11, 16); return kurzDatum(t) + ', ' + h + ' Uhr'; }
+  /* Beginn eines Spiels: Session-Beginn plus eine Stunde je Spiel davor. */
+  function spielZeit(m) {
+    var z = sessionZeit(m.tag, m.s);
+    if (!z) return '';
+    var p = z.split(':'), h = Number(p[0]) + Math.max(0, (m.nr || 1) - 1);
+    return (h < 10 ? '0' : '') + h + ':' + p[1];
+  }
+  function euro(n) { return (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0).replace('.', ',') + ' €'; }
+  function nachname(n) { var t = String(n || '').split(' '); return t.length > 1 ? t.slice(1).join(' ') : n; }
+  function rundeName(r) { return (D.runden[r] && D.runden[r].name) || r; }
+  function saetze(r) { return (D.runden[r] && D.runden[r].saetze) || 3; }
+
+  /* ---------- Zeitfenster ---------- */
+  function sichtbar() { var h = heuteIso(Date.now()); return h >= D.menueAb && h <= D.menueBis; }
+  function rueckblick() { return heuteIso(Date.now()) > D.menueBis; }
+
+  /* ---------- Daten ---------- */
+  function konto() { return window.DartKonto && window.DartKonto.nutzer ? window.DartKonto.nutzer() : null; }
+
+  /* Ohne Server: Runde 1 aus den festen Daten. */
+  function offlineStand() {
+    var sp = D.r1.map(function (x) {
+      var z = sessionZeit(x.tag, x.s);
+      var start = Date.parse(x.tag + 'T' + z + ':00+01:00');
+      var m = { id: x.id, runde: 'R1', q: x.q, a: x.a, b: x.b, sa: x.sa || null, tag: x.tag, s: x.s, nr: x.nr, start: start, erg: x.erg || null, live: false };
+      m.fertig = !!(m.erg && (m.erg.a === 3 || m.erg.b === 3));
+      m.sieger = m.fertig ? (m.erg.a > m.erg.b ? m.a : m.b) : null;
+      return m;
+    });
+    return { wm: D, jetzt: Date.now(), spiele: sp, ausgeschieden: [], ich: null, bonus: null, rangliste: [], topf: null, paypal: '' };
+  }
+
+  function cacheLaden() {
+    if (W.stand) return;
+    var roh = lies(K_STAND);
+    if (roh) {
+      try {
+        var s = JSON.parse(roh);
+        var k = konto();
+        if (s && s.spiele && (!s.ich || !k || s.ich.id === k.id)) { W.stand = s; W.quelle = 'cache'; W.versatz = 0; return; }
+      } catch (e) { /* kaputt: neu holen */ }
+    }
+    W.stand = offlineStand(); W.quelle = 'offline';
+  }
+
+  function fertigMerken(s) {
+    var jetztFertig = {};
+    s.spiele.forEach(function (m) { if (m.fertig) jetztFertig[m.id] = 1; });
+    var vorher = W.zuletztFertig;
+    if (!vorher) { try { vorher = JSON.parse(lies(K_FERTIG) || 'null'); } catch (e) { vorher = null; } }
+    W.neuFertig = {};
+    if (vorher) Object.keys(jetztFertig).forEach(function (id) { if (!vorher[id]) W.neuFertig[id] = 1; });
+    W.zuletztFertig = jetztFertig;
+    schreib(K_FERTIG, JSON.stringify(jetztFertig));
+  }
+
+  function laden(still) {
+    if (!window.DartKonto || !konto()) { cacheLaden(); if (!still) zeichnen(); return Promise.resolve(); }
+    if (W.laedt) return W.laedt;
+    W.laedt = window.DartKonto.ruf('GET', '/api/wm').then(function (s) {
+      W.laedt = false;
+      W.versatz = (s.jetzt || Date.now()) - Date.now();
+      W.stand = s; W.quelle = 'server'; W.fehler = ''; W.geladenAm = Date.now();
+      fertigMerken(s);
+      schreib(K_STAND, JSON.stringify(s));
+      zeichnen(true);
+    }).catch(function (e) {
+      W.laedt = false;
+      cacheLaden();
+      W.fehler = e && e.status ? (e.message || 'Der Server hat abgelehnt.') : 'Keine Verbindung – du siehst den letzten Stand.';
+      zeichnen(true);
+    });
+    return W.laedt;
+  }
+
+  function senden(methode, pfad, body, ok) {
+    if (!window.DartKonto) return Promise.resolve();
+    return window.DartKonto.ruf(methode, pfad, body).then(function (d) {
+      if (ok) ok(d);
+      return laden(true);
+    }).catch(function (e) {
+      W.meldung = (e && e.message) || 'Das hat nicht geklappt.';
+      laden(true);
+    });
+  }
+
+  function spiel(id) { return W.stand ? W.stand.spiele.filter(function (m) { return m.id === id; })[0] : null; }
+  function offen(m) {
+    if (!W.stand || !W.stand.ich || !m.offen) return false;
+    return m.start == null || jetzt() < m.start;
+  }
+
+  /* ---------- Bausteine ---------- */
+  var PFEIL = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+
+  function ergebnisse(runde) {
+    var n = saetze(runde), a = [], b = [];
+    for (var i = 0; i < n; i++) { a.push([n, i]); b.push([i, n]); }
+    return { a: a, b: b };
+  }
+
+  function tippChips(m, mein, gross) {
+    var e = ergebnisse(m.runde);
+    function chip(x) {
+      var an = mein && mein.a === x[0] && mein.b === x[1];
+      return '<button type="button" class="wm-chip' + (an ? ' an' : '') + '" data-action="wm-tipp" data-id="' + m.id + '" data-a="' + x[0] + '" data-b="' + x[1] + '" aria-pressed="' + (an ? 'true' : 'false') + '">' + x[0] + ':' + x[1] + '</button>';
+    }
+    return '<div class="wm-chips' + (gross ? ' gross' : '') + '">' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.a)) + '</span>' + e.a.map(chip).join('') + '</div>' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.b)) + '</span>' + e.b.map(chip).join('') + '</div>' +
+      '</div>';
+  }
+
+  function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
+
+  function karte(m) {
+    var fertig = m.fertig, live = m.live && m.erg;
+    var mitte;
+    if (fertig) mitte = '<span class="wm-erg' + (W.neuFertig[m.id] ? ' wm-neu' : '') + '">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>';
+    else if (live) mitte = '<span class="wm-live">LIVE</span><span class="wm-erg">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>' + (m.liveLegs && m.liveLegs[0] != null ? '<small>Legs ' + m.liveLegs[0] + ':' + m.liveLegs[1] + '</small>' : '');
+    else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
+    function seite(name, seed, gewonnen, verloren) {
+      return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
+    }
+    var unten = '';
+    if (m.meinTipp) {
+      unten = '<span class="wm-mein">Dein Tipp ' + m.meinTipp.a + ':' + m.meinTipp.b + (m.meinePunkte != null ? ' · <b class="' + (m.meinePunkte > 0 ? 'plus' : '') + '">' + punkteText(m.meinePunkte) + '</b>' : '') + '</span>';
+    } else if (offen(m) && W.stand.ich && W.stand.ich.dabei) {
+      unten = '<span class="wm-mein offen">Noch nicht getippt</span>';
+    } else if (!m.zaehlt && W.quelle !== 'offline' && m.start != null) {
+      unten = '<span class="wm-mein leise">zählt nicht (vor dem Tippstart)</span>';
+    }
+    return '<button type="button" class="wm-karte' + (live ? ' ist-live' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' +
+      '<span class="wm-zeile">' + seite(m.a, m.sa, fertig && m.sieger === m.a, fertig && m.sieger !== m.a) +
+      '<span class="wm-mitte">' + mitte + '</span>' +
+      seite(m.b, m.sb, fertig && m.sieger === m.b, fertig && m.sieger !== m.b) + '</span>' +
+      (unten ? '<span class="wm-unten">' + unten + '</span>' : '') + '</button>';
+  }
+
+  /* ---------- Spielplan ---------- */
+  function standardTag() {
+    var h = heuteIso();
+    var tage = D.tage.map(function (t) { return t.tag; });
+    if (tage.indexOf(h) >= 0) return h;
+    if (h < tage[0]) return tage[0];
+    for (var i = 0; i < tage.length; i++) if (tage[i] > h) return tage[i];
+    return tage[tage.length - 1];
+  }
+
+  function htmlPlan() {
+    if (!W.tag) W.tag = standardTag();
+    var s = W.stand;
+    var heute = heuteIso();
+    var leiste = D.tage.map(function (t) {
+      var n = s.spiele.filter(function (m) { return m.tag === t.tag; }).length;
+      return '<button type="button" class="wm-tag' + (t.tag === W.tag ? ' an' : '') + (t.tag === heute ? ' heute' : '') + '" data-action="wm-tag" data-tag="' + t.tag + '" aria-pressed="' + (t.tag === W.tag) + '">' +
+        '<small>' + (t.tag === heute ? 'Heute' : wochentag(t.tag)) + '</small><b>' + kurzDatum(t.tag) + '</b><i>' + (n ? n + ' Sp.' : esc(t.runde === 'F' ? 'Finale' : t.runde)) + '</i></button>';
+    }).join('');
+    var tagInfo = D.tage.filter(function (t) { return t.tag === W.tag; })[0] || { runde: '' };
+    var amTag = s.spiele.filter(function (m) { return m.tag === W.tag; });
+    var sess = ['N', 'A'].map(function (k) {
+      var ms = amTag.filter(function (m) { return m.s === k; }).sort(function (x, y) { return (x.nr || 9) - (y.nr || 9); });
+      if (!ms.length) return '';
+      return '<section class="wm-session"><h3>' + (k === 'N' ? 'Nachmittag' : 'Abend') + ' <span>' + esc(sessionZeit(W.tag, k)) + ' Uhr</span></h3>' +
+        ms.map(karte).join('') + '</section>';
+    }).join('');
+    if (!sess) sess = '<p class="wm-leer">Für diesen Tag sind noch keine Begegnungen angesetzt.' + (s.ich && s.ich.darfPflegen ? ' Unten kannst du Spiele ansetzen.' : ' Sie erscheinen, sobald ein Team-Admin sie einträgt.') + '</p>';
+    /* Spiele der Runde dieses Tages ohne Termin */
+    var ohne = s.spiele.filter(function (m) { return m.runde === tagInfo.runde && !m.tag; });
+    var ohneHtml = '';
+    if (ohne.length && W.quelle !== 'offline') {
+      ohneHtml = '<section class="wm-session wm-ohne"><h3>' + esc(rundeName(tagInfo.runde)) + ' · noch ohne Termin</h3>' + ohne.map(karte).join('') + '</section>';
+    }
+    return '<div class="wm-tage" id="wm-tage">' + leiste + '</div>' +
+      '<div class="wm-tagkopf"><h2>' + wochentag(W.tag, true) + ', ' + kurzDatum(W.tag) + '</h2><span>' + esc(rundeName(tagInfo.runde)) + '</span></div>' +
+      sess + ohneHtml;
+  }
+
+  /* ---------- Detail ---------- */
+  function htmlDetail() {
+    var m = spiel(W.detail);
+    if (!m) { W.detail = null; return htmlPlan(); }
+    var s = W.stand, ich = s.ich;
+    var kopf = '<button type="button" class="wm-zurueck-text" data-action="wm-detail-zu">' + PFEIL + '<span>' + (m.tag ? wochentag(m.tag) + ' ' + kurzDatum(m.tag) : 'Zurück') + '</span></button>';
+    var info = rundeName(m.runde) + ' · Best of ' + (2 * saetze(m.runde) - 1) + ' Sätze' +
+      (m.tag ? ' · ' + wochentag(m.tag, true) + ', ' + kurzDatum(m.tag) + (m.s ? ', ' + sessionZeit(m.tag, m.s) + ' Uhr' + (m.nr ? ' (Spiel ' + m.nr + ', ca. ' + spielZeit(m) + ' Uhr)' : '') : '') : ' · Termin folgt');
+    function seite(name, seed, avg, gew) {
+      return '<div class="wm-dseite' + (gew ? ' sieg' : '') + '"><b>' + (name ? esc(name) : '<em>' + '</em>') + '</b>' + (seed ? '<small>Gesetzt ' + seed + '</small>' : '<small>&nbsp;</small>') +
+        (avg ? '<span class="wm-avg">Ø ' + String(avg).replace('.', ',') + '</span>' : '') + '</div>';
+    }
+    var vonText = function (von) { return von && von.length ? 'Sieger ' + von.map(nachname).map(esc).join(' / ') : ''; };
+    var mitte = m.erg ? '<span class="wm-erg gross">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>' + (m.live ? '<span class="wm-live">LIVE</span>' : '<small>Endstand</small>')
+      : '<span class="wm-zeit gross">' + (m.tag && m.s ? esc(sessionZeit(m.tag, m.s)) : '–') + '</span><small>' + (m.start ? 'Session-Beginn' : '') + '</small>';
+    var html = kopf + '<div class="wm-detail"><p class="wm-dinfo">' + esc(info) + '</p>' +
+      '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a) +
+      '<div class="wm-dmitte">' + mitte + '</div>' +
+      seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b) + '</div>';
+    if (m.quoten) html += '<p class="wm-quoten">Quoten: ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b> · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b></p>';
+    if (m.erg && m.erg.statistik) html += htmlStatistik(m);
+
+    /* Tippen */
+    if (W.quelle === 'offline') {
+      html += '<p class="wm-hinweis">Zum Tippen bitte mit Konto und Netz öffnen.</p>';
+    } else if (!m.zaehlt && m.start != null) {
+      html += '<p class="wm-hinweis">Dieses Spiel zählt nicht fürs Tippspiel – getippt wird ab der Session am ' + zeitText(D.tippStart) + '.</p>';
+    } else if (offen(m)) {
+      if (ich && ich.dabei) {
+        html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, m.meinTipp, true) +
+          '<p class="wm-klein">Tipp-Schluss: ' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Bis dahin änderbar.' +
+          (m.meinTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p></section>';
+      } else if (ich && ich.darfBeitreten) {
+        html += '<section class="wm-block"><p>Mittippen? Einsatz ' + euro(D.einsatz) + ', alles läuft hier in der App.</p><button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button></section>';
+      }
+    } else if (m.meinTipp) {
+      html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
+    } else if (!m.a || !m.b) {
+      html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
+    }
+    /* Tipps der anderen (erst ab Beginn der Session) */
+    if (m.tipps && m.tipps.length) {
+      html += '<section class="wm-block"><h3>Alle Tipps</h3><div class="wm-tippliste">' + m.tipps.map(function (t) {
+        return '<div class="wm-tippzeile' + (ich && t.id === ich.id ? ' ich' : '') + '"><span>' + esc(t.name) + '</span><b>' + t.a + ':' + t.b + '</b><i class="' + (t.punkte > 0 ? 'plus' : '') + '">' + (t.punkte == null ? '' : punkteText(t.punkte)) + '</i></div>';
+      }).join('') + '</div></section>';
+    }
+    if (ich && ich.darfPflegen && m.a && m.b) html += htmlPflege(m);
+    else if (ich && ich.darfPflegen && !m.tag) html += htmlAnsetzen(m);
+    return html + '</div>';
+  }
+
+  /* Spiel-Statistik (nach der Session aus dem Match Centre uebernommen) */
+  function htmlStatistik(m) {
+    var st = m.erg.statistik, a = st.a || {}, b = st.b || {};
+    function z(v, nk) { return v == null ? '–' : (nk ? Number(v).toFixed(2).replace('.', ',') : String(v)); }
+    function co(q) {
+      if (q.coVers == null && q.coTreffer == null) return '–';
+      var t = q.coTreffer != null ? q.coTreffer : 0, v = q.coVers || 0;
+      return t + '/' + v + (v ? ' · ' + (Math.round(t / v * 1000) / 10).toString().replace('.', ',') + ' %' : '');
+    }
+    var zeilen = [
+      ['Average', z(a.avg, 1), z(b.avg, 1), a.avg, b.avg],
+      ['First 9', z(a.f9, 1), z(b.f9, 1), a.f9, b.f9],
+      ['180er', z(a.s180), z(b.s180), a.s180, b.s180],
+      ['140+', z(a.s140), z(b.s140), a.s140, b.s140],
+      ['100+', z(a.s100), z(b.s100), a.s100, b.s100],
+      ['Checkouts', co(a), co(b), a.coVers ? a.coTreffer / a.coVers : null, b.coVers ? b.coTreffer / b.coVers : null],
+      ['Höchstes Finish', z(a.coHoch), z(b.coHoch), a.coHoch, b.coHoch]
+    ].filter(function (r) { return r[1] !== '–' || r[2] !== '–'; });
+    if (!zeilen.length) return '';
+    return '<section class="wm-block wm-stat"><h3>Statistik</h3><div class="wm-stat-kopf"><span>' + esc(nachname(m.a)) + '</span><span></span><span>' + esc(nachname(m.b)) + '</span></div>' +
+      zeilen.map(function (r) {
+        var ba = r[3] != null && r[4] != null && r[3] > r[4], bb = r[3] != null && r[4] != null && r[4] > r[3];
+        return '<div class="wm-stat-zeile"><b class="' + (ba ? 'vorn' : '') + '">' + esc(r[1]) + '</b><span>' + esc(r[0]) + '</span><b class="' + (bb ? 'vorn' : '') + '">' + esc(r[2]) + '</b></div>';
+      }).join('') + '</section>';
+  }
+
+  /* Ergebnis von Hand (Team-Admin): so lange keine Datenquelle angeschlossen ist. */
+  function htmlPflege(m) {
+    var e = m.erg || {};
+    return '<section class="wm-block wm-pflege"><h3>Ergebnis eintragen <small>(nur Team-Admins)</small></h3>' +
+      '<div class="wm-felder">' +
+      '<label>' + esc(nachname(m.a)) + ' Sätze<input id="wm-pa" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.a != null ? e.a : '') + '"></label>' +
+      '<label>' + esc(nachname(m.b)) + ' Sätze<input id="wm-pb" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.b != null ? e.b : '') + '"></label>' +
+      '<label>Ø ' + esc(nachname(m.a)) + '<input id="wm-aa" type="text" inputmode="decimal" value="' + (e.avgA != null ? String(e.avgA).replace('.', ',') : '') + '"></label>' +
+      '<label>Ø ' + esc(nachname(m.b)) + '<input id="wm-ab" type="text" inputmode="decimal" value="' + (e.avgB != null ? String(e.avgB).replace('.', ',') : '') + '"></label>' +
+      '</div>' +
+      '<label class="wm-check"><input id="wm-live" type="checkbox"' + (m.live ? ' checked' : '') + '> läuft noch (Zwischenstand, zählt noch nicht)</label>' +
+      '<div class="wm-felder"><label>Legs ' + esc(nachname(m.a)) + '<input id="wm-la" type="number" inputmode="numeric" min="0" max="5" value="' + (m.liveLegs && m.liveLegs[0] != null ? m.liveLegs[0] : '') + '"></label>' +
+      '<label>Legs ' + esc(nachname(m.b)) + '<input id="wm-lb" type="number" inputmode="numeric" min="0" max="5" value="' + (m.liveLegs && m.liveLegs[1] != null ? m.liveLegs[1] : '') + '"></label></div>' +
+      '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-erg" data-id="' + m.id + '">Speichern</button>' +
+      (m.erg ? '<button type="button" class="wm-knopf leise" data-action="wm-erg-weg" data-id="' + m.id + '">Ergebnis löschen</button>' : '') + '</div>' +
+      (m.runde !== 'R1' ? htmlAnsetzen(m, true) : '') + '</section>';
+  }
+
+  function htmlAnsetzen(m, innen) {
+    var opt = D.tage.map(function (t) { return '<option value="' + t.tag + '"' + (m.tag === t.tag ? ' selected' : '') + '>' + wochentag(t.tag) + ' ' + kurzDatum(t.tag) + ' · ' + esc(t.runde) + '</option>'; }).join('');
+    var inhalt = '<h3>' + (innen ? 'Termin' : 'Ansetzen <small>(nur Team-Admins)</small>') + '</h3><div class="wm-felder">' +
+      '<label>Tag<select id="wm-st"><option value="">–</option>' + opt + '</select></label>' +
+      '<label>Session<select id="wm-ss"><option value="N"' + (m.s === 'N' ? ' selected' : '') + '>Nachmittag</option><option value="A"' + (m.s === 'A' ? ' selected' : '') + '>Abend</option></select></label>' +
+      '<label>Spiel Nr.<input id="wm-sn" type="number" inputmode="numeric" min="1" max="8" value="' + (m.nr || '') + '"></label></div>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-ansetzen" data-id="' + m.id + '">Termin speichern</button>';
+    return innen ? inhalt : '<section class="wm-block wm-pflege">' + inhalt + '</section>';
+  }
+
+  /* ---------- Tippspiel ---------- */
+  function htmlTipp() {
+    var s = W.stand, ich = s.ich;
+    if (W.quelle === 'offline' || !ich) return '<p class="wm-leer">Zum Tippspiel brauchst du ein Konto und einmal Netz.</p>';
+    var html = '';
+    if (!ich.dabei) {
+      html += '<section class="wm-block wm-teil"><h2>Tippspiel zur WM</h2>' +
+        '<ul><li>Jede Begegnung ab 14.12. exakt tippen (Sätze).</li><li>Bonus: 4 Halbfinalisten und der Weltmeister.</li>' +
+        '<li>Einsatz ' + euro(D.einsatz) + '. Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 seinen Einsatz zurück.</li></ul>' +
+        (ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button>' : '<p class="wm-hinweis">Beitreten ging bis zum Beginn von Runde 2.</p>') + '</section>';
+      return html;
+    }
+    /* Einsatz */
+    if (!ich.bezahlt) {
+      html += '<section class="wm-block wm-geld"><h3>Einsatz ' + euro(D.einsatz) + ' · offen</h3>' +
+        '<p>Bitte per PayPal an die Mannschaftskasse, Verwendungszweck <b>„WM-Tippspiel ' + esc(ich.name) + '“</b>. Der Kassenwart hakt es dann ab.</p>' +
+        (s.paypal && /^https:\/\//.test(s.paypal) ? '<a class="wm-knopf" href="' + esc(s.paypal) + '" target="_blank" rel="noopener">Mit PayPal zahlen</a>' : '<p class="wm-hinweis">Den PayPal-Link der Kasse hat noch niemand hinterlegt – frag den Kassenwart.</p>') +
+        '</section>';
+    } else {
+      html += '<p class="wm-ok">Du bist dabei · Einsatz bezahlt ✓</p>';
+    }
+    /* Bonus */
+    html += htmlBonus();
+    /* Offene Tipps */
+    var offene = s.spiele.filter(offen).sort(function (x, y) { return x.start - y.start || (x.nr || 9) - (y.nr || 9); });
+    html += '<section class="wm-block"><h3>Offene Tipps <small>' + offene.filter(function (m) { return !m.meinTipp; }).length + ' ohne Tipp</small></h3>';
+    if (!offene.length) html += '<p class="wm-klein">Gerade ist nichts zu tippen. Neue Spiele kommen, sobald sie angesetzt sind.</p>';
+    var tagVor = '';
+    offene.forEach(function (m) {
+      if (m.tag + m.s !== tagVor) {
+        tagVor = m.tag + m.s;
+        html += '<h4>' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr</h4>';
+      }
+      html += '<div class="wm-tippkarte"><button type="button" class="wm-tk-name" data-action="wm-detail" data-id="' + m.id + '">' + esc(m.a) + ' <i>–</i> ' + esc(m.b) + '</button>' + tippChips(m, m.meinTipp) + '</div>';
+    });
+    html += '</section>';
+    /* Freunde einladen */
+    if (!ich.nurWm && ich.darfBeitreten) {
+      html += '<section class="wm-block"><h3>Freunde einladen</h3><p class="wm-klein">Auch wer nicht in der Mannschaft ist, kann mittippen: Link schicken, Name und E-Mail eintragen, fertig. Diese Konten sehen nur den WM-Bereich.</p>' +
+        (W.einladung ? '<div class="wm-link-box"><input id="wm-einl" type="text" readonly value="' + esc(W.einladung) + '"><button type="button" class="wm-knopf" data-action="wm-einl-teilen">' + (navigator.share ? 'Teilen' : 'Kopieren') + '</button></div>'
+          : '<button type="button" class="wm-knopf leise" data-action="wm-einladen">Einladungs-Link erzeugen</button>') + '</section>';
+    }
+    return html;
+  }
+
+  function htmlBonus() {
+    var s = W.stand, b = s.bonus || {}, mein = b.mein || {};
+    var raus = {};
+    (s.ausgeschieden || []).forEach(function (n) { raus[n] = 1; });
+    var arten = [['hf1', 'Halbfinalist Viertel 1'], ['hf2', 'Halbfinalist Viertel 2'], ['hf3', 'Halbfinalist Viertel 3'], ['hf4', 'Halbfinalist Viertel 4'], ['wm', 'Weltmeister']];
+    var html = '<section class="wm-block"><h3>Bonus-Tipps <small>' + (b.offen ? 'bis ' + zeitText(D.bonusSchluss) : 'gesperrt') + '</small></h3>' +
+      '<p class="wm-klein">+' + D.punkte.halbfinalist + ' je richtigem Halbfinalisten (einer pro Turnierviertel), +' + D.punkte.weltmeister + ' für den Weltmeister.</p>';
+    arten.forEach(function (x) {
+      var wahl = mein[x[0]];
+      var stand = '';
+      if (wahl && b.stand) {
+        if (x[0] === 'wm' && b.stand.weltmeister) stand = b.stand.weltmeister === wahl ? ' ✓' : ' ✗';
+        else if (x[0] !== 'wm' && b.stand.halbfinalisten.indexOf(wahl) >= 0) stand = ' ✓';
+        else if (raus[wahl]) stand = ' ✗';
+      }
+      html += '<button type="button" class="wm-bonus' + (W.bonusWahl === x[0] ? ' an' : '') + '" data-action="wm-bonus-auf" data-art="' + x[0] + '"' + (b.offen ? '' : ' disabled') + '>' +
+        '<span>' + x[1] + '</span><b>' + (wahl ? esc(wahl) + stand : (b.offen ? 'wählen' : '–')) + '</b></button>';
+      if (W.bonusWahl === x[0] && b.offen) {
+        var q = x[0] === 'wm' ? 0 : Number(x[0].slice(2));
+        var namen = [];
+        D.r1.forEach(function (r) { if (!q || r.q === q) { namen.push([r.a, r.sa]); namen.push([r.b, null]); } });
+        namen = namen.filter(function (n) { return !raus[n[0]]; }).sort(function (p, r) { return (p[1] || 99) - (r[1] || 99) || p[0].localeCompare(r[0], 'de'); });
+        html += '<div class="wm-auswahl">' + namen.map(function (n) {
+          return '<button type="button" class="wm-chip' + (wahl === n[0] ? ' an' : '') + '" data-action="wm-bonus" data-art="' + x[0] + '" data-name="' + esc(n[0]) + '">' + esc(n[0]) + (n[1] ? ' <small>(' + n[1] + ')</small>' : '') + '</button>';
+        }).join('') + (wahl ? '<button type="button" class="wm-link" data-action="wm-bonus" data-art="' + x[0] + '" data-name="">Auswahl löschen</button>' : '') + '</div>';
+      }
+    });
+    if (b.alle) {
+      html += '<details class="wm-alle"><summary>Bonus-Tipps aller</summary>' + b.alle.map(function (p) {
+        var t = p.tipps || {};
+        return '<div class="wm-tippzeile"><span>' + esc(p.name) + '</span><small>' + ['hf1', 'hf2', 'hf3', 'hf4'].map(function (k) { return t[k] ? esc(nachname(t[k])) : '–'; }).join(', ') + ' · WM: ' + (t.wm ? esc(nachname(t.wm)) : '–') + '</small></div>';
+      }).join('') + '</details>';
+    }
+    return html + '</section>';
+  }
+
+  /* ---------- Rangliste ---------- */
+  function htmlRang() {
+    var s = W.stand, ich = s.ich;
+    if (W.quelle === 'offline' || !ich) return '<p class="wm-leer">Die Rangliste gibt es mit Konto und Netz.</p>';
+    var rl = s.rangliste || [];
+    var t = s.topf || { summe: 0, bezahlt: 0, teilnehmer: 0, platz1: 0, platz2: 0 };
+    var html = '<section class="wm-topf"><div><small>Topf</small><b>' + euro(t.summe) + '</b><span>' + t.bezahlt + ' von ' + t.teilnehmer + ' bezahlt</span></div>' +
+      '<div><small>1. Platz</small><b>' + euro(t.platz1) + '</b></div><div><small>2. Platz</small><b>' + euro(t.platz2) + '</b><span>Einsatz zurück</span></div></section>';
+    if (!rl.length) return html + '<p class="wm-leer">Noch niemand dabei. Sei die oder der Erste!</p>';
+    var vorher = W.platzVorher || {};
+    html += '<div class="wm-rang" id="wm-rang">' + rl.map(function (z, i) {
+      var alt = vorher[z.id];
+      var bew = alt && alt !== z.platz ? (alt > z.platz ? '<i class="hoch">▲' + (alt - z.platz) + '</i>' : '<i class="runter">▼' + (z.platz - alt) + '</i>') : '';
+      var kreis = '<span class="wm-av" style="background:hsl(' + (Number(z.hue) || 140) + ' 45% 32%)">' + esc(String(z.name || '?').slice(0, 2).toUpperCase()) + '</span>';
+      return '<div class="wm-rz' + (z.id === ich.id ? ' ich' : '') + (z.platz === 1 ? ' erster' : '') + '" data-rang-id="' + esc(z.id) + '" data-alt="' + (alt && alt !== z.platz ? alt : '') + '" data-index="' + i + '">' +
+        '<span class="wm-pl">' + z.platz + '.</span>' + kreis +
+        '<span class="wm-rn"><b>' + esc(z.name) + '</b><small>' + z.exakt + '× exakt · ' + z.getippt + ' gewertet' + (z.bonusPunkte ? ' · Bonus ' + z.bonusPunkte : '') + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
+        bew +
+        (ich.darfKasse ? '<button type="button" class="wm-bez' + (z.bezahlt ? ' an' : '') + '" data-action="wm-bezahlt" data-id="' + esc(z.id) + '" data-wert="' + (z.bezahlt ? 0 : 1) + '" aria-pressed="' + !!z.bezahlt + '">' + (z.bezahlt ? '€ ✓' : '€ offen') + '</button>'
+          : (z.bezahlt ? '' : '<span class="wm-offen" title="Einsatz offen">€?</span>')) +
+        '<span class="wm-pk">' + z.punkte + '</span></div>';
+    }).join('') + '</div>';
+    if (s.bonus && s.bonus.stand && s.bonus.stand.halbfinalisten.length) {
+      html += '<p class="wm-klein">Halbfinalisten bisher: ' + s.bonus.stand.halbfinalisten.map(esc).join(', ') + (s.bonus.stand.weltmeister ? ' · Weltmeister: <b>' + esc(s.bonus.stand.weltmeister) + '</b>' : '') + '</p>';
+    }
+    html += '<p class="wm-klein">Gleichstand: zuerst mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Teilen sich mehrere Platz 1, teilen sie den ganzen Topf.</p>';
+    return html;
+  }
+
+  /* Platzwechsel animieren (FLIP): die Zeilen starten an ihrem alten Platz
+     und gleiten an den neuen. */
+  function rangAnimieren() {
+    var box = $('wm-rang');
+    if (!box) return;
+    var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var zeilen = box.querySelectorAll('.wm-rz');
+    var hoehe = zeilen.length ? zeilen[0].getBoundingClientRect().height + 6 : 0;
+    var bewegt = false;
+    zeilen.forEach(function (z) {
+      var alt = Number(z.getAttribute('data-alt')), neu = Number(z.getAttribute('data-index')) + 1;
+      if (!alt) return;
+      /* alter Platz -> ungefaehre alte Zeile */
+      var d = (Math.min(alt, zeilen.length) - neu) * hoehe;
+      if (!d) { z.classList.add('wm-blitz'); return; }
+      bewegt = true;
+      if (reduziert) { z.classList.add('wm-blitz'); return; }
+      z.style.transition = 'none';
+      z.style.transform = 'translateY(' + d + 'px)';
+      z.classList.add('wm-blitz');
+    });
+    if (!bewegt || reduziert) return platzMerken();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setTimeout(function () {
+          zeilen.forEach(function (z) {
+            if (!z.style.transform) return;
+            z.style.transition = 'transform .8s cubic-bezier(.2,.9,.2,1)';
+            z.style.transform = '';
+          });
+          if (api.tonAn() && window.DartSound && window.DartSound.klick) window.DartSound.klick();
+        }, 350);
+      });
+    });
+    platzMerken();
+  }
+  function platzMerken() {
+    var rl = W.stand && W.stand.rangliste;
+    if (!rl || !rl.length) return;
+    var m = {};
+    rl.forEach(function (z) { m[z.id] = z.platz; });
+    schreib(K_PLATZ, JSON.stringify(m));
+  }
+
+  /* ---------- Regeln ---------- */
+  function htmlRegeln() {
+    var P = D.punkte;
+    return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
+      '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
+      '<li>Tipp-Schluss ist der Beginn der Session (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr). Danach sieht jede und jeder alle Tipps dieses Spiels.</li>' +
+      '<li>Spiele davor zählen für niemanden.</li></ul>' +
+      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li><li><b>' + P.knapp + '</b> – richtiger Sieger und die Sätze des Verlierers um höchstens einen daneben</li>' +
+      '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger</li></ul>' +
+      '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + ').</li></ul>' +
+      '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
+      '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Es zählen nur bezahlte Einsätze.</li>' +
+      '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
+      '<h3>Ergebnisse</h3><ul><li>Ergebnisse tragen Team-Admins nach jedem Spiel von Hand ein. Korrekturen wirken sofort, die Punkte werden neu gerechnet.</li>' +
+      '<li>Live-Stände Wurf für Wurf gibt es (noch) nicht.</li></ul>' +
+      '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
+      '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>';
+  }
+
+  /* ---------- Einstellungen (Zahnrad) ---------- */
+  function htmlEinst() {
+    var tonAus = lies(K_TON) === '0';
+    return '<button type="button" class="wm-zurueck-text" data-action="wm-einst">' + PFEIL + '<span>Fertig</span></button>' +
+      '<section class="wm-block"><h2>WM-Einstellungen</h2>' +
+      '<label class="wm-check"><input type="checkbox" data-action="wm-ton"' + (tonAus ? '' : ' checked') + '> Sound beim Start</label>' +
+      '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
+      (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>';
+  }
+
+  /* ---------- Erklaerung beim ersten Oeffnen ---------- */
+  var ERKL = [
+    ['Spielplan', 'Alle Spieltage oben zum Durchwischen. Gespielt: mit Ergebnis. Offen: mit Uhrzeit. Antippen zeigt Details.'],
+    ['Tippspiel', 'Jedes Spiel ab 14.12. exakt tippen, bis die Session beginnt. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + '.'],
+    ['Rangliste', 'Exakt 4, knapp 3, Sieger 2 Punkte. Platz 1 bekommt den Topf, Platz 2 den Einsatz zurück.']
+  ];
+  function htmlErkl() {
+    var i = W.erkl - 1, x = ERKL[i];
+    var letzte = i === ERKL.length - 1;
+    var punkte = ERKL.map(function (_, j) { return '<i class="' + (j === i ? 'an' : '') + '"></i>'; }).join('');
+    var dabei = W.stand && W.stand.ich && W.stand.ich.dabei;
+    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte">' +
+      '<div class="wm-erkl-kopf"><span>' + esc(x[0]) + ' · ' + (i + 1) + '/' + ERKL.length + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
+      '<h2>' + esc(x[0]) + '</h2><p>' + esc(x[1]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
+      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Am Tippspiel teilnehmen</button>' : '') +
+      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? 'Los geht’s' : 'Weiter') + '</button>' +
+      '</div></div>';
+  }
+
+  /* ---------- Zeichnen ---------- */
+  function zeichnen(vonLaden) {
+    var box = $('wm-inhalt');
+    if (!box || !W.aktiv) return;
+    /* Waehrend jemand tippt (Ergebnis-Felder), nicht unter dem Finger neu zeichnen. */
+    var fokus = document.activeElement;
+    if (vonLaden && fokus && box.contains(fokus) && /INPUT|SELECT|TEXTAREA/.test(fokus.tagName)) return;
+    if (!W.stand) cacheLaden();
+    var tabs = $('wm-tabs');
+    if (tabs) tabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', !W.einst && b.getAttribute('data-tab') === W.tab); });
+    var sub = $('wm-sub');
+    if (sub) sub.textContent = W.quelle === 'server' ? 'Stand ' + new Date(W.geladenAm).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : W.quelle === 'cache' ? 'letzter Stand' : '';
+    var rangVorher = null;
+    if (W.tab === 'rang' && !W.einst && !W.detail) {
+      try { rangVorher = JSON.parse(lies(K_PLATZ) || 'null'); } catch (e) { rangVorher = null; }
+      W.platzVorher = rangVorher;
+    }
+    var html = (W.fehler ? '<p class="wm-fehler">' + esc(W.fehler) + '</p>' : '') +
+      (W.meldung ? '<p class="wm-fehler" role="alert">' + esc(W.meldung) + ' <button type="button" class="wm-link" data-action="wm-meldung-zu">OK</button></p>' : '');
+    if (W.einst) html += htmlEinst();
+    else if (W.detail) html += htmlDetail();
+    else if (W.tab === 'tipp') html += htmlTipp();
+    else if (W.tab === 'rang') html += htmlRang();
+    else if (W.tab === 'regeln') html += htmlRegeln();
+    else html += htmlPlan();
+    if (W.erkl) html += htmlErkl();
+    var tageScroll = $('wm-tage') ? $('wm-tage').scrollLeft : null;
+    box.innerHTML = html;
+    var leiste = $('wm-tage');
+    if (leiste) {
+      if (tageScroll !== null && !W.tagNeu) leiste.scrollLeft = tageScroll;
+      else {
+        var an = leiste.querySelector('.an');
+        if (an) leiste.scrollLeft = an.offsetLeft - leiste.clientWidth / 2 + an.offsetWidth / 2;
+      }
+      W.tagNeu = false;
+    }
+    if (W.tab === 'rang' && !W.einst && !W.detail) rangAnimieren();
+    /* Ergebnis-Flip nur einmal zeigen */
+    if (Object.keys(W.neuFertig).length) setTimeout(function () { W.neuFertig = {}; }, 1500);
+  }
+
+  function betreten() {
+    if (W.aktiv) return;
+    W.aktiv = true;
+    W.tagNeu = true;
+    cacheLaden();
+    laden(true);
+    if (!W.timer) W.timer = setInterval(function () { if (W.aktiv && !document.hidden) laden(true); }, TAKT);
+    if (lies(K_ERKL) !== '1' && !W.erkl) W.erkl = 1;
+  }
+  function verlassen() {
+    if (!W.aktiv) return;
+    W.aktiv = false;
+    if (W.timer) { clearInterval(W.timer); W.timer = null; }
+    W.einst = false; W.bonusWahl = null; W.meldung = '';
+  }
+  document.addEventListener('visibilitychange', function () { if (W.aktiv && !document.hidden) laden(true); });
+
+  function render(aktiv) {
+    if (!aktiv) { verlassen(); return; }
+    betreten();
+    zeichnen();
+  }
+
+  /* ---------- Eingangs-Animation ---------- */
+  var DART_SVG = '<svg width="170" height="34" viewBox="0 0 170 34" aria-hidden="true"><path d="M0 17 L30 15 L30 19 Z" fill="#d9d4e3"/><rect x="30" y="12" width="44" height="10" rx="3" fill="#9a93a8"/><path d="M36 12v10M42 12v10M48 12v10M54 12v10M60 12v10" stroke="#6d6680" stroke-width="2"/><rect x="74" y="14.5" width="40" height="5" rx="2" fill="#e5484d"/><path d="M108 17 L170 0 L150 17 L170 34 Z" fill="#f2e600"/></svg>';
+
+  function sound() {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* egal */ }
+    var ac = W.ac || (W.ac = new C());
+    if (ac.resume) ac.resume();
+    var t = ac.currentTime + 0.03;
+    var haupt = ac.createGain();
+    haupt.gain.value = 0.7;
+    haupt.connect(ac.destination);
+    function ton(f0, f1, st, dur, typ, vol) {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = typ; o.frequency.setValueAtTime(f0, t + st); o.frequency.exponentialRampToValueAtTime(f1, t + st + dur);
+      g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(vol, t + st + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + st + dur);
+      o.connect(g); g.connect(haupt); o.start(t + st); o.stop(t + st + dur + 0.05);
+    }
+    function rauschen(st, dur, f0, f1, vol) {
+      var b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var q = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      q.buffer = b; fl.type = 'bandpass'; fl.Q.value = 1.2;
+      fl.frequency.setValueAtTime(f0, t + st); fl.frequency.exponentialRampToValueAtTime(f1, t + st + dur);
+      g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(vol, t + st + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + st + dur);
+      q.connect(fl); fl.connect(g); g.connect(haupt); q.start(t + st);
+    }
+    ton(1300, 900, 0, 0.06, 'sine', 0.15);            // Klick
+    rauschen(0.2, 0.5, 300, 2400, 0.22);              // Wusch (Farbwechsel)
+    rauschen(0.55, 0.4, 900, 5200, 0.35);             // Pfeil zischt
+    ton(150, 40, 0.95, 0.38, 'sine', 0.9);            // Einschlag
+    rauschen(0.95, 0.12, 2200, 600, 0.5);
+    ton(95, 45, 1.05, 0.5, 'sawtooth', 0.16);         // Bass
+    [523, 659, 784, 1047].forEach(function (f, i) { ton(f, f * 1.002, 1.1 + i * 0.05, 1.0, 'triangle', 0.1); });  // Gold-Akkord
+  }
+
+  /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
+     Volle Fassung einmal am Tag, sonst nur der Kreis. */
+  function intro(knopf, erzwingen) {
+    var alt = $('wm-intro');
+    if (alt) alt.parentNode.removeChild(alt);
+    var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var heute = heuteIso(Date.now());
+    var voll = erzwingen || lies(K_INTRO) !== heute;
+    if (reduziert) voll = false;
+    schreib(K_INTRO, heute);
+    var x = '50%', y = '93%';
+    if (knopf && knopf.getBoundingClientRect) {
+      var r = knopf.getBoundingClientRect();
+      x = Math.round(r.left + r.width / 2) + 'px'; y = Math.round(r.top + r.height / 2) + 'px';
+    }
+    var el = document.createElement('div');
+    el.id = 'wm-intro';
+    el.className = 'wm-intro' + (voll ? ' voll' : ' kurz') + (reduziert ? ' still' : '');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--wm-x', x);
+    el.style.setProperty('--wm-y', y);
+    el.innerHTML = '<div class="wm-i-grund"></div>' + (voll
+      ? '<div class="wm-i-blitz"></div><div class="wm-i-wackel">' +
+        '<div class="wm-i-ring r1"></div><div class="wm-i-ring r2"></div><div class="wm-i-ring r3"></div>' +
+        '<div class="wm-i-logo"><img src="' + LOGO + '" alt="" draggable="false"></div>' +
+        '<div class="wm-i-dart">' + DART_SVG + '</div>' +
+        '<div class="wm-i-text"><b class="t1">WM 26/27</b><span class="t3">' + esc(D.ort || 'Alexandra Palace') + ' · 11.12. – 3.1.</span></div></div>' +
+        '<button type="button" class="wm-i-weg">Überspringen</button>'
+      : '');
+    document.body.appendChild(el);
+    if (voll && api.tonAn() && lies(K_TON) !== '0') { try { sound(); } catch (e) { /* ohne Ton */ } }
+    var dauer = voll ? 2500 : (reduziert ? 250 : 450);
+    var weg = function () {
+      if (!el.parentNode) return;
+      el.parentNode.removeChild(el);
+    };
+    el.addEventListener('click', function (ev) { ev.stopPropagation(); ev.preventDefault(); weg(); }, true);
+    setTimeout(weg, dauer);
+  }
+
+  /* ---------- Aktionen ---------- */
+  function feld(id) { var e = $(id); return e ? e.value.trim() : ''; }
+
+  function aktion(a, el) {
+    var id = el && el.getAttribute('data-id');
+    switch (a) {
+      case 'wm-tab':
+        W.tab = el.getAttribute('data-tab'); W.detail = null; W.einst = false; W.bonusWahl = null;
+        zeichnen(); window.scrollTo(0, 0); break;
+      case 'wm-tag': W.tag = el.getAttribute('data-tag'); W.detail = null; zeichnen(); break;
+      case 'wm-detail': W.detail = id; W.einst = false; zeichnen(); window.scrollTo(0, 0); break;
+      case 'wm-detail-zu': {
+        var m0 = spiel(W.detail);
+        if (m0 && m0.tag && W.tab === 'plan') W.tag = m0.tag;
+        W.detail = null; zeichnen(); break;
+      }
+      case 'wm-einst': W.einst = !W.einst; W.detail = null; zeichnen(); break;
+      case 'wm-ton': schreib(K_TON, el.checked ? null : '0'); break;
+      case 'wm-intro-nochmal': intro(el, true); break;
+      case 'wm-erkl-nochmal': W.einst = false; W.erkl = 1; zeichnen(); break;
+      case 'wm-erkl-weiter': W.erkl++; zeichnen(); break;
+      case 'wm-erkl-zu': W.erkl = 0; schreib(K_ERKL, '1'); zeichnen(); break;
+      case 'wm-erkl-dabei': W.erkl = 0; schreib(K_ERKL, '1'); W.tab = 'tipp'; aktion('wm-dabei', el); break;
+      case 'wm-meldung-zu': W.meldung = ''; zeichnen(); break;
+      case 'wm-dabei':
+        senden('POST', '/api/wm/teilnahme', { dabei: true }, function () { W.tab = 'tipp'; W.detail = null; });
+        break;
+      case 'wm-tipp': {
+        var m = spiel(id);
+        if (!m) break;
+        var a1 = Number(el.getAttribute('data-a')), b1 = Number(el.getAttribute('data-b'));
+        var alt = m.meinTipp;
+        if (alt && alt.a === a1 && alt.b === b1) break;
+        m.meinTipp = { a: a1, b: b1 };
+        zeichnen();
+        if (api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
+        window.DartKonto.ruf('PUT', '/api/wm/tipp/' + m.id, { a: a1, b: b1 }).catch(function (e) {
+          m.meinTipp = alt; W.meldung = (e && e.message) || 'Tipp nicht gespeichert.'; zeichnen(); laden(true);
+        });
+        break;
+      }
+      case 'wm-tipp-weg': {
+        var mw = spiel(id);
+        if (mw) { mw.meinTipp = null; zeichnen(); }
+        senden('PUT', '/api/wm/tipp/' + id, { a: null });
+        break;
+      }
+      case 'wm-bonus-auf': {
+        var art = el.getAttribute('data-art');
+        W.bonusWahl = W.bonusWahl === art ? null : art; zeichnen(); break;
+      }
+      case 'wm-bonus': {
+        var artB = el.getAttribute('data-art'), name = el.getAttribute('data-name') || null;
+        if (W.stand.bonus) { W.stand.bonus.mein = W.stand.bonus.mein || {}; if (name) W.stand.bonus.mein[artB] = name; else delete W.stand.bonus.mein[artB]; }
+        W.bonusWahl = null; zeichnen();
+        senden('PUT', '/api/wm/bonus', { art: artB, spieler: name });
+        break;
+      }
+      case 'wm-bezahlt':
+        senden('PUT', '/api/wm/bezahlt/' + encodeURIComponent(id), { bezahlt: el.getAttribute('data-wert') === '1' });
+        break;
+      case 'wm-einladen':
+        senden('POST', '/api/einladungen', { art: 'wm' }, function (d) {
+          if (d && d.token) W.einladung = location.origin + location.pathname + '?einladung=' + encodeURIComponent(d.token);
+        });
+        break;
+      case 'wm-einl-teilen': {
+        var url = W.einladung;
+        if (!url) break;
+        var text = 'Tipp mit bei unserem WM-Tippspiel (Einsatz ' + euro(D.einsatz) + '):';
+        if (navigator.share) navigator.share({ title: 'WM-Tippspiel', text: text, url: url }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { W.meldung = 'Link kopiert.'; zeichnen(); }, function () {});
+        else { var f = $('wm-einl'); if (f) { f.select(); try { document.execCommand('copy'); } catch (e) { /* egal */ } } }
+        break;
+      }
+      case 'wm-erg': {
+        var pa = feld('wm-pa'), pb = feld('wm-pb');
+        var live = $('wm-live') && $('wm-live').checked;
+        if (pa === '' || pb === '') { W.meldung = 'Bitte beide Satzstände eintragen.'; zeichnen(); break; }
+        var erg = { a: Number(pa), b: Number(pb), avgA: feld('wm-aa') || null, avgB: feld('wm-ab') || null, live: !!live };
+        if (live) { erg.legsA = feld('wm-la') === '' ? null : Number(feld('wm-la')); erg.legsB = feld('wm-lb') === '' ? null : Number(feld('wm-lb')); }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        senden('PUT', '/api/wm/spiel/' + id, { erg: erg }, function () { W.meldung = live ? 'Zwischenstand gespeichert.' : 'Ergebnis gespeichert.'; });
+        break;
+      }
+      case 'wm-erg-weg':
+        senden('PUT', '/api/wm/spiel/' + id, { erg: null }, function () { W.meldung = 'Ergebnis gelöscht.'; });
+        break;
+      case 'wm-ansetzen': {
+        var tag = feld('wm-st') || null;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        senden('PUT', '/api/wm/spiel/' + id, { tag: tag, s: feld('wm-ss') || null, nr: feld('wm-sn') === '' ? null : Number(feld('wm-sn')) }, function () { W.meldung = 'Termin gespeichert.'; });
+        break;
+      }
+    }
+  }
+
+  window.DartWM = {
+    init: function (a) {
+      for (var k in a) api[k] = a[k];
+      /* Logo vorladen, damit es in der Animation sofort steht. */
+      if (sichtbar()) { try { new Image().src = LOGO; } catch (e) { /* egal */ } }
+    },
+    sichtbar: sichtbar,
+    rueckblick: rueckblick,
+    render: render,
+    aktion: aktion,
+    intro: intro,
+    laden: laden,
+    titel: D.titel
+  };
+})();

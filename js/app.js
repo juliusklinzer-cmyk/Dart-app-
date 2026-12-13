@@ -130,6 +130,12 @@
   /* Klaenge sind optional - ohne js/sound.js bleibt alles stumm. */
   /* "Ton & Feiern" im Setup: beides laesst sich abschalten. */
   function tonAn() { return !(S && S.settings && S.settings.ton === 0); }
+  /* Konto nur fuers WM-Tippspiel (per WM-Einladung angelegt). */
+  function nurWmKonto() {
+    var n = window.DartKonto && window.DartKonto.nutzer ? window.DartKonto.nutzer() : null;
+    return !!(n && n.nurWm);
+  }
+  if (window.DartWM) window.DartWM.init({ tonAn: tonAn });
   /* Feiern (60, 180): sonst die Einstellung des Geraets. Im Ligaspiel
      eigens je Spiel und im Standard aus (Julius 29.11.: lenkt ab) - an
      nur, wenn es am Game Day oder im Zahnrad eingeschaltet ist. */
@@ -4542,10 +4548,10 @@
   }
 
   /* ================= Rendering ================= */
-  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst', 'online'];
-  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst', online: 'online' };
+  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst', 'online', 'wm'];
+  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst', online: 'online', wm: 'wm' };
   /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
-  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen', online: 'Online' };
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen', online: 'Online', wm: 'WM' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -4577,7 +4583,15 @@
     /* Liga (Julius 2.12.): am Handy hochkant steht auch dort die Leiste unten -
        sonst bleibt sie ausgeblendet, die Liga hat ihre eigenen Reiter. */
     var ligaLeiste = screen === 'liga' && !gesperrt() && window.innerWidth < 700;
-    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
+    /* WM (13.12.): wie die Liga - breit nur die WM-Reiter, am Handy die
+       Leiste unten. Tipp-Gaeste (nur WM) sehen die Leiste nie. */
+    var nurWm = nurWmKonto();
+    var wmLeiste = screen === 'wm' && !gesperrt() && window.innerWidth < 700 && !nurWm;
+    var navWm = $('nav-wm');
+    if (navWm) navWm.classList.toggle('hidden', !(window.DartWM && window.DartWM.sichtbar()));
+    document.body.classList.toggle('nur-wm', nurWm && !gesperrt());
+    document.documentElement.classList.toggle('in-wm', screen === 'wm' && !gesperrt());
+    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) || (screen === 'wm' && !wmLeiste) || (nurWm && screen !== 'einst') ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
        Text-Reiter in der Kopfzeile neben der Marke, ueberall sonst wie
@@ -4589,6 +4603,8 @@
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : screen === 'online' ? $('online-kopf') : null;
     if (ligaLeiste && navEl.parentElement !== $('liga-kopf')) $('liga-kopf').appendChild(navEl);
     else if (ligaLeiste) { /* bleibt im Liga-Kopf */ }
+    else if (wmLeiste && navEl.parentElement !== $('wm-kopf')) $('wm-kopf').appendChild(navEl);
+    else if (wmLeiste) { /* bleibt im WM-Kopf */ }
     else if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
@@ -4673,6 +4689,9 @@
     }
     /* Angemeldet ist der Konto-Bildschirm Teil der Einstellungen. */
     if (S.screen === 'konto') { S.screen = 'einst'; UI.einstBereich = 'konto'; }
+    /* Tipp-Gast (Einladung zum WM-Tippspiel): nur WM und Einstellungen. */
+    if (nurWmKonto() && S.screen !== 'wm' && S.screen !== 'einst' && S.screen !== 'profile') S.screen = 'wm';
+    if (S.screen === 'wm' && !window.DartWM) S.screen = 'setup';
     show(S.screen);
     if (S.screen !== 'einst' && !UI.profilAusEinst && (UI.einstVorher || UI.einstAusAutodarts)) einstVerlassen();
     /* Finish-Tabelle aus den Einstellungen, aber anders als ueber "Fertig"
@@ -4768,6 +4787,7 @@
     if (S.screen === 'konto') renderKontoFehlschlaege();
     if (S.screen === 'einst') renderEinst();
     if (S.screen === 'online') renderOnline();
+    if (window.DartWM) window.DartWM.render(S.screen === 'wm');
     renderSyncStatus();
     renderOverlay();
     planeBotZug();
@@ -11985,7 +12005,11 @@
     $('stats-rang').classList.toggle('hidden', !zeigRang);
     if (!zeigRang) UI.boardLog = false;
     $('stats-main').classList.toggle('st-team-an', ebene === 'team');
-    $('stats-main').innerHTML = ebene === 'person' ? statsPersonSeiteHtml() : statsTeamSeiteHtml();
+    $('stats-main').innerHTML = (ebene === 'person' ? statsPersonSeiteHtml() : statsTeamSeiteHtml()) +
+      /* Zwei Wochen nach der WM verschwindet der Reiter aus dem Menue - der
+         Rueckblick bleibt hier ganz unten in der Mannschafts-Statistik. */
+      (ebene === 'team' && window.DartWM && window.DartWM.rueckblick()
+        ? '<p class="wm-rueckblick"><button type="button" class="btn ghost" data-action="nav" data-screen="wm">' + esc(window.DartWM.titel || 'Darts-WM') + ' – Rückblick</button></p>' : '');
     if (zeigRang) renderBoards();
     var f = statsFilter(), dash = $('stats-main').querySelector('.st-dash');
     /* Kennzahl-Kacheln und Vergleichs-Chips wechseln still (kein neuer Schluessel). */
@@ -24227,10 +24251,22 @@
       if (window.DartKonto) window.DartKonto.aktion(action, el);
       return;
     }
+    /* Reiter "WM" (js/wm.js) zeichnet sich selbst. */
+    if (action.indexOf('wm-') === 0) {
+      if (window.DartWM) window.DartWM.aktion(action, el);
+      return;
+    }
     switch (action) {
       case 'nav': {
         var target = el.getAttribute('data-screen');
         UI.boardLog = false;
+        /* WM: Eingangs-Animation im selben Tipp starten (sonst kein Ton). */
+        if (target === 'wm') {
+          if (!window.DartWM) break;
+          if (S.screen !== 'wm') window.DartWM.intro(el);
+          S.screen = 'wm'; save(); render(); window.scrollTo(0, 0);
+          break;
+        }
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
            Konto); nur ohne Anmeldung bleibt es der Anmeldebildschirm. */
         if (target === 'online') { S.screen = 'online'; save(); render(); onlineTick(true); beitretbareHolen(); ligaLiveHolen(); break; }
