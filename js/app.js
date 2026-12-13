@@ -24311,8 +24311,10 @@
         /* WM: Eingangs-Animation im selben Tipp starten (sonst kein Ton). */
         if (target === 'wm') {
           if (!window.DartWM) break;
-          if (S.screen !== 'wm') window.DartWM.intro(el);
-          S.screen = 'wm'; save(); render(); window.scrollTo(0, 0);
+          var wmZeigen = function () { S.screen = 'wm'; save(); render(); window.scrollTo(0, 0); };
+          /* Erst die Animation deckt den Bildschirm, dann wird der WM-Bereich gezeigt. */
+          if (S.screen !== 'wm') window.DartWM.intro(el, false, wmZeigen);
+          else wmZeigen();
           break;
         }
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
