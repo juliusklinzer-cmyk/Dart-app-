@@ -13040,12 +13040,62 @@
     }
     if (mani) mani.setAttribute('href', eigenes ? 'manifest.webmanifest?team=' + t.id + '&v=' + encodeURIComponent(g.stand || '') : ICON_STANDARD.mani);
   }
+  /* Anmeldeseite (Julius 13.12.2026): oben steht das eigene Mannschaftslogo,
+     wenn es eines gibt, sonst das Okki-Logo. Vor der Anmeldung kennt die App
+     das Team nur von diesem Geraet: das zuletzt hier angemeldete Team
+     (LOGIN_TEAM_KEY) mit dem zuletzt geladenen Logo (TEAM_LOGO_KEY). Auf
+     einem frischen Geraet und fuer WM-Tipp-Gaeste bleibt es bei Okki. */
+  var LOGIN_TEAM_KEY = 'darts.loginTeam', loginTeamMem;
+  function loginTeamGemerkt() {
+    if (loginTeamMem === undefined) {
+      try { loginTeamMem = JSON.parse(localStorage.getItem(LOGIN_TEAM_KEY) || 'null'); } catch (e) { loginTeamMem = null; }
+      if (!loginTeamMem || typeof loginTeamMem.id !== 'string' || typeof loginTeamMem.name !== 'string') loginTeamMem = null;
+    }
+    return loginTeamMem;
+  }
+  function loginTeamMerken(t) {
+    var n = window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer();
+    if (!n || !n.team || !n.team.name || n.nurWm) return;
+    var m = { id: t.id, name: t.name, kurz: t.kurz, logo: !!t.logo };
+    var alt = loginTeamGemerkt();
+    if (alt && JSON.stringify(alt) === JSON.stringify(m)) return;
+    loginTeamMem = m;
+    try { localStorage.setItem(LOGIN_TEAM_KEY, JSON.stringify(m)); } catch (e) { /* dann eben Okki */ }
+  }
+  var LOGO_GEPRUEFT = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/;
+  function wortmarkeSetzen(name) {
+    var w = String(name).trim().split(/\s+/), rot = w.length > 1 ? w.pop() : '';
+    var wortHtml = esc(w.join(' ')) + (rot ? ' <span class="rot">' + esc(rot) + '</span>' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('.marke .wort'), function (el) { if (el.innerHTML !== wortHtml) el.innerHTML = wortHtml; });
+  }
+  function anmeldeLogoSetzen(src, alt) {
+    var img = document.querySelector('.konto-logo img');
+    if (!img) return;
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    img.setAttribute('alt', alt);
+    document.body.classList.toggle('login-teamlogo', src !== 'icons/icon-512.webp');
+  }
+  function anmeldeLookAnwenden() {
+    var lt = loginTeamGemerkt();
+    var g = lt && lt.logo ? teamLogoGemerkt(lt) : null;
+    var bild = g && g.bild && LOGO_GEPRUEFT.test(g.bild) ? g.bild
+      : lt && lt.logo && lt.id === 'blink180' ? 'icons/blink180.webp' : null;
+    var schluessel = 'login|' + (lt ? lt.id + '|' + lt.name + '|' + lt.kurz : '-') + '|' + (bild ? (g ? g.stand : 'b') : '-');
+    if (schluessel === teamLookStand) return;
+    teamLookStand = schluessel;
+    anmeldeLogoSetzen(bild || 'icons/icon-512.webp', bild ? 'Logo ' + lt.name : APP_NAME);
+    wortmarkeSetzen(lt ? (lt.kurz || lt.name) : APP_NAME);
+    document.title = APP_NAME + (lt ? ' · ' + lt.name : '');
+  }
   function teamLookAnwenden() {
+    if (gesperrt()) { anmeldeLookAnwenden(); return; }
     var t = meinTeam();
     var g = t.logo ? teamLogoGemerkt(t) : null;
     var schluessel = t.id + '|' + t.stand + '|' + t.logo + '|' + (g ? g.stand : '-');
     if (schluessel === teamLookStand) return;
     teamLookStand = schluessel;
+    loginTeamMerken(t);
+    anmeldeLogoSetzen('icons/icon-512.webp', APP_NAME);
     var root = document.documentElement;
     var bild = !t.logo ? teamKuerzelLogo(t) : g && g.bild ? g.bild : null;
     /* Nur geprueftes: data:image/(png|jpeg|webp);base64 vom Server oder das
@@ -13056,9 +13106,7 @@
     teamIconSetzen(t, g);
     /* Die Wortmarke in den Kopfzeilen: Kurzname, das letzte Wort rot
        ("Blink 180" wie bisher). */
-    var w = String(t.kurz || t.name).trim().split(/\s+/), rot = w.length > 1 ? w.pop() : '';
-    var wortHtml = esc(w.join(' ')) + (rot ? ' <span class="rot">' + esc(rot) + '</span>' : '');
-    Array.prototype.forEach.call(document.querySelectorAll('.marke .wort'), function (el) { if (el.innerHTML !== wortHtml) el.innerHTML = wortHtml; });
+    wortmarkeSetzen(t.kurz || t.name);
     /* Logo noch nicht da oder neuer Stand: einmal je Stand vom Server holen. */
     var versuch = t.id + '|' + t.stand;
     if (t.logo && (!g || g.stand !== t.stand) && !teamLogoVersucht[versuch] && !teamLogoHolt && window.DartKonto && window.DartKonto.ruf && window.DartKonto.nutzer()) {

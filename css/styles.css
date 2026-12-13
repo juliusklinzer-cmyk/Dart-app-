@@ -12872,3 +12872,32 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
 /* Die drei Punkte je Aufnahme bleiben in einer Reihe (schmale Karte, Full HD). */
 #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe { flex: none; min-width: calc(3 * clamp(14px, 2.3vh, 26px) + 2 * clamp(6px, 0.8vw, 12px)); }
 #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links .kw-darts { gap: clamp(10px, 5cqw, 44px); }
+
+/* ======================================================================
+   Anmeldeseite als schmale Spalte (Julius 13.12.2026): am iPad und im
+   Browser zog sich das Formular ueber die volle Breite. Jetzt steht alles
+   in einer Spalte von hoechstens 440 px in der Mitte, am Handy bleibt es
+   bildschirmbreit. Oben das grosse Logo (eigenes Mannschaftslogo, sonst
+   Okki), darunter mittig der Name - die kleine Marke links oben fiele
+   neben dem grossen Logo doppelt.
+   ====================================================================== */
+body.gesperrt #screen-konto.active { width: 100%; max-width: 440px; margin-left: auto; margin-right: auto; gap: 14px; }
+body.gesperrt #screen-konto > .konto-logo { order: -2; margin: 0; }
+body.gesperrt #screen-konto > #konto-kopf { order: -1; justify-content: center; margin: -2px 0 10px; }
+body.gesperrt #konto-kopf .marke { padding: 0; width: 100%; justify-content: center; }
+body.gesperrt #konto-kopf .marke .blink-logo,
+body.gesperrt #konto-kopf .marke .sub { display: none; }
+body.gesperrt #konto-kopf .marke .wort { font-size: clamp(1.9rem, 4.2vw, 2.4rem); text-align: center; }
+body.gesperrt .konto-logo img { width: 176px; height: 176px; }
+/* Eigene Mannschaftslogos sind oft nicht kreisrund: ganz zeigen, auf dunklem Grund. */
+body.gesperrt.login-teamlogo .konto-logo img { object-fit: contain; background: #000; }
+body.gesperrt .konto-karte { padding: 20px; }
+body.gesperrt .konto-recht { margin-top: 4px; }
+/* Am Tablet und im Browser steht die Spalte senkrecht in der Mitte. */
+@media (min-width: 600px) and (min-height: 700px) {
+  body.gesperrt #screen-konto.active { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; justify-content: center; padding-top: 24px; padding-bottom: 24px; }
+}
+@media (max-height: 680px) {
+  body.gesperrt .konto-logo img { width: 112px; height: 112px; }
+  body.gesperrt #screen-konto > #konto-kopf { margin-bottom: 4px; }
+}
