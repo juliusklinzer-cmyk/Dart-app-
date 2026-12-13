@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../server/lib/password.mjs';
-import { teamUebersichtAus, kontaktAus, ligenAusStart, termineAus, downloadsAus, datenAusText } from '../server/lib/liga-gesamt.mjs';
+import { teamUebersichtAus, kontaktAus, ligenAusStart, termineAus, downloadsAus, startseiteAus, datenAusText } from '../server/lib/liga-gesamt.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = Number(process.env.TEST_PORT_LIGA) || 3197;
@@ -53,6 +53,16 @@ await gruppe('Parser (liga-gesamt.mjs)', async () => {
   check('Kontakt mit entschluesselter Mail', k.length === 1 && k[0].name === 'Udo Kern' && k[0].email === 'liga@x.de', JSON.stringify(k));
   const dl = downloadsAus('<section role="main"><div class="ce_downloads block"><h2>Formulare Liga</h2><ul><li><a href="download.html?file=a.pdf&amp;cid=1" type="application/pdf">Spielberichtsbogen <span class="size">(97,1 KiB)</span></a></li></ul></div></section><footer>');
   check('Downloads', dl.length === 1 && dl[0].dateien[0].groesse === '97,1 KiB' && dl[0].dateien[0].url === 'https://steeldart-muenchen.de/download.html?file=a.pdf&cid=1', JSON.stringify(dl));
+  /* Neues Seitenformat der Ligaleitung (seit Dez. 2026) */
+  const ligen2 = ligenAusStart('<option value="/4er-1-liga.html" class="">\n 4er - 1.Liga\t</option><option value="/4er-liga/4er-5-liga.html" class=""> 4er - 5.Liga </option>');
+  check('neu: Ligapfade ohne fuehrenden Schraegstrich (kein // in der URL)', ligen2.length === 2 && ligen2[0].pfad === '4er-1-liga.html' && ligen2[1].pfad === '4er-liga/4er-5-liga.html', JSON.stringify(ligen2));
+  const teams2 = teamUebersichtAus('<main role="main"><h2>Teams</h2><div><h3>4er - 5.Liga 26/27</h3><table><thead><tr><th>Mannschaft</th><th>Spielort</th></tr></thead><tbody><tr>\n<td>\n<a href="/mannschaftsseite/id/262.html">Blink 180</a>\n</td>\n<td>\nBar Sehnsucht\n<br><a href="tel:+4989123">+4989123</a>\n<br><a href="https://bar.de/">https://bar.de/</a>\n</td>\n</tr></tbody></table></div></main><footer>');
+  const b2 = teams2['Blink 180'];
+  check('neu: Teamuebersicht mit <h3>, Lokal, Telefon, Web (ohne Adresse)', b2 && b2.id === 262 && b2.liga === 5 && b2.saison === '26/27' && b2.lokal === 'Bar Sehnsucht' && b2.telefon === '+4989123' && b2.web === 'https://bar.de/' && !b2.adresse && b2.ohneAdresse === true, JSON.stringify(b2));
+  const dl2 = downloadsAus('<main role="main"><div class="content-downloads">\n<h2>Formulare Liga</h2><ul><li class="download-element ext-pdf"><a href="https://steeldart-muenchen.de/download.html?f=a.pdf&amp;p=x" type="application/pdf">Spielberichtsbogen</a></li></ul></div></main><footer>');
+  check('neu: Downloads ohne Groessenangabe', dl2.length === 1 && dl2[0].titel === 'Formulare Liga' && dl2[0].dateien[0].titel === 'Spielberichtsbogen' && !dl2[0].dateien[0].groesse && dl2[0].dateien[0].url === 'https://steeldart-muenchen.de/download.html?f=a.pdf&p=x', JSON.stringify(dl2));
+  const st2 = startseiteAus('<main role="main"><h2 class="content-headline">Willkommen</h2><div class="content-text"><h2>Stadtmeisterschaft</h2><div class="rte"><p>Am 27. Februar.</p></div></div></main><footer>');
+  check('neu: Startseite mit content-headline und content-text', st2.willkommen === 'Willkommen' && st2.news.length === 1 && st2.news[0].titel === 'Stadtmeisterschaft' && st2.news[0].text[0] === 'Am 27. Februar.', JSON.stringify(st2));
   const repo = datenAusText(fs.readFileSync(path.join(ROOT, 'js', 'liga-gesamt-daten.js'), 'utf8'));
   check('Schnappschuss js/liga-gesamt-daten.js laeuft und hat Ligen mit Tabelle und Spielberichten',
     repo && repo.ligen.length >= 5 && repo.ligen.every((l) => l.tabelle.length && l.teams.length) && repo.ligen.some((l) => l.spieltage.some((s) => s.spiele.some((x) => x.partien && x.partien.length === 16))));

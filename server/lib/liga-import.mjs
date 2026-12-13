@@ -46,7 +46,8 @@ export function text(html) {
 /* "(2 * Gast) Michael Rogge" (so schreibt es die Ligaleitung) -> "*Michael Rogge",
    wie es die App seit jeher kennt (Stern = Gastspieler). */
 export function spielerName(roh) {
-  const t = text(roh);
+  /* Seit Dez. 2026 steht im Spielbericht die Position davor: "(H1) Name", "(G4) (1 * Gast) Name". */
+  const t = text(roh).replace(/^\(\s*[HG]\s*\d+\s*\)\s*/, '');
   const m = /^\(\s*\d+\s*\*\s*Gast\s*\)\s*(.+)$/.exec(t);
   const name = m ? '*' + m[1].trim() : t;
   /* Von der Ligaleitung unkenntlich gemacht ("*****"): der Stern heisst hier
@@ -78,24 +79,29 @@ export function spielplanAus(html) {
     const nr = Number(bloecke[i]);
     const id = 'st' + String(nr).padStart(2, '0');
     const zeilen = [];
-    const re = /<tr class="spiel">([\s\S]*?)<\/tr>/g;
+    /* Spielzeilen: frueher <tr class="spiel">, seit Dez. 2026 nur <tr>.
+       Zeilen ohne home-Zelle (Kopfzeilen) werden uebersprungen. */
+    const re = /<tr(?:\s[^>]*)?>([\s\S]*?)<\/tr>/g;
     let m;
     while ((m = re.exec(bloecke[i + 1]))) {
       const zellen = {};
       const zre = /<td class='spiel ([a-z]+)[^']*'>([\s\S]*?)<\/td>/g;
       let z;
       while ((z = zre.exec(m[1]))) zellen[z[1]] = z[2];
+      if (zellen.home === undefined) continue;
       const heim = text(zellen.home), gast = text(zellen.away);
-      const tid = (s) => { const t = /mannschaftsseite\/id\/(\d+)\.html/.exec(s || ''); return t ? Number(t[1]) : null; };
+      const tid = (s) => { const t = /mannschaftsseite\/(?:id\/)?(\d+)\.html/.exec(s || ''); return t ? Number(t[1]) : null; };
       if (tid(zellen.home)) teamIds[heim] = tid(zellen.home);
       if (tid(zellen.away)) teamIds[gast] = tid(zellen.away);
       if (!gast || /spielfrei/i.test(gast)) { zeilen.push({ heim, gast: null }); continue; }
       const sp = { tag: isoDatum(text(zellen.am)), heim, gast, ort: text(zellen.ort) || undefined };
       const score = text(zellen.score), legs = text(zellen.legs);
-      const bericht = /spielberichte\/id\/(\d+)\.html/.exec(zellen.score || '');
+      const bericht = /spielberichte\/(?:id\/)?(\d+)\.html/.exec(zellen.score || '');
       if (/^\d+\s*:\s*\d+$/.test(score)) {
         sp.einzel = score.replace(/\s/g, '');
-        if (/^\d+\s*:\s*\d+$/.test(legs)) sp.legs = legs.replace(/\s/g, '');
+        /* Legs: frueher "20 : 15", seit Dez. 2026 "(20:15 Legs)" */
+        const lg = /^\(?\s*(\d+)\s*:\s*(\d+)\s*(?:Legs)?\s*\)?$/.exec(legs);
+        if (lg) sp.legs = lg[1] + ':' + lg[2];
         if (bericht) sp.bericht = Number(bericht[1]);
       } else if (/verschoben/i.test(legs)) {
         sp.verschoben = true;
@@ -111,24 +117,26 @@ export function spielplanAus(html) {
 /* Tabelle der Ligaleitung (nur fuer --pruefen). */
 export function tabelleAusSeite(html) {
   /* Die Tabelle hat keine Ueberschrift: es ist die mit der Kopfzeile Platz / Mannschaft. */
-  const kopf = html.indexOf('<th>Platz</th>');
-  if (kopf < 0) return [];
+  /* Seit Dez. 2026 <th class="rank">Platz</th> und <td class="..."> */
+  const k = /<th[^>]*>Platz<\/th>/.exec(html);
+  if (!k) return [];
+  const kopf = k.index;
   const tab = html.slice(kopf, html.indexOf('</table>', kopf));
   const zeilen = [];
-  const re = /<tr>([\s\S]*?)<\/tr>/g;
+  const re = /<tr(?:\s[^>]*)?>([\s\S]*?)<\/tr>/g;
   let m;
   while ((m = re.exec(tab))) {
-    const z = [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((x) => text(x[1]));
-    if (z.length >= 9) zeilen.push({ platz: Number(z[0]), team: z[1], spiele: Number(z[2]), g: Number(z[3]), u: Number(z[4]), v: Number(z[5]), legs: z[6], einzel: z[7], punkte: Number(z[8]) });
+    const z = [...m[1].matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)].map((x) => text(x[1]));
+    if (z.length >= 9) zeilen.push({ platz: Number(z[0]), team: z[1], spiele: Number(z[2]), g: Number(z[3]), u: Number(z[4]), v: Number(z[5]), legs: z[6].replace(/\s/g, ''), einzel: z[7].replace(/\s/g, ''), punkte: Number(z[8]) });
   }
   return zeilen;
 }
 export function einzelAusSeite(html) {
   const zeilen = [];
-  const re = /<tr>([\s\S]*?)<\/tr>/g;
+  const re = /<tr(?:\s[^>]*)?>([\s\S]*?)<\/tr>/g;
   let m;
   while ((m = re.exec(html))) {
-    const z = [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((x) => x[1]);
+    const z = [...m[1].matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)].map((x) => x[1]);
     if (z.length >= 6 && /^\d+$/.test(text(z[0]))) {
       zeilen.push({ platz: Number(text(z[0])), name: spielerName(z[1]), team: text(z[2]), legs: text(z[3]).replace(/\s/g, ''), spiele: text(z[4]).replace(/\s/g, ''), punkte: Number(text(z[5])) });
     }
@@ -141,7 +149,9 @@ export function einzelAusSeite(html) {
    laesst das Feld dann weg; Highlights werden trotzdem gelesen. */
 export function spielberichtAus(html, id, warne) {
   let partien = [];
-  const re = /<tr>\s*<td><span class="(?:winner|loser)">([\s\S]*?)<\/span><\/td>\s*<td><span class="(?:winner|loser)">([\s\S]*?)<\/span><\/td>\s*<td>\s*(\d+)\s*:\s*(\d+)\s*<\/td>/g;
+  /* Zwei Formate: bis Nov. 2026 <td><span class="winner">Name</span></td> ... <td>2 : 1</td>,
+     seit Dez. 2026 <td class="winner">(H1) Name</td> ... <td class="score">2:1</td>. */
+  const re = /<tr[^>]*>\s*<td(?: class="(?:winner|loser)")?>(?:<span class="(?:winner|loser)">)?([\s\S]*?)(?:<\/span>)?<\/td>\s*<td(?: class="(?:winner|loser)")?>(?:<span class="(?:winner|loser)">)?([\s\S]*?)(?:<\/span>)?<\/td>\s*<td(?: class="score")?>\s*(\d+)\s*:\s*(\d+)\s*<\/td>/g;
   let m;
   while ((m = re.exec(html))) partien.push([spielerName(m[1]), spielerName(m[2]), Number(m[3]), Number(m[4])]);
   if (partien.length !== 16) {
@@ -175,11 +185,15 @@ export function spielberichtAus(html, id, warne) {
 
 /* ---------- Mannschaftsseite ---------- */
 export function teamAus(html, id, warne) {
-  const lokal = /<h2>Spielort[^<]*<\/h2>\s*<h3>([\s\S]*?)<\/h3>\s*<div class="address">([\s\S]*?)<\/div>/.exec(html);
+  /* Bis Nov. 2026 <h2>Spielort</h2><h3>Lokal</h3>, seit Dez. 2026 im Block
+     content-spielortinfo nur <h2>Lokal</h2>; danach jeweils die Adresse. */
+  const lokal = /<h2>Spielort[^<]*<\/h2>\s*<h3>([\s\S]*?)<\/h3>\s*<div class="address">([\s\S]*?)<\/div>/.exec(html) ||
+    /class="content-spielortinfo">\s*<h2>([\s\S]*?)<\/h2>\s*<div class="address">([\s\S]*?)<\/div>/.exec(html);
   const t = { id };
   if (lokal) {
     t.lokal = text(lokal[1]);
-    t.adresse = entschluesseln(lokal[2].replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>/gi, ', ').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/^,\s*|,\s*$/g, '').trim();
+    /* Seit Dez. 2026 haengt "(Adresse in Google Maps oeffnen)" an der Adresse. */
+    t.adresse = entschluesseln(lokal[2].replace(/<!--[\s\S]*?-->/g, '').replace(/\(\s*<a[^>]*>[\s\S]*?<\/a>\s*\)/g, '').replace(/<br\s*\/?>/gi, ', ').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/^,\s*|,\s*$/g, '').trim();
   }
   const ab = html.indexOf('<h2>Spielerliste');
   t.spieler = [];
