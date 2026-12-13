@@ -114,7 +114,9 @@ export function wmBilder({ db, namen, jetzt, holen }) {
           ok++; continue;
         }
         try {
-          const b = await hol(m.thumb, 'bild');
+          let b;
+          /* upload.wikimedia.org drosselt gelegentlich (429): einmal kurz warten, dann nochmal. */
+          try { b = await hol(m.thumb, 'bild'); } catch (e1) { if (e1 && e1.status === 429) { await pause(5000); b = await hol(m.thumb, 'bild'); } else throw e1; }
           if (!/^image\/(jpeg|png|webp)$/.test(b.mime) || b.daten.length > 400e3 || b.daten.length < 500) { stufe.format++; continue; }
           db.prepare('INSERT INTO wm_bild (name_key, qid, datei, urheber, lizenz, lizenz_url, mime, bild, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
             'ON CONFLICT (name_key) DO UPDATE SET qid = excluded.qid, datei = excluded.datei, urheber = excluded.urheber, lizenz = excluded.lizenz, lizenz_url = excluded.lizenz_url, mime = excluded.mime, bild = excluded.bild, updated_at = excluded.updated_at')
@@ -150,7 +152,9 @@ export function wmBilder({ db, namen, jetzt, holen }) {
       } catch (e) { /* Tabelle fehlt o. ae.: nur Wikimedia */ }
       ok += bz;
       /* Merken, dass der Abgleich lief */
-      for (const k of voll ? ['_voll', '_bz'] : ['_bz']) db.prepare('INSERT INTO wm_bild (name_key, updated_at) VALUES (?, ?) ON CONFLICT (name_key) DO UPDATE SET updated_at = excluded.updated_at').run(k, t);
+      /* Gab es Ladefehler (meist Drosselung), den Vollabgleich in einer Stunde wiederholen statt in einer Woche. */
+      const tVoll = voll && stufe.ladefehler > 0 ? new Date(jetzt() - ALLE_MS + 3600e3).toISOString() : t;
+      for (const k of voll ? ['_voll', '_bz'] : ['_bz']) db.prepare('INSERT INTO wm_bild (name_key, updated_at) VALUES (?, ?) ON CONFLICT (name_key) DO UPDATE SET updated_at = excluded.updated_at').run(k, k === '_voll' ? tVoll : t);
       zustand.treffer = ok; zustand.letzter = t; zustand.fehler = null;
       console.log('[wm-bilder] ' + ok + ' Fotos von ' + namen().length + ' Spielern (' + (ok - bz) + ' Wikimedia Commons, ' + bz + ' Bzzoiro)' + (voll ? ' – Wikimedia: ' + JSON.stringify(stufe) : ''));
     } catch (e) {
@@ -163,7 +167,7 @@ export function wmBilder({ db, namen, jetzt, holen }) {
   function starten() {
     const lauf = () => { const f = faellig(); if (f) abgleich(f); };
     setTimeout(lauf, 60e3).unref?.();
-    setInterval(lauf, 6 * 3600e3).unref?.();
+    setInterval(lauf, 3600e3).unref?.(); /* stuendlich pruefen; was faellig ist, entscheidet faellig() */
   }
 
   /* name_key -> { urheber, lizenz, lizenzUrl, datei } fuer alle mit Bild */
