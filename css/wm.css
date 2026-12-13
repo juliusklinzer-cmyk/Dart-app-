@@ -33,7 +33,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
   #wm-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
   #screen-wm.active { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
-#wm-inhalt { padding: 8px 20px 40px; max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+#wm-inhalt { padding: 8px 28px 40px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 @media (max-width: 699px) { #wm-inhalt { padding: 4px 12px 24px; } }
 
 /* Spieltage */
@@ -386,5 +386,63 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-breiter small { font-size: 11px; font-weight: 600; color: var(--wm-leise); }
 .wm-bschluss { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(242, 230, 0, .14); color: var(--wm-text); font-size: 14px; }
 .wm-bschluss b { color: var(--wm-gold); }
-@media (min-width: 900px) { .wm-treiter, .wm-qhinweis, .wm-tliste, .wm-geld, .wm-gemeldet { max-width: 820px; margin-left: auto; margin-right: auto; } }
 .wm-fehler-text { color: #ff9a9a; font-weight: 600; }
+
+/* ---------- Speichern, Tipp-Schluss, Einsatz (Julius 13.12. abends) ---------- */
+.wm-gold { color: var(--wm-gold); }
+.wm-tzkopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
+.wm-tzschluss { color: var(--wm-gold); font-weight: 700; }
+.wm-tzkopf.zu .wm-tzschluss { color: var(--wm-leise); }
+.wm-tliste .wm-tz-rechts { grid-row: 1 / span 2; grid-column: 3; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; }
+.wm-tliste .wm-tz-rechts .wm-tz-wahl { width: 100%; }
+.wm-tz-st { font-size: 11px; color: var(--wm-leiser); text-align: center; white-space: nowrap; }
+.wm-tz-st.offen { color: var(--wm-gold); font-weight: 700; }
+.wm-tz-st.fehler { color: #ff9a9a; font-weight: 700; white-space: normal; }
+.wm-tz-wahl.entwurf { border-color: var(--wm-gold) !important; box-shadow: 0 0 0 1px var(--wm-gold); }
+.wm-tliste .wm-tz.entwurf { background: rgba(242, 230, 0, .07); }
+.wm-speichern { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; background: var(--wm-karte2); border: 2px solid var(--wm-gold); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.wm-speichern > span { flex: 1 1 180px; display: flex; flex-direction: column; }
+.wm-speichern small { font-size: 12px; color: var(--wm-leise); }
+.wm-speichern .wm-knopf { min-height: 44px; }
+@media (max-width: 699px) { .wm-speichern { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.wm-einsatz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0 16px; padding: 10px 12px; border-top: 1px solid var(--wm-linie); font-size: 14px; color: var(--wm-leise); }
+.wm-einsatz .wm-link { min-height: 44px; font-weight: 700; }
+
+/* Web und iPad: volle Breite, größere Schrift, mehr Luft. Dicht nur am Handy. */
+@media (min-width: 700px) {
+  .wm-tzkopf { padding: 10px 18px; font-size: 15px; }
+  .wm-tliste .wm-tz { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; padding: 12px 18px; gap: 4px 16px; }
+  .wm-tliste .wm-tz-name { font-size: 18px; min-height: 40px; }
+  .wm-tz-uhr { font-size: 14px; }
+  .wm-qk { font-size: 14px; height: 26px; }
+  .wm-tz-st { font-size: 13px; }
+  .wm-tz-fest b { font-size: 26px; }
+  .wm-tz-fest small { font-size: 13px; }
+  .wm-tliste .wm-tz-wahl { font-size: 18px; min-height: 48px; }
+  .wm-blatt > b, .wm-bl-mitte b { font-size: 19px; }
+  .wm-bl-mitte small { font-size: 12px; }
+  .wm-breiter { font-size: 17px; min-width: 120px; }
+  .wm-qhinweis, .wm-bschluss { font-size: 16px; padding: 10px 16px; }
+  .wm-seg button { font-size: 16px; min-height: 50px; }
+  .wm-tabelle { font-size: 17px; }
+  .wm-tabelle th { font-size: 14px; padding: 10px 8px; }
+  .wm-tabelle td { height: 52px; padding: 0 10px; }
+  .wm-tabelle .wm-fix { max-width: 240px; padding-left: 16px; }
+  .wm-tabelle th.wm-sp button { font-size: 14px; min-width: 64px; }
+  .wm-tabelle th .wm-zt { font-size: 12px; }
+  .wm-tkopf { font-size: 14px; }
+  .wm-rz { min-height: 60px; padding: 6px 18px; gap: 14px; }
+  .wm-rkopf { min-height: 40px; font-size: 14px; }
+  .wm-rkopf .wm-pl, .wm-rkopf .wm-zahl { font-size: 14px; }
+  .wm-pl { font-size: 22px; width: 44px; }
+  .wm-bw { width: 40px; font-size: 14px; }
+  .wm-rn b { font-size: 18px; }
+  .wm-rn small { font-size: 13px; }
+  .wm-rz .wm-zahl { width: 48px; font-size: 19px; }
+  .wm-rz .wm-g { width: 56px; }
+  .wm-session h3 { font-size: 14px; padding: 10px 16px; }
+  .wm-session .wm-karte { padding: 12px 16px; min-height: 60px; }
+  .wm-einsatz { font-size: 16px; }
+}
+.wm-tz .wm-tz-wahl.entwurf, .wm-tz.getippt .wm-tz-wahl.entwurf { background: rgba(242, 230, 0, .12); color: var(--wm-gold); border: 2px dashed var(--wm-gold) !important; box-shadow: none; }

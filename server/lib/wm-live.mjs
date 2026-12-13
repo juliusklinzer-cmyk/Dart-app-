@@ -40,12 +40,12 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     const jetztIso = new Date().toISOString();
     if (!wert) { db.prepare("DELETE FROM wm_konfig WHERE name = 'bzzoiro_key'").run(); }
     else db.prepare("INSERT INTO wm_konfig (name, wert, updated_at) VALUES ('bzzoiro_key', ?, ?) ON CONFLICT (name) DO UPDATE SET wert = excluded.wert, updated_at = excluded.updated_at").run(wert, jetztIso);
-    zustand.letzterFehler = null; zustand.pauseBis = 0;
+    zustand.letzterFehler = null; zustand.pauseBis = 0; zustand.pruefung = null;
   }
   function status() {
     const z = db.prepare("SELECT updated_at FROM wm_konfig WHERE name = 'bzzoiro_key'").get();
     return { gesetzt: !!z, seit: z ? z.updated_at : null, letzteAbfrage: zustand.letzteAbfrage, letzterFehler: zustand.letzterFehler,
-      letzteLive: zustand.letzteLive, anfragenHeute: zustand.anfragenHeute };
+      letzteLive: zustand.letzteLive, anfragenHeute: zustand.anfragenHeute, pruefung: z ? (zustand.pruefung || null) : null };
   }
 
   /* Spielfenster: ein angesetztes, nicht fertiges Spiel, dessen Session in
@@ -124,6 +124,25 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     return aus;
   }
 
+  /* Einmal pruefen (beim Speichern des Schluessels): gueltig, Darts frei,
+     steht die WM in der Turnierliste? Kostet eine Anfrage. */
+  async function pruefen() {
+    const key = schluessel();
+    if (!key) return null;
+    try {
+      const r = await anfrage('tournaments/?limit=200', key);
+      const liste = Array.isArray(r) ? r : (r && Array.isArray(r.results) ? r.results : []);
+      const wm = liste.find((x) => /world championship/i.test(String(x && x.name || '')) && /pdc|26|27/i.test(String(x && x.name || '')));
+      zustand.pruefung = { ok: true, wm: wm ? String(wm.name) : null, turniere: liste.length, at: new Date(jetzt()).toISOString() };
+      zustand.letzterFehler = null;
+    } catch (e) {
+      const s = e && e.status;
+      zustand.pruefung = { ok: false, at: new Date(jetzt()).toISOString(),
+        fehler: s === 401 ? 'Schlüssel ungültig (401).' : s === 402 ? 'Darts ist im Bzzoiro-Konto nicht freigeschaltet (402).' : s === 429 ? 'Tageslimit erreicht (429).' : 'Bzzoiro nicht erreichbar: ' + ((e && e.message) || 'unbekannt') };
+    }
+    return zustand.pruefung;
+  }
+
   function starten() {
     if (process.env.DARTS_WM_LIVE_AUS === '1') return;
     let laeuft = false;
@@ -134,5 +153,5 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     }, TAKT_MS).unref();
   }
 
-  return { takt, starten, status, schluesselSetzen, imFenster, _wmId: wmId };
+  return { takt, starten, status, schluesselSetzen, pruefen, imFenster, _wmId: wmId };
 }

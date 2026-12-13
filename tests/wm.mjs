@@ -73,6 +73,14 @@ async function main() {
   ok(W.ergebnisGueltig(d, 'R1', 3, 2) && !W.ergebnisGueltig(d, 'R1', 3, 3) && !W.ergebnisGueltig(d, 'R1', 4, 0) && W.ergebnisGueltig(d, 'R3', 4, 0), 'gueltige Ergebnisse je Runde');
   const sp = W.baueSpiele(d, new Map());
   gleich(sp.length, 127, '127 Spiele (64 + 32 + 16 + 8 + 4 + 2 + 1)');
+  {
+    const r28 = sp.find((m) => m.id === 'r1-28'), st = Date.parse('2026-12-14T20:15:00+01:00');
+    ok(r28.start === st && W.tippOffen(d, r28, st - 1) && !W.tippOffen(d, r28, st) && !W.tippOffen(d, r28, st + 3600e3), 'Sperre exakt zum Sessionbeginn 20:15 (eine Millisekunde vorher offen, ab 20:15:00 zu)');
+    const r46 = sp.find((m) => m.id === 'r1-46');
+    ok(!W.zaehlt(d, r46) && !W.tippOffen(d, r46, Date.parse('2026-12-13T10:00:00+01:00')), 'Spiel vom 13.12. ist nie tippbar');
+    const r44 = sp.find((m) => m.id === 'r1-44'), r28b = W.baueSpiele(d, new Map([['r1-28', { tag: '2026-12-16', session: 'A' }]])).find((m) => m.id === 'r1-28');
+    ok(r44.start != null && r28b.start === st, 'von Hand verlegtes Spiel behaelt den urspruenglichen Tipp-Schluss');
+  }
   const r201 = sp.find((m) => m.id === 'r2-01');
   gleich([r201.a, r201.b], ['Luke Littler', 'Adam Sevada'], 'Runde 2 aus dem Turnierbaum (Sieger 1 und 2)');
   ok(!W.zaehlt(d, sp.find((m) => m.id === 'r1-01')), 'Spiel vom 11.12. zaehlt nicht (vor Tippstart)');
@@ -108,6 +116,9 @@ async function main() {
     importe.length = 0;
     await L.takt();
     gleich(importe.map((x) => [x[0].sa, x[0].sb, x[0].live]), [[1, 3, false]], 'verschwundenes Spiel: Endergebnis nachgeholt');
+    antworten['tournaments/?limit=200'] = { count: 2, results: [{ id: 1, name: 'World Matchplay 2026' }, { id: 2, name: 'PDC World Championship 26/27' }] };
+    const pr = await L.pruefen();
+    ok(pr.ok && pr.wm === 'PDC World Championship 26/27' && L.status().pruefung.wm, 'Pruefung beim Speichern findet die WM in der Turnierliste');
     const vorher = rufe.length;
     const L2 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => Date.parse('2026-12-14T09:00:00+01:00'), eintragImportieren: () => {}, holeJson: async () => { rufe.push(['?']); return []; } });
     await L2.takt();
@@ -171,22 +182,20 @@ async function main() {
     g = (await cara.ruf('GET', '/api/wm')).daten;
     ok(g.ich.dabei && g.rangliste.length === 4, 'Cara ist automatisch im Tippspiel der Mannschaft (4 Teilnehmende)');
     gleich((await cara.ruf('PUT', '/api/wm/tipp/r1-28', { a: 1, b: 3 })).status, 200, 'Cara tippt');
-    gleich((await anna.ruf('PUT', '/api/wm/bezahlt/' + g.ich.id, { bezahlt: true })).status, 200, 'Admin hakt Caras Einsatz ab');
-    gleich((await dirk.ruf('POST', '/api/wm/gemeldet', { gemeldet: true })).status, 200, 'Dirk meldet: Ich habe bezahlt');
+    /* Einsatz (Julius 13.12.): jeder Mitspieler zaehlt als bezahlt, Hinweis nur einmal bestaetigen. */
     let gd = (await dirk.ruf('GET', '/api/wm')).daten;
-    ok(gd.ich.gemeldet === true && gd.ich.bezahlt === false, 'Dirk: gemeldet, aber noch nicht bestaetigt');
-    let ga = (await anna.ruf('GET', '/api/wm')).daten;
-    ok(ga.rangliste.find((z) => z.name === 'Dirk').gemeldet === true, 'Kassenwart sieht Dirk als gemeldet');
-    gleich(ga.topf.bezahlt, 1, 'gemeldet zaehlt noch nicht im Topf');
-    await dirk.ruf('POST', '/api/wm/gemeldet', { gemeldet: false });
+    ok(gd.ich.zahlungErledigt === false && gd.rangliste.every((z) => z.bezahlt === true), 'alle Mitspieler zaehlen als bezahlt, Dirk hat den Hinweis noch');
+    gleich(gd.topf.summe, 4 * d.einsatz, 'Topf = Mitspieler x Einsatz, ohne Abhaken');
+    gleich((await dirk.ruf('POST', '/api/wm/gemeldet', { gemeldet: true })).status, 200, 'Dirk: Schon erledigt');
     gd = (await dirk.ruf('GET', '/api/wm')).daten;
-    gleich(gd.ich.gemeldet, false, 'Dirk nimmt die Meldung zurueck');
-    gleich((await anna.ruf('POST', '/api/wm/gemeldet', { gemeldet: true })).status, 200, 'Admin meldet eigenen Einsatz');
-    ga = (await anna.ruf('GET', '/api/wm')).daten;
-    gleich(ga.ich.bezahlt, true, 'Admin-Meldung zaehlt sofort als bezahlt');
-    await anna.ruf('PUT', '/api/wm/bezahlt/' + ga.ich.id, { bezahlt: false });
-    ga = (await anna.ruf('GET', '/api/wm')).daten;
-    ok(ga.ich.bezahlt === false && ga.ich.gemeldet === false, 'Zuruecksetzen loescht auch die Meldung');
+    gleich(gd.ich.zahlungErledigt, true, 'Hinweis bei Dirk weg');
+    ok((await ben.ruf('GET', '/api/wm')).daten.ich.zahlungErledigt === false, 'Ben hat den Hinweis weiterhin');
+    /* Verlegen: Sperre bleibt beim urspruenglichen Termin. */
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-40', { tag: '2026-12-15', s: 'A' })).status, 200, 'Admin verlegt r1-40 vor Beginn auf 15.12.');
+    const v40 = (await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-40');
+    ok(v40.tag === '2026-12-15' && v40.start === Date.parse('2026-12-14T20:15:00+01:00'), 'verlegtes Spiel: Tipp-Schluss bleibt 14.12., 20:15');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-40', { a: 3, b: 0 })).status, 200, 'vor dem Schluss tippbar');
+    gleich((await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-28').tipps, undefined, 'vor dem Schluss keine fremden Tipps sichtbar');
     db.close();
   } finally { await stoppe(proc); }
 
@@ -197,6 +206,9 @@ async function main() {
     await anna.ruf('POST', '/api/login', { email: 'anna@test.de', password: 'geheim-1234567' });
     await ben.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' });
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 2 })).status, 409, 'Tipp nach Sessionbeginn gesperrt');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-40', { a: 0, b: 3 })).status, 409, 'verlegtes Spiel ist trotzdem ab 20:15 gesperrt');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: null })).status, 409, 'Loeschen nach Sessionbeginn gesperrt');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-41', { tag: '2026-12-15', s: 'A' })).status, 409, 'begonnene Session kann nicht auf spaeter verlegt werden');
     let g = (await ben.ruf('GET', '/api/wm')).daten;
     gleich((g.spiele.find((m) => m.id === 'r1-28').tipps || []).length, 3, 'nach der Sperre sieht Ben alle drei Tipps');
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1, avgA: '95,5', avgB: 90 } })).status, 200, 'Anna traegt 3:1 ein');
@@ -204,7 +216,7 @@ async function main() {
     const rl = g.rangliste.map((z) => z.name + ':' + z.punkte + ':' + z.platz);
     gleich(rl.slice(0, 3), ['Anna:3:1', 'Ben:2:2', 'Cara:0:3'], 'Rangliste nach dem Ergebnis');
     gleich(g.spiele.find((m) => m.id === 'r1-28').erg.avgA, 95.5, 'Average mit Komma uebernommen');
-    gleich(g.topf.summe, 5, 'Topf: nur Caras Einsatz bezahlt');
+    gleich(g.topf.summe, 4 * d.einsatz, 'Topf: alle vier Mitspieler');
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 1, b: 3 } })).status, 200, 'Korrektur auf 1:3');
     g = (await ben.ruf('GET', '/api/wm')).daten;
     gleich(g.rangliste[0].name + ':' + g.rangliste[0].punkte, 'Cara:3', 'Korrektur wirkt sofort, nichts doppelt');

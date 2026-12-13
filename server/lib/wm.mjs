@@ -86,7 +86,7 @@ export function baueSpiele(daten, zeilen) {
     nachId.set(m.id, m);
   }
   daten.r1.forEach(function (x) {
-    const m = { id: x.id, runde: 'R1', q: x.q, a: x.a, b: x.b, sa: x.sa || null, sb: null, tag: x.tag, s: x.s, nr: x.nr };
+    const m = { id: x.id, runde: 'R1', q: x.q, a: x.a, b: x.b, sa: x.sa || null, sb: null, tag: x.tag, s: x.s, nr: x.nr, planTag: x.tag, planS: x.s };
     if (x.erg) m.erg = Object.assign({}, x.erg);
     mische(m);
   });
@@ -114,8 +114,14 @@ export function baueSpiele(daten, zeilen) {
     vorher = jetzt;
   }
   /* Setzplatz auch fuer b in Runde 1 (ungesetzt) */
+  /* Sperre = Beginn der Session. Wird ein Spiel von Hand auf spaeter
+     verlegt, bleibt die Sperre beim urspruenglichen Termin: was einmal
+     zu war (und fremde Tipps gezeigt hat), geht nie wieder auf. */
   alle.forEach((m) => {
     m.start = sessionBeginn(daten, m.tag, m.s);
+    const plan = m.planTag ? sessionBeginn(daten, m.planTag, m.planS) : null;
+    if (plan != null && m.start != null && plan < m.start) m.start = plan;
+    delete m.planTag; delete m.planS;
   });
   return alle;
 }
@@ -171,7 +177,7 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
     });
     const wmRichtig = !!(bonus.wm && bs.weltmeister && bonus.wm === bs.weltmeister);
     if (wmRichtig) bonusPunkte += P.weltmeister;
-    return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: !!t.bezahlt, gemeldet: !t.bezahlt && !!t.gemeldet_at,
+    return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: true,
       punkte: punkte + bonusPunkte, spielPunkte: punkte, bonusPunkte, exakt, sieger, getippt, hfRichtig, wmRichtig };
   });
   zeilen.sort(function (x, y) {
@@ -186,7 +192,8 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
   return zeilen;
 }
 
-/* Topf: Bezahlte x Einsatz. Platz 2 bekommt den Einsatz zurueck, Platz 1
+/* Topf: Jeder, der mittippt, zaehlt als bezahlt (Julius 13.12.), also
+   Mitspieler x Einsatz. Platz 2 bekommt den Einsatz zurueck, Platz 1
    den Rest. Teilen sich mehrere einen Platz, wird geteilt (auf 50 Cent
    abgerundet, der Rest bleibt in der Kasse). */
 export function topf(daten, zeilen) {
