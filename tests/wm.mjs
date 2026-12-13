@@ -91,6 +91,7 @@ async function main() {
   {
     const ldb = new DatabaseSync(':memory:');
     ldb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', '030_wm_konfig.sql'), 'utf8'));
+    ldb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', '031_wm_bz.sql'), 'utf8'));
     const t0 = Date.parse('2026-12-14T20:40:00+01:00');
     const lsp = W.baueSpiele(d, new Map());
     const rufe = [], importe = [];
@@ -119,6 +120,38 @@ async function main() {
     antworten['tournaments/?limit=200'] = { count: 2, results: [{ id: 1, name: 'World Matchplay 2026' }, { id: 2, name: 'PDC World Championship 26/27' }] };
     const pr = await L.pruefen();
     ok(pr.ok && pr.wm === 'PDC World Championship 26/27' && L.status().pruefung.wm, 'Pruefung beim Speichern findet die WM in der Turnierliste');
+    /* Zusatzdaten: Zuordnung tolerant, Ausrichtung gedreht, Quoten/H2H/Prognose/Rang */
+    {
+      const zdb = new DatabaseSync(':memory:');
+      for (const f of ['030_wm_konfig.sql', '031_wm_bz.sql']) zdb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', f), 'utf8'));
+      const tz = Date.parse('2026-12-14T20:10:00+01:00');
+      const imp = [];
+      const P1 = { id: 11, name: 'Haruki Muramatsu', country_code: 'JP', elo_overall: 1500 }, P2 = { id: 12, name: 'Kimberly Huybrechts', country_code: 'BE', elo_overall: 1700 };
+      const ant = {
+        'tournaments/?limit=200': { results: [{ id: 7, name: 'Women\'s World Championship' }, { id: 213, name: 'PDC World Championship 26/27' }] },
+        'matches/?tournament=213&limit=200&offset=0': { count: 1, next: null, results: [{ id: 950, player1: P1, player2: P2, status: 'scheduled', sets_detail: null, first_to_throw_id: 12, best_of_sets: 5, best_of_legs: 5, stats: { player1: { average: null }, player2: { average: null } } }] },
+        'predictions/?upcoming=true&limit=200&offset=0': { results: [{ match: { id: 950, player1: P1, player2: P2 }, prob_player1_wins: 30, prob_player2_wins: 70, confidence: 'high' }] },
+        'rankings/?type=PDC&limit=200&offset=0': { results: [{ position: 21, player: P2 }, { position: 64, player: P1 }] },
+        'matches/950/odds/': { source: 'multi', bookmakers: [{ bookmaker: 'Bet365', odds_player1: 3.0, odds_player2: 1.4, movement_player1: 'DRIFTING', movement_player2: 'SHORTENING' }, { bookmaker: 'Unibet', odds_player1: 2.8, odds_player2: 1.44, movement_player1: 'DRIFTING', movement_player2: 'STABLE' }] },
+        'matches/950/h2h/': { total_matches: 2, player1_wins: 0, player2_wins: 2, player1_avg: 88.5, player2_avg: 95.25, recent_matches: [{ date: '2025-05-01', tournament: { name: 'Players Championship 9' }, round_name: 'Last 64', winner: 'player2', player1_sets: 2, player2_sets: 6 }] }
+      };
+      const Z = wmLive({ db: zdb, wmId: d.id, spiele: () => lsp, jetzt: () => tz, eintragImportieren: (e, v) => imp.push(e),
+        holeJson: async (pfad) => { if (!ant[pfad]) { const f = new Error('HTTP 404 ' + pfad); f.status = 404; throw f; } return ant[pfad]; } });
+      Z.schluesselSetzen('test-schluessel-1234567890');
+      gleich(await Z.zusatz(), ['plan', 'prognose', 'rangliste', 'quoten'], 'Zusatz: alle vier Abgleiche liefen');
+      const zm = Z.fuerSpiele().get('r1-28');
+      ok(zm && zm.anwurf === 'a', 'Zuordnung trotz "Kimberly" statt "Kim", gedreht: Anwurf Huybrechts = unser a');
+      gleich(zm.prognose, [70, 30], 'Prognose in unserer Ausrichtung (Huybrechts 70 %)');
+      gleich(zm.trend, ['fallend', 'steigend'], 'Quoten-Trend gedreht: Huybrechts faellt, Muramatsu steigt');
+      const q = imp.find((e) => e.quoten);
+      gleich(q && [q.a, q.b, q.quoten], ['Kim Huybrechts', 'Haruki Muramatsu', [1.42, 2.9]], 'Durchschnittsquote der Buchmacher in unserer Ausrichtung');
+      const zf = Z.fuerSpiel('r1-28');
+      ok(zf.buchmacher.length === 2 && zf.buchmacher[0].q[0] === 1.4 && zf.h2h.siege[0] === 2 && zf.h2h.avg[0] === 95.25 && zf.h2h.letzte[0].sieger === 'a', 'Buchmacher und Direktvergleich gedreht');
+      const spd = Z.spielerDaten();
+      ok(spd.kimberlyhuybrechts && spd.kimberlyhuybrechts.rang === 21 && spd.harukimuramatsu.elo === 1500, 'Rangliste und ELO gemerkt');
+      gleich(await Z.zusatz(), [], 'zweiter Durchgang gleich danach: nichts (Takte)');
+      zdb.close();
+    }
     const vorher = rufe.length;
     const L2 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => Date.parse('2026-12-14T09:00:00+01:00'), eintragImportieren: () => {}, holeJson: async () => { rufe.push(['?']); return []; } });
     await L2.takt();
