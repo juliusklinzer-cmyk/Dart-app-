@@ -18,6 +18,8 @@ import * as livestrom from './lib/livestrom.mjs';
 import { sendJson, sendFehler, leseCookies, leseJson, clientIp, HttpFehler, MAX_BODY_KLEIN } from './lib/http.mjs';
 import { istAdresse, adresse } from './lib/mail.mjs';
 import { erstelleMitteilungen, THEMEN, KANAELE } from './lib/mitteilungen.mjs';
+import { wmRouten } from './lib/wm-api.mjs';
+import { ladeWmDaten } from './lib/wm.mjs';
 
 const KINDS = new Set(['501', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'vergleich', 'tournament']);
 const MAX_SPIELER = 16;
@@ -41,6 +43,11 @@ export function createApi(db, config) {
      nicht; der Rueckfall schuetzt nur vor einem halben Nutzer-Objekt. */
   function teamVon(u) {
     return (u && u.team_id) || GRUENDUNGSTEAM;
+  }
+  let wmDatenCache;
+  function wmDaten() {
+    if (wmDatenCache === undefined) { try { wmDatenCache = ladeWmDaten(); } catch (e) { wmDatenCache = null; } }
+    return wmDatenCache;
   }
   function teamZeile(id) {
     return db.prepare('SELECT id, name, kurzname, sdm_name, status, logo, farbe, lokal, adresse, training, mail_name, updated_at, rollen_uebernommen FROM teams WHERE id = ?').get(id) || null;
@@ -106,7 +113,7 @@ export function createApi(db, config) {
        (GET /api/mitteilungen). Hier deshalb kein mailErinnerung mehr.
        admin = Admin des eigenen Teams (Rolle), betreiber = users.admin. */
     return { id: u.id, name: u.display_name, email: u.email, avatar: u.avatar, hue: u.hue, dbl: u.dbl, voll: u.real_name || null, finish: finishAus(u), kuerzel: u.kuerzel || null, wurfhand: u.wurfhand || null, seit: u.created_at, kassenwart: u.kassenwart ? true : false, gastKonto: u.gast_konto ? true : false,
-      admin: istTeamAdmin(u), betreiber: u.admin ? true : false, rolle: rolleVon(u), ligaPflege: darfLigaPflege(u), team: teamAus(teamVon(u)) };
+      admin: istTeamAdmin(u), betreiber: u.admin ? true : false, rolle: rolleVon(u), ligaPflege: darfLigaPflege(u), team: teamAus(teamVon(u)), nurWm: !!u.nur_wm };
   }
   /* Das Team, wie jedes Mitglied es sieht. Das Logo selbst (bis 200 KB)
      holt die App einmal ueber GET /api/team und merkt es sich bis zum
@@ -341,6 +348,7 @@ export function createApi(db, config) {
        Gast-Code kommt, bekommt ein Gast-Konto (kein Ligaspieler). */
     const code = String(body.invite || '').trim();
     let gastKonto = 0;
+    let nurWm = 0;
     /* Die beiden festen Codes gehoeren zum Gruendungsteam; ein Einladungs-
        Link bringt in das Team dessen, der ihn verschickt hat. */
     let teamId = GRUENDUNGSTEAM;
@@ -350,8 +358,11 @@ export function createApi(db, config) {
     const einladung = einladungHolen(code);
     if (einladung) {
       if (!einladung.gueltig) throw new HttpFehler(403, 'Dieser Einladungs-Link ist abgelaufen oder schon benutzt.');
-      gastKonto = einladung.art === 'gast' ? 1 : 0;
+      gastKonto = einladung.art === 'gast' || einladung.art === 'wm' ? 1 : 0;
       teamId = einladung.team_id;
+      /* WM-Tipp-Gast (Julius 13.12.): eigenes internes Team, sieht nur den
+         WM-Bereich; gespielt wird im Tippspiel des Einladenden. */
+      if (einladung.art === 'wm') nurWm = 1;
     } else if (!(config.inviteHash && verifyPassword(code, config.inviteHash))) {
       /* Der Gast-Code wird gern klein abgetippt - beides gilt. */
       if (config.gastInviteHash && (verifyPassword(code, config.gastInviteHash) ||
@@ -371,11 +382,18 @@ export function createApi(db, config) {
     if (!team || team.status !== 'aktiv') throw new HttpFehler(403, 'Dieses Team nimmt gerade keine neuen Konten auf.');
 
     const id = uid('u_');
+    const kontoTeam = nurWm ? 'wm-gast' : teamId;
     db.prepare(
-      'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, gast_konto, team_id)' +
-        " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?, ?)"
-    ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue), teamId), new Date().toISOString(), gastKonto, teamId);
-    if (einladung) {
+      'INSERT INTO users (id, email, display_name, password_hash, avatar, hue, status, created_at, gast_konto, team_id, nur_wm)' +
+        " VALUES (?, ?, ?, ?, NULL, ?, 'aktiv', ?, ?, ?, ?)"
+    ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue), kontoTeam), new Date().toISOString(), gastKonto, kontoTeam, nurWm);
+    if (nurWm) {
+      const wd = wmDaten();
+      if (wd) db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at) VALUES (?, ?, ?, 0, ?)')
+        .run(wd.id, id, teamId, new Date().toISOString());
+    }
+    /* Ein WM-Link gilt fuer viele Konten - er wird nicht verbraucht. */
+    if (einladung && einladung.art !== 'wm') {
       db.prepare('UPDATE einladungen SET used_by = ?, used_at = ? WHERE token = ?').run(id, new Date().toISOString(), einladung.token);
     }
 
@@ -396,7 +414,7 @@ export function createApi(db, config) {
     if (!/^e_[A-Za-z0-9_-]{8,40}$/.test(token)) return null;
     const e = db.prepare('SELECT e.token, e.art, e.created_by, e.expires_at, e.used_by, e.team_id, u.display_name AS von FROM einladungen e JOIN users u ON u.id = e.created_by WHERE e.token = ?').get(token);
     if (!e) return null;
-    e.gueltig = !e.used_by && Date.parse(e.expires_at) > Date.now();
+    e.gueltig = (e.art === 'wm' || !e.used_by) && Date.parse(e.expires_at) > Date.now();
     return e;
   }
 
@@ -409,10 +427,23 @@ export function createApi(db, config) {
     const warte = limit.pruefe('einladung:' + u.id, 30, 24 * 3600e3);
     if (warte) throw new HttpFehler(429, 'Genug Einladungen fuer heute. Bitte morgen nochmal.');
     const body = await leseJson(req, MAX_BODY_KLEIN);
-    const art = body.art === 'mitglied' ? 'mitglied' : 'gast';
+    const art = body.art === 'mitglied' ? 'mitglied' : body.art === 'wm' ? 'wm' : 'gast';
+    const jetzt = Date.now();
+    /* WM-Tippspiel: ein Link fuer alle, gueltig bis zum Bonus-Schluss. Wer
+       schon einen hat, bekommt denselben wieder. */
+    if (art === 'wm') {
+      const wd = wmDaten();
+      const bis = wd ? Date.parse(wd.bonusSchluss) : 0;
+      if (!wd || jetzt >= bis) throw new HttpFehler(409, 'Einladen zum Tippspiel ging nur bis zum Beginn von Runde 2.');
+      const alt = db.prepare("SELECT token, expires_at FROM einladungen WHERE art = 'wm' AND created_by = ? AND expires_at > ?").get(u.id, new Date(jetzt).toISOString());
+      if (alt) return sendJson(res, 200, { token: alt.token, art, gueltigBis: alt.expires_at });
+      const token = uid('e_');
+      db.prepare('INSERT INTO einladungen (token, art, created_by, created_at, expires_at, team_id) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(token, art, u.id, new Date(jetzt).toISOString(), new Date(bis).toISOString(), teamVon(u));
+      return sendJson(res, 201, { token, art, gueltigBis: new Date(bis).toISOString() });
+    }
     limit.zaehle('einladung:' + u.id, 30, 24 * 3600e3);
     const token = uid('e_');
-    const jetzt = Date.now();
     db.prepare('INSERT INTO einladungen (token, art, created_by, created_at, expires_at, team_id) VALUES (?, ?, ?, ?, ?, ?)')
       .run(token, art, u.id, new Date(jetzt).toISOString(), new Date(jetzt + EINLADUNG_FRIST_MS).toISOString(), teamVon(u));
     sendJson(res, 201, { token, art, gueltigBis: new Date(jetzt + EINLADUNG_FRIST_MS).toISOString() });
@@ -3316,6 +3347,7 @@ export function createApi(db, config) {
     ['POST', /^\/api\/online\/runde$/, onlineLobbyAnlegen],
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '\\/anfrage$'), onlineAnfrage],
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '$'), onlineLobbyAendern],
+    ...wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }),
     ['POST', /^\/api\/live$/, liveAnlegen],
     ['GET', /^\/api\/live$/, liveListe],
     ['GET', new RegExp('^\\/api\\/live\\/' + TID + '$'), liveHolen],
@@ -3335,6 +3367,7 @@ export function createApi(db, config) {
     );
   }
 
+  const WM_GAST_ERLAUBT = /^\/api\/(wm(\/|$)|me$|login$|logout$|register$|konto\/|passwort-|password$|sitzungen|ping$|einladungen\/)/;
   async function handleApi(req, res, url) {
     if (url.pathname === '/api/ping') return sendJson(res, 200, { ok: true });
 
@@ -3345,6 +3378,13 @@ export function createApi(db, config) {
     const token = leseCookies(req)[sess.COOKIE];
     if (token && sess.auffrischen(db, token)) {
       res.setHeader('Set-Cookie', sess.cookieHeader(token, secure));
+    }
+
+    /* WM-Tipp-Gaeste (users.nur_wm) sehen nur den WM-Bereich und ihr Konto -
+       keine Spieler, Spiele, Kasse oder Liga einer Mannschaft. */
+    if (token && !WM_GAST_ERLAUBT.test(url.pathname)) {
+      const g = nutzer(req);
+      if (g && g.nur_wm) return sendFehler(res, 403, 'Mit einem Tippspiel-Konto gibt es nur den WM-Bereich.');
     }
 
     let pfadPasst = false;

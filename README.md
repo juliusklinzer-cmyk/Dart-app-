@@ -2412,6 +2412,41 @@ schlicht nicht (404).
   `VACUUM INTO` eine Kopie nach `backups/vor-<migration>-<zeit>.db` neben die
   Datenbank. Scheitert das, startet er nicht.
 
+## Darts-WM 2026/27 (Reiter „WM“ mit Tippspiel)
+
+Vom 1.12.2026 bis 17.1.2027 (zwei Wochen nach dem Finale) steht in der Hauptleiste
+der Punkt **WM**. Danach verschwindet er von selbst; der Verlauf bleibt als
+„WM-Rückblick“ unten in Statistik › Team erreichbar. Termine, Auslosung und Regeln
+stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
+`sessions`, `punkte`, `bonus`, `einsatz`).
+
+- **Aufbau:** eigenes Menü oben (Spielplan, Tippspiel, Rangliste, Regeln) und ein
+  Zahnrad (Ton, Intro und Erklärung erneut, Einstellungen). Auf iPad/Web ersetzt ein
+  Zurück-Pfeil das Logo; am Handy gibt es keinen Pfeil, die Leiste unten bleibt.
+  Farben: Grün/Gelb (`css/wm.css`).
+- **Intro:** beim ersten Öffnen am Tag mit WM-Logo (`icons/wm-logo.webp`, nur hier)
+  und Ton, danach kurz. „Weniger Bewegung“ des Systems wird beachtet. Beim allerersten
+  Mal erklären drei Karten den Bereich.
+- **Spielplan:** Tagesleiste, Sessions 13:45 und 20:15 Uhr (Abweichungen in
+  `sessionZeiten`), Spiele stündlich. Detail mit Ergebnis und Statistik je Spieler
+  (Average, First 9, 180er, 140+, 100+, Checkouts, höchstes Finish).
+- **Tippspiel:** Einsatz 5 €. Punkte: exakt 4, richtiger Sieger mit Verlierer-Sätzen
+  ±1 = 3, richtiger Sieger 2. Bonus: +5 je richtigem Halbfinalisten (einer je
+  Viertel), +10 Weltmeister. Tipp-Schluss = Beginn der Session, Bonus-Schluss
+  20.12., 13:45 Uhr. Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
+  minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: Team-Admins
+  haken „bezahlt“ ab, gezahlt wird an den PayPal-Link der Mannschaftskasse.
+- **Externe:** „Freunde einladen“ erzeugt einen Einladungslink (`art: 'wm'`). Wer
+  ihn öffnet, meldet sich mit Name und E-Mail an, bekommt ein reines WM-Konto
+  (`users.nur_wm`, Team „wm-gast“) und sieht nur diesen Bereich.
+- **Ergebnisse:** Team-Admins tragen sie im Spiel-Detail ein (`PUT /api/wm/spiel/:id`).
+  Nach jeder Session überträgt ein Lauf die Ergebnisse samt Statistik aus dem PDC
+  Match Centre per `POST /api/wm/import` (Bearer-Token, auf dem Server nur als
+  SHA-256 in `DARTS_WM_IMPORT_HASH`). Der Import überschreibt kein abweichendes
+  Hand-Ergebnis, sondern meldet einen Konflikt. Live Wurf für Wurf gibt es nicht.
+- **Server:** `server/lib/wm.mjs` (Wertung), `server/lib/wm-api.mjs` (Wege),
+  Migration `027_wm.sql`. Tests: `npm run test:wm`.
+
 ## Technik
 
 Reines HTML/CSS/JavaScript, kein Build-Schritt, keine Abhängigkeiten zur Laufzeit.

@@ -12876,6 +12876,245 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
 #screen-kaiwen.kw2.kw2-ad.active #kw-ziel .kw3-links .kw-gruppe { flex: none; min-width: calc(3 * clamp(14px, 2.3vh, 26px) + 2 * clamp(6px, 0.8vw, 12px)); }
 #screen-kaiwen.kw2.kw2-ultra.active:not(.fern) #kw-ziel .kw3-links .kw-darts { gap: clamp(10px, 5cqw, 44px); }
 
+/* Reiter "WM" (Darts-WM 2026/27 mit Tippspiel), Entwurf 13.12.2026:
+   eigener Bereich in den Farben des WM-Logos: Dunkelgruen, Gruen, Gelb, Weiss
+   (Julius 13.12., Version B). Gilt nur in #screen-wm und
+   fuer die Eingangs-Animation #wm-intro. */
+#screen-wm {
+  --wm-bg: #062a1a; --wm-karte: #0d3a24; --wm-karte2: #134a2e; --wm-linie: #24633b;
+  --wm-text: #f6faf3; --wm-leise: #bcd6c2; --wm-leiser: #93b89c; --wm-gold: #f2e600; --wm-gruen: #8ee05a; --wm-rot: #ff6b6f;
+  --t-bg: var(--wm-bg); --t-linie: var(--wm-linie); --t-text: var(--wm-text); --t-leise: var(--wm-leiser); --t-fl: var(--wm-karte);
+}
+html.in-wm, html.in-wm body { background: #062a1a; }
+#screen-wm.active { display: flex; flex-direction: column; gap: 0; padding-top: 0; color: var(--wm-text); background: var(--wm-bg); font-family: var(--font-body); min-height: 100vh; min-height: 100dvh; }
+#screen-wm .lb-kopf { margin-bottom: 8px; background: var(--wm-bg); position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top, 0px); }
+#screen-wm .lg-nav button.active { box-shadow: inset 0 -3px 0 var(--wm-gold); }
+.wm-zurueck { flex: none; display: flex; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: var(--wm-text); cursor: pointer; }
+.wm-zurueck .wm-pfeil { width: 44px; height: 44px; border-radius: 50%; background: var(--wm-karte); box-shadow: inset 0 0 0 1px var(--wm-linie); display: flex; align-items: center; justify-content: center; }
+.wm-zurueck .wm-marke { font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; font-size: 12px; letter-spacing: .1em; background: var(--wm-gold); color: var(--wm-bg); border-radius: 6px; padding: 2px 6px; }
+/* Am Handy kein Pfeil (Julius 13.12.): unten steht die normale Leiste. */
+@media (max-width: 699px) { .wm-zurueck { display: none; } }
+body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
+#wm-kopf #nav { display: none; }
+@media (max-width: 699px) {
+  #wm-kopf #nav:not(.hidden) {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 0; margin: 0; overflow: visible;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid var(--wm-linie); background: var(--wm-bg);
+  }
+  #wm-kopf #nav button {
+    flex: 1 1 0; height: 64px; padding: 0 0 6px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--wm-leiser);
+    font-family: var(--font-body); font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  #wm-kopf #nav button.active { color: var(--wm-text); }
+  #wm-kopf #nav .nav-ic { display: block; width: 22px; height: 22px; }
+  #screen-wm.active { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+#wm-inhalt { padding: 8px 20px 40px; max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+@media (max-width: 699px) { #wm-inhalt { padding: 4px 12px 24px; } }
+
+/* Spieltage */
+.wm-tage { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 0 12px; scroll-behavior: smooth; }
+.wm-tage::-webkit-scrollbar { display: none; }
+.wm-tag { flex: none; width: 72px; min-height: 64px; padding: 6px 4px; margin: 0; border-radius: 12px; border: 2px solid var(--wm-linie); background: transparent; color: var(--wm-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font-family: var(--font-body); }
+.wm-tag small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--wm-leise); }
+.wm-tag b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.wm-tag i { font-style: normal; font-size: 11px; color: var(--wm-leiser); }
+.wm-tag.heute { border-color: var(--wm-gold); }
+.wm-tag.an { background: var(--wm-karte2); border-color: var(--wm-text); }
+.wm-tagkopf { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 6px 0 4px; }
+.wm-tagkopf h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; text-transform: uppercase; letter-spacing: .01em; }
+.wm-tagkopf span { color: var(--wm-gold); font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 14px; }
+.wm-session h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--wm-leise); }
+.wm-session h3 span { color: var(--wm-text); }
+.wm-session { display: flex; flex-direction: column; gap: 8px; }
+.wm-ohne { opacity: .85; }
+
+/* Begegnung */
+.wm-karte { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--wm-linie); background: var(--wm-karte);
+  color: var(--wm-text); text-align: left; cursor: pointer; font-family: var(--font-body); min-height: 56px; }
+.wm-karte:hover { background: var(--wm-karte2); }
+.wm-karte.ist-live { border: 2px solid var(--wm-gold); }
+.wm-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wm-spieler { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-zeile .wm-spieler:last-child { text-align: right; }
+.wm-spieler small { color: var(--wm-leise); font-weight: 400; font-size: 13px; margin-left: 4px; }
+.wm-spieler.sieg { font-weight: 700; }
+.wm-spieler.raus { color: var(--wm-leiser); }
+.wm-spieler em { font-style: normal; color: var(--wm-leiser); }
+.wm-mitte { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wm-mitte small { font-size: 11px; color: var(--wm-leise); }
+.wm-erg { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; }
+.wm-erg i { font-style: normal; color: var(--wm-leise); padding: 0 2px; }
+.wm-erg.gross { font-size: 56px; }
+.wm-zeit { font-family: var(--font-display); font-size: 20px; color: var(--wm-text); }
+.wm-zeit.gross { font-size: 40px; color: var(--wm-text); }
+.wm-live { font-size: 10px; font-weight: 700; letter-spacing: .06em; background: var(--wm-gold); color: var(--wm-bg); border-radius: 5px; padding: 1px 6px; }
+.wm-unten { display: flex; justify-content: center; }
+.wm-mein { font-size: 13px; color: var(--wm-leise); }
+.wm-mein b { color: var(--wm-text); }
+.wm-mein b.plus, .plus { color: var(--wm-gruen); }
+.wm-mein.offen { color: var(--wm-gold); font-weight: 700; }
+.wm-mein.leise { color: var(--wm-leiser); }
+@keyframes wm-flip { 0% { transform: rotateX(90deg); opacity: 0; } 60% { transform: rotateX(-15deg); opacity: 1; } 100% { transform: rotateX(0); } }
+.wm-erg.wm-neu { animation: wm-flip .7s cubic-bezier(.2,.9,.2,1) both; color: var(--wm-gold); }
+
+/* Detail */
+.wm-zurueck-text { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 4px; margin: 4px 0 8px; border: 0; background: transparent; color: var(--wm-text); font-weight: 700; font-size: 15px; cursor: pointer; }
+.wm-detail { display: flex; flex-direction: column; gap: 14px; }
+.wm-dinfo { margin: 0; color: var(--wm-gold); font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; }
+.wm-duell { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 18px; padding: 20px 16px; }
+.wm-dseite { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wm-dseite:last-child { text-align: right; align-items: flex-end; }
+.wm-dseite b { font-size: 20px; overflow-wrap: anywhere; }
+.wm-dseite small { color: var(--wm-leise); font-size: 13px; }
+.wm-dseite.sieg b { color: var(--wm-gold); }
+.wm-avg { font-family: var(--font-display); font-size: 20px; }
+.wm-dmitte { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wm-dmitte small { color: var(--wm-leise); font-size: 12px; }
+@media (max-width: 699px) { .wm-erg.gross { font-size: 40px; } .wm-dseite b { font-size: 16px; } .wm-zeile { grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); } .wm-spieler { font-size: 14px; } }
+.wm-quoten { margin: 0; color: var(--wm-leise); }
+.wm-hinweis { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--wm-karte); color: var(--wm-leise); }
+.wm-block { background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 16px; padding: 16px; margin: 0 0 12px; }
+.wm-block h2 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 400; font-size: 26px; text-transform: uppercase; }
+.wm-block h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.wm-block h3 small { font-weight: 400; color: var(--wm-leise); margin-left: 6px; }
+.wm-block h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--wm-leise); }
+.wm-block ul { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; }
+.wm-block p { line-height: 1.5; }
+.wm-klein { font-size: 13px; color: var(--wm-leise); margin: 8px 0 0; }
+.wm-leer { color: var(--wm-leise); padding: 24px 4px; }
+.wm-fehler { margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: #4a1f22; color: #ffd9db; }
+.wm-ok { color: var(--wm-gruen); font-weight: 700; margin: 8px 0 12px; }
+.wm-link { border: 0; background: transparent; color: var(--wm-gold); font-weight: 700; padding: 0 4px; min-height: 32px; cursor: pointer; text-decoration: underline; font-size: inherit; }
+.wm-knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; margin: 6px 8px 0 0; border: 0; border-radius: 12px;
+  background: var(--wm-gold); color: var(--wm-bg); font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: .02em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.wm-knopf.leise { background: transparent; color: var(--wm-text); box-shadow: inset 0 0 0 2px var(--wm-linie); }
+.wm-knoepfe { display: flex; flex-wrap: wrap; }
+
+/* Tipp-Chips */
+.wm-chips { display: flex; flex-direction: column; gap: 6px; }
+.wm-chipreihe { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wm-chipname { width: 92px; flex: none; font-size: 13px; color: var(--wm-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-chip { min-width: 52px; min-height: 44px; padding: 0 10px; margin: 0; border-radius: 10px; border: 2px solid var(--wm-linie); background: transparent; color: var(--wm-text);
+  font-family: var(--font-display); font-weight: 400; font-size: 18px; cursor: pointer; touch-action: manipulation; }
+.wm-chip small { font-family: var(--font-body); font-size: 12px; color: var(--wm-leise); }
+.wm-chip.an { background: var(--wm-gold); border-color: var(--wm-gold); color: var(--wm-bg); }
+.wm-chips.gross .wm-chip { min-width: 64px; min-height: 52px; font-size: 22px; }
+.wm-tippkarte { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--wm-linie); }
+.wm-tk-name { border: 0; background: transparent; color: var(--wm-text); font-weight: 700; font-size: 15px; text-align: left; padding: 0; min-height: 44px; cursor: pointer; flex: 1 1 200px; }
+.wm-tk-name i { font-style: normal; color: var(--wm-leise); }
+.wm-tippliste { display: flex; flex-direction: column; }
+.wm-tippzeile { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--wm-linie); }
+.wm-tippzeile span { flex: 1 1 auto; }
+.wm-tippzeile b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.wm-tippzeile i { font-style: normal; width: 32px; text-align: right; font-weight: 700; }
+.wm-tippzeile small { color: var(--wm-leise); }
+.wm-tippzeile.ich span { font-weight: 700; }
+
+/* Bonus */
+.wm-bonus { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0 0 6px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--wm-linie); background: var(--wm-karte2); color: var(--wm-text); font-size: 15px; cursor: pointer; text-align: left; }
+.wm-bonus b { color: var(--wm-gold); }
+.wm-bonus.an { border-color: var(--wm-gold); }
+.wm-bonus:disabled { cursor: default; opacity: .9; }
+.wm-auswahl { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 12px; }
+.wm-auswahl .wm-chip { font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.wm-alle summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.wm-geld { border-color: var(--wm-gold); }
+.wm-link-box { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wm-link-box input { flex: 1 1 240px; min-height: 44px; border-radius: 10px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-text); padding: 0 12px; font-size: 14px; }
+
+/* Ergebnis pflegen */
+.wm-pflege { border-style: dashed; }
+.wm-felder { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.wm-felder label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--wm-leise); flex: 1 1 120px; }
+.wm-felder input, .wm-felder select { min-height: 44px; border-radius: 10px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-text); padding: 0 10px; font-size: 16px; }
+.wm-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.wm-check input { width: 22px; height: 22px; accent-color: var(--wm-gold); }
+
+/* Rangliste */
+.wm-topf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.wm-topf > div { background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.wm-topf > div:first-child { border-color: var(--wm-gold); }
+.wm-topf small { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--wm-leise); font-weight: 700; }
+.wm-topf b { font-family: var(--font-display); font-weight: 400; font-size: 28px; }
+.wm-topf span { font-size: 12px; color: var(--wm-leise); }
+.wm-rang { display: flex; flex-direction: column; gap: 6px; }
+.wm-rz { position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-karte); will-change: transform; }
+.wm-rz.ich { border: 2px solid var(--wm-text); }
+.wm-rz.erster .wm-pl { color: var(--wm-gold); }
+.wm-pl { font-family: var(--font-display); font-size: 22px; width: 34px; flex: none; }
+.wm-av { width: 36px; height: 36px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; }
+.wm-rn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.wm-rn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-rn small { font-size: 12px; color: var(--wm-leise); }
+.wm-rn em { font-style: normal; color: var(--wm-gold); font-weight: 700; }
+.wm-rz i { font-style: normal; font-size: 12px; font-weight: 700; }
+.wm-rz i.hoch { color: var(--wm-gruen); }
+.wm-rz i.runter { color: var(--wm-rot); }
+.wm-pk { font-family: var(--font-display); font-size: 26px; min-width: 40px; text-align: right; }
+.wm-bez { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid var(--wm-linie); background: transparent; color: var(--wm-leise); font-size: 12px; font-weight: 700; cursor: pointer; }
+.wm-bez.an { color: var(--wm-gruen); border-color: var(--wm-gruen); }
+.wm-offen { font-size: 12px; color: var(--wm-leiser); }
+@keyframes wm-blitz { 0% { background: var(--wm-karte); } 30% { background: #1f6a3a; } 100% { background: var(--wm-karte); } }
+.wm-rz.wm-blitz { animation: wm-blitz 1.6s ease-out .4s both; }
+@media (max-width: 699px) { .wm-topf b { font-size: 22px; } .wm-chipname { width: 100%; } }
+
+/* Erklaerung */
+.wm-erkl { position: fixed; inset: 0; z-index: 60; background: rgba(2, 16, 10, .75); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.wm-erkl-karte { width: 100%; max-width: 440px; background: var(--wm-karte); border: 1px solid var(--wm-linie); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px; color: var(--wm-text); }
+.wm-erkl-kopf { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--wm-gold); }
+.wm-erkl h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; text-transform: uppercase; }
+.wm-erkl p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--wm-leise); }
+.wm-punkte { display: flex; gap: 6px; margin: 6px 0; }
+.wm-punkte i { width: 8px; height: 8px; border-radius: 4px; background: var(--wm-linie); }
+.wm-punkte i.an { width: 22px; background: var(--wm-gold); }
+.wm-erkl .wm-knopf { width: 100%; margin: 0; }
+
+/* Eingangs-Animation (2,5 s, nur CSS; Kurzfassung 0,45 s) */
+.wm-intro { position: fixed; inset: 0; z-index: 200; pointer-events: auto; overflow: hidden; color: #f6faf3; font-family: var(--font-body); }
+.wm-i-grund { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #1f7a3e 0%, #062a1a 70%); animation: wm-wipe .55s cubic-bezier(.7,0,.3,1) .1s both; }
+.wm-intro.kurz .wm-i-grund { animation: wm-wipe .3s cubic-bezier(.7,0,.3,1) both, wm-out .15s linear .3s both; }
+.wm-intro.still .wm-i-grund { animation: wm-out .25s linear both; clip-path: none; }
+.wm-intro.voll { animation: wm-out .45s ease-in 2.05s both; }
+.wm-i-blitz { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #f2e600 0%, transparent 60%); animation: wm-flash .4s ease-out .95s both; }
+.wm-i-wackel { position: absolute; inset: 0; animation: wm-shake .25s linear .95s both; }
+.wm-i-ring { position: absolute; left: calc(50% - 70px); top: calc(40% - 70px); width: 140px; height: 140px; border-radius: 50%; border: 3px solid #f2e600; box-sizing: border-box; animation: wm-ring .85s ease-out .95s both; }
+.wm-i-ring.r2 { animation-delay: 1.05s; }
+.wm-i-ring.r3 { animation-delay: 1.15s; }
+.wm-i-logo { position: absolute; left: 50%; top: 40%; width: 150px; margin: -105px 0 0 -75px; animation: wm-in .35s cubic-bezier(.2,1.4,.4,1) .55s both; }
+.wm-i-logo img { display: block; width: 100%; height: auto; animation: wm-punch .3s ease-out .95s both; filter: drop-shadow(0 12px 30px rgba(0,0,0,.5)); }
+.wm-i-dart { position: absolute; left: 50%; top: 40%; margin-top: -17px; transform-origin: 0 50%; animation: wm-dart .4s cubic-bezier(.5,0,1,.6) .55s both; }
+.wm-i-text { position: absolute; left: 0; right: 0; top: calc(40% + 120px); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.wm-i-text .t1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(48px, 11vw, 84px); line-height: 1; color: #f2e600; animation: wm-slam .4s cubic-bezier(.2,1,.3,1) 1.05s both; }
+.wm-i-text .t3 { font-family: 'Barlow Condensed', var(--font-body); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 14px; color: #bcd6c2; animation: wm-up .35s ease-out 1.35s both; }
+.wm-i-weg { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #24633b; background: rgba(6,42,26,.6); color: #f6faf3; font-weight: 700; font-size: 14px; cursor: pointer; }
+@keyframes wm-wipe { 0% { clip-path: circle(0% at var(--wm-x, 50%) var(--wm-y, 93%)); } 100% { clip-path: circle(150% at var(--wm-x, 50%) var(--wm-y, 93%)); } }
+@keyframes wm-dart { 0% { opacity: 0; transform: translate(320px, -420px) rotate(-35deg); } 10% { opacity: 1; } 100% { opacity: 1; transform: translate(0, 0) rotate(-35deg); } }
+@keyframes wm-in { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes wm-punch { 0% { transform: scale(1); } 35% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes wm-ring { 0% { opacity: 0; transform: scale(1); } 2% { opacity: 1; } 100% { opacity: 0; transform: scale(4.2); } }
+@keyframes wm-flash { 0% { opacity: 0; } 30% { opacity: .45; } 100% { opacity: 0; } }
+@keyframes wm-shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 3px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, 2px); } }
+@keyframes wm-slam { 0% { opacity: 0; transform: scale(1.9); letter-spacing: .35em; } 100% { opacity: 1; transform: scale(1); letter-spacing: .01em; } }
+@keyframes wm-up { 0% { opacity: 0; transform: translateY(18px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes wm-out { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .wm-erg.wm-neu, .wm-rz.wm-blitz { animation: none; }
+}
+
+/* Spiel-Statistik */
+.wm-stat-kopf, .wm-stat-zeile { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.wm-stat-kopf { font-size: 12px; color: var(--wm-leiser); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; }
+.wm-stat-kopf span:last-child, .wm-stat-zeile b:last-child { text-align: right; }
+.wm-stat-zeile { padding: 7px 0; border-top: 1px solid var(--wm-linie); font-variant-numeric: tabular-nums; }
+.wm-stat-zeile span { font-size: 13px; color: var(--wm-leise); text-align: center; min-width: 110px; }
+.wm-stat-zeile b { font-weight: 600; }
+.wm-stat-zeile b.vorn { color: var(--wm-gold); }
+
 </style>
 <!-- Gemalter Streifen ganz oben, nur in der installierten App: seit iOS 26/27 legt
      das System einen Glas-Blur ueber den oberen Rand der Seite. Ein deckend
@@ -12899,6 +13138,8 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
   <!-- Online: nur angemeldet (wer ist da, was laeuft, eigene Runde); der Punkt zeigt, dass dort etwas laeuft. -->
   <button id="nav-online" class="hidden" data-action="nav" data-screen="online"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span>Online</span><i class="nav-punkt" aria-hidden="true"></i></button>
   <button data-action="nav" data-screen="liga"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v3M9 17h6l1 3.5H8z"/></svg><span>Liga</span></button>
+  <!-- WM (Darts-WM 2026/27 mit Tippspiel): nur im Zeitfenster aus js/wm-daten.js sichtbar (app.js). -->
+  <button id="nav-wm" class="hidden" data-action="nav" data-screen="wm"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg><span>WM</span></button>
   <button data-action="nav" data-screen="stats"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="15" width="3.5" height="6" rx=".6"/><rect x="10.25" y="11.5" width="3.5" height="9.5" rx=".6"/><rect x="17.5" y="8" width="3.5" height="13" rx=".6"/><path d="M3.5 10.5 9 6l4 2 6.5-5.2"/></svg><span>Statistik</span></button>
   <button data-action="nav" data-screen="players"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2c0-3.3 3.4-5.5 7.5-5.5s7.5 2.2 7.5 5.5v2Z"/></svg><span>Spieler</span></button>
 </nav>
@@ -13330,6 +13571,24 @@ html[data-hell="1"] #screen-summary:not(.sieger) .av.init { color: #ffffff; }
      sich je Spieltag eintragen. Die Termine stehen in js/app.js (LIGA),
      die Zusagen liegen auf dem Server – ohne Server bleibt der Spielplan
      lesbar, nur das Eintragen entfällt. -->
+<!-- ============ WM (Darts-WM 2026/27 mit Tippspiel, js/wm.js) ============ -->
+<!-- Eigener Bereich wie die Liga: oben nur die WM-Reiter, an Stelle des Logos
+     ein Zurueck-Pfeil in die App (am Handy nicht, dort steht unten die Leiste). -->
+<section id="screen-wm" class="screen">
+  <header class="lb-kopf" id="wm-kopf">
+    <button type="button" class="wm-zurueck" data-action="nav" data-screen="setup" aria-label="WM verlassen, zurück zur App"><span class="wm-pfeil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><span class="wm-marke">WM</span></button>
+    <nav class="lg-nav" id="wm-tabs" aria-label="WM Bereiche">
+      <button type="button" data-action="wm-tab" data-tab="plan" class="active">Spielplan</button>
+      <button type="button" data-action="wm-tab" data-tab="tipp">Tippspiel</button>
+      <button type="button" data-action="wm-tab" data-tab="rang">Rangliste</button>
+      <button type="button" data-action="wm-tab" data-tab="regeln">Regeln</button>
+    </nav>
+    <span class="lg-info" id="wm-sub"></span>
+    <button type="button" class="lg-zahnrad" data-action="wm-einst" aria-label="WM-Einstellungen, zum Beispiel Sound beim Start"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 2.3 1.8.8 2-1.2 2.8 2.8-1.2 2 .8 1.8L23 11v2l-2.3.5-.8 1.8 1.2 2-2.8 2.8-2-1.2-1.8.8L14 22h-4l-.5-2.3-1.8-.8-2 1.2-2.8-2.8 1.2-2-.8-1.8L1 13v-2l2.3-.5.8-1.8-1.2-2 2.8-2.8 2 1.2 1.8-.8Z" transform="translate(1 1) scale(.9167)"/></svg></button>
+  </header>
+  <div id="wm-inhalt"></div>
+</section>
+
 <section id="screen-liga" class="screen">
   <!-- Entwurf "Liga" (Okt. 2026, Fassung mit dem neuen Menue): Kopf wie
        im Setup (Marke, Navigation als Text-Reiter - #nav wandert per JS
@@ -16781,6 +17040,949 @@ window.__CHECKOUT_WORKER_SRC = "/*\n * Rechnet Finish-Tabellen im Hintergrund (W
 if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefined' ? window : globalThis).Checkout;
 
 /*
+ * Darts-WM 2026/27 (PDC, Alexandra Palace) - die festen Daten fuer den
+ * Reiter "WM" (js/wm.js) und den Server (server/lib/wm.mjs).
+ *
+ * Quellen (Stand 13.12.2026): Auslosung und Spielplan Runde 1 von
+ * sportinglife.com, Ergebnisse und Averages von dartsnews.com, Satzverlaeufe
+ * von dartsworld.com. Zeiten in Europe/Berlin (UK + 1 h).
+ *
+ * r1 steht in der Reihenfolge der Auslosung: Spiel 1+2 ergeben das erste
+ * Spiel der Runde 2, 3+4 das zweite usw.; q ist das Turnierviertel (aus jedem
+ * Viertel kommt genau ein Halbfinalist). Ab Runde 2 baut der Server die
+ * Paarungen selbst aus dem Turnierbaum; Termine und alle neuen Ergebnisse
+ * kommen aus der Datenbank (von Hand gepflegt oder spaeter aus einer
+ * Datenquelle, siehe server/lib/wm.mjs).
+ *
+ * Fenster: der Reiter ist vom 1.12. bis 14 Tage nach dem Finale im Menue,
+ * danach nur noch als Rueckblick in der Statistik (Julius 13.12.).
+ */
+(function (w) {
+  'use strict';
+  w.WM_DATEN = {
+    id: 'pdc-wm-2027',
+    titel: 'Darts-WM 2026/27',
+    ort: 'Alexandra Palace, London',
+    von: '2026-12-11',
+    bis: '2027-01-03',
+    menueAb: '2026-12-01',
+    menueBis: '2027-01-17',
+    /* Tippspiel: zaehlt ab der ersten Session am 14.12.; Bonus-Tipps und
+       Beitritt bis zum Beginn von Runde 2. */
+    tippStart: '2026-12-14T20:15:00+01:00',
+    bonusSchluss: '2026-12-20T13:45:00+01:00',
+    einsatz: 5,
+    /* Beginn der Sessions in MEZ (erstes Spiel laut pdc.tv, 13.12.); die Spiele
+       folgen stuendlich. Ausnahmen je Tag in sessionZeiten. Am 14.12. nur abends. */
+    sessions: { N: '13:45', A: '20:15' },
+    sessionZeiten: { '2027-01-03': { A: '21:00' } },
+    /* Gewinnsaetze je Runde */
+    runden: {
+      R1: { name: 'Runde 1', saetze: 3 },
+      R2: { name: 'Runde 2', saetze: 3 },
+      R3: { name: 'Runde 3', saetze: 4 },
+      R4: { name: 'Achtelfinale', saetze: 4 },
+      VF: { name: 'Viertelfinale', saetze: 5 },
+      HF: { name: 'Halbfinale', saetze: 6 },
+      F: { name: 'Finale', saetze: 7 }
+    },
+    /* Punkte (Vorschlag aus dem Entwurf, von Julius am 13.12. freigegeben) */
+    punkte: { exakt: 4, knapp: 3, sieger: 2, halbfinalist: 5, weltmeister: 10 },
+    /* Turnierquoten vor Beginn (Paddy Power laut sportinglife.com) */
+    favoriten: [
+      { name: 'Luke Littler', quote: 2.25 },
+      { name: 'Luke Humphries', quote: 7.0 },
+      { name: 'Gerwyn Price', quote: 9.0 }
+    ],
+    tage: [
+    {"tag": "2026-12-11", "runde": "R1"},
+    {"tag": "2026-12-12", "runde": "R1"},
+    {"tag": "2026-12-13", "runde": "R1"},
+    {"tag": "2026-12-14", "runde": "R1"},
+    {"tag": "2026-12-15", "runde": "R1"},
+    {"tag": "2026-12-16", "runde": "R1"},
+    {"tag": "2026-12-17", "runde": "R1"},
+    {"tag": "2026-12-18", "runde": "R1"},
+    {"tag": "2026-12-19", "runde": "R1"},
+    {"tag": "2026-12-20", "runde": "R2"},
+    {"tag": "2026-12-21", "runde": "R2"},
+    {"tag": "2026-12-22", "runde": "R2"},
+    {"tag": "2026-12-23", "runde": "R2"},
+    {"tag": "2026-12-27", "runde": "R3"},
+    {"tag": "2026-12-28", "runde": "R3"},
+    {"tag": "2026-12-29", "runde": "R3"},
+    {"tag": "2026-12-30", "runde": "R4"},
+    {"tag": "2027-01-01", "runde": "VF"},
+    {"tag": "2027-01-02", "runde": "HF"},
+    {"tag": "2027-01-03", "runde": "F"}
+    ],
+    r1: [
+    {"id": "r1-01", "q": 1, "a": "Luke Littler", "b": "Christian Kist", "sa": 1, "tag": "2026-12-11", "s": "A", "nr": 3, "erg": {"a": 3, "b": 0, "avgA": 102.1, "avgB": 91.75}},
+    {"id": "r1-02", "q": 1, "a": "Maik Kuivenhoven", "b": "Adam Sevada", "tag": "2026-12-12", "s": "A", "nr": 1, "erg": {"a": 2, "b": 3, "avgA": 83.49, "avgB": 87.04}},
+    {"id": "r1-03", "q": 1, "a": "Joe Cullen", "b": "Tommy Morris", "sa": 32, "tag": "2026-12-11", "s": "A", "nr": 1, "erg": {"a": 3, "b": 1, "avgA": 96.96, "avgB": 91.54}},
+    {"id": "r1-04", "q": 1, "a": "Scott Williams", "b": "Jeffrey de Zwaan", "tag": "2026-12-12", "s": "N", "nr": 1, "erg": {"a": 3, "b": 0, "avgA": 93.59, "avgB": 85.27}},
+    {"id": "r1-05", "q": 1, "a": "Chris Dobey", "b": "Cor Dekker", "sa": 16, "tag": "2026-12-13", "s": "N", "nr": 4, "erg": {"a": 2, "b": 3, "avgA": 94.39, "avgB": 89.91, "saetze": [[3, 0], [2, 3], [3, 1], [0, 3], [2, 4]]}},
+    {"id": "r1-06", "q": 1, "a": "Ian White", "b": "Kam Weng Cheng", "tag": "2026-12-13", "s": "N", "nr": 1, "erg": {"a": 3, "b": 0, "avgA": 96.39, "avgB": 85.97, "saetze": [[3, 0], [3, 1], [3, 2]]}},
+    {"id": "r1-07", "q": 1, "a": "Kevin Doets", "b": "Dawid Herberg", "sa": 17, "tag": "2026-12-16", "s": "N", "nr": 3},
+    {"id": "r1-08", "q": 1, "a": "Connor Scutt", "b": "Carl Wilson", "tag": "2026-12-13", "s": "N", "nr": 2, "erg": {"a": 3, "b": 1, "avgA": 100.31, "avgB": 80.76, "saetze": [[0, 3], [3, 0], [3, 0], [3, 1]]}},
+    {"id": "r1-09", "q": 1, "a": "James Wade", "b": "Beau Greaves", "sa": 8, "tag": "2026-12-12", "s": "A", "nr": 3, "erg": {"a": 0, "b": 3, "avgA": 83.34, "avgB": 94.81}},
+    {"id": "r1-10", "q": 1, "a": "Gabriel Clemens", "b": "Mal Cuming", "tag": "2026-12-12", "s": "A", "nr": 4, "erg": {"a": 3, "b": 2, "avgA": 89.86, "avgB": 92.18}},
+    {"id": "r1-11", "q": 1, "a": "Cameron Menzies", "b": "Jack Drayton", "sa": 25, "tag": "2026-12-12", "s": "N", "nr": 2, "erg": {"a": 0, "b": 3, "avgA": 88.57, "avgB": 89.84}},
+    {"id": "r1-12", "q": 1, "a": "Jeffrey de Graaf", "b": "David Fidler", "tag": "2026-12-11", "s": "A", "nr": 4, "erg": {"a": 3, "b": 0, "avgA": 94.98, "avgB": 86.31}},
+    {"id": "r1-13", "q": 1, "a": "Nathan Aspinall", "b": "Jimmy van Schie", "sa": 9, "tag": "2026-12-19", "s": "A", "nr": 3},
+    {"id": "r1-14", "q": 1, "a": "Callan Rydz", "b": "Kaya Baysal", "tag": "2026-12-12", "s": "N", "nr": 3, "erg": {"a": 3, "b": 0, "avgA": 93.24, "avgB": 92.91}},
+    {"id": "r1-15", "q": 1, "a": "Rob Cross", "b": "Derek Coulson", "sa": 24, "tag": "2026-12-14", "s": "A", "nr": 2},
+    {"id": "r1-16", "q": 1, "a": "Ricardo Pietreczko", "b": "Daniel Klose", "tag": "2026-12-19", "s": "A", "nr": 2},
+    {"id": "r1-17", "q": 2, "a": "Luke Humphries", "b": "Owen Bates", "sa": 4, "tag": "2026-12-16", "s": "A", "nr": 3},
+    {"id": "r1-18", "q": 2, "a": "Bradley Brooks", "b": "Paul Krohne", "tag": "2026-12-17", "s": "A", "nr": 1},
+    {"id": "r1-19", "q": 2, "a": "William O'Connor", "b": "Lihao Wen", "sa": 29, "tag": "2026-12-18", "s": "A", "nr": 4},
+    {"id": "r1-20", "q": 2, "a": "Ritchie Edhouse", "b": "Darius Labanauskas", "tag": "2026-12-17", "s": "N", "nr": 2},
+    {"id": "r1-21", "q": 2, "a": "Josh Rock", "b": "Adam Gawlas", "sa": 13, "tag": "2026-12-16", "s": "N", "nr": 4},
+    {"id": "r1-22", "q": 2, "a": "James Hurrell", "b": "Charlie Manby", "tag": "2026-12-15", "s": "A", "nr": 2},
+    {"id": "r1-23", "q": 2, "a": "Jermaine Wattimena", "b": "Jesus Salate", "sa": 20, "tag": "2026-12-17", "s": "A", "nr": 2},
+    {"id": "r1-24", "q": 2, "a": "Ricky Evans", "b": "Darryl Pilgrim", "tag": "2026-12-17", "s": "A", "nr": 4},
+    {"id": "r1-25", "q": 2, "a": "Jonny Clayton", "b": "Joe Hunt", "sa": 5, "tag": "2026-12-15", "s": "A", "nr": 3},
+    {"id": "r1-26", "q": 2, "a": "Cristo Reyes", "b": "Archie Self", "tag": "2026-12-15", "s": "A", "nr": 1},
+    {"id": "r1-27", "q": 2, "a": "Andrew Gilding", "b": "Lok Yin Lee", "sa": 28, "tag": "2026-12-13", "s": "N", "nr": 3, "erg": {"a": 3, "b": 0, "avgA": 96.58, "avgB": 84.91, "saetze": [[3, 1], [3, 2], [3, 1]]}},
+    {"id": "r1-28", "q": 2, "a": "Kim Huybrechts", "b": "Haruki Muramatsu", "tag": "2026-12-14", "s": "A", "nr": 1},
+    {"id": "r1-29", "q": 2, "a": "Martin Schindler", "b": "Mario Vandenbogaerde", "sa": 12, "tag": "2026-12-18", "s": "N", "nr": 4},
+    {"id": "r1-30", "q": 2, "a": "Karel Sedlacek", "b": "David Munyua", "tag": "2026-12-16", "s": "A", "nr": 1},
+    {"id": "r1-31", "q": 2, "a": "Krzysztof Ratajski", "b": "Jim Long", "sa": 21, "tag": "2026-12-19", "s": "N", "nr": 3},
+    {"id": "r1-32", "q": 2, "a": "Sebastian Bialecki", "b": "Christian Perez", "tag": "2026-12-16", "s": "N", "nr": 1},
+    {"id": "r1-33", "q": 3, "a": "Gian van Veen", "b": "Fred Krueger", "sa": 2, "tag": "2026-12-13", "s": "A", "nr": 3},
+    {"id": "r1-34", "q": 3, "a": "Peter Wright", "b": "Henry Coates", "tag": "2026-12-18", "s": "N", "nr": 3},
+    {"id": "r1-35", "q": 3, "a": "Daryl Gurney", "b": "Andras Borbely", "sa": 31, "tag": "2026-12-15", "s": "N", "nr": 2},
+    {"id": "r1-36", "q": 3, "a": "Mensur Suljovic", "b": "Stef Kosters", "tag": "2026-12-17", "s": "N", "nr": 1},
+    {"id": "r1-37", "q": 3, "a": "Danny Noppert", "b": "Brayden Hall", "sa": 15, "tag": "2026-12-19", "s": "N", "nr": 4},
+    {"id": "r1-38", "q": 3, "a": "Justin Hood", "b": "Daniel Larsson", "tag": "2026-12-15", "s": "N", "nr": 1},
+    {"id": "r1-39", "q": 3, "a": "Gary Anderson", "b": "Jurjen van der Velde", "sa": 18, "tag": "2026-12-13", "s": "A", "nr": 4},
+    {"id": "r1-40", "q": 3, "a": "Michael Smith", "b": "Brody Klinge", "tag": "2026-12-14", "s": "A", "nr": 4},
+    {"id": "r1-41", "q": 3, "a": "Ross Smith", "b": "Rusty-Jake Rodriguez", "sa": 7, "tag": "2026-12-14", "s": "A", "nr": 3},
+    {"id": "r1-42", "q": 3, "a": "Rob Owen", "b": "David Cameron", "tag": "2026-12-16", "s": "N", "nr": 2},
+    {"id": "r1-43", "q": 3, "a": "Niels Zonneveld", "b": "Gary Mawson", "sa": 26, "tag": "2026-12-12", "s": "A", "nr": 2, "erg": {"a": 3, "b": 0, "avgA": 97.73, "avgB": 86.42}},
+    {"id": "r1-44", "q": 3, "a": "Madars Razma", "b": "Paolo Nebrida", "tag": "2026-12-13", "s": "A", "nr": 1},
+    {"id": "r1-45", "q": 3, "a": "Stephen Bunting", "b": "Motomu Sakai", "sa": 10, "tag": "2026-12-17", "s": "N", "nr": 4},
+    {"id": "r1-46", "q": 3, "a": "Lukas Wenig", "b": "Vicky Pruim", "tag": "2026-12-13", "s": "A", "nr": 2},
+    {"id": "r1-47", "q": 3, "a": "Dirk van Duijvenbode", "b": "Rudie van Staden", "sa": 23, "tag": "2026-12-17", "s": "N", "nr": 3},
+    {"id": "r1-48", "q": 3, "a": "Raymond van Barneveld", "b": "Gemma Hayter", "tag": "2026-12-16", "s": "A", "nr": 2},
+    {"id": "r1-49", "q": 4, "a": "Gerwyn Price", "b": "Raymond Smith", "sa": 3, "tag": "2026-12-17", "s": "A", "nr": 3},
+    {"id": "r1-50", "q": 4, "a": "Alan Soutar", "b": "Alexander Merkx", "tag": "2026-12-15", "s": "N", "nr": 3},
+    {"id": "r1-51", "q": 4, "a": "Niko Springer", "b": "Tom Bissell", "sa": 30, "tag": "2026-12-16", "s": "A", "nr": 4},
+    {"id": "r1-52", "q": 4, "a": "Brendan Dolan", "b": "Ryuta Arihara", "tag": "2026-12-18", "s": "N", "nr": 1},
+    {"id": "r1-53", "q": 4, "a": "Ryan Searle", "b": "Tom Sykes", "sa": 14, "tag": "2026-12-15", "s": "N", "nr": 4},
+    {"id": "r1-54", "q": 4, "a": "Mickey Mansell", "b": "Cam Crabtree", "tag": "2026-12-18", "s": "A", "nr": 1},
+    {"id": "r1-55", "q": 4, "a": "Luke Woodhouse", "b": "Ben Robb", "sa": 19, "tag": "2026-12-19", "s": "A", "nr": 4},
+    {"id": "r1-56", "q": 4, "a": "Richard Veenstra", "b": "Man Lok Leung", "tag": "2026-12-19", "s": "N", "nr": 1},
+    {"id": "r1-57", "q": 4, "a": "Michael van Gerwen", "b": "Jose Marques", "sa": 6, "tag": "2026-12-18", "s": "A", "nr": 3},
+    {"id": "r1-58", "q": 4, "a": "Keane Barry", "b": "Fallon Sherrock", "tag": "2026-12-18", "s": "A", "nr": 2},
+    {"id": "r1-59", "q": 4, "a": "Ryan Joyce", "b": "Leon Weber", "sa": 27, "tag": "2026-12-18", "s": "N", "nr": 2},
+    {"id": "r1-60", "q": 4, "a": "Mike De Decker", "b": "Nitin Kumar", "tag": "2026-12-19", "s": "A", "nr": 1},
+    {"id": "r1-61", "q": 4, "a": "Wessel Nijman", "b": "Jamai van den Herik", "sa": 11, "tag": "2026-12-12", "s": "N", "nr": 4, "erg": {"a": 3, "b": 2, "avgA": 95.55, "avgB": 93.05}},
+    {"id": "r1-62", "q": 4, "a": "Max Hopp", "b": "Greg Ritchie", "tag": "2026-12-11", "s": "A", "nr": 2, "erg": {"a": 3, "b": 2, "avgA": 97.73, "avgB": 93.94}},
+    {"id": "r1-63", "q": 4, "a": "Damon Heta", "b": "Anton Ostlund", "sa": 22, "tag": "2026-12-15", "s": "A", "nr": 4},
+    {"id": "r1-64", "q": 4, "a": "Dave Chisnall", "b": "Lisa Ashton", "tag": "2026-12-19", "s": "N", "nr": 2}
+    ]
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/*
+ * Reiter "WM": Darts-WM 2026/27 mit Tippspiel (Entwurf "WM", 13.12.2026).
+ *
+ * Eigener Bereich wie die Liga: oben nur die WM-Reiter (Spielplan,
+ * Tippspiel, Rangliste, Regeln), an Stelle des Logos ein Zurueck-Pfeil in
+ * die App (am Handy nicht - dort steht unten die normale Leiste).
+ *
+ * Daten: GET /api/wm (server/lib/wm-api.mjs). Ohne Server (Doppelklick,
+ * Einzeldatei) zeigt der Reiter nur Runde 1 aus js/wm-daten.js, ohne Tipps.
+ * Gesperrt und gerechnet wird immer auf dem Server; hier nur angezeigt.
+ *
+ * Sichtbar im Menue von WM_DATEN.menueAb bis menueBis (zwei Wochen nach
+ * dem Finale), danach nur noch als Rueckblick in der Statistik.
+ */
+(function () {
+  'use strict';
+  var D = window.WM_DATEN;
+  if (!D) return;
+
+  var K_STAND = 'okki-wm-stand';
+  var K_INTRO = 'okki-wm-intro';
+  var K_ERKL = 'okki-wm-erklaert';
+  var K_TON = 'okki-wm-ton';
+  var K_PLATZ = 'okki-wm-platz';
+  var K_FERTIG = 'okki-wm-fertig';
+  var TAKT = 60000;
+  /* Offizielles WM-Logo (Julius 13.12.): nur in der Eingangs-Animation. */
+  var LOGO = "data:image/webp;base64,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";
+
+  var api = { tonAn: function () { return true; }, render: function () {}, zu: function () {} };
+  var W = {
+    tab: 'plan', tag: null, detail: null, stand: null, quelle: null, laedt: false, fehler: '',
+    versatz: 0, geladenAm: 0, bonusWahl: null, einladung: null, meldung: '', erkl: 0, einst: false,
+    aktiv: false, timer: null, zuletztFertig: null, neuFertig: {}, platzVorher: null
+  };
+
+  function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function jetzt() { return Date.now() + W.versatz; }
+  function heuteIso(t) {
+    var d = new Date(t == null ? jetzt() : t);
+    try { return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var WT_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  function tagDatum(iso) { return new Date(iso + 'T12:00:00'); }
+  function kurzDatum(iso) { var p = iso.split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.'; }
+  function wochentag(iso, lang) { return (lang ? WT_LANG : WT)[tagDatum(iso).getDay()]; }
+  function sessionZeit(tag, s) {
+    var x = D.sessionZeiten && D.sessionZeiten[tag];
+    return (x && x[s]) || D.sessions[s] || '';
+  }
+  /* "20.12., 13:45 Uhr" aus einem ISO-Zeitpunkt mit +01:00 */
+  function zeitText(iso) { var t = iso.slice(0, 10), h = iso.slice(11, 16); return kurzDatum(t) + ', ' + h + ' Uhr'; }
+  /* Beginn eines Spiels: Session-Beginn plus eine Stunde je Spiel davor. */
+  function spielZeit(m) {
+    var z = sessionZeit(m.tag, m.s);
+    if (!z) return '';
+    var p = z.split(':'), h = Number(p[0]) + Math.max(0, (m.nr || 1) - 1);
+    return (h < 10 ? '0' : '') + h + ':' + p[1];
+  }
+  function euro(n) { return (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0).replace('.', ',') + ' €'; }
+  function nachname(n) { var t = String(n || '').split(' '); return t.length > 1 ? t.slice(1).join(' ') : n; }
+  function rundeName(r) { return (D.runden[r] && D.runden[r].name) || r; }
+  function saetze(r) { return (D.runden[r] && D.runden[r].saetze) || 3; }
+
+  /* ---------- Zeitfenster ---------- */
+  function sichtbar() { var h = heuteIso(Date.now()); return h >= D.menueAb && h <= D.menueBis; }
+  function rueckblick() { return heuteIso(Date.now()) > D.menueBis; }
+
+  /* ---------- Daten ---------- */
+  function konto() { return window.DartKonto && window.DartKonto.nutzer ? window.DartKonto.nutzer() : null; }
+
+  /* Ohne Server: Runde 1 aus den festen Daten. */
+  function offlineStand() {
+    var sp = D.r1.map(function (x) {
+      var z = sessionZeit(x.tag, x.s);
+      var start = Date.parse(x.tag + 'T' + z + ':00+01:00');
+      var m = { id: x.id, runde: 'R1', q: x.q, a: x.a, b: x.b, sa: x.sa || null, tag: x.tag, s: x.s, nr: x.nr, start: start, erg: x.erg || null, live: false };
+      m.fertig = !!(m.erg && (m.erg.a === 3 || m.erg.b === 3));
+      m.sieger = m.fertig ? (m.erg.a > m.erg.b ? m.a : m.b) : null;
+      return m;
+    });
+    return { wm: D, jetzt: Date.now(), spiele: sp, ausgeschieden: [], ich: null, bonus: null, rangliste: [], topf: null, paypal: '' };
+  }
+
+  function cacheLaden() {
+    if (W.stand) return;
+    var roh = lies(K_STAND);
+    if (roh) {
+      try {
+        var s = JSON.parse(roh);
+        var k = konto();
+        if (s && s.spiele && (!s.ich || !k || s.ich.id === k.id)) { W.stand = s; W.quelle = 'cache'; W.versatz = 0; return; }
+      } catch (e) { /* kaputt: neu holen */ }
+    }
+    W.stand = offlineStand(); W.quelle = 'offline';
+  }
+
+  function fertigMerken(s) {
+    var jetztFertig = {};
+    s.spiele.forEach(function (m) { if (m.fertig) jetztFertig[m.id] = 1; });
+    var vorher = W.zuletztFertig;
+    if (!vorher) { try { vorher = JSON.parse(lies(K_FERTIG) || 'null'); } catch (e) { vorher = null; } }
+    W.neuFertig = {};
+    if (vorher) Object.keys(jetztFertig).forEach(function (id) { if (!vorher[id]) W.neuFertig[id] = 1; });
+    W.zuletztFertig = jetztFertig;
+    schreib(K_FERTIG, JSON.stringify(jetztFertig));
+  }
+
+  function laden(still) {
+    if (!window.DartKonto || !konto()) { cacheLaden(); if (!still) zeichnen(); return Promise.resolve(); }
+    if (W.laedt) return W.laedt;
+    W.laedt = window.DartKonto.ruf('GET', '/api/wm').then(function (s) {
+      W.laedt = false;
+      W.versatz = (s.jetzt || Date.now()) - Date.now();
+      W.stand = s; W.quelle = 'server'; W.fehler = ''; W.geladenAm = Date.now();
+      fertigMerken(s);
+      schreib(K_STAND, JSON.stringify(s));
+      zeichnen(true);
+    }).catch(function (e) {
+      W.laedt = false;
+      cacheLaden();
+      W.fehler = e && e.status ? (e.message || 'Der Server hat abgelehnt.') : 'Keine Verbindung – du siehst den letzten Stand.';
+      zeichnen(true);
+    });
+    return W.laedt;
+  }
+
+  function senden(methode, pfad, body, ok) {
+    if (!window.DartKonto) return Promise.resolve();
+    return window.DartKonto.ruf(methode, pfad, body).then(function (d) {
+      if (ok) ok(d);
+      return laden(true);
+    }).catch(function (e) {
+      W.meldung = (e && e.message) || 'Das hat nicht geklappt.';
+      laden(true);
+    });
+  }
+
+  function spiel(id) { return W.stand ? W.stand.spiele.filter(function (m) { return m.id === id; })[0] : null; }
+  function offen(m) {
+    if (!W.stand || !W.stand.ich || !m.offen) return false;
+    return m.start == null || jetzt() < m.start;
+  }
+
+  /* ---------- Bausteine ---------- */
+  var PFEIL = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+
+  function ergebnisse(runde) {
+    var n = saetze(runde), a = [], b = [];
+    for (var i = 0; i < n; i++) { a.push([n, i]); b.push([i, n]); }
+    return { a: a, b: b };
+  }
+
+  function tippChips(m, mein, gross) {
+    var e = ergebnisse(m.runde);
+    function chip(x) {
+      var an = mein && mein.a === x[0] && mein.b === x[1];
+      return '<button type="button" class="wm-chip' + (an ? ' an' : '') + '" data-action="wm-tipp" data-id="' + m.id + '" data-a="' + x[0] + '" data-b="' + x[1] + '" aria-pressed="' + (an ? 'true' : 'false') + '">' + x[0] + ':' + x[1] + '</button>';
+    }
+    return '<div class="wm-chips' + (gross ? ' gross' : '') + '">' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.a)) + '</span>' + e.a.map(chip).join('') + '</div>' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.b)) + '</span>' + e.b.map(chip).join('') + '</div>' +
+      '</div>';
+  }
+
+  function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
+
+  function karte(m) {
+    var fertig = m.fertig, live = m.live && m.erg;
+    var mitte;
+    if (fertig) mitte = '<span class="wm-erg' + (W.neuFertig[m.id] ? ' wm-neu' : '') + '">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>';
+    else if (live) mitte = '<span class="wm-live">LIVE</span><span class="wm-erg">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>' + (m.liveLegs && m.liveLegs[0] != null ? '<small>Legs ' + m.liveLegs[0] + ':' + m.liveLegs[1] + '</small>' : '');
+    else mitte = '<span class="wm-zeit">' + esc(m.tag && m.s ? spielZeit(m) : '–') + '</span>';
+    function seite(name, seed, gewonnen, verloren) {
+      return '<span class="wm-spieler' + (gewonnen ? ' sieg' : '') + (verloren ? ' raus' : '') + '">' + (name ? esc(name) : '<em>offen</em>') + (seed ? '<small>(' + seed + ')</small>' : '') + '</span>';
+    }
+    var unten = '';
+    if (m.meinTipp) {
+      unten = '<span class="wm-mein">Dein Tipp ' + m.meinTipp.a + ':' + m.meinTipp.b + (m.meinePunkte != null ? ' · <b class="' + (m.meinePunkte > 0 ? 'plus' : '') + '">' + punkteText(m.meinePunkte) + '</b>' : '') + '</span>';
+    } else if (offen(m) && W.stand.ich && W.stand.ich.dabei) {
+      unten = '<span class="wm-mein offen">Noch nicht getippt</span>';
+    } else if (!m.zaehlt && W.quelle !== 'offline' && m.start != null) {
+      unten = '<span class="wm-mein leise">zählt nicht (vor dem Tippstart)</span>';
+    }
+    return '<button type="button" class="wm-karte' + (live ? ' ist-live' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' +
+      '<span class="wm-zeile">' + seite(m.a, m.sa, fertig && m.sieger === m.a, fertig && m.sieger !== m.a) +
+      '<span class="wm-mitte">' + mitte + '</span>' +
+      seite(m.b, m.sb, fertig && m.sieger === m.b, fertig && m.sieger !== m.b) + '</span>' +
+      (unten ? '<span class="wm-unten">' + unten + '</span>' : '') + '</button>';
+  }
+
+  /* ---------- Spielplan ---------- */
+  function standardTag() {
+    var h = heuteIso();
+    var tage = D.tage.map(function (t) { return t.tag; });
+    if (tage.indexOf(h) >= 0) return h;
+    if (h < tage[0]) return tage[0];
+    for (var i = 0; i < tage.length; i++) if (tage[i] > h) return tage[i];
+    return tage[tage.length - 1];
+  }
+
+  function htmlPlan() {
+    if (!W.tag) W.tag = standardTag();
+    var s = W.stand;
+    var heute = heuteIso();
+    var leiste = D.tage.map(function (t) {
+      var n = s.spiele.filter(function (m) { return m.tag === t.tag; }).length;
+      return '<button type="button" class="wm-tag' + (t.tag === W.tag ? ' an' : '') + (t.tag === heute ? ' heute' : '') + '" data-action="wm-tag" data-tag="' + t.tag + '" aria-pressed="' + (t.tag === W.tag) + '">' +
+        '<small>' + (t.tag === heute ? 'Heute' : wochentag(t.tag)) + '</small><b>' + kurzDatum(t.tag) + '</b><i>' + (n ? n + ' Sp.' : esc(t.runde === 'F' ? 'Finale' : t.runde)) + '</i></button>';
+    }).join('');
+    var tagInfo = D.tage.filter(function (t) { return t.tag === W.tag; })[0] || { runde: '' };
+    var amTag = s.spiele.filter(function (m) { return m.tag === W.tag; });
+    var sess = ['N', 'A'].map(function (k) {
+      var ms = amTag.filter(function (m) { return m.s === k; }).sort(function (x, y) { return (x.nr || 9) - (y.nr || 9); });
+      if (!ms.length) return '';
+      return '<section class="wm-session"><h3>' + (k === 'N' ? 'Nachmittag' : 'Abend') + ' <span>' + esc(sessionZeit(W.tag, k)) + ' Uhr</span></h3>' +
+        ms.map(karte).join('') + '</section>';
+    }).join('');
+    if (!sess) sess = '<p class="wm-leer">Für diesen Tag sind noch keine Begegnungen angesetzt.' + (s.ich && s.ich.darfPflegen ? ' Unten kannst du Spiele ansetzen.' : ' Sie erscheinen, sobald ein Team-Admin sie einträgt.') + '</p>';
+    /* Spiele der Runde dieses Tages ohne Termin */
+    var ohne = s.spiele.filter(function (m) { return m.runde === tagInfo.runde && !m.tag; });
+    var ohneHtml = '';
+    if (ohne.length && W.quelle !== 'offline') {
+      ohneHtml = '<section class="wm-session wm-ohne"><h3>' + esc(rundeName(tagInfo.runde)) + ' · noch ohne Termin</h3>' + ohne.map(karte).join('') + '</section>';
+    }
+    return '<div class="wm-tage" id="wm-tage">' + leiste + '</div>' +
+      '<div class="wm-tagkopf"><h2>' + wochentag(W.tag, true) + ', ' + kurzDatum(W.tag) + '</h2><span>' + esc(rundeName(tagInfo.runde)) + '</span></div>' +
+      sess + ohneHtml;
+  }
+
+  /* ---------- Detail ---------- */
+  function htmlDetail() {
+    var m = spiel(W.detail);
+    if (!m) { W.detail = null; return htmlPlan(); }
+    var s = W.stand, ich = s.ich;
+    var kopf = '<button type="button" class="wm-zurueck-text" data-action="wm-detail-zu">' + PFEIL + '<span>' + (m.tag ? wochentag(m.tag) + ' ' + kurzDatum(m.tag) : 'Zurück') + '</span></button>';
+    var info = rundeName(m.runde) + ' · Best of ' + (2 * saetze(m.runde) - 1) + ' Sätze' +
+      (m.tag ? ' · ' + wochentag(m.tag, true) + ', ' + kurzDatum(m.tag) + (m.s ? ', ' + sessionZeit(m.tag, m.s) + ' Uhr' + (m.nr ? ' (Spiel ' + m.nr + ', ca. ' + spielZeit(m) + ' Uhr)' : '') : '') : ' · Termin folgt');
+    function seite(name, seed, avg, gew) {
+      return '<div class="wm-dseite' + (gew ? ' sieg' : '') + '"><b>' + (name ? esc(name) : '<em>' + '</em>') + '</b>' + (seed ? '<small>Gesetzt ' + seed + '</small>' : '<small>&nbsp;</small>') +
+        (avg ? '<span class="wm-avg">Ø ' + String(avg).replace('.', ',') + '</span>' : '') + '</div>';
+    }
+    var vonText = function (von) { return von && von.length ? 'Sieger ' + von.map(nachname).map(esc).join(' / ') : ''; };
+    var mitte = m.erg ? '<span class="wm-erg gross">' + m.erg.a + '<i>:</i>' + m.erg.b + '</span>' + (m.live ? '<span class="wm-live">LIVE</span>' : '<small>Endstand</small>')
+      : '<span class="wm-zeit gross">' + (m.tag && m.s ? esc(sessionZeit(m.tag, m.s)) : '–') + '</span><small>' + (m.start ? 'Session-Beginn' : '') + '</small>';
+    var html = kopf + '<div class="wm-detail"><p class="wm-dinfo">' + esc(info) + '</p>' +
+      '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a) +
+      '<div class="wm-dmitte">' + mitte + '</div>' +
+      seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b) + '</div>';
+    if (m.quoten) html += '<p class="wm-quoten">Quoten: ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b> · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b></p>';
+    if (m.erg && m.erg.statistik) html += htmlStatistik(m);
+
+    /* Tippen */
+    if (W.quelle === 'offline') {
+      html += '<p class="wm-hinweis">Zum Tippen bitte mit Konto und Netz öffnen.</p>';
+    } else if (!m.zaehlt && m.start != null) {
+      html += '<p class="wm-hinweis">Dieses Spiel zählt nicht fürs Tippspiel – getippt wird ab der Session am ' + zeitText(D.tippStart) + '.</p>';
+    } else if (offen(m)) {
+      if (ich && ich.dabei) {
+        html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, m.meinTipp, true) +
+          '<p class="wm-klein">Tipp-Schluss: ' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Bis dahin änderbar.' +
+          (m.meinTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p></section>';
+      } else if (ich && ich.darfBeitreten) {
+        html += '<section class="wm-block"><p>Mittippen? Einsatz ' + euro(D.einsatz) + ', alles läuft hier in der App.</p><button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button></section>';
+      }
+    } else if (m.meinTipp) {
+      html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
+    } else if (!m.a || !m.b) {
+      html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
+    }
+    /* Tipps der anderen (erst ab Beginn der Session) */
+    if (m.tipps && m.tipps.length) {
+      html += '<section class="wm-block"><h3>Alle Tipps</h3><div class="wm-tippliste">' + m.tipps.map(function (t) {
+        return '<div class="wm-tippzeile' + (ich && t.id === ich.id ? ' ich' : '') + '"><span>' + esc(t.name) + '</span><b>' + t.a + ':' + t.b + '</b><i class="' + (t.punkte > 0 ? 'plus' : '') + '">' + (t.punkte == null ? '' : punkteText(t.punkte)) + '</i></div>';
+      }).join('') + '</div></section>';
+    }
+    if (ich && ich.darfPflegen && m.a && m.b) html += htmlPflege(m);
+    else if (ich && ich.darfPflegen && !m.tag) html += htmlAnsetzen(m);
+    return html + '</div>';
+  }
+
+  /* Spiel-Statistik (nach der Session aus dem Match Centre uebernommen) */
+  function htmlStatistik(m) {
+    var st = m.erg.statistik, a = st.a || {}, b = st.b || {};
+    function z(v, nk) { return v == null ? '–' : (nk ? Number(v).toFixed(2).replace('.', ',') : String(v)); }
+    function co(q) {
+      if (q.coVers == null && q.coTreffer == null) return '–';
+      var t = q.coTreffer != null ? q.coTreffer : 0, v = q.coVers || 0;
+      return t + '/' + v + (v ? ' · ' + (Math.round(t / v * 1000) / 10).toString().replace('.', ',') + ' %' : '');
+    }
+    var zeilen = [
+      ['Average', z(a.avg, 1), z(b.avg, 1), a.avg, b.avg],
+      ['First 9', z(a.f9, 1), z(b.f9, 1), a.f9, b.f9],
+      ['180er', z(a.s180), z(b.s180), a.s180, b.s180],
+      ['140+', z(a.s140), z(b.s140), a.s140, b.s140],
+      ['100+', z(a.s100), z(b.s100), a.s100, b.s100],
+      ['Checkouts', co(a), co(b), a.coVers ? a.coTreffer / a.coVers : null, b.coVers ? b.coTreffer / b.coVers : null],
+      ['Höchstes Finish', z(a.coHoch), z(b.coHoch), a.coHoch, b.coHoch]
+    ].filter(function (r) { return r[1] !== '–' || r[2] !== '–'; });
+    if (!zeilen.length) return '';
+    return '<section class="wm-block wm-stat"><h3>Statistik</h3><div class="wm-stat-kopf"><span>' + esc(nachname(m.a)) + '</span><span></span><span>' + esc(nachname(m.b)) + '</span></div>' +
+      zeilen.map(function (r) {
+        var ba = r[3] != null && r[4] != null && r[3] > r[4], bb = r[3] != null && r[4] != null && r[4] > r[3];
+        return '<div class="wm-stat-zeile"><b class="' + (ba ? 'vorn' : '') + '">' + esc(r[1]) + '</b><span>' + esc(r[0]) + '</span><b class="' + (bb ? 'vorn' : '') + '">' + esc(r[2]) + '</b></div>';
+      }).join('') + '</section>';
+  }
+
+  /* Ergebnis von Hand (Team-Admin): so lange keine Datenquelle angeschlossen ist. */
+  function htmlPflege(m) {
+    var e = m.erg || {};
+    return '<section class="wm-block wm-pflege"><h3>Ergebnis eintragen <small>(nur Team-Admins)</small></h3>' +
+      '<div class="wm-felder">' +
+      '<label>' + esc(nachname(m.a)) + ' Sätze<input id="wm-pa" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.a != null ? e.a : '') + '"></label>' +
+      '<label>' + esc(nachname(m.b)) + ' Sätze<input id="wm-pb" type="number" inputmode="numeric" min="0" max="' + saetze(m.runde) + '" value="' + (e.b != null ? e.b : '') + '"></label>' +
+      '<label>Ø ' + esc(nachname(m.a)) + '<input id="wm-aa" type="text" inputmode="decimal" value="' + (e.avgA != null ? String(e.avgA).replace('.', ',') : '') + '"></label>' +
+      '<label>Ø ' + esc(nachname(m.b)) + '<input id="wm-ab" type="text" inputmode="decimal" value="' + (e.avgB != null ? String(e.avgB).replace('.', ',') : '') + '"></label>' +
+      '</div>' +
+      '<label class="wm-check"><input id="wm-live" type="checkbox"' + (m.live ? ' checked' : '') + '> läuft noch (Zwischenstand, zählt noch nicht)</label>' +
+      '<div class="wm-felder"><label>Legs ' + esc(nachname(m.a)) + '<input id="wm-la" type="number" inputmode="numeric" min="0" max="5" value="' + (m.liveLegs && m.liveLegs[0] != null ? m.liveLegs[0] : '') + '"></label>' +
+      '<label>Legs ' + esc(nachname(m.b)) + '<input id="wm-lb" type="number" inputmode="numeric" min="0" max="5" value="' + (m.liveLegs && m.liveLegs[1] != null ? m.liveLegs[1] : '') + '"></label></div>' +
+      '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-erg" data-id="' + m.id + '">Speichern</button>' +
+      (m.erg ? '<button type="button" class="wm-knopf leise" data-action="wm-erg-weg" data-id="' + m.id + '">Ergebnis löschen</button>' : '') + '</div>' +
+      (m.runde !== 'R1' ? htmlAnsetzen(m, true) : '') + '</section>';
+  }
+
+  function htmlAnsetzen(m, innen) {
+    var opt = D.tage.map(function (t) { return '<option value="' + t.tag + '"' + (m.tag === t.tag ? ' selected' : '') + '>' + wochentag(t.tag) + ' ' + kurzDatum(t.tag) + ' · ' + esc(t.runde) + '</option>'; }).join('');
+    var inhalt = '<h3>' + (innen ? 'Termin' : 'Ansetzen <small>(nur Team-Admins)</small>') + '</h3><div class="wm-felder">' +
+      '<label>Tag<select id="wm-st"><option value="">–</option>' + opt + '</select></label>' +
+      '<label>Session<select id="wm-ss"><option value="N"' + (m.s === 'N' ? ' selected' : '') + '>Nachmittag</option><option value="A"' + (m.s === 'A' ? ' selected' : '') + '>Abend</option></select></label>' +
+      '<label>Spiel Nr.<input id="wm-sn" type="number" inputmode="numeric" min="1" max="8" value="' + (m.nr || '') + '"></label></div>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-ansetzen" data-id="' + m.id + '">Termin speichern</button>';
+    return innen ? inhalt : '<section class="wm-block wm-pflege">' + inhalt + '</section>';
+  }
+
+  /* ---------- Tippspiel ---------- */
+  function htmlTipp() {
+    var s = W.stand, ich = s.ich;
+    if (W.quelle === 'offline' || !ich) return '<p class="wm-leer">Zum Tippspiel brauchst du ein Konto und einmal Netz.</p>';
+    var html = '';
+    if (!ich.dabei) {
+      html += '<section class="wm-block wm-teil"><h2>Tippspiel zur WM</h2>' +
+        '<ul><li>Jede Begegnung ab 14.12. exakt tippen (Sätze).</li><li>Bonus: 4 Halbfinalisten und der Weltmeister.</li>' +
+        '<li>Einsatz ' + euro(D.einsatz) + '. Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 seinen Einsatz zurück.</li></ul>' +
+        (ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button>' : '<p class="wm-hinweis">Beitreten ging bis zum Beginn von Runde 2.</p>') + '</section>';
+      return html;
+    }
+    /* Einsatz */
+    if (!ich.bezahlt) {
+      html += '<section class="wm-block wm-geld"><h3>Einsatz ' + euro(D.einsatz) + ' · offen</h3>' +
+        '<p>Bitte per PayPal an die Mannschaftskasse, Verwendungszweck <b>„WM-Tippspiel ' + esc(ich.name) + '“</b>. Der Kassenwart hakt es dann ab.</p>' +
+        (s.paypal && /^https:\/\//.test(s.paypal) ? '<a class="wm-knopf" href="' + esc(s.paypal) + '" target="_blank" rel="noopener">Mit PayPal zahlen</a>' : '<p class="wm-hinweis">Den PayPal-Link der Kasse hat noch niemand hinterlegt – frag den Kassenwart.</p>') +
+        '</section>';
+    } else {
+      html += '<p class="wm-ok">Du bist dabei · Einsatz bezahlt ✓</p>';
+    }
+    /* Bonus */
+    html += htmlBonus();
+    /* Offene Tipps */
+    var offene = s.spiele.filter(offen).sort(function (x, y) { return x.start - y.start || (x.nr || 9) - (y.nr || 9); });
+    html += '<section class="wm-block"><h3>Offene Tipps <small>' + offene.filter(function (m) { return !m.meinTipp; }).length + ' ohne Tipp</small></h3>';
+    if (!offene.length) html += '<p class="wm-klein">Gerade ist nichts zu tippen. Neue Spiele kommen, sobald sie angesetzt sind.</p>';
+    var tagVor = '';
+    offene.forEach(function (m) {
+      if (m.tag + m.s !== tagVor) {
+        tagVor = m.tag + m.s;
+        html += '<h4>' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr</h4>';
+      }
+      html += '<div class="wm-tippkarte"><button type="button" class="wm-tk-name" data-action="wm-detail" data-id="' + m.id + '">' + esc(m.a) + ' <i>–</i> ' + esc(m.b) + '</button>' + tippChips(m, m.meinTipp) + '</div>';
+    });
+    html += '</section>';
+    /* Freunde einladen */
+    if (!ich.nurWm && ich.darfBeitreten) {
+      html += '<section class="wm-block"><h3>Freunde einladen</h3><p class="wm-klein">Auch wer nicht in der Mannschaft ist, kann mittippen: Link schicken, Name und E-Mail eintragen, fertig. Diese Konten sehen nur den WM-Bereich.</p>' +
+        (W.einladung ? '<div class="wm-link-box"><input id="wm-einl" type="text" readonly value="' + esc(W.einladung) + '"><button type="button" class="wm-knopf" data-action="wm-einl-teilen">' + (navigator.share ? 'Teilen' : 'Kopieren') + '</button></div>'
+          : '<button type="button" class="wm-knopf leise" data-action="wm-einladen">Einladungs-Link erzeugen</button>') + '</section>';
+    }
+    return html;
+  }
+
+  function htmlBonus() {
+    var s = W.stand, b = s.bonus || {}, mein = b.mein || {};
+    var raus = {};
+    (s.ausgeschieden || []).forEach(function (n) { raus[n] = 1; });
+    var arten = [['hf1', 'Halbfinalist Viertel 1'], ['hf2', 'Halbfinalist Viertel 2'], ['hf3', 'Halbfinalist Viertel 3'], ['hf4', 'Halbfinalist Viertel 4'], ['wm', 'Weltmeister']];
+    var html = '<section class="wm-block"><h3>Bonus-Tipps <small>' + (b.offen ? 'bis ' + zeitText(D.bonusSchluss) : 'gesperrt') + '</small></h3>' +
+      '<p class="wm-klein">+' + D.punkte.halbfinalist + ' je richtigem Halbfinalisten (einer pro Turnierviertel), +' + D.punkte.weltmeister + ' für den Weltmeister.</p>';
+    arten.forEach(function (x) {
+      var wahl = mein[x[0]];
+      var stand = '';
+      if (wahl && b.stand) {
+        if (x[0] === 'wm' && b.stand.weltmeister) stand = b.stand.weltmeister === wahl ? ' ✓' : ' ✗';
+        else if (x[0] !== 'wm' && b.stand.halbfinalisten.indexOf(wahl) >= 0) stand = ' ✓';
+        else if (raus[wahl]) stand = ' ✗';
+      }
+      html += '<button type="button" class="wm-bonus' + (W.bonusWahl === x[0] ? ' an' : '') + '" data-action="wm-bonus-auf" data-art="' + x[0] + '"' + (b.offen ? '' : ' disabled') + '>' +
+        '<span>' + x[1] + '</span><b>' + (wahl ? esc(wahl) + stand : (b.offen ? 'wählen' : '–')) + '</b></button>';
+      if (W.bonusWahl === x[0] && b.offen) {
+        var q = x[0] === 'wm' ? 0 : Number(x[0].slice(2));
+        var namen = [];
+        D.r1.forEach(function (r) { if (!q || r.q === q) { namen.push([r.a, r.sa]); namen.push([r.b, null]); } });
+        namen = namen.filter(function (n) { return !raus[n[0]]; }).sort(function (p, r) { return (p[1] || 99) - (r[1] || 99) || p[0].localeCompare(r[0], 'de'); });
+        html += '<div class="wm-auswahl">' + namen.map(function (n) {
+          return '<button type="button" class="wm-chip' + (wahl === n[0] ? ' an' : '') + '" data-action="wm-bonus" data-art="' + x[0] + '" data-name="' + esc(n[0]) + '">' + esc(n[0]) + (n[1] ? ' <small>(' + n[1] + ')</small>' : '') + '</button>';
+        }).join('') + (wahl ? '<button type="button" class="wm-link" data-action="wm-bonus" data-art="' + x[0] + '" data-name="">Auswahl löschen</button>' : '') + '</div>';
+      }
+    });
+    if (b.alle) {
+      html += '<details class="wm-alle"><summary>Bonus-Tipps aller</summary>' + b.alle.map(function (p) {
+        var t = p.tipps || {};
+        return '<div class="wm-tippzeile"><span>' + esc(p.name) + '</span><small>' + ['hf1', 'hf2', 'hf3', 'hf4'].map(function (k) { return t[k] ? esc(nachname(t[k])) : '–'; }).join(', ') + ' · WM: ' + (t.wm ? esc(nachname(t.wm)) : '–') + '</small></div>';
+      }).join('') + '</details>';
+    }
+    return html + '</section>';
+  }
+
+  /* ---------- Rangliste ---------- */
+  function htmlRang() {
+    var s = W.stand, ich = s.ich;
+    if (W.quelle === 'offline' || !ich) return '<p class="wm-leer">Die Rangliste gibt es mit Konto und Netz.</p>';
+    var rl = s.rangliste || [];
+    var t = s.topf || { summe: 0, bezahlt: 0, teilnehmer: 0, platz1: 0, platz2: 0 };
+    var html = '<section class="wm-topf"><div><small>Topf</small><b>' + euro(t.summe) + '</b><span>' + t.bezahlt + ' von ' + t.teilnehmer + ' bezahlt</span></div>' +
+      '<div><small>1. Platz</small><b>' + euro(t.platz1) + '</b></div><div><small>2. Platz</small><b>' + euro(t.platz2) + '</b><span>Einsatz zurück</span></div></section>';
+    if (!rl.length) return html + '<p class="wm-leer">Noch niemand dabei. Sei die oder der Erste!</p>';
+    var vorher = W.platzVorher || {};
+    html += '<div class="wm-rang" id="wm-rang">' + rl.map(function (z, i) {
+      var alt = vorher[z.id];
+      var bew = alt && alt !== z.platz ? (alt > z.platz ? '<i class="hoch">▲' + (alt - z.platz) + '</i>' : '<i class="runter">▼' + (z.platz - alt) + '</i>') : '';
+      var kreis = '<span class="wm-av" style="background:hsl(' + (Number(z.hue) || 140) + ' 45% 32%)">' + esc(String(z.name || '?').slice(0, 2).toUpperCase()) + '</span>';
+      return '<div class="wm-rz' + (z.id === ich.id ? ' ich' : '') + (z.platz === 1 ? ' erster' : '') + '" data-rang-id="' + esc(z.id) + '" data-alt="' + (alt && alt !== z.platz ? alt : '') + '" data-index="' + i + '">' +
+        '<span class="wm-pl">' + z.platz + '.</span>' + kreis +
+        '<span class="wm-rn"><b>' + esc(z.name) + '</b><small>' + z.exakt + '× exakt · ' + z.getippt + ' gewertet' + (z.bonusPunkte ? ' · Bonus ' + z.bonusPunkte : '') + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
+        bew +
+        (ich.darfKasse ? '<button type="button" class="wm-bez' + (z.bezahlt ? ' an' : '') + '" data-action="wm-bezahlt" data-id="' + esc(z.id) + '" data-wert="' + (z.bezahlt ? 0 : 1) + '" aria-pressed="' + !!z.bezahlt + '">' + (z.bezahlt ? '€ ✓' : '€ offen') + '</button>'
+          : (z.bezahlt ? '' : '<span class="wm-offen" title="Einsatz offen">€?</span>')) +
+        '<span class="wm-pk">' + z.punkte + '</span></div>';
+    }).join('') + '</div>';
+    if (s.bonus && s.bonus.stand && s.bonus.stand.halbfinalisten.length) {
+      html += '<p class="wm-klein">Halbfinalisten bisher: ' + s.bonus.stand.halbfinalisten.map(esc).join(', ') + (s.bonus.stand.weltmeister ? ' · Weltmeister: <b>' + esc(s.bonus.stand.weltmeister) + '</b>' : '') + '</p>';
+    }
+    html += '<p class="wm-klein">Gleichstand: zuerst mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Teilen sich mehrere Platz 1, teilen sie den ganzen Topf.</p>';
+    return html;
+  }
+
+  /* Platzwechsel animieren (FLIP): die Zeilen starten an ihrem alten Platz
+     und gleiten an den neuen. */
+  function rangAnimieren() {
+    var box = $('wm-rang');
+    if (!box) return;
+    var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var zeilen = box.querySelectorAll('.wm-rz');
+    var hoehe = zeilen.length ? zeilen[0].getBoundingClientRect().height + 6 : 0;
+    var bewegt = false;
+    zeilen.forEach(function (z) {
+      var alt = Number(z.getAttribute('data-alt')), neu = Number(z.getAttribute('data-index')) + 1;
+      if (!alt) return;
+      /* alter Platz -> ungefaehre alte Zeile */
+      var d = (Math.min(alt, zeilen.length) - neu) * hoehe;
+      if (!d) { z.classList.add('wm-blitz'); return; }
+      bewegt = true;
+      if (reduziert) { z.classList.add('wm-blitz'); return; }
+      z.style.transition = 'none';
+      z.style.transform = 'translateY(' + d + 'px)';
+      z.classList.add('wm-blitz');
+    });
+    if (!bewegt || reduziert) return platzMerken();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setTimeout(function () {
+          zeilen.forEach(function (z) {
+            if (!z.style.transform) return;
+            z.style.transition = 'transform .8s cubic-bezier(.2,.9,.2,1)';
+            z.style.transform = '';
+          });
+          if (api.tonAn() && window.DartSound && window.DartSound.klick) window.DartSound.klick();
+        }, 350);
+      });
+    });
+    platzMerken();
+  }
+  function platzMerken() {
+    var rl = W.stand && W.stand.rangliste;
+    if (!rl || !rl.length) return;
+    var m = {};
+    rl.forEach(function (z) { m[z.id] = z.platz; });
+    schreib(K_PLATZ, JSON.stringify(m));
+  }
+
+  /* ---------- Regeln ---------- */
+  function htmlRegeln() {
+    var P = D.punkte;
+    return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
+      '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
+      '<li>Tipp-Schluss ist der Beginn der Session (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr). Danach sieht jede und jeder alle Tipps dieses Spiels.</li>' +
+      '<li>Spiele davor zählen für niemanden.</li></ul>' +
+      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li><li><b>' + P.knapp + '</b> – richtiger Sieger und die Sätze des Verlierers um höchstens einen daneben</li>' +
+      '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger</li></ul>' +
+      '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + ').</li></ul>' +
+      '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
+      '<li>Platz 1 bekommt den Topf abzüglich ' + euro(D.einsatz) + ', Platz 2 bekommt seinen Einsatz zurück. Es zählen nur bezahlte Einsätze.</li>' +
+      '<li>Gleichstand: mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Bleibt es gleich, wird geteilt.</li></ul>' +
+      '<h3>Ergebnisse</h3><ul><li>Ergebnisse tragen Team-Admins nach jedem Spiel von Hand ein. Korrekturen wirken sofort, die Punkte werden neu gerechnet.</li>' +
+      '<li>Live-Stände Wurf für Wurf gibt es (noch) nicht.</li></ul>' +
+      '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
+      '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>';
+  }
+
+  /* ---------- Einstellungen (Zahnrad) ---------- */
+  function htmlEinst() {
+    var tonAus = lies(K_TON) === '0';
+    return '<button type="button" class="wm-zurueck-text" data-action="wm-einst">' + PFEIL + '<span>Fertig</span></button>' +
+      '<section class="wm-block"><h2>WM-Einstellungen</h2>' +
+      '<label class="wm-check"><input type="checkbox" data-action="wm-ton"' + (tonAus ? '' : ' checked') + '> Sound beim Start</label>' +
+      '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
+      (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>';
+  }
+
+  /* ---------- Erklaerung beim ersten Oeffnen ---------- */
+  var ERKL = [
+    ['Spielplan', 'Alle Spieltage oben zum Durchwischen. Gespielt: mit Ergebnis. Offen: mit Uhrzeit. Antippen zeigt Details.'],
+    ['Tippspiel', 'Jedes Spiel ab 14.12. exakt tippen, bis die Session beginnt. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + '.'],
+    ['Rangliste', 'Exakt 4, knapp 3, Sieger 2 Punkte. Platz 1 bekommt den Topf, Platz 2 den Einsatz zurück.']
+  ];
+  function htmlErkl() {
+    var i = W.erkl - 1, x = ERKL[i];
+    var letzte = i === ERKL.length - 1;
+    var punkte = ERKL.map(function (_, j) { return '<i class="' + (j === i ? 'an' : '') + '"></i>'; }).join('');
+    var dabei = W.stand && W.stand.ich && W.stand.ich.dabei;
+    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte">' +
+      '<div class="wm-erkl-kopf"><span>' + esc(x[0]) + ' · ' + (i + 1) + '/' + ERKL.length + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
+      '<h2>' + esc(x[0]) + '</h2><p>' + esc(x[1]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
+      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Am Tippspiel teilnehmen</button>' : '') +
+      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? 'Los geht’s' : 'Weiter') + '</button>' +
+      '</div></div>';
+  }
+
+  /* ---------- Zeichnen ---------- */
+  function zeichnen(vonLaden) {
+    var box = $('wm-inhalt');
+    if (!box || !W.aktiv) return;
+    /* Waehrend jemand tippt (Ergebnis-Felder), nicht unter dem Finger neu zeichnen. */
+    var fokus = document.activeElement;
+    if (vonLaden && fokus && box.contains(fokus) && /INPUT|SELECT|TEXTAREA/.test(fokus.tagName)) return;
+    if (!W.stand) cacheLaden();
+    var tabs = $('wm-tabs');
+    if (tabs) tabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', !W.einst && b.getAttribute('data-tab') === W.tab); });
+    var sub = $('wm-sub');
+    if (sub) sub.textContent = W.quelle === 'server' ? 'Stand ' + new Date(W.geladenAm).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : W.quelle === 'cache' ? 'letzter Stand' : '';
+    var rangVorher = null;
+    if (W.tab === 'rang' && !W.einst && !W.detail) {
+      try { rangVorher = JSON.parse(lies(K_PLATZ) || 'null'); } catch (e) { rangVorher = null; }
+      W.platzVorher = rangVorher;
+    }
+    var html = (W.fehler ? '<p class="wm-fehler">' + esc(W.fehler) + '</p>' : '') +
+      (W.meldung ? '<p class="wm-fehler" role="alert">' + esc(W.meldung) + ' <button type="button" class="wm-link" data-action="wm-meldung-zu">OK</button></p>' : '');
+    if (W.einst) html += htmlEinst();
+    else if (W.detail) html += htmlDetail();
+    else if (W.tab === 'tipp') html += htmlTipp();
+    else if (W.tab === 'rang') html += htmlRang();
+    else if (W.tab === 'regeln') html += htmlRegeln();
+    else html += htmlPlan();
+    if (W.erkl) html += htmlErkl();
+    var tageScroll = $('wm-tage') ? $('wm-tage').scrollLeft : null;
+    box.innerHTML = html;
+    var leiste = $('wm-tage');
+    if (leiste) {
+      if (tageScroll !== null && !W.tagNeu) leiste.scrollLeft = tageScroll;
+      else {
+        var an = leiste.querySelector('.an');
+        if (an) leiste.scrollLeft = an.offsetLeft - leiste.clientWidth / 2 + an.offsetWidth / 2;
+      }
+      W.tagNeu = false;
+    }
+    if (W.tab === 'rang' && !W.einst && !W.detail) rangAnimieren();
+    /* Ergebnis-Flip nur einmal zeigen */
+    if (Object.keys(W.neuFertig).length) setTimeout(function () { W.neuFertig = {}; }, 1500);
+  }
+
+  function betreten() {
+    if (W.aktiv) return;
+    W.aktiv = true;
+    W.tagNeu = true;
+    cacheLaden();
+    laden(true);
+    if (!W.timer) W.timer = setInterval(function () { if (W.aktiv && !document.hidden) laden(true); }, TAKT);
+    if (lies(K_ERKL) !== '1' && !W.erkl) W.erkl = 1;
+  }
+  function verlassen() {
+    if (!W.aktiv) return;
+    W.aktiv = false;
+    if (W.timer) { clearInterval(W.timer); W.timer = null; }
+    W.einst = false; W.bonusWahl = null; W.meldung = '';
+  }
+  document.addEventListener('visibilitychange', function () { if (W.aktiv && !document.hidden) laden(true); });
+
+  function render(aktiv) {
+    if (!aktiv) { verlassen(); return; }
+    betreten();
+    zeichnen();
+  }
+
+  /* ---------- Eingangs-Animation ---------- */
+  var DART_SVG = '<svg width="170" height="34" viewBox="0 0 170 34" aria-hidden="true"><path d="M0 17 L30 15 L30 19 Z" fill="#d9d4e3"/><rect x="30" y="12" width="44" height="10" rx="3" fill="#9a93a8"/><path d="M36 12v10M42 12v10M48 12v10M54 12v10M60 12v10" stroke="#6d6680" stroke-width="2"/><rect x="74" y="14.5" width="40" height="5" rx="2" fill="#e5484d"/><path d="M108 17 L170 0 L150 17 L170 34 Z" fill="#f2e600"/></svg>';
+
+  function sound() {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* egal */ }
+    var ac = W.ac || (W.ac = new C());
+    if (ac.resume) ac.resume();
+    var t = ac.currentTime + 0.03;
+    var haupt = ac.createGain();
+    haupt.gain.value = 0.7;
+    haupt.connect(ac.destination);
+    function ton(f0, f1, st, dur, typ, vol) {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = typ; o.frequency.setValueAtTime(f0, t + st); o.frequency.exponentialRampToValueAtTime(f1, t + st + dur);
+      g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(vol, t + st + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + st + dur);
+      o.connect(g); g.connect(haupt); o.start(t + st); o.stop(t + st + dur + 0.05);
+    }
+    function rauschen(st, dur, f0, f1, vol) {
+      var b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var q = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      q.buffer = b; fl.type = 'bandpass'; fl.Q.value = 1.2;
+      fl.frequency.setValueAtTime(f0, t + st); fl.frequency.exponentialRampToValueAtTime(f1, t + st + dur);
+      g.gain.setValueAtTime(0.0001, t + st); g.gain.exponentialRampToValueAtTime(vol, t + st + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + st + dur);
+      q.connect(fl); fl.connect(g); g.connect(haupt); q.start(t + st);
+    }
+    ton(1300, 900, 0, 0.06, 'sine', 0.15);            // Klick
+    rauschen(0.2, 0.5, 300, 2400, 0.22);              // Wusch (Farbwechsel)
+    rauschen(0.55, 0.4, 900, 5200, 0.35);             // Pfeil zischt
+    ton(150, 40, 0.95, 0.38, 'sine', 0.9);            // Einschlag
+    rauschen(0.95, 0.12, 2200, 600, 0.5);
+    ton(95, 45, 1.05, 0.5, 'sawtooth', 0.16);         // Bass
+    [523, 659, 784, 1047].forEach(function (f, i) { ton(f, f * 1.002, 1.1 + i * 0.05, 1.0, 'triangle', 0.1); });  // Gold-Akkord
+  }
+
+  /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
+     Volle Fassung einmal am Tag, sonst nur der Kreis. */
+  function intro(knopf, erzwingen) {
+    var alt = $('wm-intro');
+    if (alt) alt.parentNode.removeChild(alt);
+    var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var heute = heuteIso(Date.now());
+    var voll = erzwingen || lies(K_INTRO) !== heute;
+    if (reduziert) voll = false;
+    schreib(K_INTRO, heute);
+    var x = '50%', y = '93%';
+    if (knopf && knopf.getBoundingClientRect) {
+      var r = knopf.getBoundingClientRect();
+      x = Math.round(r.left + r.width / 2) + 'px'; y = Math.round(r.top + r.height / 2) + 'px';
+    }
+    var el = document.createElement('div');
+    el.id = 'wm-intro';
+    el.className = 'wm-intro' + (voll ? ' voll' : ' kurz') + (reduziert ? ' still' : '');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--wm-x', x);
+    el.style.setProperty('--wm-y', y);
+    el.innerHTML = '<div class="wm-i-grund"></div>' + (voll
+      ? '<div class="wm-i-blitz"></div><div class="wm-i-wackel">' +
+        '<div class="wm-i-ring r1"></div><div class="wm-i-ring r2"></div><div class="wm-i-ring r3"></div>' +
+        '<div class="wm-i-logo"><img src="' + LOGO + '" alt="" draggable="false"></div>' +
+        '<div class="wm-i-dart">' + DART_SVG + '</div>' +
+        '<div class="wm-i-text"><b class="t1">WM 26/27</b><span class="t3">' + esc(D.ort || 'Alexandra Palace') + ' · 11.12. – 3.1.</span></div></div>' +
+        '<button type="button" class="wm-i-weg">Überspringen</button>'
+      : '');
+    document.body.appendChild(el);
+    if (voll && api.tonAn() && lies(K_TON) !== '0') { try { sound(); } catch (e) { /* ohne Ton */ } }
+    var dauer = voll ? 2500 : (reduziert ? 250 : 450);
+    var weg = function () {
+      if (!el.parentNode) return;
+      el.parentNode.removeChild(el);
+    };
+    el.addEventListener('click', function (ev) { ev.stopPropagation(); ev.preventDefault(); weg(); }, true);
+    setTimeout(weg, dauer);
+  }
+
+  /* ---------- Aktionen ---------- */
+  function feld(id) { var e = $(id); return e ? e.value.trim() : ''; }
+
+  function aktion(a, el) {
+    var id = el && el.getAttribute('data-id');
+    switch (a) {
+      case 'wm-tab':
+        W.tab = el.getAttribute('data-tab'); W.detail = null; W.einst = false; W.bonusWahl = null;
+        zeichnen(); window.scrollTo(0, 0); break;
+      case 'wm-tag': W.tag = el.getAttribute('data-tag'); W.detail = null; zeichnen(); break;
+      case 'wm-detail': W.detail = id; W.einst = false; zeichnen(); window.scrollTo(0, 0); break;
+      case 'wm-detail-zu': {
+        var m0 = spiel(W.detail);
+        if (m0 && m0.tag && W.tab === 'plan') W.tag = m0.tag;
+        W.detail = null; zeichnen(); break;
+      }
+      case 'wm-einst': W.einst = !W.einst; W.detail = null; zeichnen(); break;
+      case 'wm-ton': schreib(K_TON, el.checked ? null : '0'); break;
+      case 'wm-intro-nochmal': intro(el, true); break;
+      case 'wm-erkl-nochmal': W.einst = false; W.erkl = 1; zeichnen(); break;
+      case 'wm-erkl-weiter': W.erkl++; zeichnen(); break;
+      case 'wm-erkl-zu': W.erkl = 0; schreib(K_ERKL, '1'); zeichnen(); break;
+      case 'wm-erkl-dabei': W.erkl = 0; schreib(K_ERKL, '1'); W.tab = 'tipp'; aktion('wm-dabei', el); break;
+      case 'wm-meldung-zu': W.meldung = ''; zeichnen(); break;
+      case 'wm-dabei':
+        senden('POST', '/api/wm/teilnahme', { dabei: true }, function () { W.tab = 'tipp'; W.detail = null; });
+        break;
+      case 'wm-tipp': {
+        var m = spiel(id);
+        if (!m) break;
+        var a1 = Number(el.getAttribute('data-a')), b1 = Number(el.getAttribute('data-b'));
+        var alt = m.meinTipp;
+        if (alt && alt.a === a1 && alt.b === b1) break;
+        m.meinTipp = { a: a1, b: b1 };
+        zeichnen();
+        if (api.tonAn() && window.DartSound && window.DartSound.tipp) window.DartSound.tipp();
+        window.DartKonto.ruf('PUT', '/api/wm/tipp/' + m.id, { a: a1, b: b1 }).catch(function (e) {
+          m.meinTipp = alt; W.meldung = (e && e.message) || 'Tipp nicht gespeichert.'; zeichnen(); laden(true);
+        });
+        break;
+      }
+      case 'wm-tipp-weg': {
+        var mw = spiel(id);
+        if (mw) { mw.meinTipp = null; zeichnen(); }
+        senden('PUT', '/api/wm/tipp/' + id, { a: null });
+        break;
+      }
+      case 'wm-bonus-auf': {
+        var art = el.getAttribute('data-art');
+        W.bonusWahl = W.bonusWahl === art ? null : art; zeichnen(); break;
+      }
+      case 'wm-bonus': {
+        var artB = el.getAttribute('data-art'), name = el.getAttribute('data-name') || null;
+        if (W.stand.bonus) { W.stand.bonus.mein = W.stand.bonus.mein || {}; if (name) W.stand.bonus.mein[artB] = name; else delete W.stand.bonus.mein[artB]; }
+        W.bonusWahl = null; zeichnen();
+        senden('PUT', '/api/wm/bonus', { art: artB, spieler: name });
+        break;
+      }
+      case 'wm-bezahlt':
+        senden('PUT', '/api/wm/bezahlt/' + encodeURIComponent(id), { bezahlt: el.getAttribute('data-wert') === '1' });
+        break;
+      case 'wm-einladen':
+        senden('POST', '/api/einladungen', { art: 'wm' }, function (d) {
+          if (d && d.token) W.einladung = location.origin + location.pathname + '?einladung=' + encodeURIComponent(d.token);
+        });
+        break;
+      case 'wm-einl-teilen': {
+        var url = W.einladung;
+        if (!url) break;
+        var text = 'Tipp mit bei unserem WM-Tippspiel (Einsatz ' + euro(D.einsatz) + '):';
+        if (navigator.share) navigator.share({ title: 'WM-Tippspiel', text: text, url: url }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { W.meldung = 'Link kopiert.'; zeichnen(); }, function () {});
+        else { var f = $('wm-einl'); if (f) { f.select(); try { document.execCommand('copy'); } catch (e) { /* egal */ } } }
+        break;
+      }
+      case 'wm-erg': {
+        var pa = feld('wm-pa'), pb = feld('wm-pb');
+        var live = $('wm-live') && $('wm-live').checked;
+        if (pa === '' || pb === '') { W.meldung = 'Bitte beide Satzstände eintragen.'; zeichnen(); break; }
+        var erg = { a: Number(pa), b: Number(pb), avgA: feld('wm-aa') || null, avgB: feld('wm-ab') || null, live: !!live };
+        if (live) { erg.legsA = feld('wm-la') === '' ? null : Number(feld('wm-la')); erg.legsB = feld('wm-lb') === '' ? null : Number(feld('wm-lb')); }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        senden('PUT', '/api/wm/spiel/' + id, { erg: erg }, function () { W.meldung = live ? 'Zwischenstand gespeichert.' : 'Ergebnis gespeichert.'; });
+        break;
+      }
+      case 'wm-erg-weg':
+        senden('PUT', '/api/wm/spiel/' + id, { erg: null }, function () { W.meldung = 'Ergebnis gelöscht.'; });
+        break;
+      case 'wm-ansetzen': {
+        var tag = feld('wm-st') || null;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        senden('PUT', '/api/wm/spiel/' + id, { tag: tag, s: feld('wm-ss') || null, nr: feld('wm-sn') === '' ? null : Number(feld('wm-sn')) }, function () { W.meldung = 'Termin gespeichert.'; });
+        break;
+      }
+    }
+  }
+
+  window.DartWM = {
+    init: function (a) {
+      for (var k in a) api[k] = a[k];
+      /* Logo vorladen, damit es in der Animation sofort steht. */
+      if (sichtbar()) { try { new Image().src = LOGO; } catch (e) { /* egal */ } }
+    },
+    sichtbar: sichtbar,
+    rueckblick: rueckblick,
+    render: render,
+    aktion: aktion,
+    intro: intro,
+    laden: laden,
+    titel: D.titel
+  };
+})();
+
+/*
  * Dart-Turnier – Jeder gegen jeden, 501 Double Out.
  * Kein Framework, kein Build: State im Speicher, Persistenz via localStorage.
  *
@@ -16912,6 +18114,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Klaenge sind optional - ohne js/sound.js bleibt alles stumm. */
   /* "Ton & Feiern" im Setup: beides laesst sich abschalten. */
   function tonAn() { return !(S && S.settings && S.settings.ton === 0); }
+  /* Konto nur fuers WM-Tippspiel (per WM-Einladung angelegt). */
+  function nurWmKonto() {
+    var n = window.DartKonto && window.DartKonto.nutzer ? window.DartKonto.nutzer() : null;
+    return !!(n && n.nurWm);
+  }
+  if (window.DartWM) window.DartWM.init({ tonAn: tonAn });
   /* Feiern (60, 180): sonst die Einstellung des Geraets. Im Ligaspiel
      eigens je Spiel und im Standard aus (Julius 29.11.: lenkt ab) - an
      nur, wenn es am Game Day oder im Zahnrad eingeschaltet ist. */
@@ -21324,10 +22532,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ================= Rendering ================= */
-  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst', 'online'];
-  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst', online: 'online' };
+  var SCREENS = ['setup', 'tournament', 'stats', 'players', 'profile', 'bulloff', 'game', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'summary', 'winner', 'liga', 'bericht', 'konto', 'einst', 'online', 'wm'];
+  var NAV_SCREENS = { setup: 'setup', tournament: 'setup', stats: 'stats', players: 'players', profile: 'players', summary: 'setup', liga: 'liga', konto: 'konto', winner: 'setup', einst: 'einst', online: 'online', wm: 'wm' };
   /* Titel im Kopf am Handy hochkant (die Reiter stehen dort unten). */
-  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen', online: 'Online' };
+  var KOPF_TITEL = { setup: 'Spiel', stats: 'Statistik', players: 'Spieler', liga: 'Liga', konto: 'Konto', einst: 'Einstellungen', online: 'Online', wm: 'WM' };
 
   /* Solange die Anmeldung aussteht, ist die App zu. Ohne Server (Doppelklick,
      Einzeldatei-Bündel, GitHub Pages) gibt es keine Schranke. */
@@ -21359,7 +22567,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* Liga (Julius 2.12.): am Handy hochkant steht auch dort die Leiste unten -
        sonst bleibt sie ausgeblendet, die Liga hat ihre eigenen Reiter. */
     var ligaLeiste = screen === 'liga' && !gesperrt() && window.innerWidth < 700;
-    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
+    /* WM (13.12.): wie die Liga - breit nur die WM-Reiter, am Handy die
+       Leiste unten. Tipp-Gaeste (nur WM) sehen die Leiste nie. */
+    var nurWm = nurWmKonto();
+    var wmLeiste = screen === 'wm' && !gesperrt() && window.innerWidth < 700 && !nurWm;
+    var navWm = $('nav-wm');
+    if (navWm) navWm.classList.toggle('hidden', !(window.DartWM && window.DartWM.sichtbar()));
+    document.body.classList.toggle('nur-wm', nurWm && !gesperrt());
+    document.documentElement.classList.toggle('in-wm', screen === 'wm' && !gesperrt());
+    var navFor = gesperrt() || (screen === 'liga' && !ligaLeiste) || (screen === 'wm' && !wmLeiste) || (nurWm && screen !== 'einst') ? null : (screen === 'winner' && S.tour && S.tour.liga ? 'liga'
       : screen === 'profile' && UI.profile && UI.profile === eigeneKontoId() ? 'konto' : NAV_SCREENS[screen]);
     /* In Setup, Turnier, Rangliste und Liga steht die Navigation als
        Text-Reiter in der Kopfzeile neben der Marke, ueberall sonst wie
@@ -21371,6 +22587,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : screen === 'summary' ? $('summary-kopf') : screen === 'konto' ? $('konto-kopf') : screen === 'einst' ? $('einst-kopf') : screen === 'online' ? $('online-kopf') : null;
     if (ligaLeiste && navEl.parentElement !== $('liga-kopf')) $('liga-kopf').appendChild(navEl);
     else if (ligaLeiste) { /* bleibt im Liga-Kopf */ }
+    else if (wmLeiste && navEl.parentElement !== $('wm-kopf')) $('wm-kopf').appendChild(navEl);
+    else if (wmLeiste) { /* bleibt im WM-Kopf */ }
     else if (kopf && navEl.parentElement !== kopf) kopf.appendChild(navEl);
     else if (!kopf && navEl.parentElement !== document.body) document.body.insertBefore(navEl, $('screen-setup'));
     /* Seitentitel (nur am Handy hochkant zu sehen, dort steht die Leiste
@@ -21455,6 +22673,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     /* Angemeldet ist der Konto-Bildschirm Teil der Einstellungen. */
     if (S.screen === 'konto') { S.screen = 'einst'; UI.einstBereich = 'konto'; }
+    /* Tipp-Gast (Einladung zum WM-Tippspiel): nur WM und Einstellungen. */
+    if (nurWmKonto() && S.screen !== 'wm' && S.screen !== 'einst' && S.screen !== 'profile') S.screen = 'wm';
+    if (S.screen === 'wm' && !window.DartWM) S.screen = 'setup';
     show(S.screen);
     if (S.screen !== 'einst' && !UI.profilAusEinst && (UI.einstVorher || UI.einstAusAutodarts)) einstVerlassen();
     /* Finish-Tabelle aus den Einstellungen, aber anders als ueber "Fertig"
@@ -21550,6 +22771,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (S.screen === 'konto') renderKontoFehlschlaege();
     if (S.screen === 'einst') renderEinst();
     if (S.screen === 'online') renderOnline();
+    if (window.DartWM) window.DartWM.render(S.screen === 'wm');
     renderSyncStatus();
     renderOverlay();
     planeBotZug();
@@ -28767,7 +29989,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('stats-rang').classList.toggle('hidden', !zeigRang);
     if (!zeigRang) UI.boardLog = false;
     $('stats-main').classList.toggle('st-team-an', ebene === 'team');
-    $('stats-main').innerHTML = ebene === 'person' ? statsPersonSeiteHtml() : statsTeamSeiteHtml();
+    $('stats-main').innerHTML = (ebene === 'person' ? statsPersonSeiteHtml() : statsTeamSeiteHtml()) +
+      /* Zwei Wochen nach der WM verschwindet der Reiter aus dem Menue - der
+         Rueckblick bleibt hier ganz unten in der Mannschafts-Statistik. */
+      (ebene === 'team' && window.DartWM && window.DartWM.rueckblick()
+        ? '<p class="wm-rueckblick"><button type="button" class="btn ghost" data-action="nav" data-screen="wm">' + esc(window.DartWM.titel || 'Darts-WM') + ' – Rückblick</button></p>' : '');
     if (zeigRang) renderBoards();
     var f = statsFilter(), dash = $('stats-main').querySelector('.st-dash');
     /* Kennzahl-Kacheln und Vergleichs-Chips wechseln still (kein neuer Schluessel). */
@@ -41009,10 +42235,22 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (window.DartKonto) window.DartKonto.aktion(action, el);
       return;
     }
+    /* Reiter "WM" (js/wm.js) zeichnet sich selbst. */
+    if (action.indexOf('wm-') === 0) {
+      if (window.DartWM) window.DartWM.aktion(action, el);
+      return;
+    }
     switch (action) {
       case 'nav': {
         var target = el.getAttribute('data-screen');
         UI.boardLog = false;
+        /* WM: Eingangs-Animation im selben Tipp starten (sonst kein Ton). */
+        if (target === 'wm') {
+          if (!window.DartWM) break;
+          if (S.screen !== 'wm') window.DartWM.intro(el);
+          S.screen = 'wm'; save(); render(); window.scrollTo(0, 0);
+          break;
+        }
         /* "Profil" ist das eigene Profil (Spielerausweis, Finish-Weg,
            Konto); nur ohne Anmeldung bleibt es der Anmeldebildschirm. */
         if (target === 'online') { S.screen = 'online'; save(); render(); onlineTick(true); beitretbareHolen(); ligaLiveHolen(); break; }

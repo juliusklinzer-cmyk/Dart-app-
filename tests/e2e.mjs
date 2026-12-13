@@ -860,7 +860,7 @@ await page.locator('#screen-tournament [data-action="tour-einst"]').click();
 await page.locator('#overlay-card [data-action="to-setup"]').click();
 check('Navigation außerhalb des Spiels sichtbar', await visible('#nav'));
 check('Navigation durchgehend deutsch: Spiel · Liga · Statistik · Spieler', (await page.locator('#nav button:not(.hidden)').allInnerTexts())
-  .map((t) => t.trim().toLowerCase()).join('|') === 'spiel|liga|statistik|spieler');
+  .map((t) => t.trim().toLowerCase()).join('|').replace('|wm|', '|') === 'spiel|liga|statistik|spieler'); // WM nur 1.12.–17.1. (js/wm-daten.js)
 await navTo('stats');
 check('der Reiter Statistik oeffnet mit der Person (Segment Person / Team, Kopf, Spielerwahl)', (await visible('#screen-stats')) &&
   (await page.locator('#stats-main .st-seg-ebene button.on[data-wert="person"]').count()) === 1 && (await visible('#stats-main .st-held')) && (await visible('#stats-main .st-wahl .lst-wahl-knopf')));
