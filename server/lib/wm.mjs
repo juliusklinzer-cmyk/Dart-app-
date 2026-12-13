@@ -125,8 +125,6 @@ export function tippPunkte(daten, tipp, erg) {
   if (tipp.a === erg.a && tipp.b === erg.b) return P.exakt;
   const tSieg = tipp.a > tipp.b ? 'a' : 'b', eSieg = erg.a > erg.b ? 'a' : 'b';
   if (tSieg !== eSieg) return 0;
-  const tVerl = Math.min(tipp.a, tipp.b), eVerl = Math.min(erg.a, erg.b);
-  if (Math.abs(tVerl - eVerl) <= 1) return P.knapp;
   return P.sieger;
 }
 

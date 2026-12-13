@@ -115,7 +115,7 @@
     if (W.laedt) return W.laedt;
     W.laedt = window.DartKonto.ruf('GET', '/api/wm').then(function (s) {
       W.laedt = false;
-      W.versatz = (s.jetzt || Date.now()) - Date.now();
+      W.versatz = (s.jetzt || Date.now()) - Date.now(); setTimeout(navLive, 0);
       W.stand = s; W.quelle = 'server'; W.fehler = ''; W.geladenAm = Date.now();
       fertigMerken(s);
       schreib(K_STAND, JSON.stringify(s));
@@ -166,6 +166,31 @@
       '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.b)) + '</span>' + e.b.map(chip).join('') + '</div>' +
       '</div>';
   }
+
+  /* Kompakte Tipp-Zeile (Julius 13.12.): Spieler links, Auswahl "– : –" in
+     der Mitte, Spieler rechts. Nach der Wahl springt der Fokus zum naechsten Spiel. */
+  function tippZeile(m) {
+    var e = ergebnisse(m.runde), mein = m.meinTipp;
+    var opts = '<option value=""' + (mein ? '' : ' selected') + '>– : –</option>' + e.a.concat(e.b.slice().reverse()).map(function (x) {
+      var an = mein && mein.a === x[0] && mein.b === x[1];
+      return '<option value="' + x[0] + ':' + x[1] + '"' + (an ? ' selected' : '') + '>' + x[0] + ' : ' + x[1] + '</option>';
+    }).join('');
+    function name(n, sieg) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + esc(n) + '</button>'; }
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + '">' + name(m.a, mein && mein.a > mein.b) +
+      '<select class="wm-tz-wahl" id="wm-tz-' + m.id + '" data-id="' + m.id + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + opts + '</select>' +
+      name(m.b, mein && mein.b > mein.a) + '</div>';
+  }
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || !el.classList || !el.classList.contains('wm-tz-wahl') || !el.value) return;
+    var alle = [].slice.call(document.querySelectorAll('.wm-tz-wahl'));
+    var nach = alle[alle.indexOf(el) + 1];
+    W.naechster = nach ? nach.id : null;
+    var t = el.value.split(':');
+    var btn = document.createElement('button');
+    btn.setAttribute('data-id', el.getAttribute('data-id')); btn.setAttribute('data-a', t[0]); btn.setAttribute('data-b', t[1]);
+    aktion('wm-tipp', btn);
+  });
 
   function punkteText(p) { return p == null ? '' : (p > 0 ? '+' + p : '0'); }
 
@@ -269,6 +294,8 @@
       }
     } else if (m.meinTipp) {
       html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
+    } else if (m.zaehlt && m.a && m.b && m.start != null && !m.erg && ich && ich.dabei) {
+      html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Für dieses Spiel geht kein Tipp mehr.</p>';
     } else if (!m.a || !m.b) {
       html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
     }
@@ -370,7 +397,7 @@
         tagVor = m.tag + m.s;
         html += '<h4>' + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr</h4>';
       }
-      html += '<div class="wm-tippkarte"><button type="button" class="wm-tk-name" data-action="wm-detail" data-id="' + m.id + '">' + esc(m.a) + ' <i>–</i> ' + esc(m.b) + '</button>' + tippChips(m, m.meinTipp) + '</div>';
+      html += tippZeile(m);
     });
     html += '</section>';
     /* Freunde einladen */
@@ -498,7 +525,7 @@
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
       '<li>Tipp-Schluss ist der Beginn der Session (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr). Danach sieht jede und jeder alle Tipps dieses Spiels.</li>' +
       '<li>Spiele davor zählen für niemanden.</li></ul>' +
-      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li><li><b>' + P.knapp + '</b> – richtiger Sieger und die Sätze des Verlierers um höchstens einen daneben</li>' +
+      '<h3>Punkte</h3><ul><li><b>' + P.exakt + '</b> – exaktes Ergebnis</li>' +
       '<li><b>' + P.sieger + '</b> – richtiger Sieger</li><li><b>0</b> – falscher Sieger</li></ul>' +
       '<h3>Bonus</h3><ul><li>Je ein Halbfinalist pro Turnierviertel: <b>+' + P.halbfinalist + '</b> pro richtigem.</li><li>Weltmeister: <b>+' + P.weltmeister + '</b>.</li><li>Bonus-Tipps gehen bis zum Beginn von Runde 2 (' + zeitText(D.bonusSchluss) + ').</li></ul>' +
       '<h3>Einsatz und Gewinn</h3><ul><li>Einsatz ' + euro(D.einsatz) + ' per PayPal an die Mannschaftskasse. Die App bewegt kein Geld, der Kassenwart hakt ab.</li>' +
@@ -522,21 +549,28 @@
   }
 
   /* ---------- Erklaerung beim ersten Oeffnen ---------- */
+  var SCHEIBE = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#03170e" stroke="#24633b" stroke-width="2"/>' +
+    '<circle cx="60" cy="60" r="44" fill="none" stroke="#f2e600" stroke-width="7"/><circle cx="60" cy="60" r="30" fill="none" stroke="#f6faf3" stroke-width="4"/>' +
+    '<circle cx="60" cy="60" r="16" fill="none" stroke="#8ee05a" stroke-width="7"/><circle cx="60" cy="60" r="5" fill="#ff6b6f"/>' +
+    '<g class="wm-erkl-pfeil"><path d="M62 58 L104 16" stroke="#f6faf3" stroke-width="4" stroke-linecap="round"/><path d="M98 10 L112 6 L108 20 Z" fill="#f2e600"/></g></svg>';
   var ERKL = [
-    ['Spielplan', 'Alle Spieltage oben zum Durchwischen. Gespielt: mit Ergebnis. Offen: mit Uhrzeit. Antippen zeigt Details.'],
-    ['Tippspiel', 'Jedes Spiel ab 14.12. exakt tippen, bis die Session beginnt. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + '.'],
-    ['Rangliste', 'Exakt 4, knapp 3, Sieger 2 Punkte. Platz 1 bekommt den Topf, Platz 2 den Einsatz zurück.']
+    ['Ally Pally ruft', 'Jeden Tag Darts', 'Alle Spiele, alle Ergebnisse, nach jeder Session mit Average, 180ern und Checkouts. Tage wischen, Spiel antippen, mitfiebern.',
+      '<div class="wm-erkl-bild scheibe">' + SCHEIBE + '</div>'],
+    ['Dein Tipp, dein Ruhm', 'Sätze tippen', 'Tipp jedes Spiel ab ' + kurzDatum(D.tippStart.slice(0, 10)) + ' bis die Session startet. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + ', Game on.',
+      '<div class="wm-erkl-bild chips"><span>3:0</span><span class="an">3:1</span><span>3:2</span></div>'],
+    ['Um den Topf', 'Punkte jagen', 'Platz 1 räumt den Topf ab (minus ' + euro(D.einsatz) + '), Platz 2 kriegt den Einsatz zurück. Wer am Ende oben steht, hat ein Jahr lang recht.',
+      '<div class="wm-erkl-bild werte"><b><i>' + D.punkte.exakt + '</i>exakt</b><b><i>' + D.punkte.sieger + '</i>Sieger</b><b><i>+' + D.punkte.halbfinalist + '</i>je HF</b><b><i>+' + D.punkte.weltmeister + '</i>Weltmeister</b></div>']
   ];
   function htmlErkl() {
     var i = W.erkl - 1, x = ERKL[i];
     var letzte = i === ERKL.length - 1;
     var punkte = ERKL.map(function (_, j) { return '<i class="' + (j === i ? 'an' : '') + '"></i>'; }).join('');
     var dabei = W.stand && W.stand.ich && W.stand.ich.dabei;
-    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte">' +
-      '<div class="wm-erkl-kopf"><span>' + esc(x[0]) + ' · ' + (i + 1) + '/' + ERKL.length + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
-      '<h2>' + esc(x[0]) + '</h2><p>' + esc(x[1]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
-      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Am Tippspiel teilnehmen</button>' : '') +
-      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? 'Los geht’s' : 'Weiter') + '</button>' +
+    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="So funktioniert der WM-Bereich"><div class="wm-erkl-karte" data-schritt="' + (i + 1) + '">' +
+      '<div class="wm-erkl-kopf"><span>' + (i + 1) + '/' + ERKL.length + ' · ' + esc(x[0]) + '</span><button type="button" class="wm-link" data-action="wm-erkl-zu">Überspringen</button></div>' +
+      x[3] + '<h2>' + esc(x[1]) + '</h2><p>' + esc(x[2]) + '</p><div class="wm-punkte">' + punkte + '</div>' +
+      (letzte && !dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? '<button type="button" class="wm-knopf" data-action="wm-erkl-dabei">Ich bin dabei</button>' : '') +
+      '<button type="button" class="wm-knopf' + (letzte && !dabei ? ' leise' : '') + '" data-action="' + (letzte ? 'wm-erkl-zu' : 'wm-erkl-weiter') + '">' + (letzte ? (!dabei && W.stand && W.stand.ich && W.stand.ich.darfBeitreten ? 'Erst mal nur zuschauen' : 'Game on') : 'Weiter') + '</button>' +
       '</div></div>';
   }
 
@@ -580,6 +614,15 @@
     if (W.tab === 'rang' && !W.einst && !W.detail) rangAnimieren();
     /* Ergebnis-Flip nur einmal zeigen */
     if (Object.keys(W.neuFertig).length) setTimeout(function () { W.neuFertig = {}; }, 1500);
+    /* Nach einem Tipp direkt zum naechsten Spiel */
+    if (W.naechster) {
+      var nx = $(W.naechster); W.naechster = null;
+      if (nx) {
+        try { nx.focus({ preventScroll: true }); } catch (e) { nx.focus(); }
+        nx.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        try { if (nx.showPicker) nx.showPicker(); } catch (e) { /* ohne Nutzer-Geste nicht erlaubt */ }
+      }
+    }
   }
 
   function betreten() {
@@ -643,13 +686,13 @@
   }
 
   /* knopf: der angetippte Menue-Knopf (dort waechst der Kreis heraus).
-     Volle Fassung einmal am Tag, sonst nur der Kreis. */
+     Volle Fassung bei jedem Betreten (Julius 13.12.), Tippen ueberspringt. */
   function intro(knopf, erzwingen) {
     var alt = $('wm-intro');
     if (alt) alt.parentNode.removeChild(alt);
     var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var heute = heuteIso(Date.now());
-    var voll = erzwingen || lies(K_INTRO) !== heute;
+    var voll = true; // Julius 13.12.: bei jedem Betreten die volle Animation (Ueberspringen per Tipp)
     if (reduziert) voll = false;
     schreib(K_INTRO, heute);
     var x = '50%', y = '93%';
@@ -779,12 +822,46 @@
     }
   }
 
+  /* LIVE am Menuepunkt: waehrend der Sessions (TV-Zeit), aus dem Spielplan.
+     Dauer = Spiele der Session x 1 Stunde (ohne Angabe 4 Spiele); das
+     Finale laeuft nur abends. */
+  function sessionsAm(tag) {
+    var n = {}, sp = (W.stand && W.stand.spiele) || D.r1;
+    sp.forEach(function (m) { if (m.tag === tag && m.s) n[m.s] = Math.max(n[m.s] || 0, m.nr || 1); });
+    if (!Object.keys(n).length) {
+      var t = null;
+      D.tage.forEach(function (x) { if (x.tag === tag) t = x; });
+      if (!t) return {};
+      if (t.runde === 'F' || t.runde === 'HF') n.A = 2; else if (t.runde === 'R1') return {}; else { n.N = 4; n.A = 4; }
+    }
+    return n;
+  }
+  function live() {
+    var t = jetzt(), heute = heuteIso(t), gestern = heuteIso(t - 864e5), ja = false;
+    [gestern, heute].forEach(function (tag) {
+      var n = sessionsAm(tag);
+      Object.keys(n).forEach(function (s) {
+        var z = sessionZeit(tag, s);
+        if (!z) return;
+        var a = Date.parse(tag + 'T' + z + ':00+01:00');
+        if (t >= a && t < a + n[s] * 36e5) ja = true;
+      });
+    });
+    return ja;
+  }
+  function navLive() {
+    var b = document.getElementById('nav-wm');
+    if (b) b.classList.toggle('live', sichtbar() && live());
+  }
+
   window.DartWM = {
     init: function (a) {
       for (var k in a) api[k] = a[k];
       /* Logo vorladen, damit es in der Animation sofort steht. */
       if (sichtbar()) { try { new Image().src = LOGO; } catch (e) { /* egal */ } }
+      navLive(); setInterval(navLive, 60000);
     },
+    live: live,
     sichtbar: sichtbar,
     rueckblick: rueckblick,
     render: render,
