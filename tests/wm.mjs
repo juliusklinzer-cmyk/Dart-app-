@@ -171,9 +171,9 @@ async function main() {
     importe.length = 0;
     await L.takt();
     gleich(importe.map((x) => [x[0].sa, x[0].sb, x[0].live]), [[1, 3, false]], 'verschwundenes Spiel: Endergebnis nachgeholt');
-    antworten['tournaments/?limit=200'] = { count: 2, results: [{ id: 1, name: 'World Matchplay 2026' }, { id: 2, name: 'PDC World Championship 26/27' }] };
+    antworten['tournaments/?limit=100&offset=0'] = { count: 4, results: [{ id: 5, name: 'PDC World Championship 2025' }, { id: 97, name: 'PDC World Championship 2026' }, { id: 1, name: 'World Matchplay 2026' }, { id: 2, name: 'PDC World Championship 26/27' }] };
     const pr = await L.pruefen();
-    ok(pr.ok && pr.wm === 'PDC World Championship 26/27' && L.status().pruefung.wm, 'Pruefung beim Speichern findet die WM in der Turnierliste');
+    ok(pr.ok && pr.wm === 'PDC World Championship 26/27' && L.status().pruefung.wm, 'Pruefung beim Speichern findet die richtige WM (26/27, nicht die alte 2025) in der Turnierliste');
     /* Zusatzdaten: Zuordnung tolerant, Ausrichtung gedreht, Quoten/H2H/Prognose/Rang */
     {
       const zdb = new DatabaseSync(':memory:');
@@ -182,7 +182,7 @@ async function main() {
       const imp = [];
       const P1 = { id: 11, name: 'Haruki Muramatsu', country_code: 'JP', elo_overall: 1500 }, P2 = { id: 12, name: 'Kimberly Huybrechts', country_code: 'BE', elo_overall: 1700 };
       const ant = {
-        'tournaments/?limit=200': { results: [{ id: 7, name: 'Women\'s World Championship' }, { id: 213, name: 'PDC World Championship 26/27' }] },
+        'tournaments/?limit=100&offset=0': { results: [{ id: 5, name: 'PDC World Championship 2025' }, { id: 96, name: 'PDC World Championship 25/26' }, { id: 7, name: 'Women\'s World Championship' }, { id: 213, name: 'PDC World Championship 26/27' }] },
         'matches/?tournament=213&limit=100&offset=0': { count: 2, next: 'x', results: [{ id: 950, player1: P1, player2: P2, status: 'scheduled', sets_detail: null, first_to_throw_id: 12, best_of_sets: 5, best_of_legs: 5, stats: { player1: { average: null }, player2: { average: null } } }] },
         'matches/?tournament=213&limit=100&offset=1': { count: 2, next: null, results: [{ id: 6939, player1: { id: 1, name: 'Lukas Wenig' }, player2: { id: 2, name: 'Vicky Pruim' }, status: 'finished', player1_sets: 3, player2_sets: 0, winner_id: 1, best_of_sets: 5, best_of_legs: 5 }] },
         'predictions/?upcoming=true&limit=100&offset=0': { results: [{ match: { id: 950, player1: P1, player2: P2 }, prob_player1_wins: 30, prob_player2_wins: 70, confidence: 'high' }] },

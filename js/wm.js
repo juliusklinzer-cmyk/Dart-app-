@@ -326,7 +326,7 @@
     SWE: 'SE', DEN: 'DK', DNK: 'DK', NOR: 'NO', FIN: 'FI', LTU: 'LT', LAT: 'LV', LVA: 'LV', EST: 'EE', CZE: 'CZ', SVK: 'SK', HUN: 'HU', CRO: 'HR', HRV: 'HR', POR: 'PT', PRT: 'PT', ESP: 'ES', FRA: 'FR', ITA: 'IT', SUI: 'CH', CHE: 'CH',
     BRA: 'BR', ARG: 'AR', IND: 'IN', HKG: 'HK', SGP: 'SG', MAS: 'MY', MYS: 'MY', THA: 'TH', KOR: 'KR', BAH: 'BH', BHR: 'BH', ISR: 'IL', GIB: 'GI', BUL: 'BG', BGR: 'BG', ROU: 'RO', SRB: 'RS', SLO: 'SI', SVN: 'SI', GRE: 'GR', GRC: 'GR', UKR: 'UA', KEN: 'KE' };
   /* Bzzoiro nutzt eigene Kuerzel fuer die britischen Landesteile (SX = Schottland). */
-  var BZ_LAND = { SX: 'SCO', SC: 'SCO', SCT: 'SCO', EN: 'ENG', WA: 'WAL', WL: 'WAL', NI: 'GB', NIR: 'GB', XE: 'ENG', XS: 'SCO', XW: 'WAL' };
+  var BZ_LAND = { SX: 'SCO', SC: 'SCO', SCT: 'SCO', EN: 'ENG', WA: 'WAL', WL: 'WAL', NI: 'GB', NIR: 'GB', NX: 'GB', XE: 'ENG', XS: 'SCO', XW: 'WAL' };
   var LANDNAME = { SCO: 'Schottland', ENG: 'England', WAL: 'Wales', GB: 'Nordirland', NL: 'Niederlande', DE: 'Deutschland', BE: 'Belgien', AT: 'Österreich', PL: 'Polen', IE: 'Irland', AU: 'Australien', NZ: 'Neuseeland',
     US: 'USA', CA: 'Kanada', ZA: 'Südafrika', JP: 'Japan', CN: 'China', PH: 'Philippinen', SE: 'Schweden', DK: 'Dänemark', NO: 'Norwegen', FI: 'Finnland', LT: 'Litauen', LV: 'Lettland', CZ: 'Tschechien', HU: 'Ungarn',
     HR: 'Kroatien', PT: 'Portugal', ES: 'Spanien', FR: 'Frankreich', IT: 'Italien', CH: 'Schweiz', HK: 'Hongkong', SG: 'Singapur', MY: 'Malaysia', TH: 'Thailand', KR: 'Südkorea', BH: 'Bahrain', IL: 'Israel', GI: 'Gibraltar',
@@ -359,10 +359,10 @@
     return '<span class="wm-ava leer ' + (klasse || '') + '" aria-hidden="true"><b>' + esc(initialen(n)) + '</b>' + (fl ? '<i>' + fl + '</i>' : '') + '</span>';
   }
   function fotoNachweis(m) {
-    var f = (m.fotos || []).filter(Boolean);
+    /* Bildnachweis nur, wo die Lizenz ihn verlangt (Wikimedia, CC BY/BY-SA). */
+    var f = (m.fotos || []).filter(function (x) { return x && x.lizenz !== 'Bzzoiro'; });
     if (!f.length) return '';
     return '<p class="wm-klein wm-fotonachweis">Fotos: ' + f.map(function (x) {
-      if (x.lizenz === 'Bzzoiro') return 'Bzzoiro Sports Data';
       return '<a href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(x.datei).replace(/ /g, '_')) + '" target="_blank" rel="noopener">' + esc(x.urheber) + (x.lizenz ? ', ' + esc(x.lizenz) : '') + '</a> (Wikimedia Commons)';
     }).join(' · ') + '</p>';
   }
@@ -523,9 +523,6 @@
     if (!m.a || !m.b) return '';
     var bz = m.bz || {}, html = '';
     var na = esc(nachname(m.a)), nb = esc(nachname(m.b));
-    if (m.live) {
-      html += '<p class="wm-klein wm-livehinweis">Aktualisiert sich alle 20 Sekunden von selbst. Live liefert unsere Datenquelle nur <b>Sätze und Legs</b>. Restpunkte, geworfene Pfeile, Live-Average und wer gerade wirft gibt es dort nicht. Average, 180er und Checkouts des Spiels kommen nach dem Spiel aus dem PDC Match Centre. Zum Vergleich stehen unten die Karrierewerte.</p>';
-    }
     if (bz.saetze && bz.saetze.length) {
       html += '<section class="wm-block"><h3>Satzverlauf</h3><div class="wm-saetze">' + bz.saetze.map(function (x, i) {
         return '<span class="' + (x[0] > x[1] ? 'a' : x[1] > x[0] ? 'b' : '') + '"><small>' + (i + 1) + '.</small><b>' + x[0] + ':' + x[1] + '</b></span>';
@@ -533,7 +530,6 @@
     }
     var zeilen = [];
     if (bz.rang && (bz.rang[0] || bz.rang[1])) zeilen.push(['PDC-Rangliste', bz.rang[0] ? '#' + bz.rang[0] : '–', bz.rang[1] ? '#' + bz.rang[1] : '–', bz.rang[0] && bz.rang[1] ? bz.rang[0] < bz.rang[1] : null]);
-    if (bz.elo && (bz.elo[0] || bz.elo[1])) zeilen.push(['ELO', bz.elo[0] || '–', bz.elo[1] || '–', bz.elo[0] && bz.elo[1] ? bz.elo[0] > bz.elo[1] : null]);
     if (bz.land && (bz.land[0] || bz.land[1])) zeilen.push(['Land', (flagge(bz.land[0]) + ' ' + (landName(bz.land[0]) || '–')).trim(), (flagge(bz.land[1]) + ' ' + (landName(bz.land[1]) || '–')).trim(), null]);
     var kr = bz.karriere || [null, null];
     function kz(feld, text, einheit) {
@@ -543,6 +539,8 @@
       zeilen.push([text, f(x), f(y), x != null && y != null && x !== y ? x > y : null]);
     }
     kz('avg', 'Karriere-Average'); kz('co', 'Checkout-Quote', ' %'); kz('s180', '180er pro Spiel'); kz('legs', 'Legs gewonnen', ' %');
+    /* ELO ganz unten (Julius 13.12.) */
+    if (bz.elo && (bz.elo[0] || bz.elo[1])) zeilen.push(['ELO', bz.elo[0] || '–', bz.elo[1] || '–', bz.elo[0] && bz.elo[1] ? bz.elo[0] > bz.elo[1] : null]);
     if (bz.anwurf) zeilen.push(['Anwurf', bz.anwurf === 'a' ? '●' : '', bz.anwurf === 'b' ? '●' : '', null]);
     if (zeilen.length) {
       html += '<section class="wm-block wm-stat"><h3>Spieler</h3><div class="wm-stat-kopf"><span>' + na + '</span><span></span><span>' + nb + '</span></div>' + zeilen.map(function (r) {
@@ -550,7 +548,9 @@
       }).join('') + '</section>';
     }
     if (bz.prognose && !m.fertig) {
-      html += '<section class="wm-block"><h3>Prognose (ELO)</h3><div class="wm-prog"><span style="width:' + bz.prognose[0] + '%"><b>' + na + ' ' + bz.prognose[0] + ' %</b></span><span style="width:' + bz.prognose[1] + '%"><b>' + bz.prognose[1] + ' % ' + nb + '</b></span></div><p class="wm-klein">Siegwahrscheinlichkeit aus dem ELO-Modell der Datenquelle, nur zur Info.</p></section>';
+      /* Namen und Prozente stehen ueber dem Balken, damit nichts verschwindet. */
+      html += '<section class="wm-block"><h3>Prognose (ELO)</h3><div class="wm-prog-kopf"><span><b>' + bz.prognose[0] + ' %</b> ' + na + '</span><span>' + nb + ' <b>' + bz.prognose[1] + ' %</b></span></div>' +
+        '<div class="wm-prog"><span style="width:' + bz.prognose[0] + '%"></span><span style="width:' + bz.prognose[1] + '%"></span></div></section>';
     }
     /* Buchmacher und Direktvergleich werden einmal nachgeladen. */
     var mehr = W.mehr[m.id];

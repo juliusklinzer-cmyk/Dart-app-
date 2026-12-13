@@ -27,8 +27,7 @@ const BZ_BILD = 'https://sports.bzzoiro.com/img/darts/player/';
 const FREI = /^(cc[ -]?by|cc[ -]?by[ -]?sa|cc0|public domain|pd\b|pd-|gfdl|attribution)/i;
 
 const ABFRAGE = `SELECT ?p ?bild ?name (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE {
-  ?beruf rdfs:label "darts player"@en .
-  ?p wdt:P106 ?beruf ; wdt:P18 ?bild ; rdfs:label ?name .
+  ?p wdt:P106 wd:Q18574233 ; wdt:P18 ?bild ; rdfs:label ?name .
   FILTER(LANG(?name) = "en")
   OPTIONAL { ?p skos:altLabel ?alt . FILTER(LANG(?alt) IN ("en", "de", "nl")) }
 } GROUP BY ?p ?bild ?name`;
@@ -47,7 +46,7 @@ export function wmBilder({ db, namen, jetzt, holen }) {
   };
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* 'voll' einmal pro Woche; 'bz' alle 6 Std., solange Spieler mit Bzzoiro-ID noch ohne Bild sind. */
+  /* 'voll' einmal pro Woche (Q18574233 = Darts-Spieler); 'bz' alle 6 Std., solange Spieler mit Bzzoiro-ID noch ohne Bild sind. */
   function faellig() {
     const z = db.prepare("SELECT updated_at AS t FROM wm_bild WHERE name_key = '_voll'").get();
     if (!z || !z.t || jetzt() - Date.parse(z.t) > ALLE_MS) return 'voll';
