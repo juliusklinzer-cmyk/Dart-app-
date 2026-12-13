@@ -11,7 +11,11 @@
  *  4. Vorschaubild (240 px) einmal laden und in der Datenbank (wm_bild,
  *     Migration 033) ablegen. Ausgeliefert wird es von hier
  *     (GET /api/wm/bild/:key): der Browser spricht nie mit Wikimedia.
- * Spieler ohne freies Bild bekommen in der App Initialen und Flagge.
+ *  5. Wer dort kein freies Foto hat, bekommt das Spielerbild unseres
+ *     Datenlieferanten Bzzoiro (/img/darts/player/<id>/, ohne Schluessel).
+ *     Deren Lizenz (Abschnitt 6) erlaubt diese Bilder nur zur Kennzeichnung
+ *     der Spieler in der App – genau dafuer, nicht fuer Werbung.
+ * Spieler ganz ohne Bild bekommen in der App Initialen und Flagge.
  */
 import * as W from './wm.mjs';
 
@@ -19,6 +23,7 @@ const UA = 'OkkiLiga/1.0 (privates Tippspiel; Server-Abgleich einmal pro Woche)'
 const ALLE_MS = 7 * 24 * 3600e3;
 const SPARQL = 'https://query.wikidata.org/sparql';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+const BZ_BILD = 'https://sports.bzzoiro.com/img/darts/player/';
 const FREI = /^(cc[ -]?by|cc[ -]?by[ -]?sa|cc0|public domain|pd\b|pd-|gfdl|attribution)/i;
 
 const ABFRAGE = `SELECT ?p ?bild ?name (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE {
@@ -37,20 +42,31 @@ export function wmBilder({ db, namen, jetzt, holen }) {
   const hol = holen || async function (url, art) {
     const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: art === 'bild' ? 'image/*' : 'application/json' }, signal: AbortSignal.timeout(30e3) });
     if (!r.ok) { const f = new Error('HTTP ' + r.status); f.status = r.status; throw f; }
-    if (art === 'bild') return { mime: r.headers.get('content-type') || '', daten: Buffer.from(await r.arrayBuffer()) };
+    if (art === 'bild') return { mime: r.headers.get('content-type') || '', fehlt: r.headers.get('x-image-missing') === '1', daten: Buffer.from(await r.arrayBuffer()) };
     return r.json();
   };
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  /* 'voll' einmal pro Woche; 'bz' alle 6 Std., solange Spieler mit Bzzoiro-ID noch ohne Bild sind. */
   function faellig() {
-    const z = db.prepare('SELECT MAX(updated_at) AS t FROM wm_bild').get();
-    return !z || !z.t || jetzt() - Date.parse(z.t) > ALLE_MS;
+    const z = db.prepare("SELECT updated_at AS t FROM wm_bild WHERE name_key = '_voll'").get();
+    if (!z || !z.t || jetzt() - Date.parse(z.t) > ALLE_MS) return 'voll';
+    try {
+      const fehlt = db.prepare('SELECT COUNT(*) AS n FROM wm_bz_spieler s WHERE s.bz_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM wm_bild b WHERE b.name_key = s.name_key AND b.bild IS NOT NULL)').get().n;
+      const bz = db.prepare("SELECT updated_at AS t FROM wm_bild WHERE name_key = '_bz'").get();
+      if (fehlt && (!bz || jetzt() - Date.parse(bz.t) > 6 * 3600e3)) return 'bz';
+    } catch (e) { /* ohne Bzzoiro-Tabelle */ }
+    return null;
   }
 
-  async function abgleich() {
+  async function abgleich(art) {
     if (zustand.laeuft) return zustand;
     zustand.laeuft = true;
+    const voll = art !== 'bz';
     try {
+     let ok = 0;
+     const t = new Date(jetzt()).toISOString();
+     if (voll) {
       const r = await hol(SPARQL + '?format=json&query=' + encodeURIComponent(ABFRAGE));
       const zeilen = (r && r.results && r.results.bindings) || [];
       /* Kandidaten: name_key -> { name, qid, datei } (Hauptname und Alternativnamen) */
@@ -87,8 +103,6 @@ export function wmBilder({ db, namen, jetzt, holen }) {
         await pause(500);
       }
       /* Bilder laden (nur freie Lizenzen) */
-      let ok = 0;
-      const t = new Date(jetzt()).toISOString();
       const alt = new Map(db.prepare('SELECT name_key, datei FROM wm_bild WHERE bild IS NOT NULL').all().map((z) => [z.name_key, z.datei]));
       for (const [k, x] of passend) {
         const m = meta.get(x.datei);
@@ -107,10 +121,36 @@ export function wmBilder({ db, namen, jetzt, holen }) {
         } catch (e) { /* einzelnes Bild egal */ }
         await pause(400);
       }
-      /* Merken, dass der Abgleich lief (auch ohne Treffer) */
-      if (!ok) db.prepare("INSERT INTO wm_bild (name_key, updated_at) VALUES ('_abgleich', ?) ON CONFLICT (name_key) DO UPDATE SET updated_at = excluded.updated_at").run(t);
+     }
+      /* Rest: Spielerbild von Bzzoiro (nur zur Kennzeichnung, siehe oben) */
+      let bz = 0;
+      try {
+        const spl = new Map(db.prepare('SELECT name_key, bz_id, name FROM wm_bz_spieler WHERE bz_id IS NOT NULL').all().map((z) => [z.name_key, z]));
+        const schon = new Set(db.prepare("SELECT name_key FROM wm_bild WHERE bild IS NOT NULL AND (lizenz IS NULL OR lizenz != 'Bzzoiro') ").all().map((z) => z.name_key));
+        const altBz = new Map(db.prepare("SELECT name_key, datei FROM wm_bild WHERE bild IS NOT NULL AND lizenz = 'Bzzoiro'").all().map((z) => [z.name_key, z.datei]));
+        for (const n of namen()) {
+          const k = W.namensSchluessel(n);
+          if (!k || schon.has(k)) continue;
+          const sp = W.spielerFinden(spl, n);
+          if (!sp) continue;
+          const datei = 'bz-' + sp.bz_id;
+          if (altBz.get(k) === datei) { db.prepare('UPDATE wm_bild SET updated_at = ? WHERE name_key = ?').run(t, k); bz++; continue; }
+          try {
+            const b = await hol(BZ_BILD + encodeURIComponent(sp.bz_id) + '/', 'bild');
+            if (b.fehlt || !/^image\/(jpeg|png|webp)$/.test(b.mime) || b.daten.length > 400e3 || b.daten.length < 500) continue;
+            db.prepare('INSERT INTO wm_bild (name_key, qid, datei, urheber, lizenz, lizenz_url, mime, bild, updated_at) VALUES (?, NULL, ?, ?, ?, NULL, ?, ?, ?) ' +
+              'ON CONFLICT (name_key) DO UPDATE SET qid = NULL, datei = excluded.datei, urheber = excluded.urheber, lizenz = excluded.lizenz, lizenz_url = NULL, mime = excluded.mime, bild = excluded.bild, updated_at = excluded.updated_at')
+              .run(k, datei, 'Bzzoiro Sports Data', 'Bzzoiro', b.mime, b.daten, t);
+            bz++;
+          } catch (e) { /* einzelnes Bild egal */ }
+          await pause(300);
+        }
+      } catch (e) { /* Tabelle fehlt o. ae.: nur Wikimedia */ }
+      ok += bz;
+      /* Merken, dass der Abgleich lief */
+      for (const k of voll ? ['_voll', '_bz'] : ['_bz']) db.prepare('INSERT INTO wm_bild (name_key, updated_at) VALUES (?, ?) ON CONFLICT (name_key) DO UPDATE SET updated_at = excluded.updated_at').run(k, t);
       zustand.treffer = ok; zustand.letzter = t; zustand.fehler = null;
-      console.log('[wm-bilder] ' + ok + ' Fotos von ' + namen().length + ' Spielern (Wikimedia Commons)');
+      console.log('[wm-bilder] ' + ok + ' Fotos von ' + namen().length + ' Spielern (' + (ok - bz) + ' Wikimedia Commons, ' + bz + ' Bzzoiro)');
     } catch (e) {
       zustand.fehler = String(e && e.message || e).slice(0, 120);
       console.log('[wm-bilder] Abgleich fehlgeschlagen: ' + zustand.fehler);
@@ -119,7 +159,7 @@ export function wmBilder({ db, namen, jetzt, holen }) {
   }
 
   function starten() {
-    const lauf = () => { if (faellig()) abgleich(); };
+    const lauf = () => { const f = faellig(); if (f) abgleich(f); };
     setTimeout(lauf, 60e3).unref?.();
     setInterval(lauf, 6 * 3600e3).unref?.();
   }

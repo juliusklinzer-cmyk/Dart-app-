@@ -124,13 +124,16 @@ async function main() {
         { title: 'File:Luke Littler 2024.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/a.jpg', extmetadata: { Artist: { value: '<a href="x">Sandro Halank</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' } } }] },
         { title: 'File:Krueger.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/b.jpg', extmetadata: { Artist: { value: 'Jemand' }, LicenseShortName: { value: 'CC BY 2.0' } } }] },
         { title: 'File:Unfrei.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/c.jpg', extmetadata: { Artist: { value: 'X' }, LicenseShortName: { value: 'Fair use' } } }] }] } };
+      if (url === 'https://sports.bzzoiro.com/img/darts/player/77/') return { mime: 'image/png', fehlt: true, daten: Buffer.alloc(70) };
       if (art === 'bild') return { mime: 'image/jpeg', daten: jpg };
       throw new Error('unerwartet ' + url);
     };
+    bdb.exec("INSERT INTO wm_bz_spieler (name_key, bz_id, name, updated_at) VALUES ('gerwynprice', 55, 'Gerwyn Price', 'x'), ('robcross', 77, 'Rob Cross', 'x')");
     const B = wmBilder({ db: bdb, jetzt: () => Date.parse('2026-12-14T12:00:00Z'), namen: () => ['Luke Littler', 'Fred Krueger', 'Rob Cross', 'Gerwyn Price'], holen });
     const z = await B.abgleich();
     const l = B.liste();
-    ok(z.treffer === 2 && l.has('lukelittler') && l.has('fredkrueger') && !l.has('robcross') && !l.has('philtaylor'), 'zwei freie Fotos fürs WM-Feld (Fred tolerant), unfreie Lizenz und Fremde ausgelassen');
+    ok(l.has('lukelittler') && l.has('fredkrueger') && !l.has('robcross') && !l.has('philtaylor'), 'freie Fotos fürs WM-Feld (Fred tolerant), unfreie Lizenz und Fremde ausgelassen');
+    ok(z.treffer === 3 && l.get('gerwynprice') && l.get('gerwynprice').lizenz === 'Bzzoiro' && urls.includes('https://sports.bzzoiro.com/img/darts/player/55/'), 'ohne freies Foto: Spielerbild von Bzzoiro; fehlendes Bild (X-Image-Missing) bleibt Initialen');
     ok(l.get('lukelittler').urheber === 'Sandro Halank' && l.get('lukelittler').lizenz === 'CC BY-SA 4.0', 'Urheber ohne HTML und Lizenz gespeichert');
     ok(B.bild('lukelittler').bild.length === 2000 && urls.filter((u) => u.startsWith('https://query.wikidata.org/')).length === 1, 'Bild in der DB, genau eine SPARQL-Abfrage');
     const vorher = urls.length;
