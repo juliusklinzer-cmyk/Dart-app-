@@ -2434,6 +2434,16 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Spielplan:** Tagesleiste, Sessions 13:45 und 20:15 Uhr (Abweichungen in
   `sessionZeiten`), Spiele stündlich. Detail mit Ergebnis und Statistik je Spieler
   (Average, First 9, 180er, 140+, 100+, Checkouts, höchstes Finish).
+- **Erinnerungen (14.12.):** 3 Stunden vor jeder Session bekommt jeder Mittipper, dem dort noch Tipps fehlen,
+  eine Mail im WM-Design (Grün/Gelb, offene Paarungen, Knopf „Jetzt tippen“ → `/#wm` öffnet direkt das Tippen)
+  und eine Push-Mitteilung auf den Geräten, auf denen Push an ist. Je Konto und Session höchstens einmal
+  (`wm_erinnerung`, Migration 038), abschaltbar unter WM › Zahnrad › Erinnerungen (`wm_teilnahme.erinnerung`,
+  Bit 1 Mail, Bit 2 Push). Code: `server/lib/wm-mail.mjs`. WM-Gäste dürfen dafür Push einschalten.
+- **Gäste:** Wer über den Tippspiel-Link kam, kann selbst weitere Mittipper einladen (nur WM-Links). Auf Handy und
+  iPad zeigt der WM-Bereich (Spielplan/Tippen), solange die App nicht vom Home-Bildschirm läuft, eine Anleitung
+  „Zum Home-Bildschirm“ passend zu iPhone/iPad bzw. Android; „Erledigt“ blendet sie aus, in den WM-Einstellungen
+  steht sie weiter.
+- **Tipp-Auswahl:** links untereinander die Siege des linken Spielers (3:0, 3:1, 3:2), rechts die des rechten.
 - **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +3 je richtigem Halbfinalisten (einer je
   Viertel), +6 Weltmeister (Julius 13.12., vorher 5/10). Tipp-Schluss = Beginn der Session, Bonus-Schluss
   = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf

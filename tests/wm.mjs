@@ -45,11 +45,11 @@ async function imp(token, body) {
   const r = await fetch(BASIS + '/api/wm/import', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
   return { status: r.status, daten: await r.json().catch(() => ({})) };
 }
-async function starte(dbDatei, jetzt) {
+async function starte(dbDatei, jetzt, extra) {
   const proc = spawn(process.execPath, [path.join(ROOT, 'server', 'main.mjs')], {
     env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DARTS_DB: dbDatei, DARTS_INVITE_HASH: hashPassword(CODE),
       DARTS_SECURE_COOKIES: '0', DARTS_WM_JETZT: jetzt,
-      DARTS_WM_IMPORT_HASH: crypto.createHash('sha256').update(IMPORT_TOKEN).digest('hex'), DARTS_LIGA_JETZT_TEST: '1', NODE_ENV: 'test' },
+      DARTS_WM_IMPORT_HASH: crypto.createHash('sha256').update(IMPORT_TOKEN).digest('hex'), DARTS_LIGA_JETZT_TEST: '1', NODE_ENV: 'test', ...(extra || {}) },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   proc.stdout.on('data', () => {});
@@ -294,6 +294,29 @@ async function main() {
     gleich((await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-28').tipps, undefined, 'vor dem Schluss keine fremden Tipps sichtbar');
     db.close();
   } finally { await stoppe(proc); }
+
+  /* Erinnerung (Julius 14.12.): 3 Std. vor der Session eine Mail an alle mit fehlenden Tipps, je Session nur einmal, abschaltbar. */
+  {
+    const mailDatei = path.join(os.tmpdir(), 'wm-erinnerung-' + process.pid + '.jsonl');
+    try { fs.unlinkSync(mailDatei); } catch (e) { /* neu */ }
+    const vor = new DatabaseSync(dbDatei);
+    const leute = vor.prepare("SELECT u.display_name AS n, u.email AS e FROM wm_teilnahme t JOIN users u ON u.id = t.user_id").all();
+    vor.prepare("UPDATE wm_teilnahme SET erinnerung = 2 WHERE user_id = (SELECT id FROM users WHERE display_name = 'Cara')").run();
+    vor.close();
+    proc = await starte(dbDatei, '2026-12-14T17:30:00+01:00', { DARTS_WM_ERINNERUNG_TAKT_MS: '250', DARTS_MAIL_AUSGABE: mailDatei });
+    try {
+      console.log('Erinnerung 3 Std. vor der Session (14.12., 17:30)');
+      await new Promise((r) => setTimeout(r, 1500));
+      const mails = fs.existsSync(mailDatei) ? fs.readFileSync(mailDatei, 'utf8').trim().split('\n').filter(Boolean).map((z) => JSON.parse(z)) : [];
+      ok(mails.length >= 1 && mails.every((m) => /^WM-Tippspiel: \d+ Tipps? fehl/.test(m.betreff) && /#wm$/.test(m.knopf.url)), 'Erinnerungs-Mail mit Betreff und Knopf ins Tippen (' + mails.length + ')');
+      const an = mails.map((m) => m.an[0]);
+      gleich(new Set(an).size, an.length, 'je Konto und Session nur eine Mail');
+      const cara = leute.find((x) => x.n === 'Cara');
+      ok(!cara || !an.includes(cara.e), 'wer Mail-Erinnerung abschaltet, bekommt keine');
+      ok(mails.every((m) => /Huybrechts|Smith|Cross|Rodriguez|Murschell|Klinge/.test(m.text)), 'Mail nennt die offenen Paarungen');
+    } finally { await stoppe(proc); }
+    try { fs.unlinkSync(mailDatei); } catch (e) { /* weg */ }
+  }
 
   proc = await starte(dbDatei, '2026-12-14T20:30:00+01:00');
   try {

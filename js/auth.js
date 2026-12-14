@@ -929,7 +929,16 @@
       mitteilungenLaden: function () { return mitteilungenLaden(); },
       ansicht: function () { return ansicht; },
       offeneZuordnung: function () { return nutzer ? offeneZuordnung().length : 0; },
-      geraetName: geraetName
+      geraetName: geraetName,
+      /* Push fuer den WM-Bereich (auch WM-Gaeste): an/aus auf diesem Geraet. */
+      pushMoeglich: pushMoeglich,
+      pushHier: function () {
+        return Promise.all([mitteilungenStand ? Promise.resolve(mitteilungenStand) : mitteilungenLaden(), pushAbo()]).then(function (x) {
+          return !!(x[1] && (x[0].abos || []).indexOf(x[1].endpoint) >= 0);
+        });
+      },
+      pushAnmelden: function () { return (mitteilungenStand ? Promise.resolve() : mitteilungenLaden()).then(pushAnmelden).then(function () { return mitteilungenLaden(); }); },
+      pushAbmelden: function () { return pushAbmelden().then(function () { return mitteilungenLaden(); }); }
     };
   }
 
