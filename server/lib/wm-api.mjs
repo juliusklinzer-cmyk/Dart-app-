@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import * as W from './wm.mjs';
 import { wmLive } from './wm-live.mjs';
 import { wmBilder } from './wm-bilder.mjs';
-import { erinnerungenSenden } from './wm-mail.mjs';
+import { erinnerungenSenden, neueAnmeldungMelden, testMailsSenden } from './wm-mail.mjs';
 
 export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, push, appUrl }) {
   let daten = null;
@@ -166,8 +166,10 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     const jetztIso = new Date(t).toISOString();
     if (body.dabei) {
       if (t >= Date.parse(daten.bonusSchluss)) throw new HttpFehler(409, 'Beitreten ging nur bis zum Beginn von Runde 2.');
-      db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at) VALUES (?, ?, ?, 0, ?)')
+      const neu = db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at) VALUES (?, ?, ?, 0, ?)')
         .run(daten.id, u.id, teamVon(u), jetztIso);
+      /* Betreiber bekommt eine Mail (Julius 14.12.) */
+      if (neu.changes) neueAnmeldungMelden({ db, mailer, appUrl, wmId: daten.id, titel: daten.titel, userId: u.id }).catch(() => {});
     } else {
       if (u.nur_wm) throw new HttpFehler(409, 'Mit einem Tippspiel-Konto bist du immer dabei. Zum Aufhören das Konto löschen.');
       /* Austreten nur nach versehentlichem Beitritt: wer schon einen Tipp
@@ -420,6 +422,16 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     db.prepare('UPDATE wm_teilnahme SET erinnerung = ? WHERE wm_id = ? AND user_id = ?').run((mail ? 1 : 0) | (pu ? 2 : 0), daten.id, u.id);
     sendJson(res, 200, { mail, push: pu });
   }
+  /* Testmails nur an den Betreiber selbst: so sehen die WM-Mails aus. */
+  async function testMail(req, res) {
+    const u = verlangeNutzer(req);
+    if (!darfKorrigieren(u)) throw new HttpFehler(403, 'Das darf nur der Betreiber der App.');
+    brauchDaten();
+    try {
+      const n = await testMailsSenden({ db, mailer, appUrl, titel: daten.titel, spiele, zaehlt: (m) => W.zaehlt(daten, m), jetzt, an: { email: u.email, name: u.display_name } });
+      sendJson(res, 200, { gesendet: n });
+    } catch (e) { throw new HttpFehler(503, (e && e.message) || 'Mail ging nicht.'); }
+  }
   /* Erinnerung 3 Std. vor jeder Session an alle mit fehlenden Tipps (lib/wm-mail.mjs). */
   if (daten && process.env.DARTS_WM_ERINNERUNG_AUS !== '1' && (process.env.NODE_ENV !== 'test' || process.env.DARTS_WM_ERINNERUNG_TAKT_MS)) {
     let laeuft = false;
@@ -525,6 +537,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     ['PUT', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '$'), spielPflegen],
     ['POST', /^\/api\/wm\/gemeldet$/, gemeldetSetzen],
     ['PUT', /^\/api\/wm\/erinnerung$/, erinnerungSetzen],
+    ['POST', /^\/api\/wm\/testmail$/, testMail],
     ['GET', /^\/api\/wm\/live$/, liveStatus],
     ['GET', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '\\/mehr$'), spielMehr],
     ['PUT', /^\/api\/wm\/live$/, liveSetzen],

@@ -119,3 +119,77 @@ export async function erinnerungenSenden({ db, wmId, titel, spiele, zaehlt, jetz
   if (n) console.log('[wm-mail] ' + n + ' Erinnerung(en) verschickt (Mail und Push)');
   return n;
 }
+
+/* ---------- Neue Anmeldung -> Mail an den Betreiber (Julius 14.12.) ---------- */
+function betreiber(db) {
+  return db.prepare("SELECT id, email, display_name AS name FROM users WHERE admin = 1 AND gast_konto = 0 AND (status IS NULL OR status = 'aktiv')").all().filter((u) => istAdresse(u.email));
+}
+function rahmen(titelKlein, ueberschrift, innen, fuss) {
+  return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>' + escapeHtml(ueberschrift) + '</title></head>' +
+    '<body style="margin:0;padding:0;background-color:' + F.aussenHell + ';">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="' + flaeche(F.aussenHell) + '"><tr><td align="center" style="padding:24px 12px 32px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">' +
+    '<tr><td bgcolor="' + F.bg + '" style="' + flaeche(F.bg) + 'border-radius:18px;border:1px solid ' + F.linie + ';padding:22px 24px 20px;">' +
+    '<div style="height:4px;width:56px;border-radius:2px;' + flaeche(F.gold) + '"></div>' +
+    '<p style="margin:14px 0 0;font-family:' + SCHRIFT + ';font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:' + F.gold + ';">' + escapeHtml(titelKlein) + '</p>' +
+    '<h1 style="margin:10px 0 14px;font-family:' + TITEL + ';font-size:28px;line-height:1.1;font-weight:400;text-transform:uppercase;color:' + F.text + ';">' + escapeHtml(ueberschrift) + '</h1>' +
+    innen + '</td></tr>' +
+    '<tr><td style="padding:16px 10px 0;font-family:' + SCHRIFT + ';font-size:13px;line-height:1.5;color:#5d7466;">' + escapeHtml(fuss) + '</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+function tabelle(reihen) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + F.karte + '" style="' + flaeche(F.karte) + 'border:1px solid ' + F.linie + ';border-radius:12px;border-collapse:separate;margin:0 0 18px;">' +
+    reihen.map((r, i) => '<tr><td style="padding:10px 16px;' + (i ? 'border-top:1px solid ' + F.linie + ';' : '') + 'font-family:' + SCHRIFT + ';font-size:14px;color:' + F.leise + ';">' + escapeHtml(r[0]) + '</td>' +
+      '<td align="right" style="padding:10px 16px;' + (i ? 'border-top:1px solid ' + F.linie + ';' : '') + 'font-family:' + SCHRIFT + ';font-size:15px;font-weight:700;color:' + F.text + ';">' + escapeHtml(r[1]) + '</td></tr>').join('') + '</table>';
+}
+function knopfHtml(url, text) {
+  return '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="' + F.gold + '" style="border-radius:999px;' + flaeche(F.gold) + '">' +
+    '<a href="' + escapeHtml(url) + '" style="display:inline-block;padding:13px 24px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:800;color:' + F.bg + ';text-decoration:none;border-radius:999px;">' + escapeHtml(text) + ' &rarr;</a></td></tr></table>';
+}
+
+export function anmeldungInhalt({ name, email, nurWm, von, anzahl, titel, url, test }) {
+  const wie = nurWm ? 'als Gast über den Tippspiel-Link' + (von ? ' von ' + von : '') : 'aus der Mannschaft';
+  const betreff = (test ? '[Test] ' : '') + 'WM-Tippspiel: ' + name + ' ist neu dabei';
+  const text = name + ' macht jetzt beim WM-Tippspiel mit (' + wie + ').\n\n' +
+    'Name: ' + name + '\nE-Mail: ' + email + '\nMitspieler jetzt: ' + anzahl + '\n\n' +
+    'Einsatz noch abhaken, sobald er da ist: ' + url;
+  const html = rahmen((titel || 'Darts-WM') + ' · Tippspiel', name + ' ist neu dabei',
+    '<p style="margin:0 0 16px;font-family:' + SCHRIFT + ';font-size:16px;line-height:1.5;color:' + F.leise + ';">Neu im Tippspiel, ' + escapeHtml(wie) + '.</p>' +
+    tabelle([['Name', name], ['E-Mail', email], ['Mitspieler jetzt', String(anzahl)]]) +
+    knopfHtml(url, 'Zum Tippspiel') +
+    '<p style="margin:14px 0 0;font-family:' + SCHRIFT + ';font-size:14px;color:' + F.leise + ';">Den Einsatz hakst du in der Tabelle ab, sobald er da ist.</p>',
+    'Diese Mail bekommst nur du als Betreiber von Okki Liga.');
+  return { betreff, text, html };
+}
+
+/* Nach einer neuen Teilnahme (Registrierung per WM-Link oder Beitritt aus der Mannschaft). */
+export async function neueAnmeldungMelden({ db, mailer, appUrl, wmId, titel, userId }) {
+  if (!mailer || !mailer.bereit) return 0;
+  const u = db.prepare('SELECT u.id, u.email, u.display_name AS name, u.nur_wm, t.eingeladen_von FROM users u JOIN wm_teilnahme t ON t.user_id = u.id AND t.wm_id = ? WHERE u.id = ?').get(wmId, userId);
+  if (!u) return 0;
+  const von = u.eingeladen_von ? ((db.prepare('SELECT display_name AS n FROM users WHERE id = ?').get(u.eingeladen_von) || {}).n || null) : null;
+  const anzahl = db.prepare('SELECT COUNT(*) AS n FROM wm_teilnahme WHERE wm_id = ?').get(wmId).n;
+  const url = String(appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/#wm';
+  const inhalt = anmeldungInhalt({ name: u.name, email: u.email, nurWm: !!u.nur_wm, von, anzahl, titel, url });
+  let n = 0;
+  for (const b of betreiber(db)) {
+    if (b.id === u.id) continue;
+    try { await mailer.sende({ von: 'app', an: [b.email], betreff: inhalt.betreff, text: inhalt.text, html: inhalt.html }); n++; } catch (e) { console.error('[wm-mail] Anmelde-Info an ' + maskiere(b.email) + ' fehlgeschlagen: ' + (e && e.message)); }
+  }
+  return n;
+}
+
+/* Testmails an EINE Adresse (Betreiber): Erinnerung mit der naechsten Session und eine Anmelde-Info. */
+export async function testMailsSenden({ db, mailer, appUrl, titel, spiele, zaehlt, jetzt, an }) {
+  if (!mailer || !mailer.bereit) throw new Error('Mailversand ist auf dem Server nicht eingerichtet.');
+  const t = jetzt();
+  const url = String(appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/#wm';
+  const kommend = spiele().filter((m) => m.a && m.b && m.start != null && m.start > t && !m.fertig && !m.ausfall && zaehlt(m)).sort((x, y) => x.start - y.start);
+  const start = kommend.length ? kommend[0].start : t + 3 * 3600e3;
+  const offen = kommend.filter((m) => m.start === start);
+  const e = mailInhalt({ name: an.name, start, offen: offen.length ? offen : [{ a: 'Luke Littler', b: 'Gerwyn Price' }], url, titel });
+  await mailer.sende({ von: 'app', an: [an.email], betreff: '[Test] ' + e.betreff, text: e.text, html: e.html });
+  const a = anmeldungInhalt({ name: 'Marie Beispiel', email: 'marie@example.de', nurWm: true, von: an.name, anzahl: db.prepare('SELECT COUNT(*) AS n FROM wm_teilnahme').get().n + 1, titel, url, test: true });
+  await mailer.sende({ von: 'app', an: [an.email], betreff: a.betreff, text: a.text, html: a.html });
+  return 2;
+}

@@ -2439,6 +2439,10 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   und eine Push-Mitteilung auf den Geräten, auf denen Push an ist. Je Konto und Session höchstens einmal
   (`wm_erinnerung`, Migration 038), abschaltbar unter WM › Zahnrad › Erinnerungen (`wm_teilnahme.erinnerung`,
   Bit 1 Mail, Bit 2 Push). Code: `server/lib/wm-mail.mjs`. WM-Gäste dürfen dafür Push einschalten.
+- **Info an den Betreiber (14.12.):** Jede neue Teilnahme (WM-Link oder Beitritt aus der Mannschaft) schickt dem
+  Betreiber (users.admin) eine Mail: Name, E-Mail, über wessen Link, Zahl der Mitspieler. Testmails (Erinnerung +
+  Anmelde-Info) nur an die eigene Adresse: WM › Zahnrad › „Mails testen“ oder
+  `docker compose exec darts node server/scripts/wm-testmail.mjs`.
 - **Gäste:** Wer über den Tippspiel-Link kam, kann selbst weitere Mittipper einladen (nur WM-Links). Auf Handy und
   iPad zeigt der WM-Bereich (Spielplan/Tippen), solange die App nicht vom Home-Bildschirm läuft, eine Anleitung
   „Zum Home-Bildschirm“ passend zu iPhone/iPad bzw. Android; „Erledigt“ blendet sie aus, in den WM-Einstellungen

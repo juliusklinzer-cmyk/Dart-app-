@@ -18609,7 +18609,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
       '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
       (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>' +
-      htmlErinnerungEinst() + htmlMitspielerEinst() + htmlLiveEinst() + htmlNotkorrektur();
+      htmlErinnerungEinst() + htmlMitspielerEinst() + htmlTestmailEinst() + htmlLiveEinst() + htmlNotkorrektur();
   }
   /* Erinnerung 3 Std. vor jeder Session, wenn Tipps fehlen: per Mail und/oder Push. */
   function htmlErinnerungEinst() {
@@ -18627,6 +18627,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       (pushGeht ? '<label class="wm-check"><input type="checkbox" data-action="wm-er-push"' + (pushAn ? ' checked' : '') + (W.pushHier === null || W.pushLaeuft ? ' disabled' : '') + '> per Push auf diesem Gerät</label>'
         : '<p class="wm-klein">Push geht auf diesem Gerät nicht' + (istIos() ? ' – am iPhone/iPad erst, wenn die App auf dem Home-Bildschirm liegt (siehe unten).' : '.') + '</p>') +
       '</section>' + htmlHomeAnleitung(true);
+  }
+  function htmlTestmailEinst() {
+    var ich = W.stand && W.stand.ich;
+    if (!ich || !ich.betreiber) return '';
+    return '<section class="wm-block"><h2>Mails testen (nur Betreiber)</h2><p class="wm-klein">Schickt dir die Erinnerung (mit der nächsten Session) und die Info zu einer neuen Anmeldung – nur an deine eigene Adresse.</p>' +
+      '<button type="button" class="wm-knopf leise" data-action="wm-testmail"' + (W.testmailLaeuft ? ' disabled' : '') + '>' + (W.testmailLaeuft ? 'Wird geschickt …' : W.testmailOk ? 'Geschickt ✓ – nochmal' : 'Testmails an mich') + '</button></section>';
   }
   /* Notweg nur fuer den Betreiber, falls PDC-Import und Live-Abgleich ausfallen.
      Nie in der Spielansicht; jeder Eingriff steht im Protokoll fuer alle. */
@@ -18945,6 +18951,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         });
         break;
       }
+      case 'wm-testmail':
+        W.testmailLaeuft = true; zeichnen();
+        window.DartKonto.ruf('POST', '/api/wm/testmail', {}).then(function () { W.testmailLaeuft = false; W.testmailOk = true; zeichnen(); },
+          function (e) { W.testmailLaeuft = false; W.meldung = (e && e.message) || 'Mail ging nicht.'; zeichnen(); });
+        break;
       case 'wm-home-zu': schreib(K_HOME, '1'); zeichnen(); break;
       case 'wm-live-key':
       case 'wm-live-key-weg': {
