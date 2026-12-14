@@ -17684,11 +17684,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return Math.round(h / 24) + ' Tagen';
   }
   /* Kopf einer Session in der Tippabgabe: wann Tipp-Schluss ist und ob schon zu. */
+  function uhrVon(ms) { return new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); }
+  function schlussText(m) { return m.start != null ? uhrVon(m.start) : spielZeit(m); }
   function sessionKopf(m) {
-    var z = sessionZeit(m.tag, m.s), t = jetzt();
+    var t = jetzt();
     var txt = relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + (m.s === 'N' ? 'Nachmittag' : 'Abend');
     var zu = m.start != null && t >= m.start;
-    var rechts = !m.zaehlt ? 'zählt nicht' : zu ? '🔒 Tipp-Schluss war ' + z + ' Uhr' : 'Tipp-Schluss ' + z + ' Uhr · noch ' + dauerText(m.start - t);
+    var rechts = !m.zaehlt ? 'zählt nicht' : zu ? 'Tipp-Schluss je Spiel beim Anwurf' : 'Tipp-Schluss je Spiel beim Anwurf · erstes in ' + dauerText(m.start - t);
     return '<div class="wm-tzkopf' + (zu ? ' zu' : '') + '"><span>' + esc(txt) + '</span><span class="wm-tzschluss">' + esc(rechts) + '</span></div>';
   }
   function spielZeit(m) {
@@ -18089,7 +18091,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var dEnt = W.entwurf[m.id], dTipp = dEnt !== undefined ? dEnt : m.meinTipp, dSt = W.tippStatus[m.id];
         html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, dTipp, true) +
           '<p class="wm-klein">' + (dEnt !== undefined ? '<span class="wm-gold">Noch nicht gespeichert.</span> ' : dSt && dSt.fehler ? '<b class="wm-fehler-text">' + esc(dSt.fehler) + '</b> ' : m.meinTipp ? 'Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>. ' : 'Noch kein Tipp. ') +
-          'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session).' +
+          'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels).' +
           (dTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p>' +
           (entwuerfe().length ? '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipp speichern') + '</button></div>' : '') + '</section>';
       } else if (ich && ich.darfBeitreten) {
@@ -18098,7 +18100,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     } else if (m.meinTipp) {
       html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
     } else if (m.zaehlt && m.a && m.b && m.start != null && !m.erg && ich && ich.dabei) {
-      html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(sessionZeit(m.tag, m.s)) + ' Uhr (Beginn der Session). Für dieses Spiel geht kein Tipp mehr.</p>';
+      html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels). Für dieses Spiel geht kein Tipp mehr.</p>';
     } else if (!m.a || !m.b) {
       html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
     }
@@ -18436,7 +18438,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<td class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</td><td class="wm-zahl">' + (z.bonusPunkte || 0) + '</td><td class="wm-zahl wm-g">' + z.punkte + '</td></tr>';
     }).join('');
     html += '<div class="wm-tscroll"><table class="wm-tabelle wm-tue">' + '<thead>' + kopf + '</thead><tbody>' + zeilen + '</tbody></table></div>';
-    html += '<p class="wm-klein">Tipps der anderen erscheinen mit Beginn der Session, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt.</p>';
+    html += '<p class="wm-klein">Tipps der anderen erscheinen mit dem Anwurf des Spiels, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt.</p>';
     return html;
   }
   function htmlGesamt(st, rl) {
@@ -18539,11 +18541,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
       '<li>Tipp auswählen und mit <b>„Tipps speichern“</b> abschicken. Gezählt wird nur, was gespeichert ist. Bis zum Tipp-Schluss kannst du jeden Tipp ändern oder löschen.</li>' +
-      '<li><b>Tipp-Schluss ist der Beginn der Session</b> (Nachmittag ' + D.sessions.N + ', Abend ' + D.sessions.A + ' Uhr), für alle Spiele dieser Session. Die PDC verschiebt die Anwurfzeiten oft kurzfristig; so kann garantiert niemand tippen, wenn ein Spiel schon läuft. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
+      '<li><b>Tipp-Schluss ist der Anwurf des jeweiligen Spiels</b>: die offizielle PDC-Zeit, solange keine feststeht die geschätzte (Session-Beginn plus eine Stunde je Spiel davor). Jedes Spiel lässt sich bis kurz vor seinem eigenen Anwurf tippen und ändern. Beginnt ein Spiel früher, ist es ab dem ersten Live-Stand gesperrt. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
       '<li>Ein Tipp, der zum Tipp-Schluss noch nicht gespeichert ist, verfällt. Ab dem Tipp-Schluss nimmt der Server nichts mehr an, auch nicht aus einem offenen Fenster oder von einem zweiten Gerät.</li>' +
       '<li>Fremde Tipps sind bis zum Tipp-Schluss für niemanden sichtbar, danach für alle.</li>' +
       '<li>Wird ein Spiel verlegt, bleibt der Tipp-Schluss beim ursprünglichen Termin. Eine begonnene Session kann nicht auf später verlegt werden.</li>' +
-      '<li>Läuft ein Spiel früher als geplant (Session vorgezogen, falsche Zeit), ist die ganze Session ab dem ersten Stand gesperrt. Der Tipp-Schluss liegt nie nach dem tatsächlichen Start.</li>' +
+      '<li>Wird eine ganze Session vorgezogen, ist sie ab dem ersten Stand gesperrt. Der Tipp-Schluss liegt nie nach dem tatsächlichen Start.</li>' +
       '<li>Es zählt immer die Uhr des Servers, nie die Uhr deines Handys.</li>' +
       '<li>Kein Tipp abgegeben: 0 Punkte, Nachtragen geht nicht. Niemand kann Tipps anderer eintragen oder ändern.</li>' +
       '<li>Spiele vor dem ' + zeitText(D.tippStart) + ' zählen für niemanden.</li></ul>' +
