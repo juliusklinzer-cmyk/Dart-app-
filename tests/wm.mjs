@@ -257,6 +257,7 @@ async function main() {
     const s28 = g.spiele.find((m) => m.id === 'r1-28');
     ok(s28.offen && s28.meinTipp && s28.meinTipp.b === 0, 'Ben sieht seinen offenen Tipp');
     ok(!s28.tipps, 'fremde Tipps vor der Sperre unsichtbar');
+    ok(Array.isArray(s28.getippt) && s28.getippt.length >= 2 && s28.getippt.includes(g.ich.id) && s28.getippt.every((x) => typeof x !== 'object'), 'vor der Sperre nur sichtbar, wer getippt hat (ohne Tipp)');
     gleich(g.ich.darfPflegen, false, 'Ben darf keine Ergebnisse pflegen');
     gleich((await ben.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1 } })).status, 403, 'Ergebnis pflegen ohne Admin abgelehnt');
 

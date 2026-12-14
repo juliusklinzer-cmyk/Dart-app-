@@ -365,6 +365,8 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tc.grau, .wm-tc.leer { color: var(--wm-leiser); opacity: .75; }
 .wm-tc.treffer { color: var(--wm-text); font-weight: 700; }
 .wm-tc.exakt { color: var(--wm-text); font-weight: 800; background: rgba(242, 230, 0, .16) !important; }
+.wm-tc.verdeckt { color: var(--wm-text); opacity: .8; letter-spacing: .5px; }
+.wm-tabelle tr.ich .wm-tc.verdeckt { color: rgba(6, 42, 26, .75); opacity: 1; }
 .wm-tabelle tr.punkte td { background: #0d3a24; }
 .wm-tabelle tr.ich td { background: var(--wm-gold) !important; color: var(--wm-bg); }
 .wm-tabelle tr.ich .wm-tc.grau, .wm-tabelle tr.ich .wm-tc.leer { color: rgba(6, 42, 26, .55); opacity: 1; }

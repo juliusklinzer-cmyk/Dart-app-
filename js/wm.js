@@ -824,6 +824,7 @@
       return '<tr class="' + (z.id === ich.id ? 'ich' : '') + '"><td class="wm-fix wm-nm"><span class="wm-tp">' + z.platz + '.</span>' + esc(z.name) + '</td>' +
         x.spiele.map(function (m) {
           var t = tippVon(m, z.id);
+          if (!t && !begonnen(m) && (m.getippt || []).indexOf(z.id) >= 0) return '<td class="wm-tc verdeckt" title="hat getippt">–:–</td>';
           if (!t) return '<td class="wm-tc leer">' + (begonnen(m) || z.id === ich.id ? '–' : '') + '</td>';
           var kl = t.punkte > 0 ? (t.punkte >= D.punkte.exakt ? 'exakt' : 'treffer') : 'grau';
           return '<td class="wm-tc ' + kl + '">' + t.a + ':' + t.b + (t.punkte > 0 ? '<sub>' + t.punkte + '</sub>' : '') + '</td>';
@@ -831,7 +832,7 @@
         '<td class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</td><td class="wm-zahl">' + (z.bonusPunkte || 0) + '</td><td class="wm-zahl wm-g">' + z.punkte + '</td></tr>';
     }).join('');
     html += '<div class="wm-tscroll"><table class="wm-tabelle wm-tue">' + '<thead>' + kopf + '</thead><tbody>' + zeilen + '</tbody></table></div>';
-    html += '<p class="wm-klein">Tipps der anderen erscheinen mit Beginn der Session. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt.</p>';
+    html += '<p class="wm-klein">Tipps der anderen erscheinen mit Beginn der Session, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt.</p>';
     return html;
   }
   function htmlGesamt(st, rl) {

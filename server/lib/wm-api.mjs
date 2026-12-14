@@ -117,6 +117,12 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       if (Object.keys(bz).length) o.bz = bz;
       const mt = meine.get(m.id);
       if (mt) { o.meinTipp = mt; if (m.fertig && o.zaehlt) o.meinePunkte = W.tippPunkte(daten, mt, m.erg); }
+      /* Vor der Sperre nur, WER schon getippt hat (Julius 14.12.: „– : –“ statt leer),
+         nie der Tipp selbst. */
+      if (ichDabei && o.zaehlt && !(m.start != null && t >= m.start)) {
+        o.getippt = [];
+        tippsNach.forEach(function (tipps, uid) { if (tipps.has(m.id) && namen.has(uid)) o.getippt.push(uid); });
+      }
       /* Fremde Tipps erst nach der Sperre (Beginn der Session). */
       if (ichDabei && o.zaehlt && m.start != null && t >= m.start) {
         o.tipps = [];
