@@ -277,8 +277,8 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tz-wahl.auf { border-color: var(--wm-text); }
 /* Eigene Tipp-Auswahl direkt unter dem Feld (klappt nahe am unteren Rand nach oben) */
 .wm-tz-rechts { position: relative; }
-.wm-tz-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 168px; max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border-radius: 12px; background: #f6faf3; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.wm-tz-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 168px; max-height: 380px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 4px; padding: 6px; border-radius: 12px; background: #f6faf3; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .wm-tz-pop.oben { top: auto; bottom: calc(100% + 4px); }
 .wm-tz-pop button { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: #062a1a; font: 400 19px/1 var(--font-display); cursor: pointer; touch-action: manipulation; }
 .wm-tz-pop button:hover, .wm-tz-pop button:focus-visible { background: rgba(6,42,26,.1); outline: none; }
@@ -586,3 +586,10 @@ html.in-wm, html.in-wm body { background: #062a1a; }
   .wm-rg { font-size: 13px; }
   .wm-session .wm-erg { font-size: 28px; }
 }
+
+/* Anleitung „Zum Home-Bildschirm“ (Julius 14.12.) */
+.wm-home { border: 1px solid var(--wm-gold); }
+.wm-home h3 { margin: 0 0 4px; }
+.wm-home ol { margin: 10px 0 12px; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.4; }
+.wm-home ol li::marker { color: var(--wm-gold); font-weight: 800; }
+.wm-home .wm-knopf { margin-top: 2px; }

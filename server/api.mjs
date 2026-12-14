@@ -423,11 +423,12 @@ export function createApi(db, config) {
   async function einladungAnlegen(req, res) {
     pruefeHerkunft(req);
     const u = verlangeNutzer(req);
-    if (u.gast_konto) throw new HttpFehler(403, 'Mit einem Gast-Konto kannst du niemanden einladen.');
-    const warte = limit.pruefe('einladung:' + u.id, 30, 24 * 3600e3);
-    if (warte) throw new HttpFehler(429, 'Genug Einladungen fuer heute. Bitte morgen nochmal.');
     const body = await leseJson(req, MAX_BODY_KLEIN);
     const art = body.art === 'mitglied' ? 'mitglied' : body.art === 'wm' ? 'wm' : 'gast';
+    /* WM-Tipp-Gaeste duerfen weitere Mittipper einladen (Julius 14.12.), sonst laden Gaeste niemanden ein. */
+    if (u.gast_konto && !(u.nur_wm && art === 'wm')) throw new HttpFehler(403, 'Mit einem Gast-Konto kannst du niemanden einladen.');
+    const warte = limit.pruefe('einladung:' + u.id, 30, 24 * 3600e3);
+    if (warte) throw new HttpFehler(429, 'Genug Einladungen fuer heute. Bitte morgen nochmal.');
     const jetzt = Date.now();
     /* WM-Tippspiel: ein Link fuer alle, gueltig bis zum Bonus-Schluss. Wer
        schon einen hat, bekommt denselben wieder. */
@@ -3347,7 +3348,7 @@ export function createApi(db, config) {
     ['POST', /^\/api\/online\/runde$/, onlineLobbyAnlegen],
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '\\/anfrage$'), onlineAnfrage],
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '$'), onlineLobbyAendern],
-    ...wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }),
+    ...wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer: config.mailer, push: config.push, appUrl: config.appUrl }),
     ['POST', /^\/api\/live$/, liveAnlegen],
     ['GET', /^\/api\/live$/, liveListe],
     ['GET', new RegExp('^\\/api\\/live\\/' + TID + '$'), liveHolen],
@@ -3367,7 +3368,7 @@ export function createApi(db, config) {
     );
   }
 
-  const WM_GAST_ERLAUBT = /^\/api\/(wm(\/|$)|me$|login$|logout$|register$|konto\/|passwort-|password$|sitzungen|ping$|einladungen\/)/;
+  const WM_GAST_ERLAUBT = /^\/api\/(wm(\/|$)|me$|login$|logout$|register$|konto\/|passwort-|password$|sitzungen|ping$|einladungen(\/|$)|mitteilungen$|push\/abo)/;
   async function handleApi(req, res, url) {
     if (url.pathname === '/api/ping') return sendJson(res, 200, { ok: true });
 

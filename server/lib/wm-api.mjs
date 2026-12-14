@@ -21,8 +21,9 @@ import crypto from 'node:crypto';
 import * as W from './wm.mjs';
 import { wmLive } from './wm-live.mjs';
 import { wmBilder } from './wm-bilder.mjs';
+import { erinnerungenSenden } from './wm-mail.mjs';
 
-export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
+export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, push, appUrl }) {
   let daten = null;
   try { daten = W.ladeWmDaten(); } catch (e) { console.error('[wm] js/wm-daten.js nicht lesbar:', e.message); }
   /* Nur fuer Tests: Uhr startet bei DARTS_WM_JETZT und laeuft dann normal weiter. */
@@ -40,7 +41,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
   }
   function spiele() { return W.baueSpiele(daten, zeilen()); }
   function teilnahme(u) {
-    return db.prepare('SELECT bezahlt, gemeldet_at, team_id FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
+    return db.prepare('SELECT bezahlt, gemeldet_at, team_id, erinnerung FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
   }
   function darfPflegen(u) { return !!u && !u.gast_konto && (!!u.admin || istTeamAdmin(u)); }
   /* Ergebnisse kommen aus PDC-Import und Live-Abgleich. Von Hand nur der
@@ -146,7 +147,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
       spiele: spieleAus,
       ausgeschieden: Array.from(raus),
       paypal: (pp && pp.wert) || '',
-      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, bezahlt: true, zahlungErledigt: !!((meinTeil || {}).gemeldet_at || (meinTeil || {}).bezahlt), darfPflegen: darfPflegen(u), darfKasse: darfKasse(u), betreiber: !!u.admin && !u.gast_konto,
+      ich: { id: u.id, name: u.display_name, nurWm: !!u.nur_wm, dabei: ichDabei, erinnerung: meinTeil ? { mail: !!(meinTeil.erinnerung & 1), push: !!(meinTeil.erinnerung & 2) } : null, bezahlt: true, zahlungErledigt: !!((meinTeil || {}).gemeldet_at || (meinTeil || {}).bezahlt), darfPflegen: darfPflegen(u), darfKasse: darfKasse(u), betreiber: !!u.admin && !u.gast_konto,
         darfBeitreten: t < Date.parse(daten.bonusSchluss) },
       bonus: { mein: bonusNach.get(u.id) || {}, offen: !bonusZu, stand: W.bonusStand(sp), alle: bonusAlle },
       rangliste: rl,
@@ -407,6 +408,29 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     sendJson(res, 200, { ok: true });
   }
 
+  /* Erinnerungen (Mail/Push) an- und abschalten: { mail: bool, push: bool }. */
+  async function erinnerungSetzen(req, res) {
+    const u = verlangeNutzer(req);
+    brauchDaten();
+    const body = await leseJson(req, MAX_BODY_KLEIN);
+    const alt = teilnahme(u);
+    if (!alt) throw new HttpFehler(409, 'Du spielst noch nicht mit.');
+    const mail = body.mail === undefined ? !!(alt.erinnerung & 1) : !!body.mail;
+    const pu = body.push === undefined ? !!(alt.erinnerung & 2) : !!body.push;
+    db.prepare('UPDATE wm_teilnahme SET erinnerung = ? WHERE wm_id = ? AND user_id = ?').run((mail ? 1 : 0) | (pu ? 2 : 0), daten.id, u.id);
+    sendJson(res, 200, { mail, push: pu });
+  }
+  /* Erinnerung 3 Std. vor jeder Session an alle mit fehlenden Tipps (lib/wm-mail.mjs). */
+  if (daten && process.env.DARTS_WM_ERINNERUNG_AUS !== '1' && (process.env.NODE_ENV !== 'test' || process.env.DARTS_WM_ERINNERUNG_TAKT_MS)) {
+    let laeuft = false;
+    setInterval(function () {
+      if (laeuft) return;
+      laeuft = true;
+      erinnerungenSenden({ db, wmId: daten.id, titel: daten.titel, spiele, zaehlt: (m) => W.zaehlt(daten, m), jetzt, mailer, push, appUrl })
+        .catch((e) => console.error('[wm-mail]', e && e.message)).finally(() => { laeuft = false; });
+    }, Number(process.env.DARTS_WM_ERINNERUNG_TAKT_MS) || 5 * 60e3).unref();
+  }
+
   /* Live-Stände (Bzzoiro). Nur der Betreiber (users.admin) sieht/setzt das. */
   const live = daten ? wmLive({ db, wmId: daten.id, spiele, eintragImportieren, jetzt }) : null;
   if (live) live.starten();
@@ -500,6 +524,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin }) {
     ['POST', /^\/api\/wm\/import$/, importieren],
     ['PUT', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '$'), spielPflegen],
     ['POST', /^\/api\/wm\/gemeldet$/, gemeldetSetzen],
+    ['PUT', /^\/api\/wm\/erinnerung$/, erinnerungSetzen],
     ['GET', /^\/api\/wm\/live$/, liveStatus],
     ['GET', new RegExp('^\\/api\\/wm\\/spiel\\/' + SID + '\\/mehr$'), spielMehr],
     ['PUT', /^\/api\/wm\/live$/, liveSetzen],

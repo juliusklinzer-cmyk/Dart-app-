@@ -28656,6 +28656,11 @@
   /* #konto aus einer Mitteilungs-Mail (siehe hashKontoEinloesen): Hash
      sofort weg, Konto-Bildschirm auf - angemeldet geht es von dort zu den
      Benachrichtigungen, sonst steht wie gewohnt die Anmeldung. */
+  /* #wm aus der Erinnerungs-Mail zum Tippspiel: direkt in den WM-Bereich. */
+  if (location.hash === '#wm') {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* egal */ }
+    if (!SPIEL_SCREENS[S.screen] && S.screen !== 'bulloff') { S.screen = 'wm'; window.__wmStartTab = 'tipp'; }
+  }
   if (location.hash === '#konto') {
     UI.hashKonto = true;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* egal */ }

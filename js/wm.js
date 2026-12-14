@@ -21,6 +21,7 @@
   var K_INTRO = 'okki-wm-intro';
   var K_ERKL = 'okki-wm-erklaert';
   var K_TON = 'okki-wm-ton';
+  var K_HOME = 'okki-wm-home-weg';
   var K_PLATZ = 'okki-wm-platz';
   var K_FERTIG = 'okki-wm-fertig';
   var TAKT = 60000;
@@ -214,10 +215,12 @@
       /* Eigene Auswahl statt <select>: klappt direkt unter dem Feld auf
          (iOS zeigt das native Auswahlrad sonst unten am Bildschirm). */
       var auf = W.tzAuf === m.id;
-      var pop = auf ? '<span class="wm-tz-pop" role="listbox" aria-label="Ergebnis wählen">' + e.a.concat(e.b.slice().reverse()).map(function (x) {
+      /* Links untereinander die Siege des linken Spielers (3:0, 3:1, 3:2), rechts die des rechten (0:3, 1:3, 2:3) – Julius 14.12. */
+      var nE = e.a.length;
+      var pop = auf ? '<span class="wm-tz-pop" role="listbox" aria-label="Ergebnis wählen" style="grid-template-rows:repeat(' + nE + ',auto)' + (mein ? ' auto' : '') + '">' + e.a.concat(e.b).map(function (x) {
         var an = mein && mein.a === x[0] && mein.b === x[1];
         return '<button type="button" role="option" aria-selected="' + !!an + '" class="' + (an ? 'an' : '') + '" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="' + x[0] + ':' + x[1] + '">' + x[0] + ' : ' + x[1] + '</button>';
-      }).join('') + (mein ? '<button type="button" class="weg" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="">Tipp löschen</button>' : '') + '</span>' : '';
+      }).join('') + (mein ? '<button type="button" class="weg" style="grid-row:' + (nE + 1) + '" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="">Tipp löschen</button>' : '') + '</span>' : '';
       /* Gespeichert = der Tipp steht schlicht im Feld (Julius 13.12.); markiert wird nur „geändert, nicht gespeichert“ und Fehler. */
       var stText = ent !== undefined ? 'nicht gespeichert' : zustand && zustand.fehler ? esc(zustand.fehler) : '';
       rechts = '<span class="wm-tz-rechts"><button type="button" class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + (auf ? ' auf' : '') + '" id="wm-tz-' + m.id + '" data-action="wm-tz-auf" data-id="' + m.id + '" aria-haspopup="listbox" aria-expanded="' + auf + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + (mein ? mein.a + ' : ' + mein.b : '– : –') + '</button>' + pop +
@@ -684,7 +687,7 @@
       html += speicherLeiste();
     }
     /* Freunde einladen */
-    if (!ich.nurWm && ich.darfBeitreten) {
+    if (ich.darfBeitreten) {
       html += '<section class="wm-block"><h3>Freunde einladen</h3><p class="wm-klein">Auch wer nicht in der Mannschaft ist, kann mittippen: Link schicken, Name und E-Mail eintragen, fertig. Diese Konten sehen nur den WM-Bereich.</p>' +
         (W.einladung ? '<div class="wm-link-box"><input id="wm-einl" type="text" readonly value="' + esc(W.einladung) + '"><button type="button" class="wm-knopf" data-action="wm-einl-teilen">' + (navigator.share ? 'Teilen' : 'Kopieren') + '</button></div>'
           : '<button type="button" class="wm-knopf leise" data-action="wm-einladen">Einladungs-Link erzeugen</button>') + '</section>';
@@ -953,7 +956,7 @@
       '<li>Gleichstand bei den Punkten: zuerst zählen mehr exakte Tipps, dann der richtige Weltmeister, dann mehr richtige Halbfinalisten.</li>' +
       '<li>Bleibt es danach gleich: Mehrere Erste teilen sich den ganzen Topf, einen Platz 2 gibt es dann nicht. Mehrere Zweite teilen sich den einen Einsatz. Geteilt wird auf 50 Cent abgerundet, der Rest bleibt in der Kasse.</li>' +
       '<li>Einstieg geht bis zum ' + zeitText(D.bonusSchluss) + '. Verpasste Spiele zählen 0 Punkte. Wer schon getippt hat, bleibt bis zum Ende dabei; ein Ausstieg mit Rückzahlung ist nicht vorgesehen.</li></ul>' +
-      '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen nach jeder Session aus dem Match Centre der PDC. Team-Admins können korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet. Das Protokoll unten sehen alle Mitspieler.</li>' +
+      '<h3>Ergebnisse</h3><ul><li>Die Ergebnisse kommen automatisch (live und nach jeder Session aus dem offiziellen Ergebnis). Nur der Betreiber kann im Notfall korrigieren; jede Änderung wird mit Zeit und Person protokolliert, die Punkte werden sofort neu gerechnet. Das Protokoll unten sehen alle Mitspieler.</li>' +
       '<li>Während der Sessions zeigt die App, wenn verfügbar, den Live-Stand in Sätzen und Legs (ohne Gewähr). Gewertet wird immer das offizielle Endergebnis. Quoten sind nur zur Info und ohne Gewähr.</li></ul>' +
       '<h3>Mitspielen ohne Mannschaft</h3><ul><li>Wer per Tippspiel-Link kommt, sieht nur den WM-Bereich. Gespeichert werden Name, E-Mail und die Tipps; das Konto lässt sich jederzeit löschen.</li></ul>' +
       '<p class="wm-klein">Okki Liga ist ein privates Tippspiel unter Freunden und hat nichts mit dem Veranstalter der WM zu tun.</p></section>' +
@@ -972,6 +975,30 @@
     }).join('') + '</div></section>';
   }
 
+  /* ---------- Anleitung „Zum Home-Bildschirm“ (Julius 14.12.) ---------- */
+  function istIos() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  function istAndroid() { return /Android/.test(navigator.userAgent || ''); }
+  function alsApp() {
+    try { return !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; }
+  }
+  var TEILEN = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  /* immer: auch nach "Erledigt" (in den Einstellungen) zeigen. */
+  function htmlHomeAnleitung(immer) {
+    if (alsApp() || !(istIos() || istAndroid())) return '';
+    if (!immer && lies(K_HOME) === '1') return '';
+    var ipad = istIos() && !/iPhone|iPod/.test(navigator.userAgent || '');
+    var schritte = istIos()
+      ? ['In <b>Safari</b> auf ' + TEILEN + ' <b>Teilen</b> tippen (' + (ipad ? 'oben rechts' : 'unten in der Mitte') + ').', 'Nach unten scrollen und <b>„Zum Home-Bildschirm“</b> wählen.', 'Oben rechts auf <b>Hinzufügen</b> tippen. Fertig: Okki liegt jetzt wie eine App auf dem Home-Bildschirm.']
+      : ['Oben rechts auf <b>⋮</b> (Menü) tippen.', '<b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen.', 'Mit <b>Installieren</b> bestätigen. Fertig: Okki liegt jetzt wie eine App auf dem Startbildschirm.'];
+    return '<section class="wm-block wm-home"><h3>Okki auf den Home-Bildschirm</h3>' +
+      '<p class="wm-klein">Dann öffnest du das Tippspiel mit einem Tipp' + (istIos() ? ' und bekommst Push-Erinnerungen' : '') + '.</p>' +
+      '<ol>' + schritte.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+      (immer ? '' : '<button type="button" class="wm-knopf leise" data-action="wm-home-zu">Erledigt</button>') + '</section>';
+  }
+
   /* ---------- Einstellungen (Zahnrad) ---------- */
   function htmlEinst() {
     var tonAus = lies(K_TON) === '0';
@@ -981,7 +1008,24 @@
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf leise" data-action="wm-intro-nochmal">Intro abspielen</button>' +
       '<button type="button" class="wm-knopf leise" data-action="wm-erkl-nochmal">Erklärung zeigen</button>' +
       (konto() ? '<button type="button" class="wm-knopf leise" data-action="nav" data-screen="einst">Konto und App-Einstellungen</button>' : '') + '</div></section>' +
-      htmlMitspielerEinst() + htmlLiveEinst() + htmlNotkorrektur();
+      htmlErinnerungEinst() + htmlMitspielerEinst() + htmlLiveEinst() + htmlNotkorrektur();
+  }
+  /* Erinnerung 3 Std. vor jeder Session, wenn Tipps fehlen: per Mail und/oder Push. */
+  function htmlErinnerungEinst() {
+    var ich = W.stand && W.stand.ich;
+    if (!ich || !ich.dabei || !ich.erinnerung) return '';
+    var k = window.DartKonto;
+    var pushGeht = !!(k && k.pushMoeglich && k.pushMoeglich());
+    if (pushGeht && W.pushHier === undefined && k.pushHier) {
+      W.pushHier = null;
+      k.pushHier().then(function (x) { W.pushHier = x; if (W.einst) zeichnen(); }, function () { W.pushHier = false; if (W.einst) zeichnen(); });
+    }
+    var pushAn = ich.erinnerung.push && W.pushHier === true;
+    return '<section class="wm-block"><h2>Erinnerungen</h2><p class="wm-klein">3 Stunden vor jeder Session, wenn dir dort noch Tipps fehlen.</p>' +
+      '<label class="wm-check"><input type="checkbox" data-action="wm-er-mail"' + (ich.erinnerung.mail ? ' checked' : '') + '> per Mail</label>' +
+      (pushGeht ? '<label class="wm-check"><input type="checkbox" data-action="wm-er-push"' + (pushAn ? ' checked' : '') + (W.pushHier === null || W.pushLaeuft ? ' disabled' : '') + '> per Push auf diesem Gerät</label>'
+        : '<p class="wm-klein">Push geht auf diesem Gerät nicht' + (istIos() ? ' – am iPhone/iPad erst, wenn die App auf dem Home-Bildschirm liegt (siehe unten).' : '.') + '</p>') +
+      '</section>' + htmlHomeAnleitung(true);
   }
   /* Notweg nur fuer den Betreiber, falls PDC-Import und Live-Abgleich ausfallen.
      Nie in der Spielansicht; jeder Eingriff steht im Protokoll fuer alle. */
@@ -1077,6 +1121,7 @@
     }
     var html = (W.fehler ? '<p class="wm-fehler">' + esc(W.fehler) + '</p>' : '') +
       (W.meldung ? '<p class="wm-fehler" role="alert">' + esc(W.meldung) + ' <button type="button" class="wm-link" data-action="wm-meldung-zu">OK</button></p>' : '');
+    if (!W.einst && !W.detail && (W.tab === 'plan' || W.tab === 'tipp')) html += htmlHomeAnleitung(false);
     if (W.einst) html += htmlEinst();
     else if (W.detail) html += htmlDetail();
     else if (W.tab === 'tipp') html += htmlTipp();
@@ -1158,6 +1203,8 @@
 
   function render(aktiv) {
     if (!aktiv) { verlassen(); return; }
+    /* Aus der Erinnerungs-Mail (#wm): gleich ins Tippen. */
+    if (window.__wmStartTab) { W.tab = window.__wmStartTab; W.detail = null; W.einst = false; window.__wmStartTab = null; }
     var lk = $('wm-logo-kopf');
     if (lk && !lk.firstChild) { var im = new Image(); im.src = LOGO; im.alt = ''; im.decoding = 'async'; lk.appendChild(im); }
     betreten();
@@ -1279,6 +1326,25 @@
       }
       case 'wm-einst': W.einst = !W.einst; W.detail = null; zeichnen(); break;
       case 'wm-ton': schreib(K_TON, el.checked ? null : '0'); break;
+      case 'wm-er-mail':
+        senden('PUT', '/api/wm/erinnerung', { mail: el.checked }, function () { if (W.stand && W.stand.ich && W.stand.ich.erinnerung) W.stand.ich.erinnerung.mail = el.checked; zeichnen(); });
+        break;
+      case 'wm-er-push': {
+        var an = el.checked, kk = window.DartKonto;
+        if (!kk || !kk.pushAnmelden) break;
+        W.pushLaeuft = true; zeichnen();
+        (an ? kk.pushAnmelden() : Promise.resolve()).then(function () {
+          return window.DartKonto.ruf('PUT', '/api/wm/erinnerung', { push: an });
+        }).then(function () {
+          W.pushLaeuft = false; W.pushHier = an ? true : W.pushHier;
+          if (W.stand && W.stand.ich && W.stand.ich.erinnerung) W.stand.ich.erinnerung.push = an;
+          zeichnen();
+        }, function (e) {
+          W.pushLaeuft = false; W.meldung = (e && e.message) || 'Push ging nicht.'; zeichnen();
+        });
+        break;
+      }
+      case 'wm-home-zu': schreib(K_HOME, '1'); zeichnen(); break;
       case 'wm-live-key':
       case 'wm-live-key-weg': {
         var feld = $('wm-live-key');
