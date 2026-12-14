@@ -37,6 +37,18 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
   function zeilen() {
     const m = new Map();
     for (const z of db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ?').all(daten.id)) m.set(z.spiel_id, z);
+    /* Geplante Anwurfzeit laut Bzzoiro (Julius 14.12.: 22:15-Spiel lief schon
+       22:13, Bzzoiro hatte 22:10). Fliesst in den Tipp-Schluss ein. */
+    try {
+      for (const b of db.prepare('SELECT spiel_id, info FROM wm_bz WHERE info IS NOT NULL').all()) {
+        let beginn = null;
+        try { beginn = JSON.parse(b.info).beginn; } catch (_) { beginn = null; }
+        const ms = typeof beginn === 'string' ? Date.parse(beginn) : NaN;
+        if (!Number.isFinite(ms)) continue;
+        const z = m.get(b.spiel_id) || {};
+        m.set(b.spiel_id, Object.assign({}, z, { bz_beginn: ms }));
+      }
+    } catch (_) { /* wm_bz fehlt (alte DB) */ }
     return m;
   }
   function spiele() { return W.baueSpiele(daten, zeilen()); }
@@ -117,7 +129,12 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
       if (!(m.start != null && t < m.start)) { delete bz.trend; }
       if (Object.keys(bz).length) o.bz = bz;
       const mt = meine.get(m.id);
-      if (mt) { o.meinTipp = mt; if (m.fertig && o.zaehlt) o.meinePunkte = W.tippPunkte(daten, mt, m.erg); }
+      const vorl = W.laeuftMitStand(daten, m);
+      if (mt) {
+        o.meinTipp = mt;
+        if (m.fertig && o.zaehlt) o.meinePunkte = W.tippPunkte(daten, mt, m.erg);
+        else if (vorl) { o.meinePunkte = W.vorlaeufigePunkte(daten, mt, m.erg); o.punkteVorl = true; }
+      }
       /* Vor der Sperre nur, WER schon getippt hat (Julius 14.12.: „– : –“ statt leer),
          nie der Tipp selbst. */
       if (ichDabei && o.zaehlt && !(m.start != null && t >= m.start)) {
@@ -130,7 +147,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
         tippsNach.forEach(function (tipps, uid) {
           const x = tipps.get(m.id);
           if (!x || !namen.has(uid)) return;
-          o.tipps.push({ id: uid, name: namen.get(uid), a: x.a, b: x.b, punkte: m.fertig ? W.tippPunkte(daten, x, m.erg) : null });
+          o.tipps.push({ id: uid, name: namen.get(uid), a: x.a, b: x.b, punkte: m.fertig ? W.tippPunkte(daten, x, m.erg) : vorl ? W.vorlaeufigePunkte(daten, x, m.erg) : null, vorl: vorl || undefined });
         });
       }
       return o;

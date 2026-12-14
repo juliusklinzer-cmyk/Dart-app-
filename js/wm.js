@@ -94,6 +94,7 @@
   }
   function spielZeit(m) {
     if (m.zeit) return m.zeit; /* offizielle Anwurfzeit laut PDC */
+    if (m.start != null && typeof Intl !== 'undefined') return uhrVon(m.start); /* Server: Plan/Schaetzung, frueheste */
     var z = sessionZeit(m.tag, m.s);
     if (!z) return '';
     var p = z.split(':'), h = Number(p[0]) + Math.max(0, (m.nr || 1) - 1);
@@ -230,7 +231,7 @@
     } else {
       var p = m.meinePunkte;
       mein = gespeichert;
-      rechts = '<span class="wm-tz-fest"><b class="' + (p > 0 ? (p >= D.punkte.exakt ? 'exakt' : 'treffer') : '') + '">' + (mein ? mein.a + ':' + mein.b : '–') + (p > 0 ? '<sub>' + p + '</sub>' : '') + '</b>' +
+      rechts = '<span class="wm-tz-fest"><b class="' + (p > 0 ? (p >= D.punkte.exakt ? 'exakt' : 'treffer') : '') + (m.punkteVorl ? ' vorl' : '') + '"' + (m.punkteVorl ? ' title="vorläufig, solange das Spiel läuft"' : '') + '>' + (mein ? mein.a + ':' + mein.b : '–') + (p > 0 ? '<sub>' + p + '</sub>' : '') + '</b>' +
         (m.erg ? '<small>' + (m.live ? 'live ' : 'Ergebnis ') + ergHtml(m, 'mini') + '</small>' : '<small>' + (!m.zaehlt ? 'zählt nicht' : m.start != null && jetzt() >= m.start ? '🔒 gesperrt' + (mein ? '' : ' · kein Tipp') : 'noch nicht tippbar') + '</small>') + '</span>';
     }
     function name(n, sieg, i) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + ava(m, i, 'klein wm-nur-gross') + '<span>' + esc(n) + '</span></button>'; }
@@ -393,7 +394,7 @@
     }
     var unten = '';
     if (m.meinTipp) {
-      unten = '<span class="wm-mein">Dein Tipp ' + m.meinTipp.a + ':' + m.meinTipp.b + (m.meinePunkte != null ? ' · <b class="' + (m.meinePunkte > 0 ? 'plus' : '') + '">' + punkteText(m.meinePunkte) + '</b>' : '') + '</span>';
+      unten = '<span class="wm-mein">Dein Tipp ' + m.meinTipp.a + ':' + m.meinTipp.b + (m.meinePunkte != null ? ' · <b class="' + (m.meinePunkte > 0 ? 'plus' : '') + '">' + punkteText(m.meinePunkte) + '</b>' + (m.punkteVorl ? ' live' : '') : '') + '</span>';
     } else if (offen(m) && W.stand.ich && W.stand.ich.dabei) {
       unten = '<span class="wm-mein offen">Noch nicht getippt</span>';
     }
@@ -497,7 +498,7 @@
         html += '<section class="wm-block"><p>Mittippen? Einsatz ' + euro(D.einsatz) + ', alles läuft hier in der App.</p><button type="button" class="wm-knopf" data-action="wm-dabei">Am Tippspiel teilnehmen</button></section>';
       }
     } else if (m.meinTipp) {
-      html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' : ' · gesperrt') + '</p>';
+      html += '<p class="wm-hinweis">Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>' + (m.meinePunkte != null ? ' · ' + punkteText(m.meinePunkte) + ' Punkte' + (m.punkteVorl ? ' (vorläufig, solange das Spiel läuft)' : '') : ' · gesperrt') + '</p>';
     } else if (m.zaehlt && m.a && m.b && m.start != null && !m.erg && ich && ich.dabei) {
       html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels). Für dieses Spiel geht kein Tipp mehr.</p>';
     } else if (!m.a || !m.b) {
@@ -506,7 +507,7 @@
     /* Tipps der anderen (erst ab Beginn der Session) */
     if (m.tipps && m.tipps.length) {
       html += '<section class="wm-block"><h3>Alle Tipps</h3><div class="wm-tippliste">' + m.tipps.map(function (t) {
-        return '<div class="wm-tippzeile' + (ich && t.id === ich.id ? ' ich' : '') + '"><span>' + esc(t.name) + '</span><b>' + t.a + ':' + t.b + '</b><i class="' + (t.punkte > 0 ? 'plus' : '') + '">' + (t.punkte == null ? '' : punkteText(t.punkte)) + '</i></div>';
+        return '<div class="wm-tippzeile' + (ich && t.id === ich.id ? ' ich' : '') + '"><span>' + esc(t.name) + '</span><b>' + t.a + ':' + t.b + '</b><i class="' + (t.punkte > 0 ? 'plus' : '') + (t.vorl ? ' vorl' : '') + '">' + (t.punkte == null ? '' : punkteText(t.punkte)) + '</i></div>';
       }).join('') + '</div></section>';
     }
     return html + '</div>';
@@ -775,7 +776,7 @@
   }
   function tippVon(m, id) {
     var ich = W.stand.ich;
-    if (ich && id === ich.id && m.meinTipp) return { a: m.meinTipp.a, b: m.meinTipp.b, punkte: m.meinePunkte != null ? m.meinePunkte : null };
+    if (ich && id === ich.id && m.meinTipp) return { a: m.meinTipp.a, b: m.meinTipp.b, punkte: m.meinePunkte != null ? m.meinePunkte : null, vorl: !!m.punkteVorl };
     var t = (m.tipps || []).filter(function (x) { return x.id === id; })[0];
     return t || null;
   }
@@ -831,13 +832,13 @@
           var t = tippVon(m, z.id);
           if (!t && !begonnen(m) && (m.getippt || []).indexOf(z.id) >= 0) return '<td class="wm-tc verdeckt" title="hat getippt">–:–</td>';
           if (!t) return '<td class="wm-tc leer">' + (begonnen(m) || z.id === ich.id ? '–' : '') + '</td>';
-          var kl = t.punkte > 0 ? (t.punkte >= D.punkte.exakt ? 'exakt' : 'treffer') : 'grau';
-          return '<td class="wm-tc ' + kl + '">' + t.a + ':' + t.b + (t.punkte > 0 ? '<sub>' + t.punkte + '</sub>' : '') + '</td>';
+          var kl = (t.punkte > 0 ? (t.punkte >= D.punkte.exakt ? 'exakt' : 'treffer') : 'grau') + (t.vorl ? ' vorl' : '');
+          return '<td class="wm-tc ' + kl + '"' + (t.vorl ? ' title="vorläufig, Spiel läuft"' : '') + '>' + t.a + ':' + t.b + (t.punkte > 0 ? '<sub>' + t.punkte + '</sub>' : '') + '</td>';
         }).join('') +
         '<td class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</td><td class="wm-zahl">' + (z.bonusPunkte || 0) + '</td><td class="wm-zahl wm-g">' + z.punkte + '</td></tr>';
     }).join('');
     html += '<div class="wm-tscroll"><table class="wm-tabelle wm-tue">' + '<thead>' + kopf + '</thead><tbody>' + zeilen + '</tbody></table></div>';
-    html += '<p class="wm-klein">Tipps der anderen erscheinen mit dem Anwurf des Spiels, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt.</p>';
+    html += '<p class="wm-klein">Tipps der anderen erscheinen mit dem Anwurf des Spiels, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt. Läuft ein Spiel, zählen vorläufig ' + D.punkte.sieger + ' Punkte für alle, die auf den gerade Führenden getippt haben (gelbe Zahl mit Punkt); mit dem Endergebnis kommen die echten Punkte.</p>';
     return html;
   }
   function htmlGesamt(st, rl) {
@@ -880,13 +881,13 @@
       return '<div class="wm-rz' + (z.id === ich.id ? ' ich' : '') + (z.platz === 1 ? ' erster' : '') + '" data-rang-id="' + esc(z.id) + '" data-alt="' + (alt && alt !== z.platz ? alt : '') + '" data-index="' + i + '">' +
         '<span class="wm-pl">' + z.platz + '.</span>' + bewegung(vorTag[z.id], z.platz) +
         '<span class="wm-rn"><b>' + esc(z.name) + '</b>' +
-        '<small>' + z.exakt + '× exakt' + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
+        '<small>' + z.exakt + '× exakt' + (z.livePunkte ? ' · <em class="wm-live-p">+' + z.livePunkte + ' live</em>' : '') + (z.gewinn ? ' · <em>' + euro(z.gewinn) + '</em>' : '') + '</small></span>' +
         '<span class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</span><span class="wm-zahl">' + (z.bonusPunkte || 0) + '</span><span class="wm-zahl wm-g">' + z.punkte + '</span></div>';
     }).join('') + '</div>';
     if (s.bonus && s.bonus.stand && s.bonus.stand.halbfinalisten.length) {
       html += '<p class="wm-klein">Halbfinalisten bisher: ' + s.bonus.stand.halbfinalisten.map(esc).join(', ') + (s.bonus.stand.weltmeister ? ' · Weltmeister: <b>' + esc(s.bonus.stand.weltmeister) + '</b>' : '') + '</p>';
     }
-    html += '<p class="wm-klein">P = Punkte am Spieltag, B = Bonus, G = gesamt. Gleichstand: zuerst mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Teilen sich mehrere Platz 1, teilen sie den ganzen Topf.</p>';
+    html += '<p class="wm-klein">P = Punkte am Spieltag, B = Bonus, G = gesamt. Laufende Spiele zählen vorläufig mit („+2 live“), endgültig mit dem Endergebnis. Gleichstand: zuerst mehr exakte Tipps, dann richtiger Weltmeister, dann mehr richtige Halbfinalisten. Teilen sich mehrere Platz 1, teilen sie den ganzen Topf.</p>';
     return html;
   }
 
@@ -940,9 +941,10 @@
     return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
       '<li>Tipp auswählen und mit <b>„Tipps speichern“</b> abschicken. Gezählt wird nur, was gespeichert ist. Bis zum Tipp-Schluss kannst du jeden Tipp ändern oder löschen.</li>' +
-      '<li><b>Tipp-Schluss ist der Anwurf des jeweiligen Spiels</b>: die offizielle PDC-Zeit, solange keine feststeht die geschätzte (Session-Beginn plus eine Stunde je Spiel davor). Jedes Spiel lässt sich bis kurz vor seinem eigenen Anwurf tippen und ändern. Beginnt ein Spiel früher, ist es ab dem ersten Live-Stand gesperrt. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
+      '<li><b>Tipp-Schluss ist der Anwurf des jeweiligen Spiels</b>: die offizielle PDC-Zeit, sonst die geplante Zeit aus den Live-Daten oder die geschätzte (Session-Beginn plus eine Stunde je Spiel davor), je nachdem was früher ist. Jedes Spiel lässt sich bis kurz vor seinem eigenen Anwurf tippen und ändern. Beginnt ein Spiel früher, ist es ab dem ersten Live-Stand gesperrt. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
       '<li>Ein Tipp, der zum Tipp-Schluss noch nicht gespeichert ist, verfällt. Ab dem Tipp-Schluss nimmt der Server nichts mehr an, auch nicht aus einem offenen Fenster oder von einem zweiten Gerät.</li>' +
       '<li>Fremde Tipps sind bis zum Tipp-Schluss für niemanden sichtbar, danach für alle.</li>' +
+      '<li>Während ein Spiel läuft, gibt es vorläufige Punkte: ' + P.sieger + ' für alle, die auf den gerade nach Sätzen Führenden getippt haben, bei Gleichstand 0. Sie laufen in Übersicht und Tabelle mit. Mit dem Endergebnis gelten die echten Punkte.</li>' +
       '<li>Wird ein Spiel verlegt, bleibt der Tipp-Schluss beim ursprünglichen Termin. Eine begonnene Session kann nicht auf später verlegt werden.</li>' +
       '<li>Wird eine ganze Session vorgezogen, ist sie ab dem ersten Stand gesperrt. Der Tipp-Schluss liegt nie nach dem tatsächlichen Start.</li>' +
       '<li>Es zählt immer die Uhr des Servers, nie die Uhr deines Handys.</li>' +

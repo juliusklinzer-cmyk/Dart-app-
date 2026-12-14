@@ -94,6 +94,18 @@ async function main() {
     ok(r41.start === a41 && W.tippOffen(d, r41, a41 - 1) && !W.tippOffen(d, r41, a41) && W.tippOffen(d, r41, st + 3600e3), '3. Spiel ist bis zu seinem eigenen Anwurf 22:15 tippbar, nicht nur bis zum Sessionbeginn');
     const z41 = W.baueSpiele(d, new Map([['r1-41', { zeit: '22:40' }]])).find((m) => m.id === 'r1-41');
     ok(z41.start === Date.parse('2026-12-14T22:40:00+01:00') && z41.planStart === st, 'offizielle PDC-Anwurfzeit bestimmt den Tipp-Schluss');
+    const b41 = W.baueSpiele(d, new Map([['r1-41', { bz_beginn: Date.parse('2026-12-14T22:10:00+01:00') }]])).find((m) => m.id === 'r1-41');
+    ok(b41.start === Date.parse('2026-12-14T22:10:00+01:00'), 'Bzzoiro-Plan 22:10 vor der Schaetzung 22:15: Tipp-Schluss 22:10');
+    const b28 = W.baueSpiele(d, new Map([['r1-28', { bz_beginn: Date.parse('2026-12-14T20:20:00+01:00') }]])).find((m) => m.id === 'r1-28');
+    ok(b28.start === st, 'spaeterer Bzzoiro-Plan verschiebt den Schluss nicht nach hinten');
+    /* Vorlaeufige Punkte (Julius 14.12.) */
+    gleich([W.vorlaeufigePunkte(d, { a: 3, b: 1 }, { a: 1, b: 0 }), W.vorlaeufigePunkte(d, { a: 1, b: 3 }, { a: 1, b: 0 }), W.vorlaeufigePunkte(d, { a: 3, b: 0 }, { a: 1, b: 1 })], [2, 0, 0], 'vorlaeufig: Fuehrender 2, sonst 0, Gleichstand 0');
+    const spL = W.baueSpiele(d, new Map([['r1-28', { saetze_a: 1, saetze_b: 0, live: 1, legs_a: 0, legs_b: 0 }]]));
+    const rlL = W.rangliste(d, spL, [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }], new Map([['x', new Map([['r1-28', { a: 3, b: 2 }]])], ['y', new Map([['r1-28', { a: 0, b: 3 }]])]]), new Map());
+    ok(rlL[0].id === 'x' && rlL[0].punkte === 2 && rlL[0].livePunkte === 2 && rlL[0].exakt === 0 && rlL[1].punkte === 0, 'Tabelle zaehlt laufende Spiele vorlaeufig mit');
+    const spE = W.baueSpiele(d, new Map([['r1-28', { saetze_a: 3, saetze_b: 2, live: 0 }]]));
+    const rlE = W.rangliste(d, spE, [{ id: 'x', name: 'X' }], new Map([['x', new Map([['r1-28', { a: 3, b: 2 }]])]]), new Map());
+    ok(rlE[0].punkte === 3 && rlE[0].livePunkte === 0, 'mit dem Endergebnis die echten Punkte');
     const spX = W.baueSpiele(d, new Map([['r1-28', { begonnen_at: '2026-12-12T21:00:00+01:00' }]]));
     ok(spX.find((m) => m.id === 'r1-28').start === st, 'Stand zwei Tage vorher (falsche Zuordnung) sperrt nicht');
   }
