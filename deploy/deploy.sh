@@ -61,6 +61,13 @@ echo "── 3/6 Image bauen ──"
 docker build -f deploy/Dockerfile -t dart-turnier:latest .
 
 echo "── 4/6 Image auf den Server schieben (gzip ueber SSH) ──"
+# Platz pruefen (14.12.: volle Platte -> DB "disk I/O error", 2 Min. 502).
+# Unter 3 GB frei: abbrechen, bevor der laufende Container leidet.
+FREI_KB=$(ssh "$SERVER" "{ df -Pk /var/lib/docker 2>/dev/null || df -Pk /; } | awk 'NR==2{print \$4}'" || echo 0)
+if [ "${FREI_KB:-0}" -lt 3000000 ]; then
+  echo "FEHLER: auf dem Server sind nur $((${FREI_KB:-0} / 1024)) MB frei (mind. 3 GB noetig). Erst aufraeumen, z. B. alte dart-turnier-Images oder Docker-Build-Cache (mit Wirtschaftln abstimmen)."
+  exit 1
+fi
 docker save dart-turnier:latest | gzip | ssh "$SERVER" "gunzip | docker load"
 
 echo "── 5/6 Compose-Datei und Backup-Skript synchronisieren ──"
