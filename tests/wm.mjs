@@ -89,6 +89,11 @@ async function main() {
       'Spiel laeuft 17 Min. zu frueh: ganze Session ab dem ersten Stand gesperrt');
     const spS = W.baueSpiele(d, new Map([['r1-28', { begonnen_at: '2026-12-14T21:30:00+01:00' }]]));
     ok(spS.find((m) => m.id === 'r1-28').start === st, 'spaeter Stand verschiebt den Tipp-Schluss nie nach hinten');
+    /* Tipp-Schluss je Spiel (Julius 14.12.): 3. Spiel der Session (geschaetzt 22:15) bis 22:14:59 offen */
+    const r41 = sp.find((m) => m.id === 'r1-41'), a41 = Date.parse('2026-12-14T22:15:00+01:00');
+    ok(r41.start === a41 && W.tippOffen(d, r41, a41 - 1) && !W.tippOffen(d, r41, a41) && W.tippOffen(d, r41, st + 3600e3), '3. Spiel ist bis zu seinem eigenen Anwurf 22:15 tippbar, nicht nur bis zum Sessionbeginn');
+    const z41 = W.baueSpiele(d, new Map([['r1-41', { zeit: '22:40' }]])).find((m) => m.id === 'r1-41');
+    ok(z41.start === Date.parse('2026-12-14T22:40:00+01:00') && z41.planStart === st, 'offizielle PDC-Anwurfzeit bestimmt den Tipp-Schluss');
     const spX = W.baueSpiele(d, new Map([['r1-28', { begonnen_at: '2026-12-12T21:00:00+01:00' }]]));
     ok(spX.find((m) => m.id === 'r1-28').start === st, 'Stand zwei Tage vorher (falsche Zuordnung) sperrt nicht');
   }
@@ -289,7 +294,7 @@ async function main() {
     /* Verlegen: Sperre bleibt beim urspruenglichen Termin. */
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-40', { tag: '2026-12-15', s: 'A' })).status, 200, 'Admin verlegt r1-40 vor Beginn auf 15.12.');
     const v40 = (await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-40');
-    ok(v40.tag === '2026-12-15' && v40.start === Date.parse('2026-12-14T20:15:00+01:00'), 'verlegtes Spiel: Tipp-Schluss bleibt 14.12., 20:15');
+    ok(v40.tag === '2026-12-15' && v40.start === Date.parse('2026-12-14T23:15:00+01:00'), 'verlegtes Spiel: Tipp-Schluss bleibt beim urspruenglichen Anwurf 14.12., 23:15');
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-40', { a: 3, b: 0 })).status, 200, 'vor dem Schluss tippbar');
     gleich((await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-28').tipps, undefined, 'vor dem Schluss keine fremden Tipps sichtbar');
     db.close();
@@ -340,9 +345,9 @@ async function main() {
     await anna.ruf('POST', '/api/login', { email: 'anna@test.de', password: 'geheim-1234567' });
     await ben.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' });
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: 3, b: 2 })).status, 409, 'Tipp nach Sessionbeginn gesperrt');
-    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-40', { a: 0, b: 3 })).status, 409, 'verlegtes Spiel ist trotzdem ab 20:15 gesperrt');
-    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: null })).status, 409, 'Loeschen nach Sessionbeginn gesperrt');
-    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-41', { tag: '2026-12-15', s: 'A' })).status, 409, 'begonnene Session kann nicht auf spaeter verlegt werden');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-40', { a: 0, b: 3 })).status, 200, 'verlegtes Spiel bleibt bis zu seinem urspruenglichen Anwurf tippbar');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: null })).status, 200, 'Loeschen vor dem eigenen Anwurf erlaubt');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { tag: '2026-12-15', s: 'A' })).status, 409, 'begonnenes Spiel kann nicht auf spaeter verlegt werden');
     let g = (await ben.ruf('GET', '/api/wm')).daten;
     gleich((g.spiele.find((m) => m.id === 'r1-28').tipps || []).length, 3, 'nach der Sperre sieht Ben alle drei Tipps');
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 3, b: 1, avgA: '95,5', avgB: 90 } })).status, 200, 'Anna traegt 3:1 ein');
@@ -373,7 +378,8 @@ async function main() {
     gleich(im.daten.unveraendert, ['r1-15'], 'zweiter Import desselben Stands aendert nichts');
     /* Kicktipp-Regeln (Julius 13.12.) */
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: null })).status, 409, 'Tipp loeschen nach Sessionbeginn gesperrt');
-    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: 3, b: 0 })).status, 409, 'auch das 3. Spiel der Session ist ab Sessionbeginn gesperrt');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: 3, b: 0 })).status, 200, 'das 3. Spiel der Session ist um 20:30 noch tippbar (Anwurf 22:15)');
+    gleich((await anna.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-41').tipps, undefined, 'fremde Tipps erst ab dem Anwurf dieses Spiels sichtbar');
     gleich((await anna.ruf('PUT', '/api/wm/tipp/' + 'r1-28', { a: 3, b: 1, user: 'Ben' })).status, 409, 'auch Admins koennen nach der Sperre nichts tippen');
     const mitLog = new DatabaseSync(dbDatei);
     const log = mitLog.prepare("SELECT alt, neu, von FROM wm_spiel_log WHERE spiel_id = 'r1-28' ORDER BY id").all();

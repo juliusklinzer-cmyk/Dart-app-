@@ -1,7 +1,7 @@
 /*
  * Erinnerungs-Mail zum WM-Tippspiel (Julius 14.12.2026): Wer fuer die
  * naechste Session noch Spiele ohne Tipp hat, bekommt 3 Stunden vor dem
- * Tipp-Schluss (= Beginn der Session) EINE Mail im WM-Design mit den
+ * Beginn der Session (Tipp-Schluss je Spiel beim Anwurf) EINE Mail im WM-Design mit den
  * offenen Paarungen und einem Knopf direkt ins Tippen. Je Konto und
  * Session hoechstens einmal (Tabelle wm_erinnerung, Migration 038), je
  * Konto abschaltbar (wm_teilnahme.erinnerung, WM > Zahnrad).
@@ -32,9 +32,11 @@ export function faelligeSessions(spiele, zaehlt, t) {
   const s = new Map();
   for (const m of spiele) {
     if (!m.a || !m.b || m.start == null || m.fertig || m.ausfall || !zaehlt(m)) continue;
-    if (t < m.start - VORLAUF_MS || t > m.start - LETZTE_MS) continue;
-    if (!s.has(m.start)) s.set(m.start, []);
-    s.get(m.start).push(m);
+    const k = m.sessionStart != null ? m.sessionStart : m.start;
+    if (t >= m.start) continue; /* dieses Spiel ist schon gesperrt */
+    if (t < k - VORLAUF_MS || t > k - LETZTE_MS) continue;
+    if (!s.has(k)) s.set(k, []);
+    s.get(k).push(m);
   }
   return s;
 }
@@ -42,7 +44,7 @@ export function faelligeSessions(spiele, zaehlt, t) {
 export function mailInhalt({ name, start, offen, url, titel }) {
   const b = berlin(start);
   const n = offen.length;
-  const betreff = n === 1 ? 'WM-Tippspiel: 1 Tipp fehlt noch (Schluss ' + b.zeit + ' Uhr)' : 'WM-Tippspiel: ' + n + ' Tipps fehlen noch (Schluss ' + b.zeit + ' Uhr)';
+  const betreff = n === 1 ? 'WM-Tippspiel: 1 Tipp fehlt noch (erstes Spiel ' + b.zeit + ' Uhr)' : 'WM-Tippspiel: ' + n + ' Tipps fehlen noch (erstes Spiel ' + b.zeit + ' Uhr)';
   const text = 'Hallo ' + name + ',\n\n' +
     'für die Session am ' + b.tag + ' ab ' + b.zeit + ' Uhr ' + (n === 1 ? 'fehlt noch dein Tipp:' : 'fehlen noch ' + n + ' Tipps:') + '\n\n' +
     offen.map((m) => '  ' + m.a + ' – ' + m.b).join('\n') + '\n\n' +
@@ -55,7 +57,7 @@ export function mailInhalt({ name, start, offen, url, titel }) {
   const html = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>' + escapeHtml(betreff) + '</title></head>' +
     '<body style="margin:0;padding:0;background-color:' + F.aussenHell + ';">' +
-    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">' + escapeHtml(n + (n === 1 ? ' Spiel' : ' Spiele') + ' ohne Tipp – Schluss ' + b.zeit + ' Uhr') + '</div>' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">' + escapeHtml(n + (n === 1 ? ' Spiel' : ' Spiele') + ' ohne Tipp – erstes Spiel ' + b.zeit + ' Uhr') + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="' + flaeche(F.aussenHell) + '"><tr><td align="center" style="padding:24px 12px 32px;">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">' +
     '<tr><td bgcolor="' + F.bg + '" style="' + flaeche(F.bg) + 'border-radius:18px;border:1px solid ' + F.linie + ';">' +
@@ -64,7 +66,7 @@ export function mailInhalt({ name, start, offen, url, titel }) {
     '<p style="margin:14px 0 0;font-family:' + SCHRIFT + ';font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:' + F.gold + ';">' + escapeHtml(titel || 'Darts-WM') + ' · Tippspiel</p></td></tr>' +
     '<tr><td style="padding:10px 24px 6px;"><h1 style="margin:0 0 6px;font-family:' + TITEL + ';font-size:30px;line-height:1.1;font-weight:400;text-transform:uppercase;color:' + F.text + ';">' +
     (n === 1 ? '1 Tipp fehlt noch' : escapeHtml(String(n)) + ' Tipps fehlen noch') + '</h1>' +
-    '<p style="margin:0 0 18px;font-family:' + SCHRIFT + ';font-size:16px;line-height:1.5;color:' + F.leise + ';">Hallo ' + escapeHtml(name) + ', die Session am <b style="color:' + F.text + ';">' + escapeHtml(b.tag) + '</b> beginnt um <b style="color:' + F.gold + ';">' + escapeHtml(b.zeit) + ' Uhr</b>. Dann ist Tipp-Schluss.</p>' +
+    '<p style="margin:0 0 18px;font-family:' + SCHRIFT + ';font-size:16px;line-height:1.5;color:' + F.leise + ';">Hallo ' + escapeHtml(name) + ', die Session am <b style="color:' + F.text + ';">' + escapeHtml(b.tag) + '</b> beginnt um <b style="color:' + F.gold + ';">' + escapeHtml(b.zeit) + ' Uhr</b>. Jedes Spiel kannst du bis zu seinem eigenen Anwurf tippen.</p>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + F.karte + '" style="' + flaeche(F.karte) + 'border:1px solid ' + F.linie + ';border-radius:12px;border-collapse:separate;margin:0 0 20px;">' + zeilen + '</table>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px;"><tr><td bgcolor="' + F.gold + '" style="border-radius:999px;' + flaeche(F.gold) + '">' +
     '<a href="' + escapeHtml(url) + '" style="display:inline-block;padding:14px 26px;font-family:' + SCHRIFT + ';font-size:16px;font-weight:800;color:' + F.bg + ';text-decoration:none;border-radius:999px;">Jetzt tippen &rarr;</a></td></tr></table>' +
@@ -107,7 +109,7 @@ export async function erinnerungenSenden({ db, wmId, titel, spiele, zaehlt, jetz
         try {
           const b = berlin(start);
           const r = await push.sende({ endpoint: abo.endpoint, keys: { p256dh: abo.p256dh, auth: abo.auth } },
-            { titel: offen.length === 1 ? 'WM-Tippspiel: 1 Tipp fehlt' : 'WM-Tippspiel: ' + offen.length + ' Tipps fehlen', text: 'Tipp-Schluss heute ' + b.zeit + ' Uhr: ' + offen.map((m) => kurz(m.a) + '–' + kurz(m.b)).join(', '), url, tag: 'wm-erinnerung-' + start });
+            { titel: offen.length === 1 ? 'WM-Tippspiel: 1 Tipp fehlt' : 'WM-Tippspiel: ' + offen.length + ' Tipps fehlen', text: 'Erstes Spiel heute ' + b.zeit + ' Uhr, Tipp-Schluss je Spiel beim Anwurf: ' + offen.map((m) => kurz(m.a) + '–' + kurz(m.b)).join(', '), url, tag: 'wm-erinnerung-' + start });
           if (r.weg) db.prepare('DELETE FROM push_abos WHERE id = ?').run(abo.id);
           else if (r.ok) { ok = true; n++; }
         } catch (e) { console.error('[wm-mail] Push an ' + p.id + ' fehlgeschlagen: ' + (e && e.message)); }
@@ -185,8 +187,9 @@ export async function testMailsSenden({ db, mailer, appUrl, titel, spiele, zaehl
   const t = jetzt();
   const url = String(appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/#wm';
   const kommend = spiele().filter((m) => m.a && m.b && m.start != null && m.start > t && !m.fertig && !m.ausfall && zaehlt(m)).sort((x, y) => x.start - y.start);
-  const start = kommend.length ? kommend[0].start : t + 3 * 3600e3;
-  const offen = kommend.filter((m) => m.start === start);
+  const sk = (m) => (m.sessionStart != null ? m.sessionStart : m.start);
+  const start = kommend.length ? sk(kommend[0]) : t + 3 * 3600e3;
+  const offen = kommend.filter((m) => sk(m) === start);
   const e = mailInhalt({ name: an.name, start, offen: offen.length ? offen : [{ a: 'Luke Littler', b: 'Gerwyn Price' }], url, titel });
   await mailer.sende({ von: 'app', an: [an.email], betreff: '[Test] ' + e.betreff, text: e.text, html: e.html });
   const a = anmeldungInhalt({ name: 'Marie Beispiel', email: 'marie@example.de', nurWm: true, von: an.name, anzahl: db.prepare('SELECT COUNT(*) AS n FROM wm_teilnahme').get().n + 1, titel, url, test: true });

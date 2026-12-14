@@ -115,19 +115,31 @@ export function baueSpiele(daten, zeilen) {
     vorher = jetzt;
   }
   /* Setzplatz auch fuer b in Runde 1 (ungesetzt) */
-  /* Sperre = Beginn der Session. Wird ein Spiel von Hand auf spaeter
-     verlegt, bleibt die Sperre beim urspruenglichen Termin: was einmal
-     zu war (und fremde Tipps gezeigt hat), geht nie wieder auf. */
+  /* Tipp-Schluss = Anwurf des einzelnen Spiels (Julius 14.12., ersetzt
+     „Beginn der Session“): offizielle Zeit der PDC, sonst Schaetzung
+     Session-Beginn + 1 Std. je Spiel davor. Laeuft ein Spiel frueher
+     (Live-Stand), sperrt es ab dann. Wird ein Spiel von Hand auf spaeter
+     verlegt, bleibt die Sperre beim urspruenglichen Termin. */
   alle.forEach((m) => {
-    m.start = sessionBeginn(daten, m.tag, m.s);
-    const plan = m.planTag ? sessionBeginn(daten, m.planTag, m.planS) : null;
-    if (plan != null && m.start != null && plan < m.start) m.start = plan;
+    const sess = sessionBeginn(daten, m.tag, m.s);
+    const planSess = m.planTag ? sessionBeginn(daten, m.planTag, m.planS) : null;
+    m.sessionStart = planSess != null && sess != null && planSess < sess ? planSess : sess;
+    let anwurf = null;
+    if (sess != null) {
+      anwurf = sess + Math.max(0, (m.nr || 1) - 1) * 3600e3;
+      if (m.zeit && /^\d{1,2}:\d{2}$/.test(m.zeit)) {
+        const z = Date.parse(m.tag + 'T' + m.zeit.padStart(5, '0') + ':00+01:00');
+        /* nur plausible offizielle Zeiten (am Session-Tag, nicht vor der Session) */
+        if (Number.isFinite(z) && z >= sess && z < sess + 12 * 3600e3) anwurf = z;
+      }
+    }
+    if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
+    m.start = anwurf;
     delete m.planTag; delete m.planS;
   });
-  /* Frueher Start (Julius 13.12.): Hat ein Spiel einer Session schon einen
-     Stand, bevor ihr Tipp-Schluss erreicht ist (Session vorverlegt, falsche
-     Zeit), sperrt die ganze Session ab diesem Zeitpunkt. Der Tipp-Schluss
-     liegt so nie nach dem tatsaechlichen Start. */
+  /* Frueher Start: Beginnt eine Session vor ihrem Plan (vorverlegt), sperrt
+     sie ganz ab dem ersten Stand. Ein einzelnes Spiel mit Stand sperrt ab
+     seinem Beginn. Nur Staende hoechstens 6 Std. vor dem Plan zaehlen. */
   const frueh = new Map();
   alle.forEach((m) => {
     if (m.begonnen == null || !m.tag || !m.s) return;
@@ -135,14 +147,12 @@ export function baueSpiele(daten, zeilen) {
     if (!frueh.has(k) || m.begonnen < frueh.get(k)) frueh.set(k, m.begonnen);
   });
   alle.forEach((m) => {
-    /* Ob ein Spiel zaehlt, haengt am geplanten Termin, nicht am fruehen Start. */
-    m.planStart = m.start;
-    /* Nur ein Stand am selben Tag zaehlt als frueher Start (hoechstens 6 Std.
-       vor dem Plan). Ein Stand Tage vorher waere eine falsche Zuordnung. */
-    const nah = (x) => x != null && m.start != null && x < m.start && x >= m.start - 6 * 3600e3;
+    /* Ob ein Spiel zaehlt, haengt am geplanten Session-Termin. */
+    m.planStart = m.sessionStart;
+    const nah = (x, ref) => x != null && ref != null && x < ref && x >= ref - 6 * 3600e3;
     const b = m.tag && m.s ? frueh.get(m.tag + m.s) : null;
-    if (nah(b)) m.start = b;
-    if (nah(m.begonnen)) m.start = m.begonnen;
+    if (nah(b, m.sessionStart)) m.start = Math.min(m.start, b);
+    if (nah(m.begonnen, m.start)) m.start = m.begonnen;
     delete m.begonnen;
   });
   return alle;

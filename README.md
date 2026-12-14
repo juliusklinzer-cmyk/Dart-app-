@@ -2449,7 +2449,7 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   steht sie weiter.
 - **Tipp-Auswahl:** links untereinander die Siege des linken Spielers (3:0, 3:1, 3:2), rechts die des rechten.
 - **Tippspiel:** Einsatz 5 €. Punkte: exakter Tipp 3, richtiger Sieger 2. Bonus: +3 je richtigem Halbfinalisten (einer je
-  Viertel), +6 Weltmeister (Julius 13.12., vorher 5/10). Tipp-Schluss = Beginn der Session, Bonus-Schluss
+  Viertel), +6 Weltmeister (Julius 13.12., vorher 5/10). Tipp-Schluss = Anwurf des jeweiligen Spiels (Julius 14.12.), Bonus-Schluss
   = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
   minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: wer gezahlt hat,
   tippt „Ich habe bezahlt“, der Kassenwart bestätigt (Admins haken sich selbst direkt ab).
@@ -2462,7 +2462,7 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   ihn öffnet, meldet sich mit Name und E-Mail an, bekommt ein reines WM-Konto
   (`users.nur_wm`, Team „wm-gast“) und sieht nur diesen Bereich.
 - **Tippen und Sperre (13.12. abends):** Auswahl ist zuerst ein Entwurf („nicht gespeichert“), gespeichert
-  wird erst mit „Tipps speichern“. Tipp-Schluss ist der Beginn der Session nach Serverzeit; ab dann
+  wird erst mit „Tipps speichern“. Tipp-Schluss ist der Anwurf des einzelnen Spiels (offizielle PDC-Zeit, sonst Session-Beginn + 1 Std. je Spiel davor; seit 14.12., vorher Session-Beginn) nach Serverzeit; ab dann
   lehnt der Server Speichern und Löschen ab (409), die Oberfläche kippt zur Sekunde auf „gesperrt“ und
   verwirft nicht gespeicherte Entwürfe. Wird ein Spiel von Hand verlegt, bleibt die Sperre beim
   ursprünglichen Termin; eine begonnene Session lässt sich nicht auf später verlegen.
