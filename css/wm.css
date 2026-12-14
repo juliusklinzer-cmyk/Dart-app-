@@ -593,3 +593,11 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 .wm-home ol { margin: 10px 0 12px; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.4; }
 .wm-home ol li::marker { color: var(--wm-gold); font-weight: 800; }
 .wm-home .wm-knopf { margin-top: 2px; }
+
+/* Vorlaeufige Punkte waehrend ein Spiel laeuft (Julius 14.12.) */
+.wm-tc.vorl sub, .wm-tz-fest b.vorl sub, .wm-tippzeile i.vorl { color: var(--wm-gold); }
+.wm-tc.vorl sub::after, .wm-tz-fest b.vorl sub::after, .wm-tippzeile i.vorl::after { content: '•'; margin-left: 1px; animation: wm-vorl 1.6s ease-in-out infinite; }
+.wm-tabelle tr.ich .wm-tc.vorl sub { color: inherit; }
+.wm-live-p { color: var(--wm-gold); font-style: normal; font-weight: 700; }
+@keyframes wm-vorl { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .wm-tc.vorl sub::after, .wm-tz-fest b.vorl sub::after, .wm-tippzeile i.vorl::after { animation: none; } }

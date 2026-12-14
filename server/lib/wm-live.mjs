@@ -21,6 +21,9 @@ import * as W from './wm.mjs';
 
 const BASIS = 'https://sports.bzzoiro.com/darts/api/v2/';
 const TAKT_MS = 45e3;
+/* Rund um einen erwarteten Anwurf (5 Min. vorher bis 15 Min. danach, Spiel
+   noch ohne Stand) alle 15 s fragen, damit die Sperre am echten Start greift. */
+const TAKT_HEISS_MS = 15e3;
 const PAUSE_BEI_FEHLER_MS = 15 * 60e3;
 const FERTIG = new Set(['finished', 'ended', 'completed']);
 const TAKTE = { plan: 15 * 60e3, quoten: 60 * 60e3, prognose: 3 * 3600e3, rangliste: 24 * 3600e3 };
@@ -61,6 +64,12 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
      höchstens 10 Minuten beginnt oder vor weniger als 8 Stunden begann. */
   function imFenster(t) {
     return spiele().some((m) => m.a && m.b && m.start != null && !m.fertig && !m.ausfall && t >= m.start - 10 * 60e3 && t <= m.start + 8 * 3600e3);
+  }
+
+  function heiss(t) {
+    try {
+      return spiele().some((m) => m.a && m.b && m.start != null && !m.live && !m.fertig && !m.ausfall && t >= m.start - 5 * 60e3 && t <= m.start + 15 * 60e3);
+    } catch (_) { return false; }
   }
 
   function name(p) { return p && typeof p === 'object' ? String(p.name || '') : String(p || ''); }
@@ -438,11 +447,15 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
   function starten() {
     if (process.env.DARTS_WM_LIVE_AUS === '1') return;
     let laeuft = false;
+    let zuletztTakt = 0;
     setInterval(function () {
       if (laeuft) return;
+      const t = jetzt();
+      if (t - zuletztTakt < (heiss(t) ? TAKT_HEISS_MS : TAKT_MS) - 500) return;
+      zuletztTakt = t;
       laeuft = true;
       takt().then(() => zusatz()).catch((e) => console.error('[wm-live]', e)).finally(() => { laeuft = false; });
-    }, TAKT_MS).unref();
+    }, TAKT_HEISS_MS).unref();
   }
 
   return { takt, zusatz, starten, status, schluesselSetzen, pruefen, imFenster, fuerSpiele, fuerSpiel, spielerDaten, _wmId: wmId };

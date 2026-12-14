@@ -78,6 +78,7 @@ export function baueSpiele(daten, zeilen) {
       if (z.zeit) m.zeit = z.zeit;
       if (z.ausfall) m.ausfall = true;
       if (z.begonnen_at) m.begonnen = Date.parse(z.begonnen_at);
+      if (Number.isFinite(z.bz_beginn)) m.bzBeginn = z.bz_beginn;
     }
     /* Ein Ergebnis zaehlt erst als Endstand, wenn es gueltig ist und das
        Spiel nicht mehr laeuft. */
@@ -131,11 +132,14 @@ export function baueSpiele(daten, zeilen) {
         const z = Date.parse(m.tag + 'T' + m.zeit.padStart(5, '0') + ':00+01:00');
         /* nur plausible offizielle Zeiten (am Session-Tag, nicht vor der Session) */
         if (Number.isFinite(z) && z >= sess && z < sess + 12 * 3600e3) anwurf = z;
+      } else if (m.bzBeginn != null && m.bzBeginn >= sess - 60 * 60e3 && m.bzBeginn < sess + 12 * 3600e3) {
+        /* ohne offizielle Zeit: Bzzoiro-Plan, wenn er frueher liegt als die Schaetzung */
+        anwurf = Math.min(anwurf, m.bzBeginn);
       }
     }
     if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
     m.start = anwurf;
-    delete m.planTag; delete m.planS;
+    delete m.planTag; delete m.planS; delete m.bzBeginn;
   });
   /* Frueher Start: Beginnt eine Session vor ihrem Plan (vorverlegt), sperrt
      sie ganz ab dem ersten Stand. Ein einzelnes Spiel mit Stand sperrt ab
@@ -187,10 +191,23 @@ export function bonusStand(spiele) {
 
 /* Rangliste: Punkte, dann exakte Tipps, dann Weltmeister richtig, dann
    richtige Halbfinalisten. Gleichstand = gleicher Platz. */
+/* Vorlaeufige Punkte waehrend ein Spiel laeuft (Julius 14.12.): Wer auf den
+   aktuell nach Saetzen Fuehrenden getippt hat, bekommt vorlaeufig die
+   Sieger-Punkte, alle anderen 0, bei Gleichstand alle 0. Mit dem
+   Endergebnis gelten die echten Punkte. */
+export function laeuftMitStand(daten, m) {
+  return !!(m.live && m.erg && !m.fertig && !m.ausfall && zaehlt(daten, m) && Number.isInteger(m.erg.a) && Number.isInteger(m.erg.b));
+}
+export function vorlaeufigePunkte(daten, tipp, erg) {
+  if (!tipp || !erg || erg.a === erg.b) return 0;
+  return (tipp.a > tipp.b) === (erg.a > erg.b) ? daten.punkte.sieger : 0;
+}
+
 export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachNutzer) {
   const bs = bonusStand(spiele);
   const P = daten.punkte;
   const gewertet = spiele.filter((m) => m.fertig && zaehlt(daten, m));
+  const laufend = spiele.filter((m) => laeuftMitStand(daten, m));
   const zeilen = teilnehmer.map(function (t) {
     const tipps = tippsNachNutzer.get(t.id) || new Map();
     let punkte = 0, exakt = 0, sieger = 0, getippt = 0;
@@ -203,6 +220,9 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
       if (p === P.exakt) exakt++;
       if (p > 0) sieger++;
     });
+    let livePunkte = 0;
+    laufend.forEach(function (m) { const tp = tipps.get(m.id); if (tp) livePunkte += vorlaeufigePunkte(daten, tp, m.erg); });
+    punkte += livePunkte;
     const bonus = bonusNachNutzer.get(t.id) || {};
     let bonusPunkte = 0, hfRichtig = 0;
     ['hf1', 'hf2', 'hf3', 'hf4'].forEach(function (k) {
@@ -211,7 +231,7 @@ export function rangliste(daten, spiele, teilnehmer, tippsNachNutzer, bonusNachN
     const wmRichtig = !!(bonus.wm && bs.weltmeister && bonus.wm === bs.weltmeister);
     if (wmRichtig) bonusPunkte += P.weltmeister;
     return { id: t.id, name: t.name, avatar: t.avatar || null, hue: t.hue, bezahlt: true,
-      punkte: punkte + bonusPunkte, spielPunkte: punkte, bonusPunkte, exakt, sieger, getippt, hfRichtig, wmRichtig };
+      punkte: punkte + bonusPunkte, spielPunkte: punkte, livePunkte, bonusPunkte, exakt, sieger, getippt, hfRichtig, wmRichtig };
   });
   zeilen.sort(function (x, y) {
     return y.punkte - x.punkte || y.exakt - x.exakt || (y.wmRichtig - x.wmRichtig) || y.hfRichtig - x.hfRichtig || x.name.localeCompare(y.name, 'de');

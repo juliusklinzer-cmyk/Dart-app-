@@ -2461,6 +2461,11 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Externe:** „Freunde einladen“ erzeugt einen Einladungslink (`art: 'wm'`). Wer
   ihn öffnet, meldet sich mit Name und E-Mail an, bekommt ein reines WM-Konto
   (`users.nur_wm`, Team „wm-gast“) und sieht nur diesen Bereich.
+- **Live-Punkte und Sperre am echten Start (14.12.):** Läuft ein Spiel, bekommen alle, die auf den nach Sätzen
+  Führenden getippt haben, vorläufig die Sieger-Punkte (bei Gleichstand alle 0), in Übersicht (gelbe Zahl mit Punkt),
+  Tipp-Ansicht und Tabelle („+2 live“). Mit dem Endergebnis gelten die echten Punkte. Tipp-Schluss ist die früheste
+  von offizieller PDC-Zeit (sonst Bzzoiro-Plan `match_date` bzw. Schätzung) und erstem Live-Stand; rund um einen
+  erwarteten Anwurf fragt der Server Bzzoiro alle 15 s statt 45 s.
 - **Tippen und Sperre (13.12. abends):** Auswahl ist zuerst ein Entwurf („nicht gespeichert“), gespeichert
   wird erst mit „Tipps speichern“. Tipp-Schluss ist der Anwurf des einzelnen Spiels (offizielle PDC-Zeit, sonst Session-Beginn + 1 Std. je Spiel davor; seit 14.12., vorher Session-Beginn) nach Serverzeit; ab dann
   lehnt der Server Speichern und Löschen ab (409), die Oberfläche kippt zur Sekunde auf „gesperrt“ und
