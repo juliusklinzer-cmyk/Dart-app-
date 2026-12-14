@@ -19,6 +19,7 @@ import { sendJson, sendFehler, leseCookies, leseJson, clientIp, HttpFehler, MAX_
 import { istAdresse, adresse } from './lib/mail.mjs';
 import { erstelleMitteilungen, THEMEN, KANAELE } from './lib/mitteilungen.mjs';
 import { wmRouten } from './lib/wm-api.mjs';
+import { neueAnmeldungMelden } from './lib/wm-mail.mjs';
 import { ladeWmDaten } from './lib/wm.mjs';
 
 const KINDS = new Set(['501', 'cricket', 'rtw', 'finisher', 'kaiwen', 'hunter', 'vergleich', 'tournament']);
@@ -389,8 +390,12 @@ export function createApi(db, config) {
     ).run(id, email, name, hashPassword(body.password), freieFarbe(pruefeHue(body.hue), kontoTeam), new Date().toISOString(), gastKonto, kontoTeam, nurWm);
     if (nurWm) {
       const wd = wmDaten();
-      if (wd) db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at, eingeladen_von) VALUES (?, ?, ?, 0, ?, ?)')
-        .run(wd.id, id, teamId, new Date().toISOString(), einladung.created_by);
+      if (wd) {
+        db.prepare('INSERT OR IGNORE INTO wm_teilnahme (wm_id, user_id, team_id, bezahlt, created_at, eingeladen_von) VALUES (?, ?, ?, 0, ?, ?)')
+          .run(wd.id, id, teamId, new Date().toISOString(), einladung.created_by);
+        /* Betreiber bekommt eine Mail: wer ist neu, ueber wessen Link (Julius 14.12.) */
+        neueAnmeldungMelden({ db, mailer: config.mailer, appUrl: config.appUrl, wmId: wd.id, titel: wd.titel, userId: id }).catch(() => {});
+      }
     }
     /* Ein WM-Link gilt fuer viele Konten - er wird nicht verbraucht. */
     if (einladung && einladung.art !== 'wm') {

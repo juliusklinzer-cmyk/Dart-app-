@@ -314,6 +314,21 @@ async function main() {
       const cara = leute.find((x) => x.n === 'Cara');
       ok(!cara || !an.includes(cara.e), 'wer Mail-Erinnerung abschaltet, bekommt keine');
       ok(mails.every((m) => /Huybrechts|Smith|Cross|Rodriguez|Murschell|Klinge/.test(m.text)), 'Mail nennt die offenen Paarungen');
+      /* Neue Anmeldung -> Mail an den Betreiber; Testmails nur an den Betreiber selbst */
+      const anna = geraet(), ben = geraet(), eva = geraet();
+      await anna.ruf('POST', '/api/login', { email: 'anna@test.de', password: 'geheim-1234567' });
+      await ben.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' });
+      const el = await ben.ruf('POST', '/api/einladungen', { art: 'wm' });
+      gleich((await eva.ruf('POST', '/api/register', { invite: el.daten.token, email: 'eva@test.de', name: 'Eva', password: 'geheim-1234567' })).status, 201, 'Eva kommt ueber Bens WM-Link');
+      await new Promise((r) => setTimeout(r, 400));
+      const alle = fs.readFileSync(mailDatei, 'utf8').trim().split('\n').map((z) => JSON.parse(z));
+      const info = alle.filter((m) => /Eva ist neu dabei/.test(m.betreff));
+      ok(info.length === 1 && info[0].an[0] === 'anna@test.de' && /von Ben/.test(info[0].text), 'Betreiber bekommt Mail zur neuen Anmeldung (wer, ueber wen)');
+      gleich((await ben.ruf('POST', '/api/wm/testmail', {})).status, 403, 'Testmails nur fuer den Betreiber');
+      const vorher = alle.length;
+      gleich((await anna.ruf('POST', '/api/wm/testmail', {})).status, 200, 'Betreiber schickt sich Testmails');
+      const neu = fs.readFileSync(mailDatei, 'utf8').trim().split('\n').map((z) => JSON.parse(z)).slice(vorher);
+      ok(neu.length === 2 && neu.every((m) => m.an.length === 1 && m.an[0] === 'anna@test.de' && /^\[Test\]/.test(m.betreff)), 'Testmails: zwei Stueck, nur an den Betreiber');
     } finally { await stoppe(proc); }
     try { fs.unlinkSync(mailDatei); } catch (e) { /* weg */ }
   }
@@ -335,7 +350,7 @@ async function main() {
     const rl = g.rangliste.map((z) => z.name + ':' + z.punkte + ':' + z.platz);
     gleich(rl.slice(0, 3), ['Anna:3:1', 'Ben:2:2', 'Cara:0:3'], 'Rangliste nach dem Ergebnis');
     gleich(g.spiele.find((m) => m.id === 'r1-28').erg.avgA, 95.5, 'Average mit Komma uebernommen');
-    gleich(g.topf.summe, 4 * d.einsatz, 'Topf: alle vier Mitspieler');
+    gleich(g.topf.summe, 5 * d.einsatz, 'Topf: alle fuenf Mitspieler (mit Eva)');
     gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { erg: { a: 1, b: 3 } })).status, 200, 'Korrektur auf 1:3');
     g = (await ben.ruf('GET', '/api/wm')).daten;
     gleich(g.rangliste[0].name + ':' + g.rangliste[0].punkte, 'Cara:3', 'Korrektur wirkt sofort, nichts doppelt');
