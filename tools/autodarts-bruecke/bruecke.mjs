@@ -45,7 +45,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 /* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
    Windows beim Anmelden starten kann. */
 const IST_EXE = false;
@@ -166,7 +166,12 @@ export function erstelleVerfolger(senden) {
   let gezogen = false;    // fuer diese Aufnahme schon "ziehen" gemeldet
   let erster = true;
   let pause = false;      // nach Kalibrieren/Neustart: alte Liste nicht buchen
+  let nachReset = false;  // die App hat zurueckgesetzt, die Darts stecken noch (ab 1.4.0)
   return {
+    /* Die App hat Autodarts per reset geleert, weil sie einen Dart
+       zurueckgenommen hat. Die echten Darts stecken noch: wenn sie gezogen
+       werden, ist das Ziehen zu melden, obwohl die Liste leer ist. */
+    zurueckgesetzt() { nachReset = true; },
     update(st) {
       if (!st || st.throwsMissing) return;
       const pulling = isPulling(st);
@@ -193,10 +198,12 @@ export function erstelleVerfolger(senden) {
       }
       if (!st.darts.length || pulling) {
         if (gemeldet.length && !gezogen) { senden('ziehen', { aufnahme, anzahl: gemeldet.length }); gezogen = true; }
+        else if (pulling && nachReset && !gemeldet.length) { senden('ziehen', { aufnahme, anzahl: 0 }); gezogen = true; nachReset = false; }
         if (!st.darts.length) gemeldet = [];
         return;
       }
       /* Neue Darts nach dem Ziehen: neue Aufnahme. */
+      nachReset = false;
       if (gezogen) { aufnahme++; gezogen = false; gemeldet = []; }
       /* Weniger Darts als gemeldet ohne Ziehen: Autodarts hat einen Fehlalarm
          zurueckgenommen - nur merken, die App korrigiert der Spieler selbst. */
@@ -405,6 +412,7 @@ async function steuern(befehl) {
       return { ok: false, befehl, fehler: e.name === 'AbortError' ? 'keine Antwort von ' + QUELLE : String(e.message || e) };
     } finally { clearTimeout(t); }
   }
+  if (befehl === 'reset') verfolger.zurueckgesetzt();
   return { ok: true, befehl };
 }
 

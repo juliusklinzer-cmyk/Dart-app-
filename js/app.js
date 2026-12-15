@@ -16550,6 +16550,7 @@
   function grossErlaubt() {
     if (!autodartsAn() || S.screen !== 'game' || UI.grossAus) return false;
     if (UI.grossKorr && UI.grossKorr === adKorrKennung()) return false;
+    UI.grossKorr = null;   // die korrigierte Aufnahme ist gebucht
     var m = currentMatch();
     if (!m || !m.p || m.p.length > 2 || !activeLeg(m)) return false;
     return window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
@@ -16579,14 +16580,15 @@
     grossSkalieren();
   }
   /* Grossanzeige mit Tastatur: Loeschen nimmt den letzten Pfeil der
-     laufenden Aufnahme zurueck (falsch erkannt), Enter bzw. K oeffnet das
-     Korrigieren von Hand. Autodarts zaehlt danach von selbst neu. */
+     laufenden Aufnahme zurueck (falsch erkannt), K oeffnet das Korrigieren
+     von Hand. Autodarts zaehlt danach von selbst neu. Gehaltenes Loeschen
+     nimmt nur einen Pfeil (Tastenwiederholung zaehlt nicht). */
   document.addEventListener('keydown', function (ev) {
     if (!document.body.classList.contains('gross-an') || UI.overlay || UI.menu) return;
-    if (ev.target && ev.target.closest && ev.target.closest('input, select, textarea')) return;
+    if (ev.target && ev.target.closest && ev.target.closest('input, select, textarea, [contenteditable="true"]')) return;
     if (ev.key === 'Backspace' || ev.key === 'Delete') {
       ev.preventDefault(); ev.stopImmediatePropagation();
-      if (UI.darts.length) letztenDartZurueck();
+      if (UI.darts.length && !ev.repeat) letztenDartZurueck();
       return;
     }
     if (ev.key === 'k' || ev.key === 'K') { ev.preventDefault(); ev.stopImmediatePropagation(); adKorrStarten(true); }
@@ -26508,7 +26510,11 @@
         /* Mit Autodarts ist der Knopf oben rechts der Weg zum Korrigieren
            von Hand und wieder zurueck - nie die Fernsteuerung, die unter
            Autodarts nichts tut (Julius 15.12.: "komme nicht mehr zurueck"). */
-        if (autodartsAn()) { if (adVonHand()) adZurueck(); else adKorrStarten(false); break; }
+        if (autodartsAn()) {
+          if (UI.turnier) { UI.turnier = false; S.settings.turnierModus = 0; save(); }
+          if (adVonHand()) adZurueck(); else adKorrStarten(false);
+          break;
+        }
         fernsteuerung(!UI.turnier);
         break;
       case 'gross-korr':
@@ -28911,7 +28917,7 @@
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
-      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,

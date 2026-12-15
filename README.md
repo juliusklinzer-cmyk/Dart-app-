@@ -1523,7 +1523,10 @@ Darts als Autodarts in dieser Aufnahme (z. B. ein „Dart“ beim Ziehen), setzt
 die Brücke zurück (`reset`); Autodarts zählt dann von vorn, der nächste Dart landet hinter den
 stehenden, und das Leeren der Liste gilt nicht als Ziehen. Eine von Hand geänderte Zahl
 (gleich viele Darts) setzt nichts zurück. Ohne Brücke 1.3.0 nur der Hinweis, dass es nach dem
-Ziehen wieder stimmt.
+Ziehen wieder stimmt. Nach dem Zurücksetzen ist Autodarts' Liste leer: das echte Ziehen meldet
+die Brücke ab 1.4.0 trotzdem (`ziehen` mit `anzahl: 0`), mit 1.3.0 nimmt die App dafür den
+Zustand „Takeout in progress“. Darts, die nach einem Bust verworfen wurden, kommen nach einer
+Korrektur des Busts doch noch in die Aufnahme (`uebrig`). Geparkte Darts verfallen nach 30 min.
 
 **Spiel verlassen und wieder rein (seit 15.12.):** Darts und das Ziehen einer schon
 angefangenen Aufnahme, die kommen, während die App nicht im Spiel ist, warten (`geparkt`)

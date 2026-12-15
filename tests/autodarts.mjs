@@ -73,6 +73,22 @@ console.log('\nBrücke: Verfolger');
   check('Starten/Gestoppt bucht ebenfalls nichts', ev.join(' ') === 'dart:S20 ziehen:1 dart:T20 ziehen:1', ev.join(' '));
 }
 
+{
+  /* 1.4.0: Nach einem Zuruecksetzen durch die App ist die Liste leer; das
+     echte Ziehen danach wird trotzdem gemeldet. */
+  const ev = [];
+  const v = B.erstelleVerfolger((typ, d) => ev.push(typ + ':' + (d.label || d.anzahl || 0) + ':' + d.aufnahme));
+  const st = (status, liste) => v.update(B.normalizeState({ status, throws: liste.map((x) => ({ segmentName: x })) }));
+  st('Throw', []); st('Throw', ['S20']); st('Throw', ['S20', 'S7']);
+  v.zurueckgesetzt(); st('Throw', []);
+  st('Takeout in progress', []);
+  check('nach dem Zurücksetzen meldet das echte Ziehen (anzahl 0, gleiche Aufnahme)', ev.join(' ') === 'dart:S20:2 dart:S7:2 ziehen:2:2 ziehen:0:2', ev.join(' '));
+  st('Throw', []); st('Takeout in progress', []);
+  check('…nur einmal', ev.length === 4, ev.join(' '));
+  v.zurueckgesetzt(); st('Throw', ['T20']); st('Takeout in progress', ['T20']);
+  check('wird danach geworfen, läuft alles wie immer', ev.slice(4).join(' ') === 'dart:T20:3 ziehen:1:3', ev.join(' '));
+}
+
 console.log('\nBrücke als EXE (baue-exe.mjs)');
 {
   const vm = await import('node:vm');
@@ -408,6 +424,29 @@ try {
     check('danach zählen alle drei echten Darts', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '3,3,3', await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(',')));
     await ziehe();
     check('…gebucht als 9', (await besuche()) === b0 + 1 && (await rest()) === r0 - 9, await aufn());
+    /* Abpraller: ein Dart, dann ein Fehl-"Dart", zurueckgenommen; der
+       dritte faellt heraus. Das Ziehen danach (Liste leer) bucht trotzdem. */
+    b0 = await besuche(); r0 = await rest(); boardBefehle.length = 0;
+    await wirf('S20'); await wirf('S7');
+    await page.evaluate(() => window.__dart.letztenDartZurueck());
+    await page.waitForFunction(() => { const b = window.DartAutodarts.zustand().bindung; return b && b.wartetNeu; }, null, { timeout: 4000 }).catch(() => {});
+    check('zurückgesetzt, die Aufnahme (20) bleibt offen', boardBefehle.join(',') === 'POST /api/reset' && (await besuche()) === b0 && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '20', boardBefehle.join(','));
+    boardState = { status: 'Takeout in progress', event: 'Takeout started', throws: [] }; await warte(350);
+    boardState = { status: 'Throw', event: '', throws: [] }; await warte(350);
+    check('echtes Ziehen nach dem Zurücksetzen bucht die Aufnahme (20 + zwei Fehlwürfe)', (await besuche()) === b0 + 1 && (await rest()) === r0 - 20 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0, (await besuche()) + ' / ' + (await rest()));
+    /* Bust korrigiert: die danach geworfenen Darts kommen doch noch. */
+    await page.evaluate(() => { const D = window.__dart, m = D.currentMatch(), l = D.activeLeg(m), p = D.activePlayer(l, m); const r = D.remainingIn(l, p); l.visits.push({ p, s: r - 40, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
+    b0 = await besuche(); boardBefehle.length = 0;
+    await wirf('T20');
+    check('Rest 40, T20: Bust steht', (await gehalten()) === 'bust');
+    await wirf('S5'); await wirf('S5');
+    check('…weitere Darts zählen erst nicht', (await page.evaluate(() => window.__dart.ui().darts.length)) === 1);
+    await page.evaluate(() => { const D = window.__dart; D.letztenDartZurueck(); D.spielDart(1, 20); });
+    await warte(500);
+    check('Bust von Hand auf 20 korrigiert: die zwei Fünfer kommen nach (Rest 10)', (await rest()) === 10 && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '20,5,5' && boardBefehle.length === 0,
+      (await rest()) + ' ' + (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) + ' ' + boardBefehle.join(','));
+    await ziehe();
+    check('…gebucht', (await besuche()) === b0 + 1 && (await rest()) === 10);
     /* Wert korrigiert (gleich viele Darts): kein Zuruecksetzen. */
     boardBefehle.length = 0;
     await wirf('S9');
