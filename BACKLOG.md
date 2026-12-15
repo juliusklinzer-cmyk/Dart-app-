@@ -2,7 +2,6 @@
 
 ## In Arbeit
 
-- [ ] DRT-143 Finish-Wege auf die übliche Checkout-Tabelle umstellen (Julius 15.12.: viele Beschwerden über unkonventionelle Wege): Standardtabelle = gängige Checkout-Tabelle, Bereich Lieblingsgruppe und „Meine besten Finishes ermitteln“ raus, in „Finish-Tabelle anpassen“ trägt jeder in jedes Feld seinen eigenen Weg ein · von:Julius · am:2026-12-15
 
 - [ ] DRT-135 Mehrere Teams, Phase 2: Team-Einstellungen (Name, Kurzname, Logo, Farbe, Lokal, Adresse, Training, SDM-Name, Absender der Spielberichte) in `teams` und in Einstellungen › Team für Admins; feste Rollen Admin, Captain, Mitglied, Gast, Kassenwart statt Namensabgleich (ersetzt DRT-102, Captains einmalig übernommen); neutraler App-Name „Okki Liga“ (Julius 04.12.); offen: neues Icon passend zum Namen. Offen danach: öffentliche Webseite und Live-Ticker bleiben Blink 180, Spielplan/Liga-Daten je Team erst mit DRT-136 · von:Julius · am:2026-12-03
 
@@ -23,6 +22,8 @@
 - [ ] DRT-070 Impressum: Telefonnummer bestätigen (die vom 25.11. hatte 15 Stellen, eine deutsche Handynummer hat 11 oder 12), dann trage ich sie ein. AVV Hetzner, Brevo-Tracking aus, Brevo-Standort EU: später (Julius 25.11., noch nicht so wichtig) · von:Claude · am:2026-11-22
 
 ## Offen
+
+- [ ] DRT-144 Rest aus der Kritik zu v304 (15.12.): Doppel-Frage bei 56 (Weg T16 D4) bietet groß nur D4 an, D20 nach einfacher 16 steht bei den kleinen Knöpfen; 82 mit einem Dart ist „Bull → 32“ und zählt in Kaiwen-Statistik und Dartvergleich als Dart aufs Doppel; „★ = Finish-Kette D16 …“ in der Doppel-Analyse ohne Bezug in der Oberfläche; Finish-Tabelle lässt Stellwürfe auf Reste ohne Finish zu (170 → 169); toter Code aufräumen (Dialog „Meine besten Finishes“, Gruppenwahl, Engine/Worker, Tabellen je Lieblingsdoppel); sporadisch klappt im Test die Game-Day-Aufstellung wieder zu (Ursache offen, Test wartet jetzt) · von:Claude · am:2026-12-15
 
 - [ ] DRT-141 Liga: Ligaleitung kennzeichnet verschobene Spiele nicht mehr („verschoben“ fehlt im neuen HTML, offene Spiele haben nur ein leeres Ergebnisfeld). Die App zeigt „verschoben“ seit dem Umbau nicht mehr; ggf. aus dem Datum ableiten (Termin nach dem nächsten Spieltag) · von:Claude · am:2026-12-13
 - [ ] DRT-136 Mehrere Teams, Phase 3: Liga-Bereich für alle Teams der 5. Liga. Import der ganzen Liga statt nur unserer Termine, Konto mit Liga-Namen verknüpfen, Schalter „Ligawerte für andere Teams freigeben“ (nur Werte aus Ligaspielen: Average, Doppelquote, Highfinishes; Training und Karriere bleiben im eigenen Team) · von:Julius · am:2026-12-03
@@ -73,6 +74,8 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+
+- [x] DRT-143 Finish-Wege: für alle gilt die übliche Checkout-Tabelle nach Guido Wessendorf („How the Pros Do It“, Julius 15.12. nach vielen Beschwerden über unkonventionelle Wege); Lieblingsgruppe, „Meine besten Finishes ermitteln“, Spielweise und Alternativen laut Modell raus (Daten bleiben liegen); in „Finish-Tabelle anpassen“ trägt jeder je Rest seinen eigenen Weg ein; nach einem Treffer gilt überall der Plan vom Aufnahmebeginn; Cache v304 · von:Julius · am:2026-12-15 · fertig:2026-12-15
 
 - [x] DRT-142 Reiter Online „Läuft gerade“: ein Online-Spiel steht nur dort, solange mindestens ein Mitspieler online ist (Julius 15.12.: beendete Spiele standen noch einen Tag); nach 3 Stunden ohne Mitspieler schließt es der Server endgültig (vorher 24 h nach dem letzten Wurf) · von:Julius · am:2026-12-15 · fertig:2026-12-15
 - [x] DRT-140 Liga-Import repariert: Ligaleitung hat ihr HTML umgebaut (Spielzeilen ohne class, Berichte ohne /id/, Legs "(28:10 Legs)", Einzel "(H1) Name", Spielort/Teams/Downloads/Startseite neu, Ligapfade mit /); seit 05.12. kein Abgleich, "Daten aktualisieren" meldete 502. Parser verstehen altes und neues Format, Tests fürs neue Format · von:Julius · am:2026-12-13 · fertig:2026-12-13
