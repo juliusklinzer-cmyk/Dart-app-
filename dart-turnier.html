@@ -13283,7 +13283,7 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tabelle td { padding: 0 6px; height: 44px; border-bottom: 1px solid var(--wm-linie); background: var(--wm-bg); white-space: nowrap; }
 .wm-tabelle .wm-fix { position: sticky; left: 0; z-index: 2; padding-left: 12px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; box-shadow: 6px 0 6px -6px rgba(0,0,0,.7); }
 .wm-tp { display: inline-block; min-width: 26px; margin-right: 6px; text-align: right; color: var(--wm-leise); }
-.wm-tabelle tr.ich .wm-tp { color: var(--wm-bg); }
+.wm-tabelle tr.ich .wm-tp { color: var(--wm-text); }
 .wm-tabelle .wm-zahl { text-align: right; min-width: 28px; }
 .wm-tabelle .wm-g { font-weight: 800; padding-right: 12px; }
 .wm-tabelle th.wm-sp { text-align: center; padding: 6px 2px; }
@@ -13295,26 +13295,23 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tc.treffer { color: var(--wm-text); font-weight: 700; }
 .wm-tc.exakt { color: var(--wm-text); font-weight: 800; background: rgba(242, 230, 0, .16) !important; }
 .wm-tc.verdeckt { color: var(--wm-text); opacity: .8; letter-spacing: .5px; }
-.wm-tabelle tr.ich .wm-tc.verdeckt { color: rgba(6, 42, 26, .75); opacity: 1; }
 .wm-tabelle tr.punkte td { background: #0d3a24; }
-.wm-tabelle tr.ich td { background: var(--wm-gold) !important; color: var(--wm-bg); }
-.wm-tabelle tr.ich .wm-tc.grau, .wm-tabelle tr.ich .wm-tc.leer { color: rgba(6, 42, 26, .55); opacity: 1; }
-.wm-tabelle tr.ich sub, .wm-tabelle tr.ich .plus { color: var(--wm-bg); }
+/* Eigene Zeile nur leicht gelb getoent (Julius 15.12.: Gelb zu dominant, kollidiert mit „Gelb = Tagessieger“).
+   Deckend gemischt, weil die erste Spalte beim Scrollen ueber den anderen liegt. */
+.wm-tabelle tr.ich td { background: #243f17 !important; }
+.wm-tabelle tr.ich td:first-child { box-shadow: inset 3px 0 0 var(--wm-gold), 6px 0 6px -6px rgba(0,0,0,.7); }
+.wm-tabelle tr.ich .wm-tc.exakt { background: #3d5a13 !important; }
 .wm-tabelle .plus { color: var(--wm-gold); font-weight: 800; }
 .wm-tabelle .wm-tagsieg { color: var(--wm-gold); font-weight: 800; }
-.wm-tabelle tr.ich .wm-tagsieg { color: #8a1a00; }
 .wm-tkopf { margin: 0 0 4px; font-size: 12px; color: var(--wm-leise); }
 /* Tabelle (Rangliste) als dichte Zeilen */
 .wm-rang { gap: 0; border-top: 2px solid var(--wm-linie); }
 .wm-rz { min-height: 48px; gap: 8px; padding: 4px 12px; border-radius: 0; border: 0; border-bottom: 1px solid var(--wm-linie); background: var(--wm-bg); }
-.wm-rz.ich { border: 0; border-bottom: 1px solid var(--wm-linie); background: var(--wm-gold); color: var(--wm-bg); }
-.wm-rz.ich .wm-rn small, .wm-rz.ich .wm-rn em, .wm-rz.ich .plus, .wm-rz.ich .wm-bw { color: var(--wm-bg); }
-.wm-rz.ich .wm-bez { color: var(--wm-bg); border-color: var(--wm-bg); }
+.wm-rz.ich { border: 0; border-bottom: 1px solid var(--wm-linie); background: #243f17; box-shadow: inset 3px 0 0 var(--wm-gold); }
 .wm-rkopf { min-height: 32px; font-size: 12px; font-weight: 700; color: var(--wm-leise); background: transparent; }
 .wm-rkopf .wm-pl, .wm-rkopf .wm-zahl { font: 700 12px var(--font-body); }
 .wm-pl { font-size: 18px; width: 30px; text-align: right; }
 .wm-rz.erster .wm-pl { color: var(--wm-gold); }
-.wm-rz.ich.erster .wm-pl { color: var(--wm-bg); }
 .wm-bw { width: 30px; flex: none; font-size: 12px; font-weight: 700; }
 .wm-bw.hoch { color: var(--wm-gruen); }
 .wm-bw.runter { color: var(--wm-rot); }
@@ -13526,7 +13523,6 @@ html.in-wm, html.in-wm body { background: #062a1a; }
 /* Vorlaeufige Punkte waehrend ein Spiel laeuft (Julius 14.12.) */
 .wm-tc.vorl sub, .wm-tz-fest b.vorl sub, .wm-tippzeile i.vorl { color: var(--wm-gold); }
 .wm-tc.vorl sub::after, .wm-tz-fest b.vorl sub::after, .wm-tippzeile i.vorl::after { content: '•'; margin-left: 1px; animation: wm-vorl 1.6s ease-in-out infinite; }
-.wm-tabelle tr.ich .wm-tc.vorl sub { color: inherit; }
 .wm-live-p { color: var(--wm-gold); font-style: normal; font-weight: 700; }
 @keyframes wm-vorl { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .wm-tc.vorl sub::after, .wm-tz-fest b.vorl sub::after, .wm-tippzeile i.vorl::after { animation: none; } }
