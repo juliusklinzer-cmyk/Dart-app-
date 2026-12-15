@@ -229,6 +229,32 @@ async function main() {
       gleich(await Z.zusatz(), [], 'zweiter Durchgang gleich danach: nichts (Takte)');
       zdb.close();
     }
+    /* 15.12.: Spiel hing auf dem letzten Live-Stand, weil Bzzoiro das Ende spaet meldete.
+       Der Plan-Abgleich muss den Endstand trotz Live-Stand holen, und zwar alle 5 Min. */
+    {
+      const zdb = new DatabaseSync(':memory:');
+      for (const f of ['030_wm_konfig.sql', '031_wm_bz.sql', '033_wm_bilder.sql']) zdb.exec(fs.readFileSync(path.join(ROOT, 'server', 'migrations', f), 'utf8'));
+      const spLive = W.baueSpiele(d, new Map([['r1-28', { saetze_a: 2, saetze_b: 1, live: 1, legs_a: 1, legs_b: 0 }]]));
+      let tz = Date.parse('2026-12-14T21:30:00+01:00');
+      const imp = [];
+      const fertig = { id: 950, player1: { id: 11, name: 'Haruki Muramatsu' }, player2: { id: 12, name: 'Kim Huybrechts' }, status: 'finished', player1_sets: 1, player2_sets: 3 };
+      const ant = {
+        'tournaments/?limit=100&offset=0': { results: [{ id: 213, name: 'PDC World Championship 26/27' }] },
+        'matches/?tournament=213&limit=100&offset=0': { count: 1, next: null, results: [Object.assign({}, fertig, { status: 'inprogress', player1_sets: 1, player2_sets: 2 })] }
+      };
+      const Z = wmLive({ db: zdb, wmId: d.id, spiele: () => spLive, jetzt: () => tz, eintragImportieren: (e) => imp.push(e),
+        holeJson: async (pfad) => { if (!ant[pfad]) { const f = new Error('HTTP 404 ' + pfad); f.status = 404; throw f; } return ant[pfad]; } });
+      Z.schluesselSetzen('test-schluessel-1234567890');
+      await Z.zusatz();
+      ok(!imp.some((e) => !e.live && e.sa != null), 'solange Bzzoiro "laeuft" meldet: kein Endstand');
+      ant['matches/?tournament=213&limit=100&offset=0'] = { count: 1, next: null, results: [fertig] };
+      tz += 6 * 60e3;
+      const lauf = await Z.zusatz();
+      ok(lauf.includes('plan'), 'Plan-Abgleich nach 5 Min. wieder dran, solange ein Spiel live ist');
+      const fe = imp.find((e) => !e.live && e.sa != null);
+      ok(fe && fe.a === 'Haruki Muramatsu' && fe.sa === 1 && fe.sb === 3, 'Endstand ersetzt den haengenden Live-Stand');
+      zdb.close();
+    }
     const vorher = rufe.length;
     const L2 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => Date.parse('2026-12-14T09:00:00+01:00'), eintragImportieren: () => {}, holeJson: async () => { rufe.push(['?']); return []; } });
     await L2.takt();
