@@ -100,7 +100,7 @@ function migrationAlterStand(tmp) {
   sich.close();
 
   gleich(zaehlen(db), vorher, 'nach der Migration: in keiner Tabelle fehlt eine Zeile');
-  gleich(db.prepare('SELECT id, name, sdm_name, status FROM teams').all().map((r) => ({ ...r })), [{ id: 'blink180', name: 'Blink 180', sdm_name: 'Blink 180', status: 'aktiv' }], 'genau ein Team: Blink 180');
+  gleich(db.prepare("SELECT id, name, sdm_name, status FROM teams WHERE status != 'intern'").all().map((r) => ({ ...r })), [{ id: 'blink180', name: 'Blink 180', sdm_name: 'Blink 180', status: 'aktiv' }], 'genau ein Team: Blink 180 (das interne Team des WM-Tippspiels zaehlt nicht)');
   for (const t of ['users', 'games', 'tournaments', 'liga_zusagen', 'kasse', 'kasse_konfig', 'liga_tabelle', 'liga_empfaenger', 'liga_tage', 'live_games', 'online_lobbys', 'einladungen']) {
     const r = db.prepare('SELECT COUNT(*) c, SUM(team_id = \'blink180\') b FROM ' + t).get();
     ok(r.c > 0 && r.b === r.c, t + ': alle ' + r.c + ' Zeilen gehoeren zu Blink 180');
