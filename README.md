@@ -1831,7 +1831,7 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
   Rolle außer Gast dazu); nur ein Admin ändert sie, der letzte Admin kann sich nicht
   herabstufen. Danach wie bisher Ligaspiel-Voreinstellungen, Spielbericht und Kasse.
   Das Zahnrad in der Liga führt hierher.
-- **Spiel:** Finish (Lieblingsgruppe, beste Finishes ermitteln, Finish-Tabelle
+- **Spiel:** Finish (Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
   „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
   Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur an
@@ -1879,8 +1879,8 @@ Statistik: wer das Profil nicht pflegen darf, landet in der Einzelstatistik.
 **Das Profil** (Entwurf „Profil“, Oktober 2026) trägt denselben Kopf: oben der
 **Spielerausweis** (Foto mit Kamera-Knopf, Name in Plakatschrift, echter Name,
 Chips für Status, „seit“, Bilanz und Turniersiege, „Profil bearbeiten“, die Form
-der letzten zehn Spiele), darunter drei Kacheln: **Finish-Weg · Lieblingsgruppe**
-(siehe Checkout-Engine unten), die Links **Statistik** („Meine Stats“ legt das Dashboard
+der letzten zehn Spiele), darunter drei Kacheln: **Finish-Weg**
+(übliche Checkout-Tabelle und „Finish-Tabelle anpassen“, siehe Finish-Wege unten), die Links **Statistik** („Meine Stats“ legt das Dashboard
 der Person – Filter, Kennzahlen, Diagramme, Liga-Bilanz, weitere Spielarten und
 „Alle Zahlen“, dasselbe wie im Reiter Statistik › Einzel – als Tafel über die Kacheln,
 „Fertig“ schließt sie) und **Liga-Statistik** (springt in Liga › Statistik),
@@ -2719,6 +2719,23 @@ Condensed** für alle großen Zahlen, **Barlow** für Fließtext. Sie liegen unt
 Offline-Betrieb brechen und bei jedem Start die IP jedes Mitspielers an Google
 schicken. Nur die Latin-Teilmenge, zusammen 128 KB. Neu holen mit
 `node tools/fetch-fonts.mjs`, danach `CACHE` in `sw.js` hochzählen.
+
+**Seit 15.12.2026 (Julius, nach vielen Beschwerden über unkonventionelle Wege) gilt für
+alle die übliche Checkout-Tabelle.** Vorlage ist die Tabelle von Guido Wessendorf
+(https://www.uni-muenster.de/IT.GuidoWessendorf/checkout.html, in Anlehnung an „How the
+Pros Do It“ von Ken Berman): `docs/finishwege/standard.txt` trägt für 41 bis 170 die
+„Variante 1“ als Weg mit drei Darts und die Spalte „mit 2 Darts“ als Weg mit zwei Darts
+(wo sie leer ist: Variante 1, soweit sie mit zwei Darts auskommt, sonst ihre ersten beiden
+Darts als Stellwurf); mit einem Dart in der Hand steht der erste Dart der Variante 1. Bei
+„16/8“ oder „D16/D20“ gilt das erste Feld. Reste bis 40 und die Reste ohne Finish (159,
+162, 163, 165, 166, 168, 169) sind unverändert. Die Lieblingsgruppe, „Meine besten
+Finishes ermitteln“, die Spielweise und die Alternativen laut Modell sind aus der
+Oberfläche genommen; ihre Daten (`p.dbl`, `p.finish.gruppen/tabelle/…`) bleiben am Profil
+und am Server liegen, werden aber nicht mehr gelesen. Wer einen Rest anders spielt, trägt
+seinen Weg in **Finish-Tabelle anpassen** ein (je Rest für 3, 2 und 1 Dart; geprüft werden
+nur Summe, Doppel am Ende und beim Stellwurf alle Darts der Hand). Die Abschnitte unten zu
+Lieblingsgruppe, Engine und Dialog beschreiben den Stand davor; Engine und Tabellen je
+Lieblingsdoppel liegen noch im Code, die App ruft sie nicht mehr auf.
 
 **Finish-Wege** kommen seit Oktober 2026 aus festen Tabellen (`docs/finishwege/`,
 Beschreibung in `docs/finishwege.md`): je Lieblingsdoppel und ohne Favorit steht für

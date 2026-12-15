@@ -46,8 +46,9 @@ Tests: `npm test`; bei Build-relevanten Änderungen zusätzlich
 3. **Round the World**: Sprungregeln wie in README beschrieben.
 4. **Checkout-Solver** (`js/checkout.js`): deckt Rest 2–170 ab, liefert nie
    einen Weg, der nicht auf einem Double endet, und nie mehr Darts als
-   verfügbar. Stichproben gegen die gängige Tabelle: 170 → T20 T20 Bull,
-   141 → T20 T19 D12, 121 → T20 T15 D8, 99 → T20 19 D10. Bei
+   verfügbar. Stichproben gegen die Vorlage (Tabelle von Guido Wessendorf, siehe
+   README „Finish-Wege“): 170 → T20 T20 Bull, 141 → T20 T19 D12,
+   121 → T20 T11 D14, 99 → T19 10 D16. Bei
    Solver-Änderungen: mehrere Reste selbst nachrechnen, nicht dem Kommentar
    glauben.
 5. **Undo**: macht genau EINEN Schritt rückgängig, über Aufnahmegrenzen und

@@ -878,43 +878,47 @@ async function main() {
         (await julius.page.evaluate(() => window.__dart.state().history.length)) > 0);
 
     });
-    await gruppe('Lieblingsdoppel reist mit dem Account', async () => {
-      /* Seit dem Profil-Umbau waehlt man die Lieblingsgruppe im eigenen
-         Spielerausweis (Kachel "Finish-Weg"), nicht mehr in einem Dialog:
-         Kette antippen, Gruppe waehlen, OK. Gespeichert wird sofort. */
-      const gruppeWaehlen = async (g, wert) => {
-        await navSetup(g);
-        await einstBereich(g, 'spiel');
-        await g.page.waitForSelector('#screen-einst.active [data-action="profil-gruppen"]', { timeout: 10000 });
-        await g.page.locator('#screen-einst [data-action="profil-gruppen"]').first().click();
-        await g.page.locator('[data-action="profil-gruppe"][data-value="' + wert + '"]').click();
-        await g.page.locator('[data-action="profil-gruppen-ok"]').click();
-      };
-      await gruppeWaehlen(julius, 'D16');
-      check('lokal gesetzt',
-        await warteBis(julius.page, (id) => window.__dart.profile(id).dbl === 16, juliusId));
-      check('und beim Server angekommen', await warteBis(julius.page, async () => {
+    await gruppe('Eigene Finish-Wege reisen mit dem Account', async () => {
+      /* Seit 15.12.2026 gibt es keine Lieblingsgruppe mehr: fuer alle gilt die
+         uebliche Checkout-Tabelle, eigene Wege je Rest stehen in der
+         Finish-Tabelle (p.finish.eigene) und gehoeren zum Account. */
+      await navSetup(julius);
+      await einstBereich(julius, 'spiel');
+      await julius.page.waitForSelector('#screen-einst.active [data-action="profil-tabelle"]', { timeout: 10000 });
+      check('Einstellungen › Spiel: Finish-Tabelle ja, Lieblingsgruppe und Ermitteln nein',
+        (await julius.page.locator('#screen-einst [data-action="profil-gruppen"]').count()) === 0 &&
+        (await julius.page.locator('#screen-einst [data-action="finish-ermitteln"]').count()) === 0);
+      await julius.page.evaluate((id) => {
+        const D = window.__dart, p = D.profile(id);
+        p.finish = p.finish || { gruppen: [] };
+        p.finish.eigene = { 81: 'T15 D18||' };
+        p.finish.eigeneNr = (p.finish.eigeneNr || 0) + 1;
+        window.DartKonto.profilGeaendert(id);
+        D.save();
+      }, juliusId);
+      check('der eigene Weg ist beim Server angekommen', await warteBis(julius.page, async () => {
         const r = await fetch('/api/me', { headers: { 'X-Darts-App': '1' } });
-        return (await r.json()).nutzer.dbl === 16;
+        return JSON.stringify((await r.json()).nutzer.finish || {}).includes('T15 D18');
       }));
-      /* Tobis Geraet ist an dieser Stelle abgemeldet – gepruet wird deshalb
-         am Kader, den der Server ausliefert. Genau den holt sich jedes andere
-         Geraet beim Abgleich. */
-      check('es steht im Kader, den alle anderen bekommen', await julius.page.evaluate(async (id) => {
+      /* Tobis Geraet ist an dieser Stelle abgemeldet – geprueft wird deshalb
+         am Kader, den der Server ausliefert. */
+      check('er steht im Kader, den alle anderen bekommen, und nur bei Julius', await julius.page.evaluate(async (id) => {
         const r = await fetch('/api/users', { headers: { 'X-Darts-App': '1' } });
         const kader = (await r.json()).nutzer;
-        return kader.find((n) => n.id === id).dbl === 16;
-      }, juliusId));
-      check('Tobis Vorliebe bleibt davon unberuehrt', await julius.page.evaluate(async (id) => {
-        const r = await fetch('/api/users', { headers: { 'X-Darts-App': '1' } });
-        const kader = (await r.json()).nutzer;
-        return kader.filter((n) => n.id !== id).every((n) => !n.dbl);
+        return JSON.stringify(kader.find((n) => n.id === id).finish || {}).includes('T15 D18') &&
+          kader.filter((n) => n.id !== id).every((n) => !JSON.stringify(n.finish || {}).includes('T15 D18'));
       }, juliusId));
       check('fremde Profile gibt es hier gar nicht zu bearbeiten',
         (await julius.page.locator('#roster .edit').count()) === 0);
-      await gruppeWaehlen(julius, '');
-      check('zuruecksetzen auf "egal" geht auch',
-        await warteBis(julius.page, (id) => !window.__dart.profile(id).dbl, juliusId));
+      await julius.page.evaluate((id) => {
+        const D = window.__dart, p = D.profile(id);
+        p.finish.eigene = {}; p.finish.eigeneNr = (p.finish.eigeneNr || 0) + 1;
+        window.DartKonto.profilGeaendert(id); D.save();
+      }, juliusId);
+      check('und laesst sich wieder loeschen', await warteBis(julius.page, async () => {
+        const r = await fetch('/api/me', { headers: { 'X-Darts-App': '1' } });
+        return !JSON.stringify((await r.json()).nutzer.finish || {}).includes('T15 D18');
+      }));
 
     });
     await gruppe('Gäste', async () => {

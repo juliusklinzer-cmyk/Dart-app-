@@ -1,5 +1,10 @@
 # Darts Finish-Wege nach Lieblingsdoppel
 
+> Stand 15.12.2026: `standard.txt` ist jetzt die übliche Checkout-Tabelle nach Guido
+> Wessendorf (https://www.uni-muenster.de/IT.GuidoWessendorf/checkout.html) und gilt für
+> alle; die Tabellen je Lieblingsdoppel fragt die App nicht mehr ab. Näheres im README
+> unter „Finish-Wege“. Der Rest dieser Datei beschreibt die Tabellen vom Oktober 2026.
+
 Checkout-Tabellen für die Checkout Engine (von Julius geliefert, Oktober 2026).
 Für jeden Favoriten (in der App wählbar sind D20, D16, D18, D12, D14 und Bull; D8, D10,
 D6 und D4 liegen nur als Tabellen bereit) steht in

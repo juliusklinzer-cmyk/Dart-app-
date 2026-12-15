@@ -930,9 +930,10 @@ check('der Spielerausweis zeigt Name, Status-Chip und die Form der letzten Spiel
   (await page.locator('#profile-detail .pa-ausweis .pa-name').count()) === 1 &&
   (await text('#profile-detail .pa-chip.status')).toLowerCase() === 'mitglied' &&
   (await page.locator('#profile-detail .pa-form .form').count()) > 0);
-check('die Kachel Finish-Weg nennt die Lieblingsgruppe und bietet das Ermitteln an',
-  (await text('#profile-detail .pa-finish')).toLowerCase().includes('lieblingsgruppe') &&
-  (await page.locator('#profile-detail [data-action="finish-ermitteln"]').count()) === 1);
+check('die Kachel Finish-Weg bietet die Finish-Tabelle an, ohne Lieblingsgruppe und ohne Ermitteln',
+  (await text('#profile-detail .pa-finish')).includes('übliche Checkout-Weg') &&
+  (await page.locator('#profile-detail [data-action="profil-tabelle"]').count()) === 1 &&
+  (await page.locator('#profile-detail [data-action="finish-ermitteln"]').count()) === 0);
 check('ohne Konto gibt es keine Konto-Kachel', (await page.locator('#profile-detail .pa-konto').count()) === 0);
 await page.locator('[data-action="profil-stats"]').click();
 check('"Alle Stats" legt die Statistik-Tafel ueber die Kacheln', await visible('#profile-detail .pa-panel'));
@@ -3797,21 +3798,20 @@ await setMult(1);
 
 });
 
-await gruppe('Lieblingsdoppel: der Finish-Vorschlag stellt darauf', async () => {
+await gruppe('Finish-Wege: die uebliche Checkout-Tabelle', async () => {
 /* Erst der Rechenkern allein – so ist bei einem Fehlschlag sofort klar, ob
    die Regel falsch ist oder nur die Anzeige. */
 weg = (rest, dbl) => page.evaluate(([r, d]) => window.Checkout.suggest(r, 3, d).join(' '), [rest, dbl]);
-check('ohne Vorliebe bleibt alles wie bisher', (await weg(140, null)) === 'T20 T20 D10', await weg(140, null));
-check('mit D16 wird auf D16 gestellt', (await weg(140, 16)) === 'T20 T16 D16', await weg(140, 16));
-check('auch beim kleinen Rest (41)', (await weg(41, 16)) === 'S9 D16', await weg(41, 16));
-check('Bull ist kein Favorit mehr: wer Bull eingestellt hatte, bekommt den Standardweg', (await weg(60, 25)) === 'S20 D20', await weg(60, 25));
-check('D18-Fan: 96 bleibt T20 D18, 63 wird T9 D18', (await weg(96, 18)) === 'T20 D18' && (await weg(63, 18)) === 'T9 D18', (await weg(63, 18)));
-check('D20-Fan: 61 wird T7 D20 (Tabelle), 108 endet auf D20', (await weg(61, 20)) === 'T7 D20' && (await weg(108, 20)) === 'T19 S11 D20', (await weg(61, 20)) + ' / ' + (await weg(108, 20)));
-check('ohne Favorit: 84 geht ueber Bull D17, 170 ueber T20 T20 Bull', (await weg(84, null)) === 'BULL D17' && (await weg(170, null)) === 'T20 T20 BULL');
-/* Gleich gute Wege aufs selbe Doppel: lieber T19 und eine grosse Zahl als
-   T20 und ein Stellwurf auf die kleinen Felder unten. */
-check('99 auf D16: T19 10 D16 statt T20 7 D16', (await weg(99, 16)) === 'T19 S10 D16', await weg(99, 16));
-check('das Doppel bleibt dabei das Lieblingsdoppel (108 auf D20)', (await weg(108, 20)).endsWith('D20'), await weg(108, 20));
+check('ohne eigene Eintraege gilt die uebliche Tabelle', (await weg(140, null)) === 'T20 T20 D10', await weg(140, null));
+check('Stichproben gegen die Vorlage: 170, 141, 121, 99', (await weg(170, null)) === 'T20 T20 BULL' && (await weg(141, null)) === 'T20 T19 D12' && (await weg(121, null)) === 'T20 T11 D14' && (await weg(99, null)) === 'T19 S10 D16', [await weg(170, null), await weg(141, null), await weg(121, null), await weg(99, null)].join(' / '));
+check('84 = T20 D12, 82 = Bull D16, 61 = T15 D8, 56 = T16 D4, 50 = 10 D20', (await weg(84, null)) === 'T20 D12' && (await weg(82, null)) === 'BULL D16' && (await weg(61, null)) === 'T15 D8' && (await weg(56, null)) === 'T16 D4' && (await weg(50, null)) === 'S10 D20', [await weg(84, null), await weg(82, null), await weg(61, null), await weg(56, null), await weg(50, null)].join(' / '));
+check('mit zwei Darts in der Hand die Spalte "mit 2 Darts": 101 = T17 Bull, 90 = T18 D18, 67 = T17 D8 (mit dreien T20 9 D16, T20 D15, T9 D20)', await page.evaluate(() => {
+  const C = window.Checkout, w = (r, n) => C.suggest(r, n, null).join(' ');
+  return w(101, 2) === 'T17 BULL' && w(90, 2) === 'T18 D18' && w(67, 2) === 'T17 D8' && w(101, 3) === 'T20 S9 D16' && w(90, 3) === 'T20 D15' && w(67, 3) === 'T9 D20';
+}));
+/* Die Tabellen je Lieblingsdoppel liegen noch im Solver (die App fragt sie
+   nicht mehr ab) - der Rechenkern dazu bleibt geprueft. */
+check('Solver: mit D16 wird auf D16 gestellt', (await weg(140, 16)) === 'T20 T16 D16', await weg(140, 16));
 /* Die Tabellen muessen in sich stimmen: jeder Weg addiert sich zum Rest,
    endet auf einem Doppel und braucht nie mehr Darts als der Standardweg;
    ein Stellwurf stellt auf eine Zahl, die mit drei Darts zu finishen ist. */
@@ -3872,27 +3872,14 @@ kal = await page.evaluate(() => window.Checkout.rechnen({ eingabe: { avg: 60, fa
 check('aus Average und Wurftests entsteht ein Profil (60er Average: rund 16 mm Streuung, Doppel 1,09, Bull 0,96)',
   kal.n === 169 && Math.abs(kal.sx - 16.2) < 0.5 && Math.abs(kal.sy - 17.05) < 0.5 && Math.abs(kal.fd - 1.089) < 0.05 && Math.abs(kal.fb - 0.955) < 0.05, JSON.stringify(kal));
 
-// Und jetzt durch die Oberflaeche: einstellen, speichern, im Spiel sehen.
+// Und jetzt durch die Oberflaeche: auch wer frueher eine Lieblingsgruppe
+// gewaehlt hatte, sieht im Spiel den ueblichen Weg.
 await page.evaluate(() => window.__dart.setScreen('setup'));
 dblId = await page.evaluate(() => window.__dart.activeProfiles()[0].id);
-/* Ohne Server gibt es kein Konto -- den Profil-Dialog erreicht man hier
-   ueber die Spielerliste. */
-await page.evaluate(() => window.__dart.setScreen('players'));
-await profilOeffnen('.player-card[data-id="' + dblId + '"]');
-/* Die Gruppe waehlt man in der Kachel Finish-Weg: Kette antippen, Gruppe, OK. */
-check('voreingestellt ist "egal"', (await text('#profile-detail .pa-kette')).toLowerCase().includes('egal'));
-await page.locator('[data-action="profil-gruppen"]').first().click();
-await page.locator('[data-action="profil-gruppe"][data-value="D16"]').click();
-await page.locator('[data-action="profil-gruppen-ok"]').click();
-check('die Wahl steht im Profil',
-  await page.evaluate((id) => window.__dart.profile(id).dbl === 16, dblId));
-await page.reload();
-await page.waitForFunction(() => !!window.__dart);
-check('und ueberlebt einen Neustart',
-  await page.evaluate((id) => window.__dart.profile(id).dbl === 16, dblId));
-
 await page.evaluate((id) => {
-  const D = window.__dart, S = D.state();
+  const D = window.__dart, S = D.state(), p = D.profile(id);
+  p.dbl = 16; p.finish = { gruppen: ['D16'] };
+  D.save();
   S.game = null;
   S.lineup = [id];
   D.setScreen('setup');
@@ -3903,140 +3890,40 @@ await page.locator('#settings-501 [data-action="eingabe"][data-value="0"]').clic
 await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
 await typeScore(161);   // 301 - 161 = 140
-check('die Felder zeigen den Weg auf das Lieblingsdoppel',
-  (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D16'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
-check('und nicht mehr den allgemeinen',
-  !(await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D10'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
+check('die Felder zeigen den ueblichen Weg (T20 T20 D10)',
+  (await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D10'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
+check('und nicht den auf das fruehere Lieblingsdoppel',
+  !(await text('#lz-spiel .lz-karte.aktiv .lz-weg')).includes('D16'), await text('#lz-spiel .lz-karte.aktiv .lz-weg'));
+await page.evaluate((id) => { const D = window.__dart; D.profile(id).dbl = null; D.profile(id).finish = null; D.save(); }, dblId);
 
 /* ---------- Checkout-Engine, Phase 2: Lieblingsgruppe und eigene Tabelle im Profil ---------- */
 });
 
-await gruppe('Finish-Engine im Profil: Gruppe, "Meine besten Finishes ermitteln", eigene Tabelle', async () => {
-/* Altbestand: aus dem einzelnen Lieblingsdoppel wird beim Laden die Gruppe
-   seiner Halbierungskette (8 -> D16, 10 -> D20). */
+await gruppe('Altbestand: Lieblingsdoppel und gerechnete Tabelle bleiben liegen, gelten aber nicht mehr', async () => {
+/* Die Migration vom einzelnen Lieblingsdoppel zur Gruppe laeuft weiter (alte
+   Staende laden ohne Absturz), die Werte werden nur nicht mehr gelesen. */
 await page.evaluate(() => {
   const S = window.__dart.state();
+  S.game = null;
   S.profiles.push({ id: 'mig8', name: 'Acht', avatar: null, hue: 40, created: Date.now(), dbl: 8 });
-  S.profiles.push({ id: 'mig10', name: 'Zehn', avatar: null, hue: 60, created: Date.now(), dbl: 10 });
+  S.profiles.push({ id: 'mig10', name: 'Zehn', avatar: null, hue: 60, created: Date.now(), dbl: 10, finish: { gruppen: ['D20'], avg: 60, spielweise: 'checkout', tabelle: { 140: 'T20 T16 D16|T20 T16 >32|T20 >80' }, tabelleCheckout: { 140: 'T20 T16 D16|T20 T16 >32|T20 >80' }, stand: 1 } });
   window.__dart.save();
 });
 await page.reload();
 await page.waitForFunction(() => !!window.__dart);
-check('altes Lieblingsdoppel 8 wird zur Gruppe D16 (Doppel 16), 10 zur Gruppe D20', await page.evaluate(() => {
+check('ein alter Stand mit Lieblingsdoppel und gerechneter Tabelle laedt, die Daten bleiben am Profil', await page.evaluate(() => {
   const a = window.__dart.profile('mig8'), b = window.__dart.profile('mig10');
-  return a.finish.gruppen.join() === 'D16' && a.dbl === 16 && b.finish.gruppen.join() === 'D20' && b.dbl === 20;
+  return !!a && !!b && a.name === 'Acht' && b.finish.avg === 60 && !!b.finish.tabelle;
 }));
+check('im Spiel gilt fuer beide die uebliche Tabelle (140 = T20 T20 D10)', await page.evaluate(() =>
+  ['mig8', 'mig10'].every((id) => window.Checkout.suggest(140, 3, window.__dart.lieblingsDoppel(id, { checkout: true })).join(' ') === 'T20 T20 D10')));
 await page.evaluate(() => { const S = window.__dart.state(); S.profiles = S.profiles.filter((p) => p.id !== 'mig8' && p.id !== 'mig10'); window.__dart.save(); });
-/* Die Gruppe aus dem Dialog (D16) steht als Kette in der Kachel. */
 await page.evaluate(() => window.__dart.setScreen('players'));
 await profilOeffnen('.player-card[data-id="' + dblId + '"]');
-check('die Kachel zeigt die Kette der Gruppe D16 und die Standardtabelle',
-  (await text('#profile-detail .pa-kette')).replace(/\s+/g, ' ').includes('16 · 8 · 4 · 2 · 1') &&
-  (await text('#profile-detail .pa-finish')).includes('Standardtabelle für D16'), await text('#profile-detail .pa-finish'));
-/* Gruppenwahl in der Kachel: zweite Gruppe dazu, dann wieder weg. */
-await page.locator('[data-action="profil-gruppen"]').first().click();
-await page.locator('[data-action="profil-gruppe"][data-value="D20"]').click();
-check('eine zweite Gruppe kommt hinter die erste', await page.evaluate((id) => window.__dart.finishGruppen(window.__dart.profile(id)).join() === 'D16,D20', dblId));
-await page.locator('[data-action="profil-gruppe"][data-value="D20"]').click();
-await page.locator('[data-action="profil-gruppen-ok"]').click();
-check('nochmal antippen nimmt sie wieder weg, das Doppel der Hauptgruppe bleibt',
-  await page.evaluate((id) => window.__dart.finishGruppen(window.__dart.profile(id)).join() === 'D16' && window.__dart.profile(id).dbl === 16, dblId));
-/* Der Dialog: Gruppen, Average (vorbelegt aus den Spielen), vier Wurftests
-   (hier uebersprungen), Spielweise, dann rechnet die Engine und zeigt die
-   Unterschiede. Erst "Übernehmen" speichert. */
-await page.locator('[data-action="finish-ermitteln"]').click();
-check('Schritt 1 zeigt die Gruppen, D16 ist als Hauptgruppe markiert',
-  (await text('#overlay')).includes('Schritt 1 von 4') &&
-  (await page.locator('[data-action="fi-gruppe"][data-value="D16"].active .dl-k').innerText()).trim() === '1');
-await page.locator('[data-action="fi-weiter"]').click();
-avgVor = await page.locator('[data-role="fi-avg"]').inputValue();
-check('Schritt 2 belegt den Average aus den gespielten Spielen vor', /^\d+(,\d)?$/.test(avgVor), avgVor);
-await page.locator('[data-role="fi-avg"]').fill('500');
-await page.locator('[data-action="fi-weiter"]').click();
-check('ein unsinniger Average wird abgewiesen', (await text('#overlay')).includes('zwischen 30 und 120'));
-await page.locator('[data-role="fi-avg"]').fill('60');
-await page.locator('[data-action="fi-weiter"]').click();
-check('Schritt 3: der erste Wurftest sind 10 Darts auf T20, Weiter erst nach 10 gezaehlten Darts',
-  (await text('#overlay')).includes('10 Darts auf T20') && (await page.locator('[data-action="fi-weiter"]').isDisabled()));
-await page.locator('[data-action="fi-zaehl"][data-kat="treffer"][data-d="1"]').click();
-check('gezaehlt wird mit Plus und Minus', (await page.locator('.fi-zeile').first().locator('.fi-n').innerText()).trim() === '1' &&
-  (await text('#overlay')).includes('Noch 9 Darts'));
-await page.locator('[data-action="fi-test-weg"]').click();
-check('Ueberspringen fuehrt zum Doppel-Test der Hauptgruppe', (await text('#overlay')).includes('10 Darts auf D16'));
-await page.locator('[data-action="fi-test-weg"]').click();
-check('dann Bull', (await text('#overlay')).includes('10 Darts auf Bull'));
-await page.locator('[data-action="fi-test-weg"]').click();
-check('dann T16', (await text('#overlay')).includes('10 Darts auf T16'));
-await page.locator('[data-action="fi-test-weg"]').click();
-check('Schritt 4 fragt die Spielweise, Aufnahmen ist vorgewaehlt',
-  (await text('#overlay')).includes('Schritt 4 von 4') && (await page.locator('[data-action="fi-spielweise"][data-value="aufnahmen"].active').count()) === 1);
-await page.locator('[data-action="fi-spielweise"][data-value="auto"]').click();
-await page.locator('[data-action="fi-weiter"]').click();
-await page.waitForSelector('[data-action="fi-uebernehmen"]', { timeout: 90000 });
-fiErg = await text('#overlay');
-check('die Engine rechnet und zeigt "Das ändert sich für dich" mit der Streuung',
-  fiErg.toLowerCase().includes('das ändert sich für dich') && /Streuung \d+ × \d+ mm/.test(fiErg), fiErg.slice(0, 160));
-check('noch ist nichts gespeichert', await page.evaluate((id) => !window.__dart.profile(id).finish.tabelle, dblId));
-await page.locator('[data-action="fi-uebernehmen"]').click();
-fiStand = await page.evaluate((id) => {
-  const p = window.__dart.profile(id), f = p.finish;
-  return { n: Object.keys(f.tabelle || {}).length, nc: Object.keys(f.tabelleCheckout || {}).length, avg: f.avg, sw: f.spielweise, stand: f.stand > 0,
-    sx: f.profil && f.profil.sigma_x, fav: f.profil && f.profil.favoriten.join(), w140: f.tabelle[140], c140: f.tabelleCheckout[140],
-    ld: window.__dart.lieblingsDoppel(id).tabelle === f.tabelle, ldc: window.__dart.lieblingsDoppel(id, { checkout: true }).tabelle === f.tabelleCheckout };
-}, dblId);
-check('Uebernehmen speichert Tabelle, Checkout-Variante, Average, Spielweise und Profil am Spieler',
-  fiStand.n === 169 && fiStand.nc === 169 && fiStand.avg === 60 && fiStand.sw === 'auto' && fiStand.stand &&
-  Math.abs(fiStand.sx - 16.2) < 0.5 && fiStand.fav === '16,8,4,2,1' && fiStand.w140 === 'T20 T16 D16|T20 T16 >32|T20 >80', JSON.stringify(fiStand));
-check('bei Spielweise "auto" liefert lieblingsDoppel je nach Lage die normale oder die Checkout-Tabelle', fiStand.ld && fiStand.ldc);
-check('die Kachel nennt jetzt die eigene Tabelle', (await text('#profile-detail .pa-finish')).includes('Eigene Tabelle vom'));
-/* Im Spiel: der Weg kommt aus der eigenen Tabelle. "auto" nimmt die
-   Checkout-Variante, sobald der Gegner im naechsten Besuch finishen kann. */
-fiGegner = await page.evaluate((id) => window.__dart.activeProfiles().map((p) => p.id).filter((x) => x !== id)[0], dblId);
-await page.evaluate(([id, g]) => {
-  const D = window.__dart, S = D.state();
-  S.game = null; S.lineup = [id, g]; D.setScreen('setup');
-}, [dblId, fiGegner]);
-await page.locator('[data-action="set-mode"][data-value="quick"]').click();
-await page.locator('#settings-501 [data-setting="start"] button[data-value="301"]').click();
-await page.locator('#settings-501 [data-action="eingabe"][data-value="0"]').click();
-await page.locator('[data-action="start-game"]').click();
-await bullOffGo();
-/* Wer anwirft, entscheidet das Ausbullen - deshalb den Spieler am Wurf lesen. */
-fiAmWurf = async () => page.evaluate(() => {
-  const n = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-k-name b');
-  return n ? n.textContent.trim() : '';
-});
-dblName = await page.evaluate((id) => window.__dart.profile(id).name, dblId);
-if ((await fiAmWurf()).toLowerCase() !== dblName.toLowerCase()) await typeScore(100);   // der andere wirft an: 201
-await typeScore(161);                                                                 // unser Spieler: 140
-if ((await fiAmWurf()).toLowerCase() !== dblName.toLowerCase()) await typeScore(100);   // der andere: 201 bzw. 101
-fiLage1 = await page.evaluate((id) => {
-  const D = window.__dart, p = D.profile(id);
-  const t = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-weg').textContent;
-  const gegnerRest = [...document.querySelectorAll('#lz-spiel .lz-karte:not(.aktiv) .lz-rest')].map((e) => e.textContent).join(' ');
-  return { t, w: p.finish.tabelle[140].split('|')[0], c: p.finish.tabelleCheckout[140].split('|')[0], gegnerRest };
-}, dblId);
-tokensDrin = (t, w) => w.split(' ').every((x) => t.includes(x));
-check('Gegner bei 201 oder 101: der Weg fuer 140 kommt aus der eigenen Tabelle (' + fiLage1.w + ')', tokensDrin(fiLage1.t, fiLage1.w), JSON.stringify(fiLage1));
-check('zur Kontrolle: der Weg aus der Checkout-Variante waere ein anderer oder derselbe, aber die Tabelle ist die eigene',
-  fiLage1.w.endsWith('D16'), fiLage1.w);
-/* Jetzt kann der Gegner finishen: Spielweise "auto" schaltet auf die
-   Checkout-Variante um. */
-await page.evaluate((id) => { window.__dart.profile(id).finish.tabelleCheckout[140] = 'T20 T20 D10|T20 T20 >20|T20 >80'; window.__dart.save(); }, dblId);
-await typeScore(0);     // unser Spieler laesst aus (bleibt 140)
-gRest = await page.evaluate(() => Number(document.querySelector('#lz-spiel .lz-karte.aktiv .lz-rest').textContent.replace(/\D/g, '')));
-await typeScore(gRest - 100);   // Gegner auf 100
-fiLage2 = await page.evaluate(() => document.querySelector('#lz-spiel .lz-karte.aktiv .lz-weg').textContent);
-check('Gegner bei 100: Spielweise "auto" nimmt die Checkout-Variante (T20 T20 D10)', tokensDrin(fiLage2, 'T20 T20 D10'), fiLage2);
-/* Aendert sich die Gruppe, passt die Tabelle nicht mehr: sie wird verworfen,
-   Average und Tests bleiben fuers Neu-Ermitteln. */
-check('eine andere Gruppe verwirft die Tabelle, der Average bleibt', await page.evaluate((id) => {
-  const D = window.__dart, p = D.profile(id);
-  const weg = D.finishGruppenSetzen(p, ['D20']);
-  return weg === true && !p.finish.tabelle && p.finish.avg === 60 && p.dbl === 20 && D.lieblingsDoppel(id).dbl === 20 && D.lieblingsDoppel(id).tabelle === null;
-}, dblId));
+check('die Kachel Finish-Weg hat keine Gruppenwahl und kein "Meine besten Finishes ermitteln" mehr',
+  (await page.locator('#profile-detail .pa-kette, #profile-detail [data-action="profil-gruppen"], #profile-detail [data-action="finish-ermitteln"]').count()) === 0 &&
+  (await text('#profile-detail .pa-finish')).includes('übliche Checkout-Weg'), await text('#profile-detail .pa-finish'));
 
-/* ---------- Phase 3: Finish-Tabelle ansehen und anpassen ---------- */
 });
 
 /* ---------- Dartvergleich im Profil (DRT-049, Zielprogramm und Vollbild DRT-051, Zielwahl und Lupe DRT-052) ---------- */
@@ -4208,31 +4095,27 @@ check('uebernehmeSpiele nimmt einen gueltigen fremden Vergleich und eine Runde d
 await page.locator('[data-action="profil-panel-zu"]').click();
 });
 
-await gruppe('Finish-Tabelle im Profil: Liste, Editor, Alternativen, eigene Eintraege', async () => {
+await gruppe('Finish-Tabelle im Profil: Liste, Editor, eigene Eintraege', async () => {
 await page.evaluate((id) => { const D = window.__dart; D.state().game = null; D.setScreen('players'); }, dblId);
 await profilOeffnen('.player-card[data-id="' + dblId + '"]');
 check('die Kachel bietet "Finish-Tabelle anpassen" an', (await text('[data-action="profil-tabelle"]')).includes('Finish-Tabelle anpassen'));
 await page.locator('[data-action="profil-tabelle"]').click();
-check('die Tafel listet alle Reste von 170 bis 2 mit dem Weg fuer drei Darts (Gruppe D20)',
+check('die Tafel listet alle Reste von 170 bis 2 mit dem ueblichen Weg fuer drei Darts',
   (await page.locator('.ft-zeile').count()) === 169 &&
   (await text('.ft-zeile[data-rest="81"]')).replace(/\s+/g, ' ').includes('T19 D12') &&
-  (await text('.ft-zeile[data-rest="169"]')).replace(/\s+/g, ' ').includes('auf 40'), await text('.ft-zeile[data-rest="81"]'));
+  (await text('.ft-zeile[data-rest="121"]')).replace(/\s+/g, ' ').includes('T20 T11 D14') &&
+  (await text('.ft-zeile[data-rest="169"]')).replace(/\s+/g, ' ').includes('auf 32'), await text('.ft-zeile[data-rest="121"]'));
 await page.locator('.ft-zeile[data-rest="81"]').click();
 check('der Editor zeigt 81 mit dem geltenden Weg in den Feldern',
   (await text('.ft-ed-rest')) === '81' && (await page.locator('.ft-slot').allInnerTexts()).filter((x) => x.trim() !== '·').join(' ').trim() === 'T19 D12', (await page.locator('.ft-slot').allInnerTexts()).join(' '));
-await page.waitForSelector('.ft-alt', { timeout: 60000 });
-check('die Engine liefert Alternativen mit Aufnahmen und Checkout-Chance, der beste Weg zuerst',
-  (await page.locator('.ft-alt').count()) >= 3 && (await text('.ft-alt >> nth=0')).includes('T19 D12') && /Aufn\. · \d+ %/.test(await text('.ft-alt >> nth=0')), await text('.ft-alt >> nth=0'));
-await page.waitForFunction(() => /beste Weg/.test(document.querySelector('.ft-check').textContent), null, { timeout: 30000 });
-check('der geltende Weg wird als bester Weg laut Modell erkannt, Uebernehmen ist aus',
-  (await page.locator('[data-action="tab-speichern"]').isDisabled()));
+check('keine Alternativen und kein Vergleich mit einem Modell mehr, der geltende Weg passt, Uebernehmen ist aus',
+  (await page.locator('.ft-alt, .ft-alts').count()) === 0 && (await text('.ft-check')).includes('Passt') && !/Modell|Aufnahmen|Checkout/.test(await text('.ft-check')) &&
+  (await page.locator('[data-action="tab-speichern"]').isDisabled()), await text('.ft-check'));
 /* Eigener Weg T15 D18 ueber das Tastenfeld: Triple 15, Double 18. */
 await page.locator('[data-action="tab-pad"][data-value="T15"]').click();
 await page.locator('[data-action="tab-seg"][data-value="D"]').click();
 await page.locator('[data-action="tab-pad"][data-value="D18"]').click();
-await page.waitForFunction(() => /Aufnahmen gegenüber/.test(document.querySelector('.ft-check').textContent), null, { timeout: 30000 });
-check('T15 D18 wird geprueft und mit dem besten Weg verglichen (Aufnahmen und Checkout-Chance)',
-  /\+0,0\d Aufnahmen gegenüber T19 D12 · Checkout \d+ % statt \d+ %/.test(await text('.ft-check')), await text('.ft-check'));
+check('T15 D18 wird geprueft (Summe, Doppel am Ende)', (await text('.ft-check')).includes('Passt: 81 Punkte, Schluss auf D18'), await text('.ft-check'));
 check('Uebernehmen ist jetzt moeglich', !(await page.locator('[data-action="tab-speichern"]').isDisabled()));
 await page.locator('[data-action="tab-speichern"]').click();
 await page.waitForTimeout(300);
@@ -4240,51 +4123,55 @@ tabEig = await page.evaluate((id) => {
   const D = window.__dart, p = D.profile(id), ld = D.lieblingsDoppel(id);
   return { eigene: p.finish.eigene, zeile: ld.tabelle[81], weg3: window.Checkout.suggest(81, 3, ld).join(' '), weg2: window.Checkout.suggest(81, 2, ld).join(' '), n: D.finishEigeneAnzahl(p), dbl: ld.dbl };
 }, dblId);
-check('der eigene Eintrag gilt nur fuer drei Darts, zwei Darts bleiben wie in der festen Tabelle',
-  tabEig.eigene[81] === 'T15 D18||' && tabEig.zeile === 'T15 D18|T19 D12|25 >56' && tabEig.weg3 === 'T15 D18' && tabEig.weg2 === 'T19 D12' && tabEig.n === 1 && tabEig.dbl === 20, JSON.stringify(tabEig));
+check('der eigene Eintrag gilt nur fuer drei Darts, zwei Darts bleiben wie in der ueblichen Tabelle',
+  tabEig.eigene[81] === 'T15 D18||' && tabEig.zeile === 'T15 D18|T19 D12|T19 >24' && tabEig.weg3 === 'T15 D18' && tabEig.weg2 === 'T19 D12' && tabEig.n === 1 && tabEig.dbl === null, JSON.stringify(tabEig));
 check('die Zeile traegt den Punkt fuer "angepasst" und der Filter zaehlt ihn',
   (await page.locator('.ft-zeile[data-rest="81"] .ft-punkt.an').count()) === 1 && (await text('[data-action="tab-filter"][data-value="eigene"]')).includes('1'));
 await page.locator('[data-action="tab-filter"][data-value="eigene"]').click();
 check('Filter "Angepasst" zeigt nur den einen Rest', (await page.locator('.ft-zeile').count()) === 1);
-/* Ein Weg, der kein Finish ist, obwohl eins geht: Warnung, aber erlaubt. Ein
-   Weg ohne Doppel am Ende: Fehler, Uebernehmen gesperrt. */
+/* Ein Stellwurf braucht alle Darts der Hand; ein Weg ohne Doppel am Ende
+   ist ein Fehler. Beides sperrt Uebernehmen. */
 await page.locator('[data-action="tab-slot"][data-i="1"]').click();
 await page.locator('[data-action="tab-seg"][data-value="S"]').click();
 await page.locator('[data-action="tab-pad"][data-value="20"]').click();
-await page.waitForFunction(() => /Deutlich schlechter/.test(document.querySelector('.ft-check').textContent), null, { timeout: 30000 });
-check('T15 20 (kein Finish, obwohl eins geht) wird als deutlich schlechter markiert',
-  (await text('.ft-check')).includes('kein Finish, obwohl eins möglich ist'));
+check('T15 20 (es bleiben 16 stehen, ein Dart ist noch frei) ist unvollstaendig, Uebernehmen gesperrt',
+  (await text('.ft-check')).includes('noch 1 Dart eintragen') && (await page.locator('[data-action="tab-speichern"]').isDisabled()), await text('.ft-check'));
+await page.locator('[data-action="tab-pad"][data-value="8"]').click();
+check('T15 20 8 (Stellwurf auf 8) geht', (await text('.ft-check')).includes('es bleiben 8 stehen') && !(await page.locator('[data-action="tab-speichern"]').isDisabled()), await text('.ft-check'));
+await page.locator('[data-action="tab-slot"][data-i="2"]').click();
+await page.locator('[data-action="tab-pad"][data-value=""]').click();
 await page.locator('[data-action="tab-slot"][data-i="0"]').click();
 await page.locator('[data-action="tab-seg"][data-value="T"]').click();
 await page.locator('[data-action="tab-pad"][data-value="T20"]').click();
 await page.locator('[data-action="tab-pad"][data-value="T7"]').click();
-await page.waitForFunction(() => /Doppel/.test(document.querySelector('.ft-check').textContent), null, { timeout: 30000 });
 check('T20 T7 (81 erreicht, aber kein Doppel am Ende) ist ein Fehler, Uebernehmen gesperrt',
-  (await text('.ft-check')).includes('letzter Dart muss ein Doppel') && (await page.locator('[data-action="tab-speichern"]').isDisabled()), await text('.ft-check'));
+  (await text('.ft-check')).includes('der letzte Dart muss ein Doppel sein') && (await page.locator('[data-action="tab-speichern"]').isDisabled()), await text('.ft-check'));
 /* Zwei Darts in der Hand: eigener Eintrag nur fuer diesen Teil. */
 await page.locator('[data-action="tab-darts"][data-value="2"]').click();
 check('bei zwei Darts stehen T19 D12 in den Feldern', (await page.locator('.ft-slot').allInnerTexts()).filter((x) => x.trim() !== '·').join(' ').trim() === 'T19 D12');
-await page.locator('[data-action="tab-alt"]').first().waitFor({ timeout: 60000 });
-await page.locator('[data-action="tab-alt"][data-weg="T15 D18"]').click();
-await page.waitForFunction(() => /Aufnahmen gegenüber/.test(document.querySelector('.ft-check').textContent), null, { timeout: 30000 });
+await page.locator('[data-action="tab-seg"][data-value="T"]').click();
+await page.locator('[data-action="tab-pad"][data-value="T15"]').click();
+await page.locator('[data-action="tab-seg"][data-value="D"]').click();
+await page.locator('[data-action="tab-pad"][data-value="D18"]').click();
 await page.locator('[data-action="tab-speichern"]').click();
 await page.waitForTimeout(300);
-check('Alternativen lassen sich uebernehmen, der Eintrag haelt beide Teile', await page.evaluate((id) => window.__dart.profile(id).finish.eigene[81] === 'T15 D18|T15 D18|', dblId));
-/* Schloss: "Meine besten Finishes ermitteln" laesst eigene Eintraege stehen. */
-await page.evaluate((id) => { const D = window.__dart, p = D.profile(id); p.finish.tabelle = { 81: 'T19 D12|T19 D12|25 >56' }; p.finish.tabelleCheckout = { 81: 'T19 D12|T19 D12|25 >56' }; p.finish.stand = Date.now(); D.save(); }, dblId);
-check('eine gerechnete Tabelle liegt unter dem eigenen Eintrag, der Eintrag gewinnt',
-  await page.evaluate((id) => window.Checkout.suggest(81, 3, window.__dart.lieblingsDoppel(id)).join(' ') === 'T15 D18', dblId));
+check('der Eintrag haelt beide Teile', await page.evaluate((id) => window.__dart.profile(id).finish.eigene[81] === 'T15 D18|T15 D18|', dblId));
+/* Altbestand: eine frueher gerechnete Tabelle und die Lieblingsgruppe liegen
+   noch am Profil, gelten aber nicht mehr - nur die eigenen Eintraege. */
+await page.evaluate((id) => { const D = window.__dart, p = D.profile(id); p.dbl = 16; p.finish.gruppen = ['D16']; p.finish.tabelle = { 80: 'T16 D16|T16 D16|T16 >32', 81: 'T17 D15|T17 D15|T17 >30' }; p.finish.tabelleCheckout = { 80: 'T16 D16|T16 D16|T16 >32' }; p.finish.spielweise = 'checkout'; p.finish.stand = Date.now(); D.save(); }, dblId);
+check('eine alte gerechnete Tabelle und die Lieblingsgruppe zaehlen nicht mehr: 80 bleibt T20 D10, 81 der eigene Eintrag',
+  await page.evaluate((id) => { const ld = window.__dart.lieblingsDoppel(id, { checkout: true }); return window.Checkout.suggest(80, 3, ld).join(' ') === 'T20 D10' && window.Checkout.suggest(81, 3, ld).join(' ') === 'T15 D18' && window.Checkout.suggest(140, 3, ld).join(' ') === 'T20 T20 D10'; }, dblId));
 await page.locator('[data-action="tab-standard"]').click();
 await page.waitForTimeout(200);
 check('"Eigenen Eintrag löschen" nimmt nur den Teil fuer zwei Darts weg', await page.evaluate((id) => window.__dart.profile(id).finish.eigene[81] === 'T15 D18||', dblId));
 await page.locator('[data-action="tab-darts"][data-value="3"]').click();
 await page.locator('[data-action="tab-standard"]').click();
 await page.waitForTimeout(200);
-check('danach ist der Rest wieder ganz wie gerechnet', await page.evaluate((id) => { const f = window.__dart.profile(id).finish; return !f.eigene[81] && window.__dart.finishEigeneAnzahl(window.__dart.profile(id)) === 0; }, dblId));
+check('danach ist der Rest wieder ganz wie in der ueblichen Tabelle', await page.evaluate((id) => { const f = window.__dart.profile(id).finish; return !f.eigene[81] && window.__dart.finishEigeneAnzahl(window.__dart.profile(id)) === 0 && window.__dart.lieblingsDoppel(id) === null; }, dblId));
 await page.locator('[data-action="profil-panel-zu"]').click();
 check('"Fertig" schliesst die Tafel', !(await visible('.ft-panel')));
-/* Zurueck auf "egal", damit die folgenden Gruppen ihren gewohnten Stand haben. */
-await page.evaluate((id) => { const D = window.__dart, S = D.state(); S.game = null; D.finishGruppenSetzen(D.profile(id), []); D.profile(id).finish = null; D.setScreen('setup'); D.save(); }, dblId);
+/* Zurueck auf den Grundzustand, damit die folgenden Gruppen ihren gewohnten Stand haben. */
+await page.evaluate((id) => { const D = window.__dart, S = D.state(); S.game = null; D.finishGruppenSetzen(D.profile(id), []); D.profile(id).finish = null; D.profile(id).dbl = null; D.setScreen('setup'); D.save(); }, dblId);
 
 });
 
@@ -5783,13 +5670,13 @@ check('die Aufstellung sortiert Vielspieler nach oben und Gaeste ans Ende',
     // Nach dem Gast-Marker darf kein Stammspieler mehr kommen.
     return gastAb === -1 || reihen.slice(gastAb).every((r) => r.querySelector('.gast-marke'));
   }));
-/* Neuer Gast: schlanker Dialog ohne Liga-Namen, Lieblingsdoppel bleibt. */
+/* Neuer Gast: schlanker Dialog ohne Liga-Namen und ohne Lieblingsdoppel (15.12.). */
 await page.locator('#screen-setup [data-action="new-profile"]').click();
 check('der Gast-Dialog fragt keine Liga-Namen ab',
   (await page.locator('[data-role="profile-vor"]').count()) === 0 &&
   (await page.locator('[data-role="profile-name"]').count()) === 1);
-check('das Lieblingsdoppel wird weiter abgefragt',
-  (await page.locator('[data-role="profile-double"]').count()) === 1);
+check('ein Lieblingsdoppel wird nicht mehr abgefragt',
+  (await page.locator('[data-role="profile-double"]').count()) === 0);
 await page.locator('[data-action="ov-cancel"]').click();
 
 });

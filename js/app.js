@@ -972,23 +972,22 @@
   function lieblingsDoppel(pid, lage) {
     var p = profile(pid);
     if (!p) return null;
-    var f = p.finish || {};
-    var dbl = DOPPEL_WAHL.indexOf(p.dbl) >= 0 ? p.dbl : null;
-    var checkout = !!(f.tabelle && f.tabelleCheckout && (f.spielweise === 'checkout' || (f.spielweise === 'auto' && lage && lage.checkout)));
-    var tab = finishTabelleGemischt(p, f, checkout);
-    if (!dbl && !tab) return null;
-    return { dbl: dbl, tabelle: tab };
+    /* Seit 15.12.2026 (Julius): fuer alle gilt die uebliche Checkout-Tabelle.
+       Lieblingsgruppe, gerechnete Tabelle und Spielweise zaehlen nicht mehr
+       (die Daten bleiben am Profil liegen, werden aber nicht gelesen) - wer
+       einen Rest anders spielt, traegt seinen Weg in der Finish-Tabelle ein. */
+    var tab = finishTabelleGemischt(p, p.finish || {});
+    return tab ? { dbl: null, tabelle: tab } : null;
   }
   /* Eigene Eintraege (p.finish.eigene, je Rest '3 Darts|2 Darts|1 Dart' mit
      leeren Teilen fuer "wie gerechnet") liegen ueber der gerechneten bzw.
      festen Tabelle. Das Mischen passiert einmal je Stand, nicht je Aufruf. */
   var finishMischCache = {};
   function finishTabelleGemischt(p, f, checkout) {
-    var basis = (checkout ? f.tabelleCheckout : f.tabelle) || null;
-    if (basis && typeof basis !== 'object') basis = null;
+    var basis = null;
     var eig = f.eigene && typeof f.eigene === 'object' ? f.eigene : null;
     if (!eig || !Object.keys(eig).length) return basis;
-    var dbl = DOPPEL_WAHL.indexOf(p.dbl) >= 0 ? p.dbl : null;
+    var dbl = null;
     /* Der Schluessel traegt alles, was in die Mischung eingeht: Grundzeilen
        (Doppel der Hauptgruppe, Stand der Rechnung) und die eigenen Eintraege
        selbst (vom Server kann ein anderer Inhalt mit gleicher Nummer kommen). */
@@ -2687,7 +2686,7 @@
     if (!m || m.done) return null;
     var leg = activeLeg(m), pid = activePlayer(leg, m);
     var rest = remainingIn(leg, pid);
-    var k = doppelKandidaten(rest, n, finishFavoriten(finishGruppen(profile(pid))));
+    var k = doppelKandidaten(rest, n, []);   /* keine Lieblingsgruppe mehr (15.12.2026) */
     if (k.alle.length === 1) return { art: 'eindeutig', dd: k.alle[0], rest: rest, k: k };
     if (!k.alle.length || !doppelFrageNoetig(m)) return { art: 'offen', rest: rest, k: k };
     return { art: 'frage', rest: rest, k: k };
@@ -8436,9 +8435,8 @@
 
   /* ---------- Profil: Bild, Namen, Wurfhand, Finish-Weg ---------- */
   function finishKurz(p) {
-    var gr = finishGruppen(p);
-    if (!gr.length) return 'egal';
-    return (FINISH_KETTE[gr[0]] || []).slice(0, 3).map(function (n) { return n === 25 ? 'Bull' : 'D' + n; }).join(' · ');
+    var n = finishEigeneAnzahl(p);
+    return n ? n + ' angepasst' : 'Standard';
   }
   /* Die Werte eines Profils, wie der Entwurf sie fuehrt - als Vergleich. */
   function profilStand(p) {
@@ -8489,7 +8487,7 @@
           '</div>' +
           '<span class="ei-hinweis">Der echte Name steht nur auf Spielberichten und in der Liga.</span>' +
           eiZeile('Wurfhand', 'Für die Heatmap und die Tendenz beim Zielen', eiSeg([['R', 'Rechts'], ['L', 'Links']], d.wurfhand || '', 'pe-hand')) +
-          eiZeile('Finish-Weg', 'Lieblingsgruppe: welche Doppel die Vorschläge bevorzugen', '<span class="ei-wert">' + esc(finishKurz(p)) + '</span>' + eiLink('ei-finish', 'Ändern')) +
+          eiZeile('Finish-Weg', 'Üblicher Checkout-Weg, eigene Wege je Rest in der Finish-Tabelle', '<span class="ei-wert">' + esc(finishKurz(p)) + '</span>' + eiLink('ei-finish', 'Ändern')) +
         '</div>' +
       '</div>' +
       '<div class="ei-speichern' + (geaendert || d.fehler ? ' sichtbar' : '') + '" id="ei-speichern">' +
@@ -9140,41 +9138,16 @@
      Stand (Standardtabelle oder eigene Tabelle), dann der Knopf zum
      Ermitteln. Antippen der Kette oeffnet die Gruppenwahl. */
   function finishKachelHtml(p, st, darf) {
-    var gr = finishGruppen(p), f = p.finish || {};
-    var wahl = !!(UI.profilGruppenWahl && darf);
-    var tag = darf ? 'button' : 'span';
-    var kette = gr.length ? gr.map(function (g, i) {
-      return (i ? '<span class="pa-pfeil" aria-hidden="true">›</span>' : '') +
-        '<' + tag + ' class="pa-gruppe' + (wahl ? ' active' : '') + '"' + (darf ? ' data-action="profil-gruppen"' : '') + '>' + g +
-        '<small>' + FINISH_KETTE[g].join(' · ') + '</small></' + tag + '>';
-    }).join('') : '<' + tag + ' class="pa-gruppe leer' + (wahl ? ' active' : '') + '"' + (darf ? ' data-action="profil-gruppen"' : '') + '>egal<small>Standardweg</small></' + tag + '>';
-    var pad = wahl ? '<div class="pa-pad">' + FINISH_GRUPPEN.map(function (g) {
-      var an = gr.indexOf(g);
-      return '<button data-action="profil-gruppe" data-value="' + g + '" class="' + (an === 0 ? 'haupt' : an > 0 ? 'zweit' : '') + '">' + g + '</button>';
-    }).join('') + '<button data-action="profil-gruppe" data-value="" class="' + (gr.length ? '' : 'haupt') + '">egal</button></div>' +
-      '<p class="pa-text">Bis zu zwei Gruppen, die erste ist die Hauptgruppe. Nochmal antippen nimmt eine Gruppe wieder weg.</p>' : '';
-    var stand;
-    if (f.tabelle) {
-      stand = 'Eigene Tabelle vom ' + fmtDate(f.stand) + ' · Average ' + (f.avg ? String(f.avg).replace('.', ',') : '?') +
-        ' · ' + (SPIELWEISEN[f.spielweise] || 'Aufnahmen') + '.';
-    } else if (f.avg && darf) {
-      stand = 'Lieblingsgruppe geändert: die eigene Tabelle gilt nicht mehr. Bitte neu ermitteln.';
-    } else {
-      stand = (gr.length ? 'Standardtabelle für ' + gr[0] + '.' : 'Standardtabelle ohne Lieblingsdoppel.') +
-        (darf ? ' Antippen zum Ändern. Oder die Tabelle aus Average und Wurftests ermitteln lassen.' : '');
-    }
     var nEig = finishEigeneAnzahl(p);
-    var knopf = wahl ? '<button class="btn pa-btn hell" data-action="profil-gruppen-ok">OK</button>'
-      : (darf ? '<button class="btn pa-btn" data-action="finish-ermitteln">Meine besten Finishes ermitteln</button>' : '') +
-        '<button class="btn pa-btn" data-action="profil-tabelle">' + (darf ? 'Finish-Tabelle anpassen' : 'Finish-Tabelle ansehen') +
+    var knopf = '<button class="btn pa-btn" data-action="profil-tabelle">' + (darf ? 'Finish-Tabelle anpassen' : 'Finish-Tabelle ansehen') +
           '<span class="pa-btn-sub">' + (nEig ? nEig + ' angepasst' : '') + '</span></button>' +
         /* Dartvergleich (DRT-049): zwei Pfeil-Sets im Wechsel je ein Leg. */
         '<button class="btn pa-btn" data-action="profil-vergleich">Dartvergleich<span class="pa-btn-sub">' + vglKachelSub(p) + '</span></button>';
     return '<div class="pa-kachel pa-finish">' +
-      '<span class="kt">Finish-Weg · Lieblingsgruppe</span>' +
-      '<div class="pa-kette">' + kette + '</div>' +
-      pad +
-      (wahl ? '' : '<p class="pa-text">' + stand + '</p>') +
+      '<span class="kt">Finish-Weg</span>' +
+      '<p class="pa-text">Vorgeschlagen wird der übliche Checkout-Weg.' +
+        (darf ? ' Spielst du einen Rest anders, trag deinen Weg in der Finish-Tabelle ein.' : '') +
+        (nEig ? ' ' + nEig + (nEig === 1 ? ' Rest ist' : ' Reste sind') + ' angepasst.' : '') + '</p>' +
       '<div class="pa-finish-knoepfe">' + knopf + '</div>' +
     '</div>';
   }
@@ -9499,32 +9472,26 @@
     t.entwurf = tabWegTokens(p, rest, t.darts);
     tabInfoHolen(p);
   }
+  /* Harte Pruefung eines eingetragenen Wegs, ohne Modell: Summe, Doppel am
+     Ende, kein Rest 1; ein Stellwurf (es bleibt etwas stehen) braucht alle
+     Darts der Hand. */
+  function tabWegPruefen(rest, darts, tokens) {
+    var fehler = [];
+    if (!tokens.length) return { ok: false, fehler: ['kein Dart angegeben'], bleibt: rest };
+    var summe = tokens.reduce(function (s, x) { return s + tokenWertApp(x); }, 0);
+    var letzter = tokens[tokens.length - 1], bleibt = rest - summe;
+    if (tokens.length > darts) fehler.push('mehr Darts als in der Hand');
+    if (bleibt < 0) fehler.push('überworfen (' + summe + ' statt ' + rest + ')');
+    else if (bleibt === 1) fehler.push('es bleibt 1 stehen, das ist nicht zu finishen');
+    else if (bleibt === 0 && !(letzter === 'Bull' || letzter.charAt(0) === 'D')) fehler.push('der letzte Dart muss ein Doppel sein');
+    else if (bleibt > 1 && tokens.length < darts) fehler.push('es bleiben ' + bleibt + ' stehen: noch ' + (darts - tokens.length) + (darts - tokens.length === 1 ? ' Dart' : ' Darts') + ' eintragen');
+    return { ok: !fehler.length, fehler: fehler, bleibt: bleibt };
+  }
   function tabInfoHolen(p) {
     var t = tabZustand();
     if (!t.rest) return;
     var tokens = t.entwurf.filter(Boolean);
-    var profil = finishEngineProfil(p);
-    var key = t.rest + '/' + t.darts + '/' + tokens.join(' ');
-    var altKey = t.rest + '/' + t.darts;
-    t.info = { key: key, laedt: true };
-    if (!t.alts[altKey]) {
-      t.alts[altKey] = { laedt: true };
-      Checkout.fragen({ profil: profil, frage: 'alternativen', rest: t.rest, darts: t.darts, anzahl: 4 }).then(function (a) {
-        if (UI.tab !== t) return;
-        t.alts[altKey] = { liste: a.alternativen };
-        if (S.screen === 'profile' && UI.profilPanel === 'tabelle') render();
-      }, function () { if (UI.tab === t) delete t.alts[altKey]; });
-    }
-    if (!tokens.length) { t.info = { key: key, pruefung: { ok: false, fehler: ['kein Dart angegeben'], warnungen: [] } }; return; }
-    Checkout.fragen({ profil: profil, frage: 'vergleich', rest: t.rest, darts: t.darts, tokens: tokens }).then(function (a) {
-      if (UI.tab !== t || !t.info || t.info.key !== key) return;
-      t.info = { key: key, pruefung: a.pruefung, vergleich: a.vergleich };
-      if (S.screen === 'profile' && UI.profilPanel === 'tabelle') render();
-    }, function (err) {
-      if (UI.tab !== t || !t.info || t.info.key !== key) return;
-      t.info = { key: key, fehler: String(err && err.message || err) };
-      if (S.screen === 'profile' && UI.profilPanel === 'tabelle') render();
-    });
+    t.info = { key: t.rest + '/' + t.darts + '/' + tokens.join(' '), pruefung: tabWegPruefen(t.rest, t.darts, tokens) };
   }
   function tabEigenSpeichern(p, loeschen) {
     var t = tabZustand();
@@ -9553,7 +9520,7 @@
   function finishTabelleHtml(p, darf, eigen) {
     var t = tabZustand();
     var ld = lieblingsDoppel(p.id);
-    var favs = finishFavoriten(finishGruppen(p));
+    var favs = [];
     var eig = p.finish && p.finish.eigene && typeof p.finish.eigene === 'object' ? p.finish.eigene : {};
     var nEig = finishEigeneAnzahl(p);
     var farbe = function (tok) {
@@ -9587,37 +9554,17 @@
       var pr = info && info.pruefung;
       var checkText, checkKl = '';
       if (!tokens.length) { checkText = 'Felder antippen und den Weg eingeben.'; }
-      else if (!info || info.laedt) { checkText = 'Wird geprüft …'; }
-      else if (info.fehler) { checkText = info.fehler; checkKl = 'schlecht'; }
-      else if (!pr.ok) { checkText = pr.fehler.join(', '); checkKl = 'schlecht'; }
+      else if (!pr) { checkText = ''; }
+      else if (!pr.ok) { checkText = esc(pr.fehler.join(', ')); checkKl = 'schlecht'; }
       else {
-        var v = info.vergleich;
-        var bester = v.besterWeg.join(' '), gleich = bester === tokens.join(' ');
-        /* "Deutlich schlechter" richtet sich nach der Spielweise: wer auf
-           Aufnahmen spielt, bekommt bei weniger Aufnahmen und kleinerer
-           Checkout-Chance nur den Hinweis auf die Chance. */
-        var schlechtAufn = v.mehrAufnahmen > 0.05, schlechtCo = (v.checkoutBester - v.checkoutEigen) > 0.03;
-        var deutlich = schlechtAufn || ((p.finish || {}).spielweise === 'checkout' && schlechtCo);
-        checkText = (pr.warnungen.length ? pr.warnungen.join(', ') + '. ' : '') +
-          (gleich ? 'Das ist der beste Weg laut Modell · Checkout ' + prozent(v.checkoutEigen)
-            : (v.mehrAufnahmen >= 0 ? '+' : '') + aufn(v.mehrAufnahmen) + ' Aufnahmen gegenüber ' + esc(bester) +
-              ' · Checkout ' + prozent(v.checkoutEigen) + ' statt ' + prozent(v.checkoutBester));
-        checkKl = deutlich ? 'schlecht' : (schlechtCo || pr.warnungen.length) ? 'mittel' : 'gut';
-        if (deutlich) checkText = 'Deutlich schlechter als der beste Weg. ' + checkText;
-        else if (schlechtCo && !gleich) checkText = 'Geringere Checkout-Chance als der beste Weg. ' + checkText;
+        checkText = pr.bleibt ? 'Stellwurf: es bleiben ' + pr.bleibt + ' stehen.' : 'Passt: ' + t.rest + ' Punkte, Schluss auf ' + esc(tokens[tokens.length - 1]) + '.';
+        checkKl = 'gut';
       }
       var slots = '';
       for (var i = 0; i < t.darts; i++) {
         slots += '<button class="ft-slot' + (i === t.slot ? ' active' : '') + (t.entwurf[i] ? '' : ' leer') + '" data-action="tab-slot" data-i="' + i + '">' +
           (t.entwurf[i] ? esc(t.entwurf[i]) : '·') + '</button>';
       }
-      var altKey = t.rest + '/' + t.darts, alts = t.alts[altKey];
-      var altHtml = !alts ? '' : alts.laedt ? '<span class="ft-alt-laedt">Alternativen werden gerechnet …</span>'
-        : (alts.liste || []).map(function (a) {
-          var wegT = a.weg.join(' ');
-          return '<button class="ft-alt' + (wegT === tokens.join(' ') ? ' active' : '') + '" data-action="tab-alt" data-weg="' + esc(wegT) + '">' +
-            '<b>' + esc(wegT) + (a.bleibt ? ' <small>auf ' + a.bleibt + '</small>' : '') + '</b><span>' + aufn(a.aufnahmen) + ' Aufn. · ' + prozent(a.checkout) + '</span></button>';
-        }).join('');
       var pad = '';
       for (var n = 1; n <= 20; n++) pad += '<button data-action="tab-pad" data-value="' + (t.seg === 'S' ? n : t.seg + n) + '">' + n + '</button>';
       var bullT = t.seg === 'S' ? '25' : t.seg === 'D' ? 'Bull' : null;
@@ -9632,7 +9579,6 @@
             }).join('') + '</div></div>' +
           '<div class="ft-slots">' + slots + '</div>' +
           '<p class="ft-check ' + checkKl + '">' + checkText + '</p>' +
-          '<div class="ft-alts"><span class="kt">Alternativen laut Modell</span><div class="ft-alt-liste">' + altHtml + '</div></div>' +
           (darfHier ? '<div class="ft-knoepfe">' +
             (eigenTeil ? '<button class="btn pa-btn" data-action="tab-standard">Eigenen Eintrag löschen</button>' : '') +
             '<button class="btn pa-btn hell" data-action="tab-speichern"' + (pr && pr.ok && geaendert ? '' : ' disabled') + '>Übernehmen</button>' +
@@ -10269,8 +10215,8 @@
     var d = {};
     spiele.forEach(function (s) { Object.keys(s.doppel).forEach(function (k) { if (!d[k]) d[k] = [0, 0]; d[k][0] += s.doppel[k][0]; d[k][1] += s.doppel[k][1]; }); });
     var keys = Object.keys(d).filter(function (k) { return d[k][1] > 0; });
-    var favs = finishFavoriten(finishGruppen(p)).map(String);
-    if (!favs.length) favs = ['16', '8', '4', '2', '1'];
+    /* Seit 15.12.2026 ohne Lieblingsgruppe: der Stern markiert die 16er-Kette. */
+    var favs = ['16', '8', '4', '2', '1'];
     var favText = favs.map(function (k) { return k === '25' ? 'Bull' : 'D' + k; }).join(', ');
     var titel = 'Doppel-Analyse', sub = 'Trefferquote je Doppel in 301 und 501. Grün = stark, Rot = Baustelle. ★ = Finish-Kette ' + favText;
     if (!keys.length) return stKarte('doppel', titel, sub, '<p class="st-leer">Noch kein Dart auf ein Doppel erfasst. Gezählt werden Einzel-Darts und das Finish-Doppel aus der Punkte-Eingabe.</p>', true);
@@ -21637,14 +21583,6 @@
               '<input class="name-input klein" type="text" data-role="profile-nach" value="' + esc(p.nach || '') + '" ' +
                 'placeholder="Nachname" maxlength="30">' +
             '</div>') +
-        /* Lieblingsdoppel: der Finish-Vorschlag stellt dann bevorzugt darauf.
-           Kein Umweg über einen zusätzlichen Dart – nur die Wahl zwischen
-           gleich langen Wegen, siehe js/checkout.js. */
-        '<label class="dbl-wahl"><span>Lieblingsgruppe</span>' +
-          '<select data-role="profile-double">' + doppelOptionen(p.dbl) + '</select>' +
-        '</label>' +
-        '<p class="hint">Bei gleich vielen Darts stellt der Finish-Vorschlag auf diese Doppel. ' +
-          'Einen Dart mehr kostet es nie. Mehr dazu im Profil unter Finish-Weg.</p>' +
         (p.avatar ? '<button class="btn ghost full" data-action="clear-avatar">Foto entfernen</button>' : '') +
         '<div class="row-btns two"><button class="btn ghost" data-action="ov-cancel">Abbrechen</button>' +
         '<button class="btn primary" data-action="save-profile">Speichern</button></div>' +
@@ -25470,7 +25408,7 @@
       case 'einst-push': einstOeffnen('push', S.screen); break;
       case 'ei-verwerfen': UI.profilEdit = null; UI.profilPanel = null; render(); break;
       case 'ei-finish':
-        UI.einstBereich = 'spiel'; UI.profilGruppenWahl = true; render();
+        UI.einstBereich = 'spiel'; render();
         break;
       case 'ei-mail': UI.einstMail = { email: '', pass: '', fehler: '', laeuft: false }; render(); break;
       case 'ei-mail-zu': UI.einstMail = null; render(); break;
