@@ -8227,6 +8227,7 @@ body.gross-an .ad-chip { display: none !important; }
 .g-logo { width: 72px; height: 72px; flex: none; }
 .g-marke { font-family: var(--font-display, Anton, sans-serif); font-size: 40px; letter-spacing: 1px; }
 .g-spiel { flex: 1; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 3px; color: var(--leise); }
+.g-knoepfe { display: flex; gap: 20px; flex: none; }
 .g-knopf { margin: 0; min-height: 72px; padding: 0 32px; border-radius: 36px; border: 0; background: var(--fl); color: var(--leise); font: 700 26px var(--font-body, Barlow, sans-serif); cursor: pointer; text-transform: none; letter-spacing: 0; }
 .g-haupt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 1080px minmax(0, 1fr); gap: 48px; }
 .g-haupt.g-solo { grid-template-columns: 1040px 1040px minmax(0, 1fr); gap: 56px; }
@@ -8244,6 +8245,8 @@ body.gross-an .ad-chip { display: none !important; }
 .g-solo .g-rest { font-size: 400px; }
 .g-kacheln { display: grid; grid-template-columns: repeat(3, 220px); justify-content: center; gap: 20px; width: 100%; }
 .g-k { height: 132px; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--bg); font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 84px; line-height: 1; color: var(--text); }
+button.g-k.g-korr { width: 100%; margin: 0; padding: 0; border: 0; cursor: pointer; text-transform: none; letter-spacing: 0; }
+button.g-k.g-korr:hover { outline: 3px solid var(--leise); outline-offset: -3px; }
 .g-k.g-weg { background: transparent; border: 3px dashed var(--blau); color: var(--blau); }
 .g-k.g-leer { opacity: 0.5; }
 .g-k.g-summe { background: transparent; font-family: var(--font-display, Anton, sans-serif); font-size: 96px; }
@@ -8315,7 +8318,9 @@ body.gross-an .ad-chip { display: none !important; }
 .g-st { fill: var(--leise); font-family: var(--font-body, Barlow, sans-serif); font-weight: 600; font-size: 22px; }
 .g-vergleich { display: flex; gap: 48px; align-items: baseline; font-size: 26px; color: var(--leise); }
 .g-vergleich b { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 40px; color: var(--text); }
-.gross-zurueck { position: fixed; right: 16px; bottom: 16px; z-index: 39; margin: 0; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-weight: 700; cursor: pointer; }
+/* Zurueck zur Grossanzeige (Julius 15.12.: war unten rechts zu klein und
+   lag ueber "Aufnahme korrigieren"): gross, unten links, mit der Bildbreite wachsend. */
+.gross-zurueck { position: fixed; left: 24px; bottom: 24px; z-index: 39; margin: 0; min-height: max(56px, 3.2vw); padding: 0 max(28px, 1.6vw); border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: 700 max(20px, 1.1vw) var(--font-body, Barlow, sans-serif); cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
 .gross-zurueck[hidden] { display: none; }
 
 /* ======================================================================
@@ -10506,6 +10511,7 @@ button.lz-neu { cursor: pointer; min-width: 44px; }
 .lz-eingabe-darts { gap: 8px; }
 .lz-ed-kopf { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px; }
 .lz-ed-kopf span { font-size: 14px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+.lz-ed-kopf .lz-ad-zurueck { margin: 0 auto 0 0; min-height: 44px; font-size: 15px; }
 .lz-ed-kopf b { font-family: var(--font-cond); font-weight: 700; font-size: 20px; color: var(--t-leise); white-space: nowrap; }
 .lz-ed-kopf b i { font-style: normal; color: var(--t-text); }
 .lz-pfeile { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

@@ -15670,7 +15670,7 @@
     var hl = next ? labelDart(next) : null;
     var prefix = UI.mult === 3 ? 'T' : UI.mult === 2 ? 'D' : '';
     var t = S.settings.dartModeFrom;
-    var titel = autodartsAn() ? 'Autodarts · von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
+    var titel = autodartsAn() ? 'Von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
     var nums = '<button type="button" class="mult' + (UI.mult === 2 ? ' active' : '') + '" data-mult="2" aria-pressed="' + (UI.mult === 2) + '">Double</button>' +
       '<button type="button" class="mult' + (UI.mult === 3 ? ' active' : '') + '" data-mult="3" aria-pressed="' + (UI.mult === 3) + '">Triple</button>' +
       '<button type="button" class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">Miss</button>' +
@@ -15685,7 +15685,9 @@
       '<button type="button" class="bull' + (bullAn ? ' hl' : '') + '" data-num="25">' + (UI.mult >= 2 ? 'D Bull' : 'Bull') + '</button>' +
       '<button type="button" class="end-visit" data-action="end-visit">OK</button>';
     return '<div class="lz-eingabe lz-eingabe-darts">' + lzMeldungHtml(true) +
-      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span><b>Aufnahme <i>' + summe + '</i></b></div>' +
+      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span>' +
+        (autodartsAn() ? '<button type="button" class="lz-text lz-ad-zurueck" data-action="ad-zurueck">Zurück zu Autodarts</button>' : '') +
+        '<b>Aufnahme <i>' + summe + '</i></b></div>' +
       lzPfeileHtml(route, '', stell) +
       '<div class="num-grid lz-ziffern lz-ed" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
   }
@@ -16117,7 +16119,8 @@
           (liga ? '<button type="button" class="lz-stand" data-action="lz-stand" aria-label="Zwischenstand groß zeigen">' +
             '<span class="lz-leise">' + esc(LIGA.team) + '</span> ' + tsd.wirP + ' : ' + tsd.sieP + ' <span class="lz-leise">' + esc(lzTeamKurz(lg.gegner)) + '</span></button>' : '') +
           '<div class="lz-knoepfe">' +
-            (turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
+            (autodartsAn() ? '<button type="button" class="lz-rund' + (adVonHand() ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + adVonHand() + '" aria-label="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Aufnahme von Hand korrigieren') + '" title="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Von Hand korrigieren') + '">' + LZ_SVG.tastatur + '</button>'
+              : turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
             '<button type="button" class="lz-rund leise" data-action="lz-info" aria-label="Tastenbelegung erklären">' + LZ_SVG.info + '</button>' +
             '<button type="button" class="lz-rund leise" data-action="game-menu" aria-label="Menü">' + LZ_SVG.menue + '</button>' +
           '</div>' +
@@ -16547,6 +16550,8 @@
   };
   function grossErlaubt() {
     if (!autodartsAn() || S.screen !== 'game' || UI.grossAus) return false;
+    if (UI.grossKorr && UI.grossKorr === adKorrKennung()) return false;
+    UI.grossKorr = null;   // die korrigierte Aufnahme ist gebucht
     var m = currentMatch();
     if (!m || !m.p || m.p.length > 2 || !activeLeg(m)) return false;
     return window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
@@ -16559,7 +16564,7 @@
     if (!an) {
       if (grossBox) { grossBox.hidden = true; grossKennung = ''; }
       var zurueck = $('gross-zurueck');
-      if (zurueck) zurueck.hidden = !(UI.grossAus && autodartsAn() && S.screen === 'game');
+      if (zurueck) zurueck.hidden = !((UI.grossAus || (UI.grossKorr && UI.grossKorr === adKorrKennung())) && autodartsAn() && S.screen === 'game');
       return;
     }
     if (!grossBox) {
@@ -16575,6 +16580,20 @@
     if (html !== grossKennung) { grossKennung = html; grossBox.innerHTML = html; }
     grossSkalieren();
   }
+  /* Grossanzeige mit Tastatur: Loeschen nimmt den letzten Pfeil der
+     laufenden Aufnahme zurueck (falsch erkannt), K oeffnet das Korrigieren
+     von Hand. Autodarts zaehlt danach von selbst neu. Gehaltenes Loeschen
+     nimmt nur einen Pfeil (Tastenwiederholung zaehlt nicht). */
+  document.addEventListener('keydown', function (ev) {
+    if (!document.body.classList.contains('gross-an') || UI.overlay || UI.menu) return;
+    if (ev.target && ev.target.closest && ev.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    if (ev.key === 'Backspace' || ev.key === 'Delete') {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      if (UI.darts.length && !ev.repeat) letztenDartZurueck();
+      return;
+    }
+    if (ev.key === 'k' || ev.key === 'K') { ev.preventDefault(); ev.stopImmediatePropagation(); adKorrStarten(true); }
+  }, true);
   function grossSkalieren() {
     var buehne = grossBox && grossBox.firstElementChild;
     if (!buehne) return;
@@ -16614,7 +16633,8 @@
       var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? Checkout.suggest(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
       var kacheln = [];
       for (var i = 0; i < 3; i++) {
-        if (darts[i]) kacheln.push('<span class="g-k">' + esc(dartLabel(darts[i])) + '</span>');
+        /* Ein falsch erkannter Pfeil: antippen und von Hand korrigieren. */
+        if (darts[i]) kacheln.push('<button type="button" class="g-k g-korr" data-action="gross-korr" aria-label="Pfeil ' + (i + 1) + ' ' + esc(dartLabel(darts[i])) + ' korrigieren">' + esc(dartLabel(darts[i])) + '</button>');
         else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg">' + esc(weg[i - darts.length]) + '</span>');
         else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + '"></span>');
       }
@@ -16672,9 +16692,10 @@
     return '<div class="g-buehne' + (hell ? ' hell' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
       '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">' + esc(meinTeam().kurz.toUpperCase()) + '</span><span class="g-spiel">' + esc(kopf) + '</span>' +
         /* Session direkt hier beenden - ohne Umweg ueber "Eingabe" und das
-           Menue (Julius 15.12.). */
-        (m.session ? '<button type="button" class="g-knopf g-ende" data-action="session-ende">Session beenden</button>' : '') +
-        '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></header>' +
+           Menue (Julius 15.12.). Korrigieren: falsch erkannter Pfeil. */
+        '<span class="g-knoepfe">' + (m.session ? '<button type="button" class="g-knopf g-ende" data-action="session-ende">Session beenden</button>' : '') +
+        '<button type="button" class="g-knopf" data-action="gross-korr" aria-label="Aufnahme von Hand korrigieren">Korrigieren</button>' +
+        '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></span></header>' +
       inhalt + '</div>';
   }
   /* Die Scheibe als SVG, mit den Darts der Aufnahme und dem naechsten Ziel. */
@@ -16871,6 +16892,28 @@
     if (k && k.textContent !== String(r)) k.textContent = String(r);
   }, 250);
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
+  /* X01 mit Autodarts von Hand korrigieren: gilt nur fuer die laufende
+     Aufnahme (Kennung Spiel:Leg:Aufnahme). Ist sie gebucht, zeigt das Bild
+     wieder Autodarts - und kam die Korrektur aus der Grossanzeige, auch
+     wieder die Grossanzeige (Julius 15.12.). */
+  function adKorrKennung() {
+    if (S.screen !== 'game') return '';
+    var m = currentMatch(), l = m && !m.done ? activeLeg(m) : null;
+    return l ? m.id + ':' + m.legs.length + ':' + l.visits.length : '';
+  }
+  function adVonHand() { var k = adKorrKennung(); return !!k && UI.adKorr === k; }
+  function adKorrStarten(ausGross) {
+    var k = adKorrKennung();
+    if (!k) return;
+    UI.adKorr = k;
+    if (ausGross) UI.grossKorr = k;
+    render();
+  }
+  function adZurueck() {
+    UI.adKorr = null;
+    if (UI.grossKorr) { UI.grossKorr = null; UI.grossAus = false; }
+    render();
+  }
   /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
      solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
      steht Autodarts als gewaehlte Eingabe (Kritik 29.11.). */
@@ -24883,7 +24926,9 @@
         UI.grossAus = true; render();
         break;
       case 'gross-an':
-        UI.grossAus = false; render();
+        UI.grossAus = false;
+        if (UI.grossKorr) { if (UI.adKorr === UI.grossKorr) UI.adKorr = null; UI.grossKorr = null; }
+        render();
         break;
       case 'setup-mehr':
         UI.setupMehr = !UI.setupMehr; render();
@@ -26480,7 +26525,23 @@
       case 'game-fern':
         tipp();
         UI.menu = false;
+        /* Mit Autodarts ist der Knopf oben rechts der Weg zum Korrigieren
+           von Hand und wieder zurueck - nie die Fernsteuerung, die unter
+           Autodarts nichts tut (Julius 15.12.: "komme nicht mehr zurueck"). */
+        if (autodartsAn()) {
+          if (UI.turnier) { UI.turnier = false; S.settings.turnierModus = 0; save(); }
+          if (adVonHand()) adZurueck(); else adKorrStarten(false);
+          break;
+        }
         fernsteuerung(!UI.turnier);
+        break;
+      case 'gross-korr':
+        tipp();
+        adKorrStarten(true);
+        break;
+      case 'ad-zurueck':
+        tipp();
+        adZurueck();
         break;
       case 'cr-ad-korrigieren': {
         var crk = S.game;
@@ -26501,8 +26562,8 @@
       }
       case 'ad-korrigieren': {
         /* Autodarts: fuer diese Aufnahme das Tastenfeld statt der Scheibe. */
-        var akM = currentMatch(), akL = akM ? activeLeg(akM) : null;
-        if (akM && akL) { tipp(); UI.adKorr = akM.id + ':' + akM.legs.length + ':' + akL.visits.length; render(); }
+        tipp();
+        adKorrStarten(false);
         break;
       }
       case 'game-swap': {
@@ -28888,7 +28949,7 @@
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
-      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,

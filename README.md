@@ -1498,8 +1498,8 @@ erst beim nächsten Dart. Allein im Training rechts (seit 04.12., umgebaut 07.12
 Erste 9, Doppelquote, T20-Quote, Darts/Rekord) und darunter „Legs heute“: die letzten sechs
 Legs als Säulen, das laufende steigt und fällt mit jedem Dart, gestrichelt „Ø alle“ hinter den
 Säulen. Die Darts der offenen Aufnahme zählen überall schon mit.
-Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie für Korrekturen
-aus, „Großanzeige“ unten rechts holt sie zurück. Hell oder dunkel: im eigenen Profil
+Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie aus (Menü),
+„Großanzeige“ unten links holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
 
 **Aufnahme steht bis zum Ziehen (seit 04.12.):** Im X01 mit Autodarts wird die Aufnahme nach
@@ -1510,6 +1510,29 @@ Dart um (`korrektur`), stellt die App ihn mit um und rechnet Bust/Finish neu. Ge
 Ziehen, mit „Weiter“ (im Spielbild und in der Großanzeige) oder spätestens mit dem ersten Dart
 der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. 180 und 60 werden schon
 beim dritten Dart gefeiert. Ein Finish bucht weiter sofort.
+
+**Falsch erkannt: korrigieren (seit 15.12.):** Im X01 mit Autodarts führt ein Tipp auf einen
+geworfenen Pfeil in der Großanzeige, „Korrigieren“ oben rechts oder die Taste K zum Tastenfeld
+„Von Hand“ für die laufende Aufnahme (Pfeil zurück mit ⌫, neu eintippen). Ist die Aufnahme
+gebucht, steht wieder die Großanzeige da; „Zurück zu Autodarts“ geht sofort zurück. In der
+Großanzeige nimmt Löschen (⌫/Entf) den letzten Pfeil der Aufnahme zurück. Im normalen
+Spielbild ist der Tastatur-Knopf oben rechts unter Autodarts derselbe Schalter (von Hand ↔
+Autodarts), nie die Fernsteuerung. Autodarts selbst kennt keine Korrektur von außen – die Brücke
+liest nur den Board Manager. Hat die App nach einer Rücknahme gut eine Sekunde lang weniger
+Darts als Autodarts in dieser Aufnahme (z. B. ein „Dart“ beim Ziehen), setzt sie Autodarts über
+die Brücke zurück (`reset`); Autodarts zählt dann von vorn, der nächste Dart landet hinter den
+stehenden, und das Leeren der Liste gilt nicht als Ziehen. Eine von Hand geänderte Zahl
+(gleich viele Darts) setzt nichts zurück. Ohne Brücke 1.3.0 nur der Hinweis, dass es nach dem
+Ziehen wieder stimmt. Nach dem Zurücksetzen ist Autodarts' Liste leer: das echte Ziehen meldet
+die Brücke ab 1.4.0 trotzdem (`ziehen` mit `anzahl: 0`), mit 1.3.0 nimmt die App dafür den
+Zustand „Takeout in progress“. Darts, die nach einem Bust verworfen wurden, kommen nach einer
+Korrektur des Busts doch noch in die Aufnahme (`uebrig`). Geparkte Darts verfallen nach 30 min.
+
+**Spiel verlassen und wieder rein (seit 15.12.):** Darts und das Ziehen einer schon
+angefangenen Aufnahme, die kommen, während die App nicht im Spiel ist, warten (`geparkt`)
+und werden gebucht, sobald genau diese Aufnahme wieder offen ist. Vorher gingen sie verloren,
+und die App lag danach einen Dart neben Autodarts („Pfeile ziehen“, obwohl Autodarts noch
+Darts erwartete). Darts einer neuen Aufnahme außerhalb des Spiels zählen weiter nicht.
 
 **Trefferpunkte (seit 04.12.):** Hat ein Dart eine Position, sitzt sein Punkt auf der Scheibe
 (Spielbild und Großanzeige) genau dort, gelb mit dunklem Rand, auch daneben; Einheit und Achsen
@@ -1534,6 +1557,16 @@ erlaubter Herkunft, nur feste Befehle): `neustart` (PUT `/api/stop`, 1,5 s, PUT 
 (Tipp auf den Zustand oben im Spiel) „Erkennung neu starten“, „Kalibrieren“, „Zurücksetzen“,
 in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
 „Autodarts kalibriert …“ bzw. „Autodarts startet …“.
+
+**Eine Verbindung je Browser (seit 07.12.):** Chrome lässt je Adresse höchstens sechs
+Verbindungen gleichzeitig zu, über alle Tabs und Fenster. Am Dart-PC (Chrome im Kiosk, ohne
+Tableiste) sammelten sich unsichtbare Tabs der App, jeder mit eigenem Ereignis-Strom zur
+Brücke; beim sechsten kam die sichtbare Seite nicht mehr durch und zeigte „Brücke nicht
+erreichbar“. Seitdem hält nur ein Tab die Verbindung (Web Locks, Sperre
+`okki-autodarts-bruecke`): ein sichtbarer Tab nimmt sie sich, die anderen trennen sich und
+warten, oben steht dort gelb „Brücke in anderem Fenster“. Geht der Tab zu, übernimmt der
+nächste. Ohne Web Locks (alte Browser) verbindet jeder Tab wie bisher. Die Brücke blieb dafür
+unverändert.
 
 **Ohne Hilfe einrichten (Brücke 1.2.0, seit 04.12.):** Die Brücke gibt es als eine Datei
 `autodarts-bruecke.exe` für Windows, ohne Node.js und ohne ZIP. Einstellungen › Autodarts zeigt,

@@ -73,6 +73,22 @@ console.log('\nBrücke: Verfolger');
   check('Starten/Gestoppt bucht ebenfalls nichts', ev.join(' ') === 'dart:S20 ziehen:1 dart:T20 ziehen:1', ev.join(' '));
 }
 
+{
+  /* 1.4.0: Nach einem Zuruecksetzen durch die App ist die Liste leer; das
+     echte Ziehen danach wird trotzdem gemeldet. */
+  const ev = [];
+  const v = B.erstelleVerfolger((typ, d) => ev.push(typ + ':' + (d.label || d.anzahl || 0) + ':' + d.aufnahme));
+  const st = (status, liste) => v.update(B.normalizeState({ status, throws: liste.map((x) => ({ segmentName: x })) }));
+  st('Throw', []); st('Throw', ['S20']); st('Throw', ['S20', 'S7']);
+  v.zurueckgesetzt(); st('Throw', []);
+  st('Takeout in progress', []);
+  check('nach dem Zurücksetzen meldet das echte Ziehen (anzahl 0, gleiche Aufnahme)', ev.join(' ') === 'dart:S20:2 dart:S7:2 ziehen:2:2 ziehen:0:2', ev.join(' '));
+  st('Throw', []); st('Takeout in progress', []);
+  check('…nur einmal', ev.length === 4, ev.join(' '));
+  v.zurueckgesetzt(); st('Throw', ['T20']); st('Takeout in progress', ['T20']);
+  check('wird danach geworfen, läuft alles wie immer', ev.slice(4).join(' ') === 'dart:T20:3 ziehen:1:3', ev.join(' '));
+}
+
 console.log('\nBrücke als EXE (baue-exe.mjs)');
 {
   const vm = await import('node:vm');
@@ -99,6 +115,8 @@ const boardBefehle = [];
 const board = http.createServer((req, res) => {
   if (/^\/api\/(start|stop|reset|config\/calibration\/auto)$/.test(req.url)) {
     boardBefehle.push(req.method + ' ' + req.url);
+    /* Wie Autodarts: Zuruecksetzen leert die Wurfliste. */
+    if (req.url === '/api/reset') boardState = { status: 'Throw', event: '', throws: [] };
     res.writeHead(200); res.end(); return;
   }
   if (req.url.startsWith('/api/state')) {
@@ -347,6 +365,105 @@ try {
   check('nach Ablauf ist der Dialog zu, Leg 3 läuft', zu);
   await ziehe();
   check('kein Fehler bis hier', errors.length === 0, errors.join(' | '));
+
+  console.log('\nNur eine Verbindung je Browser (Dart-PC 07.12.: sechs Hörer, Seite kam nicht durch)');
+  {
+    const hoerer = async () => (await (await fetch(`http://127.0.0.1:${BR_PORT}/status`)).json()).hoerer;
+    const zweite = await ctx.newPage();
+    zweite.on('pageerror', (e) => errors.push('zweite: ' + e));
+    await zweite.goto(HERKUNFT + '/index.html');
+    await zweite.waitForFunction(() => window.DartAutodarts && window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await warte(300);
+    const z1 = await page.evaluate(() => window.DartAutodarts.zustand());
+    check('zweiter Tab übernimmt, der erste trennt sich: genau ein Hörer', (await hoerer()) === 1 && !z1.verbunden && !z1.sperre &&
+      await zweite.evaluate(() => window.DartAutodarts.zustand().verbunden), 'hoerer=' + (await hoerer()) + ' ' + JSON.stringify(z1));
+    check('der wartende Tab sagt, wo die Verbindung ist', /anderem Fenster/.test(await page.evaluate(() => window.DartAutodarts.lage().text)));
+    for (let i = 0; i < 4; i++) { await zweite.reload(); await zweite.waitForFunction(() => window.DartAutodarts && window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {}); }
+    await warte(300);
+    check('viermal neu laden: weiter genau ein Hörer', (await hoerer()) === 1, 'hoerer=' + (await hoerer()));
+    await zweite.close();
+    await page.waitForFunction(() => window.DartAutodarts.zustand().verbunden, null, { timeout: 5000 }).catch(() => {});
+    await warte(300);
+    check('Tab zu: der wartende verbindet sich wieder, ein Hörer', (await page.evaluate(() => window.DartAutodarts.zustand().verbunden)) && (await hoerer()) === 1, 'hoerer=' + (await hoerer()));
+  }
+
+  console.log('\nKorrigieren und Wiedereinstieg (Julius 15.12.)');
+  {
+    const aufn = () => page.evaluate(() => { const l = window.__dart.activeLeg(window.__dart.currentMatch()); return l.visits.map((v) => v.s).join(','); });
+    const raus = () => page.evaluate(() => window.__dart.action('to-tournament'));
+    const rein = () => page.evaluate(() => window.__dart.action('resume'));
+    let b0 = await besuche(), r0 = await rest();
+    /* Zwei Darts, Spiel verlassen, draussen gezogen, wieder rein: die
+       Aufnahme ist mit einem Fehlwurf gebucht, die naechsten drei zaehlen neu. */
+    await wirf('S20'); await wirf('S1');
+    await raus(); await warte(150);
+    await ziehe();
+    check('draußen gezogen: das Ziehen wartet auf die Aufnahme', (await page.evaluate(() => window.DartAutodarts.zustand().geparkt)) === 1);
+    await rein(); await warte(300);
+    check('wieder im Spiel: die Aufnahme ist mit dem Ziehen gebucht (21)', (await besuche()) === b0 + 1 && (await rest()) === r0 - 21 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0, (await besuche()) + ' / ' + (await rest()));
+    await wirf('S5'); await wirf('S5'); await wirf('S5');
+    check('die nächsten drei Darts sind eine eigene Aufnahme', (await gehalten()) === 'voll' && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '5,5,5');
+    await ziehe();
+    /* Draussen geworfen: der Dart wartet und wird beim Wiederkommen gebucht. */
+    b0 = await besuche(); r0 = await rest();
+    await wirf('S2'); await raus(); await warte(150); await wirf('S2'); await rein(); await warte(300); await wirf('S2');
+    check('draußen geworfener Dart zählt beim Wiederkommen mit (drei Darts, keiner zu viel)', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '2,2,2', await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(',')));
+    await ziehe();
+    check('…gebucht als 6', (await besuche()) === b0 + 1 && (await rest()) === r0 - 6);
+    /* Fehlerkennung beim Ziehen: ein "Dart" kommt, der Spieler nimmt ihn
+       zurueck - Autodarts wird zurueckgesetzt, die drei echten zaehlen alle. */
+    b0 = await besuche(); r0 = await rest(); boardBefehle.length = 0;
+    await wirf('S7');
+    await page.evaluate(() => window.__dart.letztenDartZurueck());
+    await page.waitForFunction(() => window.DartAutodarts.zustand().bindung === null || window.DartAutodarts.zustand().bindung.verworfen === true, null, { timeout: 4000 }).catch(() => {});
+    await warte(500);
+    check('zurückgenommener Fehl-Dart: Autodarts wird zurückgesetzt', boardBefehle.join(',') === 'POST /api/reset', boardBefehle.join(','));
+    check('…und das Leeren der Liste bucht nichts', (await besuche()) === b0 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0, String(await besuche()));
+    await wirf('S3'); await wirf('S3'); await wirf('S3');
+    check('danach zählen alle drei echten Darts', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '3,3,3', await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(',')));
+    await ziehe();
+    check('…gebucht als 9', (await besuche()) === b0 + 1 && (await rest()) === r0 - 9, await aufn());
+    /* Abpraller: ein Dart, dann ein Fehl-"Dart", zurueckgenommen; der
+       dritte faellt heraus. Das Ziehen danach (Liste leer) bucht trotzdem. */
+    b0 = await besuche(); r0 = await rest(); boardBefehle.length = 0;
+    await wirf('S20'); await wirf('S7');
+    await page.evaluate(() => window.__dart.letztenDartZurueck());
+    await page.waitForFunction(() => { const b = window.DartAutodarts.zustand().bindung; return b && b.wartetNeu; }, null, { timeout: 4000 }).catch(() => {});
+    check('zurückgesetzt, die Aufnahme (20) bleibt offen', boardBefehle.join(',') === 'POST /api/reset' && (await besuche()) === b0 && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '20', boardBefehle.join(','));
+    boardState = { status: 'Takeout in progress', event: 'Takeout started', throws: [] }; await warte(350);
+    boardState = { status: 'Throw', event: '', throws: [] }; await warte(350);
+    check('echtes Ziehen nach dem Zurücksetzen bucht die Aufnahme (20 + zwei Fehlwürfe)', (await besuche()) === b0 + 1 && (await rest()) === r0 - 20 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0, (await besuche()) + ' / ' + (await rest()));
+    /* Bust korrigiert: die danach geworfenen Darts kommen doch noch. */
+    await page.evaluate(() => { const D = window.__dart, m = D.currentMatch(), l = D.activeLeg(m), p = D.activePlayer(l, m); const r = D.remainingIn(l, p); l.visits.push({ p, s: r - 40, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
+    b0 = await besuche(); boardBefehle.length = 0;
+    await wirf('T20');
+    check('Rest 40, T20: Bust steht', (await gehalten()) === 'bust');
+    await wirf('S5'); await wirf('S5');
+    check('…weitere Darts zählen erst nicht', (await page.evaluate(() => window.__dart.ui().darts.length)) === 1);
+    await page.evaluate(() => { const D = window.__dart; D.letztenDartZurueck(); D.spielDart(1, 20); });
+    await warte(500);
+    check('Bust von Hand auf 20 korrigiert: die zwei Fünfer kommen nach (Rest 10)', (await rest()) === 10 && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '20,5,5' && boardBefehle.length === 0,
+      (await rest()) + ' ' + (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) + ' ' + boardBefehle.join(','));
+    await ziehe();
+    check('…gebucht', (await besuche()) === b0 + 1 && (await rest()) === 10);
+    /* Wert korrigiert (gleich viele Darts): kein Zuruecksetzen. */
+    boardBefehle.length = 0;
+    await wirf('S9');
+    await page.evaluate(() => { const D = window.__dart; D.letztenDartZurueck(); D.spielDart(3, 9); });
+    await warte(1600);
+    check('Wert von Hand korrigiert: Autodarts bleibt, wie es ist', boardBefehle.length === 0 && (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '27', boardBefehle.join(','));
+    await wirf('S9'); await wirf('S9'); await ziehe();
+    /* Der Tastatur-Knopf oben rechts: unter Autodarts von Hand und zurueck. */
+    await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
+    check('Tastatur-Knopf: von Hand korrigieren (Tastenfeld, Zurück zu Autodarts)', await page.locator('.lz-eingabe-darts [data-action="ad-zurueck"]').isVisible() && !(await page.evaluate(() => window.__dart.ui().turnier)));
+    await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
+    check('…nochmal: wieder Autodarts', await page.locator('.lz-ad').isVisible());
+    await wirf('S4');
+    check('…und Autodarts bucht weiter', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '4');
+    await ziehe();
+  }
+  check('kein Fehler beim Korrigieren', errors.length === 0, errors.join(' | '));
 
   console.log('\nFehlerfälle');
   board.close(); board.closeAllConnections && board.closeAllConnections();
