@@ -3809,6 +3809,13 @@ check('mit zwei Darts in der Hand die Spalte "mit 2 Darts": 101 = T17 Bull, 90 =
   const C = window.Checkout, w = (r, n) => C.suggest(r, n, null).join(' ');
   return w(101, 2) === 'T17 BULL' && w(90, 2) === 'T18 D18' && w(67, 2) === 'T17 D8' && w(101, 3) === 'T20 S9 D16' && w(90, 3) === 'T20 D15' && w(67, 3) === 'T9 D20';
 }));
+/* Nach einem Treffer gilt der Plan vom Anfang der Aufnahme weiter - ueberall
+   derselbe Weg (Spielbild, Grossanzeige, Fernsteuerung, Finisher-Karte). */
+check('134 nach T20: weiter T16 D13 (nicht der 2-Dart-Weg der 74); 110 nach T20: T10 D10; nach einem Fehlwurf der Tabellenweg fuer den Rest', await page.evaluate(() => {
+  const D = window.__dart, w = (r, g) => (D.finishWegImPlan(r, g, null) || []).join(' ');
+  return w(134, [{ n: 20, m: 3 }]) === 'T16 D13' && w(110, [{ n: 20, m: 3 }]) === 'T10 D10' && w(110, [{ n: 20, m: 1 }]) === 'T18 D18' &&
+    w(134, [{ n: 20, m: 3 }, { n: 16, m: 3 }]) === 'D13' && w(134, []) === 'T20 T16 D13' && w(100, [{ n: 20, m: 1 }]) === 'T20 D10';
+}));
 /* Die Tabellen je Lieblingsdoppel liegen noch im Solver (die App fragt sie
    nicht mehr ab) - der Rechenkern dazu bleibt geprueft. */
 check('Solver: mit D16 wird auf D16 gestellt', (await weg(140, 16)) === 'T20 T16 D16', await weg(140, 16));
@@ -5585,8 +5592,22 @@ await gruppe('Gaeste: temporaer, dauerhaft, Gast-Konto', async () => {
       return { id: frei && frei.getAttribute('data-id'), eineSpalte: new Set(zeilen.map((z) => Math.round(z.getBoundingClientRect().left))).size === 1, griffe: document.querySelectorAll('.gd-panel .gd-spieler .gd-griff').length === zeilen.length, erster: S.ligaTag.d.wir[0] };
     });
     check('Aufstellung: der Kader steht in einer Spalte, jede Zeile mit Griff', vorher.eineSpalte && vorher.griffe, JSON.stringify(vorher));
+    /* Die Tafel wird gelegentlich von einem Neuzeichnen zwischendurch wieder
+       zugeklappt (sporadisch, 15.12.2026: boundingBox null, danach brach die
+       Gruppe ohne Aufraeumen ab und riss ein Dutzend weitere mit). Deshalb:
+       auf die Zeilen warten, notfalls die Tafel noch einmal aufklappen. */
+    const tafelDa = async (sel) => {
+      for (let n = 0; n < 3; n++) {
+        if (await page.locator(sel).first().isVisible().catch(() => false)) return true;
+        await page.evaluate(() => { const D = window.__dart, o = D.ui().overlay; if (o) { o.panel = 'auf'; o.seite = 'wir'; D.render(); } });
+        await page.waitForTimeout(200);
+      }
+      return false;
+    };
     const ziehe = async (von, nach) => {
+      if (!(await tafelDa(von)) || !(await tafelDa(nach))) return;
       const a = await page.locator(von).first().boundingBox(), z = await page.locator(nach).first().boundingBox();
+      if (!a || !z) return;
       const sx = a.x + a.width - 14, sy = a.y + a.height / 2;
       await page.mouse.move(sx, sy); await page.mouse.down();
       for (let i = 1; i <= 8; i++) await page.mouse.move(sx + (z.x + z.width / 2 - sx) * i / 8, sy + (z.y + z.height / 2 - sy) * i / 8);

@@ -2727,8 +2727,11 @@ Pros Do It“ von Ken Berman): `docs/finishwege/standard.txt` trägt für 41 bis
 „Variante 1“ als Weg mit drei Darts und die Spalte „mit 2 Darts“ als Weg mit zwei Darts
 (wo sie leer ist: Variante 1, soweit sie mit zwei Darts auskommt, sonst ihre ersten beiden
 Darts als Stellwurf); mit einem Dart in der Hand steht der erste Dart der Variante 1. Bei
-„16/8“ oder „D16/D20“ gilt das erste Feld. Reste bis 40 und die Reste ohne Finish (159,
-162, 163, 165, 166, 168, 169) sind unverändert. Die Lieblingsgruppe, „Meine besten
+„16/8“ oder „D16/D20“ gilt das erste Feld. Reste bis 40, die Reste ohne Finish (159,
+162, 163, 165, 166, 168, 169) und die Stellwürfe mit zwei und einem Dart ab 159 (auch bei
+161, 164, 167, 170) sind unverändert. Nach einem Treffer gilt überall der Plan vom Anfang
+der Aufnahme weiter (134: nach der T20 weiter T16 D13), erst nach einem Fehlwurf der
+Tabellenweg für den neuen Rest (`finishWegImPlan`). Die Lieblingsgruppe, „Meine besten
 Finishes ermitteln“, die Spielweise und die Alternativen laut Modell sind aus der
 Oberfläche genommen; ihre Daten (`p.dbl`, `p.finish.gruppen/tabelle/…`) bleiben am Profil
 und am Server liegen, werden aber nicht mehr gelesen. Wer einen Rest anders spielt, trägt

@@ -34934,7 +34934,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var fern = anzeige === 'turnier';
     var dartsLeft = anzeige === 'darts' || UI.darts.length ? 3 - UI.darts.length : 3;
     var lage = x01Lage(m, leg, active);
-    var route = ohneFinish || gehaltenArt ? null : Checkout.suggest(restActive, dartsLeft, lieblingsDoppel(active, lage));
+    var route = ohneFinish || gehaltenArt ? null
+      : UI.darts.length && pendingSum === sum(UI.darts, function (d) { return d.v; })
+        ? finishWegImPlan(remainingIn(leg, active), UI.darts, lieblingsDoppel(active, lage))
+        : Checkout.suggest(restActive, dartsLeft, lieblingsDoppel(active, lage));
     var danach = spielerDanach(m, active);
 
     /* Kopf: Spiel und Stand. In der Fernsteuerung ab drei Spielern steht
@@ -35704,7 +35707,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       /* Bust steht bis zum Ziehen: der Rest ist schon der von vorher. */
       var rest = remainingIn(leg, pid) - (dran && gehalten === 'bust' ? 0 : offen);
       var ohneFinish = m.kind !== 'quick' && S.tour && S.tour.liga && !S.tour.liga.finish;
-      var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? Checkout.suggest(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
+      var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? finishWegImPlan(remainingIn(leg, pid), darts, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
       var kacheln = [];
       for (var i = 0; i < 3; i++) {
         /* Ein falsch erkannter Pfeil: antippen und von Hand korrigieren. */
@@ -35739,7 +35742,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var wegAktiv = null;
     if (active && !m.done) {
       var restA = remainingIn(leg, active) - sum(UI.darts, function (d) { return d.v; });
-      if (!gehalten && restA >= 2 && restA <= 170 && UI.darts.length < 3) wegAktiv = Checkout.suggest(restA, 3 - UI.darts.length, lieblingsDoppel(active, x01Lage(m, leg, active)));
+      if (!gehalten && restA >= 2 && restA <= 170 && UI.darts.length < 3) wegAktiv = finishWegImPlan(remainingIn(leg, active), UI.darts, lieblingsDoppel(active, x01Lage(m, leg, active)));
     }
     /* Scheibe wie im Kaiwen (Julius 07.12.): nur die Zahl des naechsten
        Ziels in Farbe, der Rest abgedunkelt; vor dem ersten Dart steht die
@@ -36620,6 +36623,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      bleibt der Rest des Plans stehen (128: T20 T16 D10 - nach der T20 nicht
      ploetzlich T20 D4); erst nach einem Fehlwurf wird fuer den neuen Rest
      nachgeschlagen. */
+  /* Der Finish-Weg fuer den Rest NACH den schon geworfenen Darts der
+     Aufnahme (restVor = Rest vor der Aufnahme, geworfen = [{ n, m }]): der
+     Plan vom Aufnahmebeginn gilt weiter, solange jeder Dart ihn getroffen
+     hat (134: T20 T16 D13 auch nach der T20) - sonst der Tabellenweg fuer
+     den Rest. Dieselbe Regel wie im Spielbild (x01DartZiel), damit
+     Grossanzeige, Fernsteuerung und Finisher-Karte denselben Weg zeigen. */
+  function finishWegImPlan(restVor, geworfen, dbl) {
+    var rest = restVor - sum(geworfen, function (d) { return d.n * d.m; });
+    if (geworfen.length) {
+      var plan = Checkout.suggest(restVor, 3, dbl);
+      if (plan && plan.length > geworfen.length && geworfen.every(function (d, i) {
+        var soll = labelDart(plan[i]);
+        return !!soll && soll.n === d.n && soll.m === d.m;
+      })) return plan.slice(geworfen.length);
+    }
+    return Checkout.suggest(rest, 3 - geworfen.length, dbl);
+  }
   function planFuer(rest, dartsLeft, dbl) {
     var w = Checkout.suggest(rest, dartsLeft, dbl);
     if (w) return { darts: w, auf: null };
@@ -36919,7 +36939,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var pillen = '';
         for (var fp = 0; fp < g.ziel; fp++) pillen += '<span class="fin-pille' + (fp < (st.punkte[id] || 0) ? ' an' : '') + '"></span>';
         var weg = fertig || rd.stechen || g.done ? null
-          : Checkout.suggest(st.rest[id], istAkt ? 3 - st.inVisit : 3, lieblingsDoppel(id, { checkout: true }));
+          : istAkt ? finishWegImPlan(st.restVorVisit, st.visit.slice(0, st.inVisit), lieblingsDoppel(id, { checkout: true }))
+          : Checkout.suggest(st.rest[id], 3, lieblingsDoppel(id, { checkout: true }));
         return '<div class="pcard' + (fertig ? ' fertig' : istAkt ? ' active' : '') + '">' +
           '<div class="pkopf">' + avatarHTML(profile(id), 'sm') +
             '<div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
@@ -47922,6 +47943,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       profile: profile,
       activeProfiles: activeProfiles,
       lieblingsDoppel: lieblingsDoppel,
+      finishWegImPlan: finishWegImPlan,
       vglDart: vglDart, vglZiel: vglZiel, vglFeld: vglFeld, vglLegState: vglLegState, vglState: vglState, vglProgramm: vglProgramm, vglProgrammVon: vglProgrammVon, vglAuswertung: vglAuswertung,   // Dartvergleich, fuer Tests
       finishGruppen: finishGruppen,
       finishGruppenSetzen: finishGruppenSetzen,
