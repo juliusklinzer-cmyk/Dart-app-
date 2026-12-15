@@ -519,14 +519,14 @@ try {
     const daneben = () => { w(1, 0); w(1, 0); w(1, 0); };
     w(3, 20); w(3, 20); w(3, 20); daneben();
     w(3, 20); w(3, 20); w(3, 20); daneben();
-    w(1, 13); w(1, 0); w(1, 0); daneben();       // Rest 128
+    w(1, 7); w(1, 0); w(1, 0); daneben();        // Rest 134 (Tabelle: T20 T16 D13; die 74 mit zwei Darts waere T14 D16)
     w(3, 20, { ax: 0.0118, ay: -0.6 });
     w(3, 16, { ax: 0.3, ay: 0.5 });
     const z = D.ui().darts.map((d) => d.z);
-    w(2, 4);                                     // 128 - 60 - 48 - 8 = 12? nein: Rest 20 bleibt
+    w(2, 4);                                     // 134 - 60 - 48 - 8: Rest 18 bleibt
     return { z, screen: S.screen };
   });
-  check('Rest 128: nach der T20 zielt der zweite Dart wie angezeigt auf T16 (nicht T20)', plan.z[0] === 'T20' && plan.z[1] === 'T16', JSON.stringify(plan));
+  check('Rest 134: nach der T20 zielt der zweite Dart wie angezeigt auf T16 (Plan der Aufnahme, nicht T14 aus der 2-Dart-Spalte)', plan.z[0] === 'T20' && plan.z[1] === 'T16', JSON.stringify(plan));
   const ende = await page.evaluate(() => {
     const D = window.__dart, S = D.state();
     S.game = null; D.setScreen('setup'); D.action('start-game');
