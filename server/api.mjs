@@ -2848,8 +2848,52 @@ export function createApi(db, config) {
      im Speicher - nach einem Neustart fuellt sich die Liste wieder), alle
      laufenden Online-Spiele mit ihrer Kurzzeile, eigene Runden, die auf
      Mitspieler warten, und die Anfragen dazu. */
-  const ONLINE_MS = 120e3;
+  const ONLINE_MS = Number(process.env.DARTS_ONLINE_MS) || 120e3;
   const anwesend = new Map();   // user_id -> { zuletzt, wo, art }
+  /* Ein Online-Spiel gibt es nur, solange mindestens ein Mitspieler online
+     ist und es niemand beendet (Julius 15.12.2026). "Online" heisst: sein
+     Herzschlag ist frisch, oder das Spiel wurde eben erst geschrieben.
+     Sind alle weg, verschwindet es sofort aus "Läuft gerade"; nach
+     LIVE_LEER_MS ohne jemanden schliesst es der Server endgueltig
+     (livePruefeLeer). Die Frist ist mit Absicht lang: ein geschlossenes,
+     nicht entschiedenes Spiel verwirft die App beim naechsten Abgleich
+     ("abgebrochen") - eine Essenspause mit dunklen iPads oder ein WLAN-
+     Ausfall in der Kneipe darf das laufende Spiel nicht kosten. Wer in der
+     Zeit zurueckkommt, spielt weiter, und es steht wieder in der Liste.
+     Nach einem Neustart des Servers beginnt die Frist neu. */
+  const LIVE_LEER_MS = Number(process.env.DARTS_LIVE_LEER_MS) || 3 * 3600e3;
+  const leerSeit = new Map();   // game_id -> seit wann niemand mehr da ist
+  function liveJemandDa(spieler, updatedAt, jetzt) {
+    if (jetzt - Date.parse(updatedAt) <= ONLINE_MS) return true;
+    return spieler.some((id) => { const a = anwesend.get(id); return !!a && jetzt - a.zuletzt <= ONLINE_MS; });
+  }
+  function livePruefeLeer() {
+    const jetzt = Date.now();
+    const mitSpielern = db.prepare('SELECT user_id FROM live_game_players WHERE game_id = ?');
+    const offen = db.prepare("SELECT id, created_by, updated_at FROM live_games WHERE status = 'offen'").all();
+    const offenIds = new Set(offen.map((g) => g.id));
+    for (const id of leerSeit.keys()) if (!offenIds.has(id)) leerSeit.delete(id);
+    const zu = [];
+    for (const g of offen) {
+      if (liveJemandDa(mitSpielern.all(g.id).map((r) => r.user_id), g.updated_at, jetzt)) { leerSeit.delete(g.id); continue; }
+      if (!leerSeit.has(g.id)) leerSeit.set(g.id, jetzt);
+      else if (jetzt - leerSeit.get(g.id) >= LIVE_LEER_MS) zu.push(g);
+    }
+    if (!zu.length) return;
+    const geschlossen = [];
+    transaktion(db, function () {
+      for (const g of zu) {
+        const s = liveSchliessen(g.id, g.created_by, null);
+        if (s) geschlossen.push([g.id, s]);
+        leerSeit.delete(g.id);
+      }
+    });
+    for (const [gid, s] of geschlossen) livestrom.melden(gid, s, 'zu');
+  }
+  const leerTakt = setInterval(function () {
+    try { livePruefeLeer(); } catch (e) { console.error('Leere Online-Spiele pruefen fehlgeschlagen:', e); }
+  }, Math.min(60e3, Math.max(500, Math.round(LIVE_LEER_MS / 3))));
+  leerTakt.unref();
   function kurzZeile(x) {
     if (typeof x !== 'string') return null;
     const n = Array.from(x.normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 120).join('');
@@ -2873,13 +2917,15 @@ export function createApi(db, config) {
       .sort((a, b) => (a.id === u.id) - (b.id === u.id) || String(a.name).localeCompare(String(b.name), 'de'));
     /* Ohne den Spielstand selbst (bis 256 KB je Spiel) - nur Kopf und Kurzzeile. */
     const mitSpielern = db.prepare('SELECT user_id FROM live_game_players WHERE game_id = ?');
-    const spiele = db.prepare("SELECT id, kind, status, seq, created_by, created_at, kurz FROM live_games WHERE status = 'offen' AND team_id = ? ORDER BY updated_at DESC LIMIT 20").all(teamVon(u))
+    const spiele = db.prepare("SELECT id, kind, status, seq, created_by, created_at, updated_at, kurz FROM live_games WHERE status = 'offen' AND team_id = ? ORDER BY updated_at DESC LIMIT 20").all(teamVon(u))
       .map((g) => {
         const spieler = mitSpielern.all(g.id).map((r) => r.user_id);
-        return { id: g.id, kind: g.kind, status: g.status, seq: g.seq, angelegtVon: g.created_by, angelegtVonName: namen.get(g.created_by) || null,
+        return { da: liveJemandDa(spieler, g.updated_at, jetzt), id: g.id, kind: g.kind, status: g.status, seq: g.seq, angelegtVon: g.created_by, angelegtVonName: namen.get(g.created_by) || null,
           spieler, spielerNamen: spieler.map((id) => namen.get(id) || null), kurz: g.kurz || null, at: g.created_at };
       })
-      .filter((g) => g.spieler.every((id) => namen.has(id)) || g.spieler.includes(u.id));
+      /* Nur Spiele, bei denen noch jemand online ist (siehe liveJemandDa). */
+      .filter((g) => g.da && (g.spieler.every((id) => namen.has(id)) || g.spieler.includes(u.id)))
+      .map(({ da, ...g }) => g);
     /* Eine Runde wartet nur, solange der Ersteller da ist (App offen) -
        oder sie ist noch keine 10 Minuten alt. */
     const lobbys = db.prepare("SELECT l.* FROM online_lobbys l JOIN users us ON us.id = l.created_by WHERE l.status = 'wartet' AND us.status = 'aktiv' AND l.team_id = ? AND l.created_at > ? ORDER BY l.created_at DESC LIMIT 20")

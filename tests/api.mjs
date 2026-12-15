@@ -1995,6 +1995,8 @@ async function main() {
       const proc2 = spawn(process.execPath, [path.join(ROOT, 'server', 'main.mjs')], {
         env: { ...process.env, PORT: String(PORT2), HOST: '127.0.0.1', DARTS_DB: path.join(tmp2, 't.db'),
           DARTS_INVITE_HASH: hashPassword(CODE), DARTS_KAMERA: '', NODE_ENV: 'test',
+          /* Online-Spiele ohne Mitspieler: "online" gilt hier 1,5 s, geschlossen wird nach 1,5 s ohne jemanden. */
+          DARTS_ONLINE_MS: '1500', DARTS_LIVE_LEER_MS: '1500',
           /* Mails in eine Datei statt zu Brevo - so laesst sich der Passwort-Link auslesen. */
           DARTS_MAIL_AUSGABE: path.join(tmp2, 'mails.jsonl'), DARTS_APP_URL: 'https://darts.test' },
         stdio: ['ignore', 'ignore', 'ignore']
@@ -2008,6 +2010,38 @@ async function main() {
         gleich(a.status, 404, 'ohne DARTS_KAMERA=1 gibt es keinen Kamera-Raum');
         const b = await fetch(basis2 + '/api/kamera/raum/TESTQ2/strom?rolle=tisch');
         gleich(b.status, 404, 'und keinen Kamera-Strom');
+
+        console.log('\nOnline-Spiel nur, solange ein Mitspieler online ist');
+        {
+          const konto = async (name) => {
+            const a = await fetch(basis2 + '/api/register', { method: 'POST', headers: { 'X-Darts-App': '1', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ invite: CODE, name, email: name.toLowerCase() + '@example.de', password: 'einlangespasswort2026', hue: 20 }) });
+            const d = await a.json();
+            const keks = a.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+            const ruf = async (methode, pfad, body) => {
+              const x = await fetch(basis2 + pfad, { method: methode, headers: { 'X-Darts-App': '1', 'Content-Type': 'application/json', Cookie: keks }, body: body ? JSON.stringify(body) : undefined });
+              return { status: x.status, daten: await x.json().catch(() => null) };
+            };
+            return { id: d.nutzer && d.nutzer.id, ruf, status: a.status };
+          };
+          const anna = await konto('Anna'), bea = await konto('Bea'), cem = await konto('Cem'), dora = await konto('Dora');
+          ok(anna.id && bea.id && cem.id && dora.id, 'vier Konten angelegt', [anna.status, bea.status, cem.status, dora.status].join('/'));
+          let o = await anna.ruf('POST', '/api/live', { id: 'leer1', kind: 'cricket', state: { id: 'leer1', kind: 'cricket', players: [anna.id, dora.id], throws: [] }, players: [anna.id, dora.id], kurz: 'Anna 0 · Dora 0' });
+          gleich(o.status, 201, 'Anna legt ein Online-Spiel mit Dora an', JSON.stringify(o.daten).slice(0, 160));
+          o = await bea.ruf('POST', '/api/live', { id: 'bleibt1', kind: 'cricket', state: { id: 'bleibt1', kind: 'cricket', players: [bea.id, cem.id], throws: [] }, players: [bea.id, cem.id], kurz: 'Bea 0 · Cem 0' });
+          gleich(o.status, 201, 'Bea legt eines mit Cem an');
+          o = await bea.ruf('POST', '/api/online', { wo: 'spiel', art: 'cricket' });
+          ok(o.daten.spiele.some((g) => g.id === 'leer1') && o.daten.spiele.some((g) => g.id === 'bleibt1'), 'frisch angelegt stehen beide unter "Läuft gerade"');
+          /* Anna ist weg (kein Herzschlag), Bea bleibt online. */
+          for (let i = 0; i < 4; i++) { await new Promise((r3) => setTimeout(r3, 600)); o = await bea.ruf('POST', '/api/online', { wo: 'spiel', art: 'cricket' }); }
+          ok(!o.daten.spiele.some((g) => g.id === 'leer1'), 'Anna und Dora offline: ihr Spiel steht nicht mehr unter "Läuft gerade"');
+          ok(o.daten.spiele.some((g) => g.id === 'bleibt1'), 'Beas Spiel bleibt, solange sie online ist (Cem ist es nicht)');
+          for (let i = 0; i < 5; i++) { await new Promise((r3) => setTimeout(r3, 600)); o = await bea.ruf('POST', '/api/online', { wo: 'spiel', art: 'cricket' }); }
+          o = await anna.ruf('GET', '/api/live/leer1');
+          ok(o.status === 200 && o.daten.spiel.status === 'zu', 'nach der Frist ohne Mitspieler ist es geschlossen', JSON.stringify(o.daten).slice(0, 120));
+          o = await bea.ruf('GET', '/api/live/bleibt1');
+          ok(o.status === 200 && o.daten.spiel.status === 'offen', 'Beas Spiel ist weiter offen');
+        }
 
         console.log('\nPasswort vergessen: Link per Mail');
         {

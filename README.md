@@ -1765,7 +1765,11 @@ grüner Punkt am Reiter zeigt, dass dort etwas für dich ist.
   alle Online-Spiele mit einer Zeile zum Stand („Julius 301 · Tobi 140 · Legs 1:0“ –
   die schreibende App schickt sie mit, `live_games.kurz`), bei eigenen „Mitspielen“
   bzw. „Fortsetzen“, und Runden anderer, die auf Mitspieler warten („Mitspielen
-  anfragen“, „Zurücknehmen“).
+  anfragen“, „Zurücknehmen“). Ein Online-Spiel steht hier nur, solange mindestens ein
+  Mitspieler online ist (Herzschlag der letzten 2 Minuten oder eben gebucht). Sind alle
+  weg, verschwindet es sofort; kommt jemand zurück, steht es wieder da. Nach 3 Stunden
+  ohne Mitspieler schließt es der Server endgültig (`DARTS_LIVE_LEER_MS`; so lang, damit
+  eine Pause oder ein WLAN-Ausfall das laufende Spiel nicht kostet).
 - **Online spielen** (seit 29.11. statt „Eigene Runde“, Julius: jede Spielart startet
   aus „Spiel starten“): je Spielart eine Kachel (Schnelles X01, X01 Turnier, Cricket,
   Round the World, Finisher, Kaiwen, Hunter) führt nach „Spiel starten“ mit Spielort
