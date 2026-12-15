@@ -64,11 +64,73 @@
     try { localStorage.setItem(SCHLUESSEL, JSON.stringify(cfg)); } catch (e) { /* privat */ }
   }
 
+  /* ================= Eine Verbindung je Browser =================
+     Chrome laesst je Adresse hoechstens sechs Verbindungen gleichzeitig zu,
+     ueber alle Tabs und Fenster zusammen. Am Dart-PC (Chrome --kiosk, keine
+     Tableiste) sammelten sich unsichtbare Tabs der App, jeder mit seinem
+     Ereignis-Strom zur Bruecke - beim sechsten kam die sichtbare Seite nicht
+     mehr durch: "Brücke nicht erreichbar" (07.12.). Darum haelt nur der Tab
+     mit der Sperre die Verbindung. Ein sichtbarer Tab nimmt sie sich, die
+     anderen warten in der Reihe und uebernehmen, wenn er geht. */
+  var SPERRE = 'okki-autodarts-bruecke';
+  var sperren = null;
+  try { if (navigator.locks && typeof navigator.locks.request === 'function') sperren = navigator.locks; } catch (e) { /* alter Browser */ }
+  var habeSperre = !sperren;  // ohne Web Locks wie bisher: jeder Tab verbindet
+  var sperreHalter = null;    // { frei } der gehaltenen Sperre
+  var sperreWarten = null;    // { abbrechen } der wartenden Anfrage
+  function sichtbar() { return typeof document === 'undefined' || document.visibilityState !== 'hidden'; }
+  function brauchtVerbindung() { return cfg.an || panelAuf || einstAuf; }
+  function sperreAnfordern(nehmen) {
+    if (!sperren || habeSperre) return;
+    if (sperreWarten && !nehmen) return;
+    if (sperreWarten) { sperreWarten.abbrechen(); sperreWarten = null; }
+    var halter = { frei: null, freiwillig: false };
+    var opt = {};
+    var warten = { abbrechen: function () { halter.freiwillig = true; } };
+    if (nehmen) opt.steal = true;
+    else if (typeof AbortController === 'function') {
+      var ac = new AbortController(); opt.signal = ac.signal;
+      warten.abbrechen = function () { halter.freiwillig = true; try { ac.abort(); } catch (e) { /* egal */ } };
+    }
+    if (!nehmen) sperreWarten = warten;
+    var p;
+    try {
+      p = sperren.request(SPERRE, opt, function () {
+        if (sperreWarten === warten) sperreWarten = null;
+        /* Abgebrochen, aber trotzdem dran (ohne AbortController): gleich wieder frei. */
+        if (halter.freiwillig) return;
+        return new Promise(function (frei) {
+          halter.frei = frei;
+          sperreHalter = halter; habeSperre = true;
+          verbinden();
+        });
+      });
+    } catch (e) { sperren = null; habeSperre = true; sperreWarten = null; verbinden(); return; }
+    p.then(ende, ende);
+    function ende() {
+      if (sperreWarten === warten) sperreWarten = null;
+      if (sperreHalter !== halter) return;   // nie bekommen oder schon abgegeben
+      /* Ein anderer (sichtbarer) Tab hat sie genommen: Strom zu, hinten anstellen. */
+      sperreHalter = null; habeSperre = false;
+      trennen();
+      if (brauchtVerbindung()) sperreAnfordern(false);
+      zeichnen();
+    }
+  }
+  function sperreAbgeben() {
+    if (!sperren) return;
+    if (sperreWarten) { sperreWarten.abbrechen(); sperreWarten = null; }
+    if (sperreHalter) { var h = sperreHalter; sperreHalter = null; habeSperre = false; h.freiwillig = true; if (h.frei) h.frei(); }
+  }
+  /* Alles zu: Strom und Sperre (Autodarts aus, Einrichtung zu). */
+  function aufhoeren() { trennen(); sperreAbgeben(); }
+
   /* ================= Verbindung ================= */
   /* Verbunden wird, wenn Autodarts an ist oder gerade eingerichtet wird. */
   function verbinden() {
     trennen();
-    if (!cfg.an && !panelAuf && !einstAuf) { zeichnen(); return; }
+    if (!brauchtVerbindung()) { sperreAbgeben(); zeichnen(); return; }
+    if (!habeSperre) { sperreAnfordern(sichtbar()); zeichnen(); return; }
     try {
       strom = new EventSource(cfg.adresse.replace(/\/+$/, '') + '/ereignisse');
     } catch (e) { board.fehler = 'Adresse ungültig'; zeichnen(); return; }
@@ -276,6 +338,7 @@
     hinweisTimer = setTimeout(function () { hinweisBox.hidden = true; }, 4500);
   }
   function lage() {
+    if (!verbunden && !habeSperre) return { farbe: 'gelb', text: 'Brücke in anderem Fenster', mehr: 'Ein anderes Fenster dieser App hält gerade die Verbindung zur Brücke. Dieses hier übernimmt, sobald es vorne ist.' };
     if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft das Fenster der Brücke? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
     if (!board.verbunden) return { farbe: 'gelb', text: 'Autodarts nicht verbunden', mehr: 'Autodarts Desktop starten und dort die Erkennung starten.' };
     var b = (board.board || '').toLowerCase();
@@ -378,7 +441,7 @@
   }
   function schliessen() {
     panelAuf = false;
-    if (!cfg.an && !einstAuf) trennen();
+    if (!cfg.an && !einstAuf) aufhoeren();
     zeichnen();
   }
 
@@ -388,9 +451,16 @@
     if (!D || !D.spielDart || !D.offeneAufnahme || !D.aufnahmeSchluessel) { setTimeout(start, 200); return; }
     aufbauen();
     verbinden();
+    /* Wird ein wartender Tab sichtbar, holt er sich die Verbindung. */
+    document.addEventListener('visibilitychange', function () {
+      if (sichtbar() && brauchtVerbindung() && !habeSperre) sperreAnfordern(true);
+    });
+    /* Aus dem Zurueck-Speicher (bfcache) wiederhergestellt: neu verbinden. */
+    window.addEventListener('pagehide', function () { aufhoeren(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) verbinden(); });
   }
   window.DartAutodarts = {
-    zustand: function () { return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice() }; },
+    zustand: function () { return { sperre: habeSperre, an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice() }; },
     verbinden: verbinden,
     /* Fuer app.js: ist Autodarts an diesem Geraet an, und wie steht es? */
     an: function () { return cfg.an; },
@@ -431,7 +501,7 @@
       /* Erst nach dem laufenden Zeichnen verbinden - sonst zeichnete die
          App mitten in sich selbst noch einmal (Kritik 29.11.). */
       if (einstAuf && (PC || cfg.an)) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
-      else if (!cfg.an && !panelAuf) trennen();
+      else if (!cfg.an && !panelAuf) aufhoeren();
     },
     einschaltenFertig: function () {
       if (cfg.an || !schritte().every(function (x) { return x.ok; })) return false;
