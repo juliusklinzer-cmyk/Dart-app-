@@ -2525,12 +2525,20 @@ Hinweis oben); ein Stand einer neueren App-Version bleibt unangetastet. Ist der
 Speicher des Browsers voll, entfernt die App zuerst die Einzeldart-Details alter
 Spiele, dann die ältesten Archiv-Einträge, und sagt das oben im Balken.
 
-**Kein Spiel läuft ewig:** Ein angefangenes Spiel ist höchstens **12 Stunden**
-aktiv. Danach wird es beim nächsten Öffnen beendet; schon fertige Legs eines
-Schnellen Spiels kommen ohne Sieger in die Statistik, nur ein Spiel ohne fertiges
-Leg wird verworfen (ein Hinweis sagt das). Ein schon entschiedenes, nur nie
-gespeichertes Spiel kommt ins Archiv, und ein Turnier wird wie mit „Turnier beenden"
-abgeschlossen: fertige Partien bleiben in der Statistik, offene entfallen.
+**Kein Spiel bleibt hängen (still, ohne Hinweis):** Ein entschiedenes Spiel wird
+gespeichert, sobald man seine Ergebnis-Seite verlässt (Startseite, Menü,
+Statistik) – und spätestens beim nächsten Start der App, auch wenn der Browser
+auf der Ergebnis-Seite geschlossen wurde. Ein nicht zu Ende gespieltes Spiel ist
+höchstens **12 Stunden** aktiv; danach verschwindet es beim nächsten Öffnen samt
+Ergebnissen. Ausnahme Session (allein): ihre fertigen Legs zählen, nur das
+laufende Leg fällt weg. Ein Turnier wird nach 12 Stunden (echtes Ligaspiel
+36 Stunden) wie mit „Turnier beenden" abgeschlossen: fertige Partien bleiben in
+der Statistik, offene entfallen. Ein Hinweis-Fenster dazu gibt es nicht mehr.
+
+**Session beenden** (Menü, Leg-Dialog oder in der Autodarts-Großanzeige oben
+rechts): beendet und speichert sofort, ohne Rückfrage. Alle fertigen Legs zählen,
+das angefangene nicht. Ohne fertiges Leg führt der Knopf einfach zurück zur
+Startseite. Hinweis-Fenster schließt Enter, auch ohne vorher etwas zu markieren.
 Ein geteiltes Turnier oder Ligaspiel, an dem zwei Tage lang niemand mehr etwas
 getan hat, schließt auch der Server von selbst. Konnte ein Gerät das Ende nicht
 melden (kein Netz), reicht es die Meldung nach, sobald es wieder online ist.

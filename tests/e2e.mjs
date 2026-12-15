@@ -6897,7 +6897,7 @@ await gruppe('Zurueck-Taste verlaesst die App nicht aus Versehen', async () => {
 /* ---------- Kein Spiel laeuft laenger als 12 Stunden ---------- */
 });
 
-await gruppe('Altes Spiel: nach 12 Stunden beendet, nicht gespeichert', async () => {
+await gruppe('Altes Spiel: nach 12 Stunden still beendet, nicht gespeichert', async () => {
 {
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
@@ -6926,8 +6926,7 @@ await gruppe('Altes Spiel: nach 12 Stunden beendet, nicht gespeichert', async ()
   });
   check('nach 13 Stunden ist das angefangene Spiel weg', nachher.game === null && nachher.screen === 'setup', JSON.stringify(nachher));
   check('und es wurde nicht gespeichert', nachher.archiv === vorher.archiv);
-  check('ein Hinweis sagt, was passiert ist', nachher.hinweis && (await text('#overlay-card')).includes('12 Stunden'));
-  await page.locator('[data-action="ov-hinweis-zu"]').click();
+  check('und kein Hinweis-Fenster dazu', !nachher.hinweis);
 
   /* Ein frisches Spiel bleibt natuerlich stehen. */
   await page.locator('[data-action="start-game"]').click();
@@ -6939,6 +6938,70 @@ await gruppe('Altes Spiel: nach 12 Stunden beendet, nicht gespeichert', async ()
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; D.ui().overlay = null; D.save(); D.setScreen('setup'); });
 }
 
+});
+
+await gruppe('Spiele sauber beenden: alte Session still gespeichert, Entschiedenes nie haengend', async () => {
+  const pid = await page.evaluate(() => window.__dart.activeProfiles()[0].id);
+  const legsAus = (id, n, offen) => {
+    const v = (sc, extra) => Object.assign({ p: id, s: sc, d: 3, b: false, c: false }, extra || {});
+    const legs = [];
+    for (let i = 0; i < n; i++) legs.push({ starter: id, winner: id, visits: [v(180), v(180), v(141, { c: true })] });
+    if (offen) legs.push({ starter: id, winner: null, visits: [v(60)] });
+    return legs;
+  };
+  /* 1) Eine 13 Stunden alte Session mit zwei fertigen Legs: die zwei kommen
+     still ins Archiv, das offene Leg nicht. */
+  await page.evaluate(({ pid, legs }) => {
+    const D = window.__dart, S = D.state();
+    S.game = { id: 'altses1', kind: 'quick', session: true, p: [pid], players: [pid], start: 501, bestOf: 1, saetzeBestOf: 1,
+      spieldauer: { modus: 1, saetze: 1, legs: 1, alle: true }, starter: pid, started: true, done: false, winner: null, at: Date.now() - 13 * 3600e3, legs };
+    S.gameSeit = { id: 'altses1', seit: Date.now() - 13 * 3600e3 };
+    S.screen = 'game'; D.save();
+  }, { pid, legs: legsAus(pid, 2, true) });
+  await page.reload();
+  await page.waitForTimeout(300);
+  const r1 = await page.evaluate(() => {
+    const D = window.__dart, S = D.state(), h = S.history.find((x) => x.id === 'altses1');
+    return { game: S.game, screen: S.screen, overlay: D.ui().overlay, legs: h ? h.matches[0].legs.length : -1, session: !!(h && h.session) };
+  });
+  check('alte Session: die fertigen Legs liegen im Archiv, das offene nicht', r1.legs === 2 && r1.session, JSON.stringify(r1));
+  check('alte Session: kein Spiel mehr offen, Startseite, kein Hinweis', r1.game === null && r1.screen === 'setup' && !r1.overlay, JSON.stringify(r1));
+  check('keine Fortsetzen-Box', !(await visible('#resume-box')));
+
+  /* 2) Ein entschiedenes Spiel, das nur nie weggetippt wurde (Browser zu
+     auf der Ergebnis-Seite): beim naechsten Start sofort gespeichert. */
+  await page.evaluate(({ pid, legs }) => {
+    const D = window.__dart, S = D.state();
+    S.game = { id: 'fertig1', kind: 'quick', p: [pid], players: [pid], start: 501, bestOf: 1, saetzeBestOf: 1,
+      spieldauer: { modus: 1, saetze: 1, legs: 1, alle: true }, starter: pid, started: true, done: true, winner: pid, at: Date.now() - 600e3, legs };
+    S.gameSeit = { id: 'fertig1', seit: Date.now() - 600e3 };
+    S.screen = 'summary'; D.save();
+  }, { pid, legs: legsAus(pid, 1, false) });
+  await page.reload();
+  await page.waitForTimeout(300);
+  const r2 = await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    return { game: S.game, screen: S.screen, overlay: D.ui().overlay, h: S.history.some((x) => x.id === 'fertig1') };
+  });
+  check('entschiedenes Spiel: beim Start still im Archiv, nichts haengt', r2.h && r2.game === null && r2.screen === 'setup' && !r2.overlay, JSON.stringify(r2));
+  check('und keine Fortsetzen-Box "Ergebnis noch nicht gespeichert"', !(await visible('#resume-box')));
+
+  /* 3) Ein entschiedenes Spiel, dessen Ergebnis-Seite man per Startseite
+     verlaesst: sofort gespeichert, keine Fortsetzen-Box. */
+  await page.evaluate(({ pid, legs }) => {
+    const D = window.__dart, S = D.state();
+    S.game = { id: 'fertig2', kind: 'quick', p: [pid], players: [pid], start: 501, bestOf: 1, saetzeBestOf: 1,
+      spieldauer: { modus: 1, saetze: 1, legs: 1, alle: true }, starter: pid, started: true, done: true, winner: pid, at: Date.now(), legs };
+    D.save(); D.setScreen('setup');
+  }, { pid, legs: legsAus(pid, 1, false) });
+  const r3 = await page.evaluate(() => { const S = window.__dart.state(); return { game: S.game, h: S.history.some((x) => x.id === 'fertig2') }; });
+  check('Ergebnis-Seite verlassen: das Spiel ist gespeichert, nichts mehr offen', r3.h && r3.game === null, JSON.stringify(r3));
+  check('und die Fortsetzen-Box bleibt weg', !(await visible('#resume-box')));
+
+  /* 4) Ein Hinweis-Fenster laesst sich ohne Maus mit Enter schliessen. */
+  await page.evaluate(() => { const D = window.__dart; D.ui().overlay = { type: 'hinweis', titel: 'Test', text: 'Nur ein Test.' }; D.render(); document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
+  await page.keyboard.press('Enter');
+  check('Enter schliesst ein Hinweis-Fenster ohne Maus', await page.evaluate(() => !window.__dart.ui().overlay));
 });
 
 await gruppe('Erster Start: Willkommen-Karte', async () => {
@@ -8015,8 +8078,8 @@ await gruppe('Audit 11/2026: v2-Altstand wird auf v3 gehoben, neuere Staende ble
     const o = D.ui().overlay;
     return { weg: S.game === null, h: !!h, abgebrochen: !!(h && h.abgebrochen), legs: h ? h.matches[0].legs.length : -1, text: o ? o.text : '' };
   });
-  check('das alte Schnelle Spiel ist beendet, das fertige Leg steht ohne Sieger im Archiv', alt2.weg && alt2.h && alt2.abgebrochen && alt2.legs === 1, JSON.stringify(alt2));
-  check('der Hinweis sagt, dass das fertige Leg gespeichert wurde', alt2.text.includes('fertige Leg') && alt2.text.includes('gespeichert'), alt2.text);
+  check('das alte, nicht zu Ende gespielte Schnelle Spiel ist samt Ergebnissen weg', alt2.weg && !alt2.h, JSON.stringify(alt2));
+  check('ohne Hinweis', alt2.text === '', alt2.text);
   /* Ein Stand aus einer NEUEREN Version: nicht anfassen, nichts speichern. */
   await p2.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('dart-turnier-v1'));
@@ -8638,8 +8701,9 @@ await gruppe('Handy-Block 2: Solo-Session - Leg um Leg, Statistik ueber alle Leg
   await typeScore(60);
   await page.locator('#lz-spiel [data-action="game-menu"]').click();
   await page.locator('#game-menu-session').click();
-  check('ohne fertiges Leg fragt der Abbruch-Dialog', (await textKlein('#overlay-card')).includes('abbrechen') && (await page.locator('#overlay-card [data-action="ov-discard-game"]').count()) === 1);
-  await page.locator('#overlay-card [data-action="ov-discard-game"]').click();
+  check('ohne fertiges Leg: einfach beendet, ohne Rueckfrage, zurueck auf der Startseite', await page.evaluate(() => {
+    const D = window.__dart, S = D.state(); return !D.ui().overlay && S.screen === 'setup';
+  }));
   check('verworfen: kein Spiel, kein neuer Archiv-Eintrag', await page.evaluate(() => { const S = window.__dart.state(); return !S.game && S.history[0].session === true && S.history[0].matches[0].legs.length === 2; }));
   await page.evaluate(() => { const D = window.__dart, S = D.state(); S.settings.bestOf = 1; D.save(); D.setScreen('setup'); });
 });

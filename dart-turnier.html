@@ -11649,6 +11649,11 @@ html[data-hell="1"] #screen-tournament.tn .sieger { text-shadow: none; }
    Spielende darf scrollen (iPad hoch, kleine iPads quer, ab fuenf
    Spielern), und der Pokal-Kopf ist etwas kleiner. */
 #screen-summary.sieger #summary-box:has(.eb-vgl) { overflow-y: auto; overscroll-behavior: contain; }
+/* Auch ohne Gegenueberstellung (Session-Ende am breiten, flachen Monitor,
+   Julius 15.12.): was nicht passt, scrollt in der Box - die Knoepfe darunter
+   liegen nie ueber den Ergebnissen. */
+#screen-summary.sieger #summary-box { overflow-y: auto; overscroll-behavior: contain; }
+#screen-summary.sieger #summary-actions { position: relative; z-index: 1; }
 .eb:has(.eb-vgl) { gap: 16px; }
 .eb:has(.eb-vgl) .eb-bild { width: 120px; height: 84px; }
 .eb:has(.eb-vgl) .eb-bild::before { width: 200px; height: 200px; }
@@ -19488,60 +19493,61 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!S.game && S.gameSeit) S.gameSeit = null;
     if (S.tour && S.matches.length && !S.tour.seit) S.tour.seit = Date.now();
   }
-  function altesSpielBeenden() {
+  function altesSpielBeenden(beimStart) {
     var jetzt = Date.now();
-    var weg = [];
-    var ligaWeg = false;
+    var geaendert = false;
     if (!Array.isArray(S.offeneEnden)) S.offeneEnden = [];
-    if (S.game && S.gameSeit && S.gameSeit.id === S.game.id && jetzt - S.gameSeit.seit > SPIEL_MAX_MS) {
-      var art = kindName(S.game.kind);
+    /* Still, ohne Hinweis (Julius 15.12.: "Ich will diese Information als
+       Nutzer nicht haben"). Ein entschiedenes Spiel, das nur nie
+       weggetippt wurde, kommt gleich beim Start ins Archiv - egal wie alt.
+       Ein nicht zu Ende gespieltes nach 12 Stunden: eine Session behaelt
+       ihre fertigen Legs (das laufende zaehlt nicht), alles andere wird
+       samt Ergebnissen verworfen. */
+    var alt = S.game && S.gameSeit && S.gameSeit.id === S.game.id && jetzt - S.gameSeit.seit > SPIEL_MAX_MS;
+    if (S.game && ((beimStart && S.game.done) || alt)) {
       /* Beim App-Start steht die Online-Schicht noch nicht: dann merken und
          die Meldung an Server und Mitspieler nachreichen (offeneEndenSenden). */
       if (S.game.online && !S.game.online.wartet) {
         if (window.DartSync && window.DartSync.live && liveNutzer()) liveEnde(S.game, true);
         else S.offeneEnden.push({ typ: 'live', sid: S.game.online.sid });
       }
-      if (S.game.done) {
-        /* Entschieden, nur nie gespeichert: das Ergebnis ist echt und kommt
-           ins Archiv. */
-        archiveGame(S.game);
-        weg.push(art + ' (entschieden) wurde gespeichert');
-      } else if (entschiedeneLegs(S.game)) {
-        /* Angefangen, aber mit fertigen Legs: die gehen wie beim Abbruch
-           von Hand ("Gespielte Legs behalten") ohne Sieger in die
-           Statistik - Average, 180er und Finishes sind echt geworfen. */
-        var fertigeLegs = entschiedeneLegs(S.game);
-        archiveGame(S.game, true);
-        weg.push(art + ' (angefangen): ' + (fertigeLegs === 1 ? 'das fertige Leg wurde' : 'die ' + fertigeLegs + ' fertigen Legs wurden') + ' gespeichert, das offene verworfen');
-      } else {
-        /* Angefangen und liegen geblieben: verworfen, nichts gespeichert. */
-        weg.push('das angefangene ' + art + ' wurde beendet und nicht gespeichert');
-      }
+      if (S.game.done) archiveGame(S.game);
+      else if (S.game.session && entschiedeneLegs(S.game)) archiveGame(S.game, true);
       S.game = null;
+      geaendert = true;
     }
     /* Ein echtes Ligaspiel mit noch offenem Bericht bekommt 36 Stunden - der
        Bogen wird oft erst am naechsten Tag fertig. */
     var tourMax = S.tour && S.tour.liga && !S.tour.liga.uebung ? 36 * 3600 * 1000 : SPIEL_MAX_MS;
     if (S.tour && S.tour.seit && S.matches.length && jetzt - S.tour.seit > tourMax) {
-      var warLiga = !!(S.tour.liga && !S.tour.liga.uebung);
-      ligaWeg = warLiga;
       if (S.tour.geteilt && S.tour.sid && !(window.DartSync && window.DartSync.turnier && liveNutzer())) {
         S.offeneEnden.push({ typ: 'turnier', sid: S.tour.sid });
       }
       /* Wie "Turnier beenden": fertige Partien bleiben in der Statistik, die
-         offenen entfallen. */
+         offenen entfallen. Ein Ligaspiel laesst seinen Bericht im Spielplan
+         ueber "Bericht abschliessen" fertigstellen. */
       archiveTournament();
-      weg.push(warLiga
-        ? 'das Ligaspiel liegt jetzt im Archiv (alle Ergebnisse bleiben, der Bericht lässt sich im Spielplan über „Bericht abschließen“ fertigstellen)'
-        : 'das Turnier wurde abgeschlossen (fertige Partien bleiben in der Statistik)');
+      geaendert = true;
+      if (S.screen === 'tournament' || S.screen === 'winner') S.screen = 'setup';
     }
-    if (!weg.length) return false;
-    if (S.screen !== 'stats' && S.screen !== 'players' && S.screen !== 'profile' && S.screen !== 'liga') S.screen = 'setup';
+    if (!geaendert) return false;
+    if (SPIEL_SCREENS[S.screen] || S.screen === 'summary' || S.screen === 'bulloff') S.screen = S.matches.length ? 'tournament' : 'setup';
     UI.darts = []; UI.input = '';
-    UI.overlay = { type: 'hinweis', titel: 'Altes Spiel beendet',
-      text: (ligaWeg && weg.length === 1 ? 'Länger als 36 Stunden offen: ' : 'Älter als 12 Stunden: ') + weg.join(', ') + '.' };
     save();
     return true;
+  }
+  /* Ein entschiedenes Spiel, dessen Ergebnis-Seite verlassen wurde (Menue,
+     Startseite, Statistik), wird sofort gespeichert - es bleibt nicht als
+     "Ergebnis noch nicht gespeichert" haengen (Julius 15.12.). Auf der
+     Ergebnis-Seite selbst bleibt es offen, damit "letzten Dart
+     zuruecknehmen" und "Nochmal" gehen. */
+  function fertigesSpielAblegen() {
+    if (!S || !S.game || !S.game.done) return;
+    if (SPIEL_SCREENS[S.screen] || S.screen === 'summary' || S.screen === 'bulloff') return;
+    liveEnde(S.game);
+    archiveGame(S.game);
+    S.game = null;
+    save();
   }
   /* Nachgereichte Schluss-Meldungen, sobald man angemeldet und online ist. */
   var offeneEndenZuletzt = 0;
@@ -23756,7 +23762,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      die App bedienbar: eine Leiste sagt Bescheid, der Fehler landet trotzdem
      in der Konsole (und in den Tests). */
   function render() {
-    try { stPalette(); teamLookAnwenden(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
+    try { fertigesSpielAblegen(); stPalette(); teamLookAnwenden(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
     catch (e) {
       var bar = $('render-fehler');
       if (!bar) {
@@ -35781,6 +35787,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : '<main class="g-haupt">' + spieler(m.p[0]) + mitte + spieler(m.p[1]) + '</main>';
     return '<div class="g-buehne' + (hell ? ' hell' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
       '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">' + esc(meinTeam().kurz.toUpperCase()) + '</span><span class="g-spiel">' + esc(kopf) + '</span>' +
+        /* Session direkt hier beenden - ohne Umweg ueber "Eingabe" und das
+           Menue (Julius 15.12.). */
+        (m.session ? '<button type="button" class="g-knopf g-ende" data-action="session-ende">Session beenden</button>' : '') +
         '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></header>' +
       inhalt + '</div>';
   }
@@ -40895,7 +40904,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     dialogGeoeffnet(ov, karte, o);
     /* Mit Tastatur: in Dialogen ohne eigene Pfeil-Wahl gleich den
        Hauptknopf markieren, damit immer etwas sichtbar gewaehlt ist. */
-    if (document.body.classList.contains('tastatur') && !PFEIL_DIALOGE[o.type] && o.type !== 'checkout-darts' && !(lzDlg && o.type === 'checkout-doppel') &&
+    if ((document.body.classList.contains('tastatur') || o.type === 'hinweis') && !PFEIL_DIALOGE[o.type] && o.type !== 'checkout-darts' && !(lzDlg && o.type === 'checkout-doppel') &&
         !karte.contains(document.activeElement) && !karte.querySelector('input, select, textarea, canvas')) {
       var erster = karte.querySelector('.btn.primary') || karte.querySelector('button');
       if (erster) erster.focus({ preventScroll: true });
@@ -45492,7 +45501,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
            nichts zu sichern - dann fragt der Abbruch-Dialog. */
         UI.menu = false;
         if (!S.game || S.game.kind !== 'quick') break;
-        if (!entschiedeneLegs(S.game)) { UI.overlay = { type: 'confirm-discard-game' }; render(); break; }
+        if (!entschiedeneLegs(S.game)) {
+          /* Session ohne fertiges Leg: einfach beenden, ohne Rueckfrage -
+             das angefangene Leg zaehlt nicht (Julius 15.12.). Das Schnelle
+             Spiel zu mehreren fragt weiter, dort geht ein Spielstand verloren. */
+          if (S.game.session) {
+            var seLeer = nachSpielScreen(S.game);
+            liveEnde(S.game);
+            S.game = null;
+            UI.overlay = null; UI.darts = []; UI.input = '';
+            S.screen = seLeer;
+            save(); render();
+            break;
+          }
+          UI.overlay = { type: 'confirm-discard-game' }; render(); break;
+        }
         var seId = S.game.id;
         liveEnde(S.game);
         archiveGame(S.game, true);
@@ -47759,11 +47782,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     UI.fokusMerk = fokusSchluessel(ziele[n]);
   });
 
+  /* Enter in einem Dialog, in dem noch nichts markiert ist (frisch
+     gestartet, Fokus irgendwo auf der Seite): drueckt den Hauptknopf - so
+     braucht kein Hinweis die Maus (Julius 15.12., Dart-PC mit Tastatur). */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.defaultPrevented || ev.repeat || !UI.overlay) return;
+    if (PFEIL_DIALOGE[UI.overlay.type] || UI.overlay.type === 'checkout-darts' || UI.overlay.type === 'checkout-doppel') return;
+    var karte = $('overlay-card');
+    if (!karte || karte.contains(document.activeElement) || karte.querySelector('input, select, textarea, canvas')) return;
+    var haupt = karte.querySelector('.btn.primary:not([disabled])');
+    if (!haupt) return;
+    ev.preventDefault();
+    haupt.click();
+  });
+
   /* ================= Start ================= */
   S = load() || newState();
   renderLadeHinweis();
   spielUhrStellen();          // Altbestand ohne Startzeit: ab jetzt zaehlen
-  altesSpielBeenden();
+  altesSpielBeenden(true);
   /* #konto aus einer Mitteilungs-Mail (siehe hashKontoEinloesen): Hash
      sofort weg, Konto-Bildschirm auf - angemeldet geht es von dort zu den
      Benachrichtigungen, sonst steht wie gewohnt die Anmeldung. */
