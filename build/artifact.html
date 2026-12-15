@@ -8230,6 +8230,7 @@ body.gross-an .ad-chip { display: none !important; }
 .g-logo { width: 72px; height: 72px; flex: none; }
 .g-marke { font-family: var(--font-display, Anton, sans-serif); font-size: 40px; letter-spacing: 1px; }
 .g-spiel { flex: 1; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 3px; color: var(--leise); }
+.g-knoepfe { display: flex; gap: 20px; flex: none; }
 .g-knopf { margin: 0; min-height: 72px; padding: 0 32px; border-radius: 36px; border: 0; background: var(--fl); color: var(--leise); font: 700 26px var(--font-body, Barlow, sans-serif); cursor: pointer; text-transform: none; letter-spacing: 0; }
 .g-haupt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 1080px minmax(0, 1fr); gap: 48px; }
 .g-haupt.g-solo { grid-template-columns: 1040px 1040px minmax(0, 1fr); gap: 56px; }
@@ -8247,6 +8248,8 @@ body.gross-an .ad-chip { display: none !important; }
 .g-solo .g-rest { font-size: 400px; }
 .g-kacheln { display: grid; grid-template-columns: repeat(3, 220px); justify-content: center; gap: 20px; width: 100%; }
 .g-k { height: 132px; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--bg); font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 84px; line-height: 1; color: var(--text); }
+button.g-k.g-korr { width: 100%; margin: 0; padding: 0; border: 0; cursor: pointer; text-transform: none; letter-spacing: 0; }
+button.g-k.g-korr:hover { outline: 3px solid var(--leise); outline-offset: -3px; }
 .g-k.g-weg { background: transparent; border: 3px dashed var(--blau); color: var(--blau); }
 .g-k.g-leer { opacity: 0.5; }
 .g-k.g-summe { background: transparent; font-family: var(--font-display, Anton, sans-serif); font-size: 96px; }
@@ -8318,7 +8321,9 @@ body.gross-an .ad-chip { display: none !important; }
 .g-st { fill: var(--leise); font-family: var(--font-body, Barlow, sans-serif); font-weight: 600; font-size: 22px; }
 .g-vergleich { display: flex; gap: 48px; align-items: baseline; font-size: 26px; color: var(--leise); }
 .g-vergleich b { font-family: var(--font-cond, 'Barlow Condensed', sans-serif); font-weight: 700; font-size: 40px; color: var(--text); }
-.gross-zurueck { position: fixed; right: 16px; bottom: 16px; z-index: 39; margin: 0; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-weight: 700; cursor: pointer; }
+/* Zurueck zur Grossanzeige (Julius 15.12.: war unten rechts zu klein und
+   lag ueber "Aufnahme korrigieren"): gross, unten links, mit der Bildbreite wachsend. */
+.gross-zurueck { position: fixed; left: 24px; bottom: 24px; z-index: 39; margin: 0; min-height: max(56px, 3.2vw); padding: 0 max(28px, 1.6vw); border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: 700 max(20px, 1.1vw) var(--font-body, Barlow, sans-serif); cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
 .gross-zurueck[hidden] { display: none; }
 
 /* ======================================================================
@@ -10509,6 +10514,7 @@ button.lz-neu { cursor: pointer; min-width: 44px; }
 .lz-eingabe-darts { gap: 8px; }
 .lz-ed-kopf { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px; }
 .lz-ed-kopf span { font-size: 14px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+.lz-ed-kopf .lz-ad-zurueck { margin: 0 auto 0 0; min-height: 44px; font-size: 15px; }
 .lz-ed-kopf b { font-family: var(--font-cond); font-weight: 700; font-size: 20px; color: var(--t-leise); white-space: nowrap; }
 .lz-ed-kopf b i { font-style: normal; color: var(--t-text); }
 .lz-pfeile { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -34766,7 +34772,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var hl = next ? labelDart(next) : null;
     var prefix = UI.mult === 3 ? 'T' : UI.mult === 2 ? 'D' : '';
     var t = S.settings.dartModeFrom;
-    var titel = autodartsAn() ? 'Autodarts · von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
+    var titel = autodartsAn() ? 'Von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
     var nums = '<button type="button" class="mult' + (UI.mult === 2 ? ' active' : '') + '" data-mult="2" aria-pressed="' + (UI.mult === 2) + '">Double</button>' +
       '<button type="button" class="mult' + (UI.mult === 3 ? ' active' : '') + '" data-mult="3" aria-pressed="' + (UI.mult === 3) + '">Triple</button>' +
       '<button type="button" class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">Miss</button>' +
@@ -34781,7 +34787,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<button type="button" class="bull' + (bullAn ? ' hl' : '') + '" data-num="25">' + (UI.mult >= 2 ? 'D Bull' : 'Bull') + '</button>' +
       '<button type="button" class="end-visit" data-action="end-visit">OK</button>';
     return '<div class="lz-eingabe lz-eingabe-darts">' + lzMeldungHtml(true) +
-      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span><b>Aufnahme <i>' + summe + '</i></b></div>' +
+      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span>' +
+        (autodartsAn() ? '<button type="button" class="lz-text lz-ad-zurueck" data-action="ad-zurueck">Zurück zu Autodarts</button>' : '') +
+        '<b>Aufnahme <i>' + summe + '</i></b></div>' +
       lzPfeileHtml(route, '', stell) +
       '<div class="num-grid lz-ziffern lz-ed" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
   }
@@ -35213,7 +35221,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           (liga ? '<button type="button" class="lz-stand" data-action="lz-stand" aria-label="Zwischenstand groß zeigen">' +
             '<span class="lz-leise">' + esc(LIGA.team) + '</span> ' + tsd.wirP + ' : ' + tsd.sieP + ' <span class="lz-leise">' + esc(lzTeamKurz(lg.gegner)) + '</span></button>' : '') +
           '<div class="lz-knoepfe">' +
-            (turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
+            (autodartsAn() ? '<button type="button" class="lz-rund' + (adVonHand() ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + adVonHand() + '" aria-label="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Aufnahme von Hand korrigieren') + '" title="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Von Hand korrigieren') + '">' + LZ_SVG.tastatur + '</button>'
+              : turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
             '<button type="button" class="lz-rund leise" data-action="lz-info" aria-label="Tastenbelegung erklären">' + LZ_SVG.info + '</button>' +
             '<button type="button" class="lz-rund leise" data-action="game-menu" aria-label="Menü">' + LZ_SVG.menue + '</button>' +
           '</div>' +
@@ -35643,6 +35652,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   };
   function grossErlaubt() {
     if (!autodartsAn() || S.screen !== 'game' || UI.grossAus) return false;
+    if (UI.grossKorr && UI.grossKorr === adKorrKennung()) return false;
     var m = currentMatch();
     if (!m || !m.p || m.p.length > 2 || !activeLeg(m)) return false;
     return window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
@@ -35655,7 +35665,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!an) {
       if (grossBox) { grossBox.hidden = true; grossKennung = ''; }
       var zurueck = $('gross-zurueck');
-      if (zurueck) zurueck.hidden = !(UI.grossAus && autodartsAn() && S.screen === 'game');
+      if (zurueck) zurueck.hidden = !((UI.grossAus || (UI.grossKorr && UI.grossKorr === adKorrKennung())) && autodartsAn() && S.screen === 'game');
       return;
     }
     if (!grossBox) {
@@ -35671,6 +35681,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (html !== grossKennung) { grossKennung = html; grossBox.innerHTML = html; }
     grossSkalieren();
   }
+  /* Grossanzeige mit Tastatur: Loeschen nimmt den letzten Pfeil der
+     laufenden Aufnahme zurueck (falsch erkannt), Enter bzw. K oeffnet das
+     Korrigieren von Hand. Autodarts zaehlt danach von selbst neu. */
+  document.addEventListener('keydown', function (ev) {
+    if (!document.body.classList.contains('gross-an') || UI.overlay || UI.menu) return;
+    if (ev.target && ev.target.closest && ev.target.closest('input, select, textarea')) return;
+    if (ev.key === 'Backspace' || ev.key === 'Delete') {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      if (UI.darts.length) letztenDartZurueck();
+      return;
+    }
+    if (ev.key === 'k' || ev.key === 'K') { ev.preventDefault(); ev.stopImmediatePropagation(); adKorrStarten(true); }
+  }, true);
   function grossSkalieren() {
     var buehne = grossBox && grossBox.firstElementChild;
     if (!buehne) return;
@@ -35710,7 +35733,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? Checkout.suggest(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
       var kacheln = [];
       for (var i = 0; i < 3; i++) {
-        if (darts[i]) kacheln.push('<span class="g-k">' + esc(dartLabel(darts[i])) + '</span>');
+        /* Ein falsch erkannter Pfeil: antippen und von Hand korrigieren. */
+        if (darts[i]) kacheln.push('<button type="button" class="g-k g-korr" data-action="gross-korr" aria-label="Pfeil ' + (i + 1) + ' ' + esc(dartLabel(darts[i])) + ' korrigieren">' + esc(dartLabel(darts[i])) + '</button>');
         else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg">' + esc(weg[i - darts.length]) + '</span>');
         else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + '"></span>');
       }
@@ -35767,7 +35791,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : '<main class="g-haupt">' + spieler(m.p[0]) + mitte + spieler(m.p[1]) + '</main>';
     return '<div class="g-buehne' + (hell ? ' hell' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
       '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">' + esc(meinTeam().kurz.toUpperCase()) + '</span><span class="g-spiel">' + esc(kopf) + '</span>' +
-        '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></header>' +
+        '<span class="g-knoepfe"><button type="button" class="g-knopf" data-action="gross-korr" aria-label="Aufnahme von Hand korrigieren">Korrigieren</button>' +
+        '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></span></header>' +
       inhalt + '</div>';
   }
   /* Die Scheibe als SVG, mit den Darts der Aufnahme und dem naechsten Ziel. */
@@ -35964,6 +35989,28 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (k && k.textContent !== String(r)) k.textContent = String(r);
   }, 250);
   function autodartsAn() { return !!(window.DartAutodarts && window.DartAutodarts.an && window.DartAutodarts.an()); }
+  /* X01 mit Autodarts von Hand korrigieren: gilt nur fuer die laufende
+     Aufnahme (Kennung Spiel:Leg:Aufnahme). Ist sie gebucht, zeigt das Bild
+     wieder Autodarts - und kam die Korrektur aus der Grossanzeige, auch
+     wieder die Grossanzeige (Julius 15.12.). */
+  function adKorrKennung() {
+    if (S.screen !== 'game') return '';
+    var m = currentMatch(), l = m && !m.done ? activeLeg(m) : null;
+    return l ? m.id + ':' + m.legs.length + ':' + l.visits.length : '';
+  }
+  function adVonHand() { var k = adKorrKennung(); return !!k && UI.adKorr === k; }
+  function adKorrStarten(ausGross) {
+    var k = adKorrKennung();
+    if (!k) return;
+    UI.adKorr = k;
+    if (ausGross) UI.grossKorr = k;
+    render();
+  }
+  function adZurueck() {
+    UI.adKorr = null;
+    if (UI.grossKorr) { UI.grossKorr = null; UI.grossAus = false; }
+    render();
+  }
   /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
      solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
      steht Autodarts als gewaehlte Eingabe (Kritik 29.11.). */
@@ -43976,7 +44023,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         UI.grossAus = true; render();
         break;
       case 'gross-an':
-        UI.grossAus = false; render();
+        UI.grossAus = false;
+        if (UI.grossKorr) { if (UI.adKorr === UI.grossKorr) UI.adKorr = null; UI.grossKorr = null; }
+        render();
         break;
       case 'setup-mehr':
         UI.setupMehr = !UI.setupMehr; render();
@@ -45559,7 +45608,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       case 'game-fern':
         tipp();
         UI.menu = false;
+        /* Mit Autodarts ist der Knopf oben rechts der Weg zum Korrigieren
+           von Hand und wieder zurueck - nie die Fernsteuerung, die unter
+           Autodarts nichts tut (Julius 15.12.: "komme nicht mehr zurueck"). */
+        if (autodartsAn()) { if (adVonHand()) adZurueck(); else adKorrStarten(false); break; }
         fernsteuerung(!UI.turnier);
+        break;
+      case 'gross-korr':
+        tipp();
+        adKorrStarten(true);
+        break;
+      case 'ad-zurueck':
+        tipp();
+        adZurueck();
         break;
       case 'cr-ad-korrigieren': {
         var crk = S.game;
@@ -45580,8 +45641,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'ad-korrigieren': {
         /* Autodarts: fuer diese Aufnahme das Tastenfeld statt der Scheibe. */
-        var akM = currentMatch(), akL = akM ? activeLeg(akM) : null;
-        if (akM && akL) { tipp(); UI.adKorr = akM.id + ':' + akM.legs.length + ':' + akL.visits.length; render(); }
+        tipp();
+        adKorrStarten(false);
         break;
       }
       case 'game-swap': {

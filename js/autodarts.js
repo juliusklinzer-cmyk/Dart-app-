@@ -210,13 +210,31 @@
      dem naechsten Spieler gebucht. Ziehen fuellt nur die gebundene Aufnahme
      auf. Ein offener Dialog/Menue sperrt; solange die Sperre steht, altern
      wartende Darts nicht (verfallen erst 20 s nach ihrem Ende, mit Hinweis). */
-  var bindung = null;   // { a, schluessel }
+  var bindung = null;   // { a, schluessel, n, verworfen, kuerzerSeit }
+  /* Darts einer gebundenen Aufnahme, die kommen, waehrend die App gerade
+     nicht im Spiel ist (Spiel verlassen, Startseite, Statistik): sie warten
+     hier, bis genau diese Aufnahme wieder offen ist, und werden dann
+     gebucht - auch das Ziehen. Vorher gingen sie verloren, und die App lag
+     danach um einen Dart neben Autodarts (Julius 15.12.: "immer ein Pfeil
+     zu viel oder zu wenig, dauerhaft Pfeile ziehen"). */
+  var geparkt = [];
+  function vorbei(b) { return /#vorbei$/.test(b.schluessel); }
   function gesperrt(ui) { return !!(ui.overlay || ui.menu); }
   function abarbeiten() {
     if (!D) return;
     var jetzt = Date.now();
     var ui = D.ui();
     if (gesperrt(ui)) { schlange.forEach(function (x) { x.at = jetzt; }); zeichnen(); return; }
+    /* Geparkte Darts: ist ihre Aufnahme wieder offen, nach vorn in die
+       Schlange; steht eine andere Aufnahme offen, gehoeren sie zu nichts. */
+    if (geparkt.length) {
+      var sNow = D.aufnahmeSchluessel();
+      if (!bindung || (sNow && sNow !== bindung.schluessel)) geparkt = [];
+      else if (sNow === bindung.schluessel) {
+        geparkt.forEach(function (x) { x.at = jetzt; });
+        schlange = geparkt.concat(schlange); geparkt = [];
+      }
+    }
     /* Auch ein verdecktes Fenster bucht (Autodarts Desktop liegt am selben
        PC oft darueber). Deshalb: nur EIN Fenster mit der App offen lassen. */
     while (schlange.length) {
@@ -226,17 +244,28 @@
       if (jetzt - x.at > SCHLANGE_MAX_MS) { schlange.shift(); if (x.typ === 'dart') hinweis(x.label + ' kam zu spät und ist nicht gebucht.'); continue; }
       var gebunden = bindung && bindung.a === x.a;
       var schluessel = D.aufnahmeSchluessel();
+      /* Spiel gerade nicht auf dem Schirm, die Aufnahme aber noch offen:
+         parken statt verwerfen. */
+      if (gebunden && !schluessel && !vorbei(bindung) && !bindung.verworfen) {
+        schlange.shift();
+        if (geparkt.length < 8) geparkt.push(x);
+        continue;
+      }
       if (x.typ === 'ziehen') {
         schlange.shift();
+        /* Die App hat Autodarts wegen einer Korrektur zurueckgesetzt: dieses
+           Ziehen ist das Leeren der Liste, keine fertige Aufnahme. */
+        if (gebunden && bindung.verworfen) { bindung = null; continue; }
         if (gebunden && bindung.schluessel === schluessel) D.aufnahmeAuffuellen();
         if (gebunden) bindung = null;
         continue;
       }
       if (x.typ === 'korrektur') {
         /* Autodarts hat einen Dart der Aufnahme umgestellt: steht sie noch
-           (laeuft oder wartet aufs Ziehen), stellt die App ihn mit um. */
+           (laeuft oder wartet aufs Ziehen) und wurde in der App nichts von
+           Hand geaendert, stellt die App ihn mit um. */
         schlange.shift();
-        if (gebunden && bindung.schluessel === schluessel && D.dartKorrigieren && D.dartKorrigieren(x.nr, x.m, x.n)) {
+        if (gebunden && !bindung.verworfen && bindung.schluessel === schluessel && D.offeneAufnahme() === bindung.n && D.dartKorrigieren && D.dartKorrigieren(x.nr, x.m, x.n)) {
           hinweis('Autodarts hat Dart ' + x.nr + ' auf ' + x.label + ' korrigiert – in der App auch.');
           if (D.aufnahmeSchluessel() !== schluessel) bindung.schluessel = schluessel + '#vorbei';
         } else hinweis('Autodarts hat Dart ' + x.nr + ' auf ' + x.label + ' korrigiert – bitte prüfen.');
@@ -244,10 +273,14 @@
       }
       if (x.typ === 'entfernt') {
         schlange.shift();
-        if (gebunden && bindung.schluessel === schluessel && D.offeneAufnahme() === x.nr) {
+        if (gebunden && !bindung.verworfen && bindung.schluessel === schluessel && D.offeneAufnahme() === x.nr && bindung.n === x.nr) {
           D.letztenDartZurueck();
+          bindung.n--;
           hinweis('Autodarts hat Dart ' + x.nr + ' zurückgenommen – in der App auch.');
-        } else hinweis('Autodarts hat Dart ' + x.nr + ' zurückgenommen – bitte prüfen.');
+        } else {
+          if (gebunden && bindung.n >= x.nr) bindung.n = x.nr - 1;
+          hinweis('Autodarts hat Dart ' + x.nr + ' zurückgenommen – bitte prüfen.');
+        }
         continue;
       }
       /* Dart */
@@ -267,7 +300,7 @@
         hinweis('Aufnahme ist schon vorbei – ' + x.label + ' nicht gebucht.');
         continue;
       }
-      if (!gebunden) bindung = { a: x.a, schluessel: schluessel };
+      if (!gebunden) bindung = { a: x.a, schluessel: schluessel, n: 0, verworfen: false, kuerzerSeit: 0 };
       /* Ein angefangener Punktewert im Feld wuerde sonst neben den Darts stehen. */
       ui.input = '';
       /* Mit Position (Bruecke ab 1.1.0): die Statistik weiss, wo der Dart sass. */
@@ -280,12 +313,44 @@
         continue;
       }
       schlange.shift();
+      /* Wie viele Darts dieser Autodarts-Aufnahme in der App stehen: mit der
+         Nummer der Bruecke, falls davor einer verloren ging. */
+      bindung.n = Math.max(bindung.n + 1, Number(x.nr) || 0);
       /* Weiterer Dart derselben Aufnahme der Bruecke? Nur wenn die App-Aufnahme noch laeuft. */
       bindung.schluessel = D.aufnahmeSchluessel() === schluessel ? schluessel : bindung.schluessel + '#vorbei';
     }
     zeichnen();
   }
-  setInterval(function () { if (schlange.length) abarbeiten(); }, 120);
+
+  /* ================= Abgleich nach einer Korrektur =================
+     Nimmt der Spieler in der App einen Dart zurueck, den Autodarts gezaehlt
+     hat (Fehlerkennung, z. B. beim Ziehen), steht er bei Autodarts noch in
+     der Liste. Nach drei Darts erkennt Autodarts aber keinen weiteren - der
+     letzte echte Dart fehlte dann. Darum: hat die App eine Weile weniger
+     Darts als Autodarts in dieser Aufnahme, wird Autodarts zurueckgesetzt.
+     Es zaehlt danach von vorn, und der naechste Dart landet in der App
+     hinter den schon stehenden. Das Leeren der Liste ist kein Ziehen. */
+  var KUERZER_MS = 1200;
+  function abgleichen() {
+    if (!D || !bindung || bindung.verworfen || vorbei(bindung) || !cfg.an) return;
+    var schl = D.aufnahmeSchluessel();
+    var offen = D.offeneAufnahme();
+    if (!schl || schl !== bindung.schluessel || offen < 0 || offen >= bindung.n) { bindung.kuerzerSeit = 0; return; }
+    if (!bindung.kuerzerSeit) { bindung.kuerzerSeit = Date.now(); return; }
+    if (Date.now() - bindung.kuerzerSeit < KUERZER_MS) return;
+    var b = bindung;
+    if (steuerBar.indexOf('reset') < 0 || !verbunden) {
+      b.verworfen = 'ohne';
+      hinweis('Autodarts zählt noch ' + b.n + ' Darts. Nach dem Ziehen stimmt es wieder.');
+      return;
+    }
+    b.verworfen = true;
+    steuern('reset', function (ok) {
+      if (ok) hinweis('Autodarts zählt neu – der nächste Dart ist Dart ' + (offen + 1) + '.');
+      else { if (bindung === b) b.verworfen = 'fehler'; hinweis('Autodarts ließ sich nicht zurücksetzen. Nach dem Ziehen stimmt es wieder.'); }
+    }, true);
+  }
+  setInterval(function () { if (schlange.length || geparkt.length) abarbeiten(); abgleichen(); }, 120);
 
   /* ================= Anzeige ================= */
   var chip = null, panel = null, hinweisBox = null, hinweisTimer = null;
@@ -411,18 +476,19 @@
      kalibrieren, ohne an den PC (Julius 07.12.). Die Bruecke reicht nur
      diese festen Befehle an den Board Manager weiter. */
   var STEUER_TEXT = { neustart: 'Erkennung neu starten', kalibrieren: 'Kalibrieren', reset: 'Zurücksetzen' };
-  function steuern(befehl, fertig) {
+  function steuern(befehl, fertig, leise) {
     if (steuerLaeuft || steuerBar.indexOf(befehl) < 0) { if (fertig) fertig(false); return; }
     steuerLaeuft = befehl; zeichnen();
-    hinweis((STEUER_TEXT[befehl] || befehl) + ' – an Autodarts geschickt …');
+    if (!leise) hinweis((STEUER_TEXT[befehl] || befehl) + ' – an Autodarts geschickt …');
     fetch(cfg.adresse.replace(/\/+$/, '') + '/steuern?befehl=' + encodeURIComponent(befehl), { method: 'POST' })
       .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
       .then(function (d) {
+        if (leise) return !!(d && d.ok);
         if (d && d.ok) hinweis(befehl === 'kalibrieren' ? 'Autodarts kalibriert. Scheibe frei lassen, bis der Kreis grün ist.' : (STEUER_TEXT[befehl] || befehl) + ': erledigt.');
         else hinweis('Autodarts: ' + ((d && d.fehler) || 'hat nicht geklappt') + '.');
         return !!(d && d.ok);
       })
-      .catch(function () { hinweis('Die Brücke hat nicht geantwortet.'); return false; })
+      .catch(function () { if (!leise) hinweis('Die Brücke hat nicht geantwortet.'); return false; })
       .then(function (ok) { steuerLaeuft = ''; zeichnen(); if (fertig) fertig(ok); });
   }
   function steuerKnoepfe() {
@@ -460,7 +526,7 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) verbinden(); });
   }
   window.DartAutodarts = {
-    zustand: function () { return { sperre: habeSperre, an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice() }; },
+    zustand: function () { return { sperre: habeSperre, an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice(), geparkt: geparkt.length, bindung: bindung ? { a: bindung.a, n: bindung.n, verworfen: bindung.verworfen } : null }; },
     verbinden: verbinden,
     /* Fuer app.js: ist Autodarts an diesem Geraet an, und wie steht es? */
     an: function () { return cfg.an; },
