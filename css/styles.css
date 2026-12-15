@@ -11640,6 +11640,11 @@ html[data-hell="1"] #screen-tournament.tn .sieger { text-shadow: none; }
    Spielende darf scrollen (iPad hoch, kleine iPads quer, ab fuenf
    Spielern), und der Pokal-Kopf ist etwas kleiner. */
 #screen-summary.sieger #summary-box:has(.eb-vgl) { overflow-y: auto; overscroll-behavior: contain; }
+/* Auch ohne Gegenueberstellung (Session-Ende am breiten, flachen Monitor,
+   Julius 15.12.): was nicht passt, scrollt in der Box - die Knoepfe darunter
+   liegen nie ueber den Ergebnissen. */
+#screen-summary.sieger #summary-box { overflow-y: auto; overscroll-behavior: contain; }
+#screen-summary.sieger #summary-actions { position: relative; z-index: 1; }
 .eb:has(.eb-vgl) { gap: 16px; }
 .eb:has(.eb-vgl) .eb-bild { width: 120px; height: 84px; }
 .eb:has(.eb-vgl) .eb-bild::before { width: 200px; height: 200px; }
