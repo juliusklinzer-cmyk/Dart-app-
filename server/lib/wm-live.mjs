@@ -25,6 +25,11 @@ const TAKT_MS = 45e3;
    noch ohne Stand) alle 15 s fragen, damit die Sperre am echten Start greift. */
 const TAKT_HEISS_MS = 15e3;
 const PAUSE_BEI_FEHLER_MS = 15 * 60e3;
+/* So oft nach dem Endstand fragen, wenn ein Spiel aus der Live-Liste
+   verschwindet (bei 15-45 s Takt rund 30 Min.; Bzzoiro meldet "finished" teils spaet). */
+const NACHFRAGEN = 60;
+/* Plan-Abgleich (holt auch Endstaende) alle 5 Min., solange ein Spiel als live gilt. */
+const PLAN_LIVE_MS = 5 * 60e3;
 const FERTIG = new Set(['finished', 'ended', 'completed']);
 const TAKTE = { plan: 15 * 60e3, quoten: 60 * 60e3, prognose: 3 * 3600e3, rangliste: 24 * 3600e3 };
 const DECKEL_ZUSATZ = 2500; /* ab so vielen Anfragen am Tag nur noch Live-Stände */
@@ -142,9 +147,9 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
             const e = eintrag(d, false);
             if (e) eintragImportieren(e, 'live', aus);
             beobachtet.delete(id);
-          } else if (versuche >= 5) beobachtet.delete(id);
+          } else if (versuche >= NACHFRAGEN) beobachtet.delete(id);
           else beobachtet.set(id, versuche + 1);
-        } catch (_) { if (versuche >= 5) beobachtet.delete(id); else beobachtet.set(id, versuche + 1); }
+        } catch (_) { if (versuche >= NACHFRAGEN) beobachtet.delete(id); else beobachtet.set(id, versuche + 1); }
       }
       zustand.letzteAbfrage = new Date(t).toISOString();
       zustand.letzteLive = wmLive;
@@ -266,7 +271,9 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
            im Spiel, verpasstes Ende). */
         if (FERTIG.has(String(d.status))) {
           const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
-          if (t && (!t.spiel.erg || t.spiel.live)) { const e = eintrag(d, false); if (e) eintragImportieren(e, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] }); }
+          /* Auch wenn schon ein Live-Stand da ist (15.12.: Spiel blieb auf dem letzten
+             Live-Stand haengen, weil Bzzoiro das Ende erst spaet meldete). */
+          if (t && !t.spiel.fertig) { const e = eintrag(d, false); if (e) eintragImportieren(e, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] }); }
         }
         if (d.status === 'walkover') {
           const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
@@ -370,7 +377,9 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     const jobs = [['plan', () => planAbgleich(key)], ['prognose', () => prognoseAbgleich(key, t)], ['rangliste', () => ranglisteAbgleich(key)],
       ['quoten', async () => { await quotenAbgleich(key, t); await h2hAbgleich(key, t); }]];
     for (const [art, job] of jobs) {
-      if (t - zuletzt[art] < (fenster ? TAKTE[art] : Math.max(TAKTE[art], 60 * 60e3))) continue;
+      let takt = fenster ? TAKTE[art] : Math.max(TAKTE[art], 60 * 60e3);
+      if (art === 'plan') { try { if (spiele().some((m) => m.live)) takt = PLAN_LIVE_MS; } catch (_) { /* egal */ } }
+      if (t - zuletzt[art] < takt) continue;
       zuletzt[art] = t;
       try { await job(); erledigt.push(art); } catch (e) {
         const s2 = e && e.status;
