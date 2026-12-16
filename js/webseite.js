@@ -458,6 +458,16 @@
       .then(function () { meldung('Angemeldet, die App öffnet sich …', true); zurApp(); })
       .catch(function (e) { meldung(e && e.status ? e.message : 'Keine Verbindung zum Server.'); knopf.disabled = false; });
   }
+  /* Passwort vergessen (16.12.: Leo landete hier statt beim Mail-Link):
+     derselbe Weg wie in der App, Link per Mail, gilt eine Stunde. */
+  function passwortVergessen() {
+    var form = $('form-login'), mail = form && form.email ? form.email.value.trim() : '';
+    if (!mail || mail.indexOf('@') < 1) { meldung('Trag oben deine E-Mail-Adresse ein und tipp dann nochmal auf „Passwort vergessen?“. Wir schicken dir einen Link.', true); if (form && form.email) form.email.focus(); return; }
+    meldung('Schicke den Link …', true);
+    ruf('POST', '/api/passwort-vergessen', { email: mail })
+      .then(function () { meldung('Wenn es ein Konto mit dieser Adresse gibt, ist die Mail unterwegs. Der Link gilt eine Stunde, schau notfalls im Spam nach.', true); })
+      .catch(function (e) { meldung(e && e.status ? e.message : 'Keine Verbindung zum Server.'); });
+  }
   function registrieren(form) {
     var knopf = form.querySelector('button[type="submit"]');
     var vor = form.vor.value.trim(), nach = form.nach.value.trim();
@@ -507,7 +517,7 @@
       case 'zur-app': zurApp(); break;
       case 'login-zu': loginZu(); break;
       case 'login-tab': loginTab(el.getAttribute('data-tab')); break;
-      case 'passwort-vergessen': meldung('Kein Problem: Sag dem Teamchef Bescheid, er setzt dir ein neues Passwort.', true); break;
+      case 'passwort-vergessen': passwortVergessen(); break;
       case 'kalender': kalender(el.getAttribute('data-id')); break;
       case 'livescoring':
         if (liveSchluessel) { var lv = $('live'); if (lv) lv.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
