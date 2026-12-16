@@ -307,9 +307,15 @@ export function statistikSaeubern(roh) {
   }
   return Object.keys(aus).length ? aus : null;
 }
+/* Steht in der Zeile aus wm_spiel schon der offizielle Endstand der PDC? */
+export function offiziellFertig(z) { return !!z && z.quelle === 'pdc' && z.saetze_a != null && !z.live; }
+/* Buchstaben, die NFD nicht in Grundbuchstabe + Zeichen zerlegt. Ohne sie
+   wurde aus "Białecki" "biaecki", und das Spiel am 16.12. fand niemand. */
+const OHNE_ZERLEGUNG = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th', ı: 'i' };
 /* Spiel zu zwei Namen finden (Reihenfolge egal); dreht die Seiten, wenn noetig. */
 export function namensSchluessel(n) {
-  return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[łøđðßæœþı]/g, (c) => OHNE_ZERLEGUNG[c]).replace(/[^a-z]/g, '');
 }
 /* Eintrag zu einem Spielernamen in einer Map name_key -> x finden: erst
    exakt, sonst eindeutig ueber Nachname + gleichen Anfangsbuchstaben des

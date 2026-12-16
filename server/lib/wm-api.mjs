@@ -378,6 +378,9 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     if (st && dreh) st = { a: st.b, b: st.a };
     const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
     if (alt.quelle === 'hand' && alt.saetze_a != null && !alt.live && (alt.saetze_a !== a || alt.saetze_b !== b)) { aus.konflikt.push(name); return; }
+    /* Der offizielle PDC-Endstand bleibt: Bzzoiro haengt manchmal hinterher. */
+    const pdcFest = von === 'live' && W.offiziellFertig(alt);
+    if (pdcFest && (live || alt.saetze_a !== a || alt.saetze_b !== b)) { aus.unveraendert.push(m.id); return; }
     const neu = Object.assign({}, meta);
     neu.saetze_a = a; neu.saetze_b = b; neu.live = live ? 1 : 0;
     neu.legs_a = live && e.legsA != null ? Number(e.legsA) : null;
@@ -386,7 +389,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     neu.avg_a = st && st.a && st.a.avg != null ? st.a.avg : (alt.avg_a ?? null);
     neu.avg_b = st && st.b && st.b.avg != null ? st.b.avg : (alt.avg_b ?? null);
     neu.statistik = st ? JSON.stringify(st) : (alt.statistik || null);
-    neu.quelle = auto ? autoQuelle : 'hand';
+    neu.quelle = pdcFest ? 'pdc' : auto ? autoQuelle : 'hand';
     const gleich = !metaNeu && alt.saetze_a === a && alt.saetze_b === b && !!alt.live === live && (alt.statistik || null) === neu.statistik && (alt.legs_a ?? null) === neu.legs_a && (alt.legs_b ?? null) === neu.legs_b;
     if (gleich) { aus.unveraendert.push(m.id); return; }
     schreibeSpiel(m.id, neu, auto ? null : von);

@@ -463,6 +463,171 @@ try {
     check('…und Autodarts bucht weiter', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '4');
     await ziehe();
   }
+  {
+    const u = () => page.evaluate(() => window.__dart.ui().darts.length);
+    let b1 = await besuche(), r1 = await rest();
+    if ((await u()) > 0) { await ziehe(); b1 = await besuche(); r1 = await rest(); }
+    boardBefehle.length = 0;
+    await wirf('S1'); await wirf('S2'); await wirf('S1');   // Rest ist hier 6
+    await page.evaluate(() => { window.__dart.action('ad-korrigieren'); window.__dart.letztenDartZurueck(); });
+    await ziehe(); await warte(3600);
+    await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(300);
+    check('X01: gezogen und lange korrigiert: 3 gebucht, kein Zurücksetzen', (await besuche()) === b1 + 1 && (await rest()) === r1 - 3 && boardBefehle.length === 0, (await besuche()) + ' ' + (await rest()) + ' vorher ' + b1 + ' ' + r1 + ' ' + boardBefehle.join(','));
+    await wirf('S1');
+    check('X01: …der nächste Dart gehört zur nächsten Aufnahme', (await u()) === 1);
+    await page.keyboard.press('k'); await warte(100); const h1 = await page.evaluate(() => window.__dart.vonHand());
+    await page.keyboard.press('k'); await warte(100);
+    check('X01: Taste K hin und zurück', h1 && !(await page.evaluate(() => window.__dart.vonHand())));
+    await ziehe();
+  }
+  console.log('\nJede Spielart: korrigieren, zurück, zurücksetzen (Julius 16.12.)');
+  {
+    const offen = () => page.evaluate(() => window.__dart.offeneAufnahme());
+    const schl = () => page.evaluate(() => window.__dart.aufnahmeSchluessel());
+    const hand = () => page.evaluate(() => window.__dart.vonHand());
+    const chipText = async () => { await warte(200); return (await page.locator('.ad-chip').textContent()).trim(); };
+    const sicht = (sel) => page.locator(sel).first().isVisible();
+    const zurueckDart = () => page.evaluate(() => window.__dart.action('undo-game'));
+    const vorherSpiel = await page.evaluate(() => { const S = window.__dart.state(); return JSON.parse(JSON.stringify({ game: S.game, mode: S.mode, lineup: S.lineup, screen: S.screen })); });
+    const SCHEIBE = { cricket: '.ck-ad-scheibe', rtw: '#screen-rtw .rw2-ad-scheibe', finisher: '#screen-finisher .rw2-ad-scheibe', kaiwen: '#screen-kaiwen .rw2-ad-scheibe', hunter: '#hu-scheibe' };
+    for (const art of ['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter']) {
+      await page.evaluate((art) => {
+        const D = window.__dart, S = D.state();
+        D.ui().overlay = null; D.ui().menu = false;
+        S.game = null; S.mode = art; S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id);
+        D.setScreen('setup'); D.action('start-game');
+        S.game.started = true;   // das Ausbullen ueberspringen
+        if (art === 'finisher') S.game.rounds[0].zahl = 100;
+        D.setScreen(art);
+      }, art);
+      await warte(2600);
+      check(art + ': Spiel läuft mit der Scheibe', (await page.evaluate(() => window.__dart.state().screen)) === art && await sicht(SCHEIBE[art]) && (await offen()) === 0, await schl());
+      /* Zuruecksetzen von Hand mitten in der Aufnahme: nichts wird aufgefuellt. */
+      boardBefehle.length = 0;
+      const s0 = await schl();
+      await wirf('S5');
+      await page.locator('#screen-' + art + ' [data-action="ad-reset"]').first().click(); await warte(500);
+      check(art + ': „Autodarts zurücksetzen“ setzt zurück, der Dart bleibt stehen', boardBefehle.join(',') === 'POST /api/reset' && (await offen()) === 1 && (await schl()) === s0, boardBefehle.join(',') + ' ' + (await offen()));
+      await wirf('S5'); await wirf('S7');
+      check(art + ': danach zählen die nächsten zwei, die Aufnahme ist voll', (await offen()) === 0 && (await schl()) !== s0, String(await offen()));
+      if (art !== 'hunter') {
+        /* Dritter Dart falsch: korrigieren, zurueck ueber die Aufnahmegrenze, neu. */
+        await page.locator('#screen-' + art + ' [data-action$="ad-korrigieren"]').first().click(); await warte(150);
+        check(art + ': Korrigieren zeigt die Tasten, darüber „Zurück zu Autodarts“', (await hand()) && !(await sicht(SCHEIBE[art])) && !/Zurück/.test(await chipText()) && await sicht('#screen-' + art + ' .ad-zurueck-knopf'), await chipText());
+        await zurueckDart(); await warte(100);
+        check(art + ': Zurück über die Aufnahmegrenze: zwei Darts offen, Tasten bleiben', (await offen()) === 2 && (await schl()) === s0 && await hand(), (await offen()) + ' ' + (await schl()));
+        await page.evaluate(() => window.__dart.spielDart(1, 5)); await warte(200);
+        check(art + ': Aufnahme steht: von selbst wieder Autodarts', !(await hand()) && await sicht(SCHEIBE[art]) && !/Zurück/.test(await chipText()) && (await offen()) === 0);
+        await ziehe();
+        check(art + ': Ziehen danach füllt nichts auf', (await offen()) === 0);
+      } else await ziehe();
+      /* Ein Dart zu viel erkannt: zuruecknehmen, zu Autodarts zurueck - es zaehlt neu. */
+      boardBefehle.length = 0;
+      const s1 = await schl();
+      await wirf('S5'); await wirf('S5'); await wirf('S7');
+      if (art !== 'hunter') { await page.locator('#screen-' + art + ' [data-action$="ad-korrigieren"]').first().click(); await warte(100); }
+      await zurueckDart();
+      if (art !== 'hunter') {
+        /* Hochkant hat Cricket ueber den Tasten keinen Platz: da ist es der Knopf oben. */
+        const groesse = page.viewportSize();
+        if (art === 'cricket') {
+          await page.setViewportSize({ width: 390, height: 844 });
+          check('cricket hochkant: der Knopf oben wird „Zurück zu Autodarts“ (44 px)', /Zurück zu Autodarts/.test(await chipText()) && (await page.locator('.ad-chip').boundingBox()).height >= 44 && !(await sicht('#screen-cricket .ad-zurueck-knopf')), await chipText());
+          await page.locator('.ad-chip').click();
+        } else await page.locator('#screen-' + art + ' .ad-zurueck-knopf').first().click();
+        await warte(150); if (art === 'cricket') { await page.setViewportSize(groesse); await warte(100); }
+        check(art + ': „Zurück zu Autodarts“ führt zur Scheibe', !(await hand()) && await sicht(SCHEIBE[art])); }
+      await page.waitForFunction(() => { const b = window.DartAutodarts.zustand().bindung; return b && b.wartetNeu; }, null, { timeout: 6000 }).catch(() => {});
+      check(art + ': zurückgenommener dritter Dart setzt Autodarts zurück', boardBefehle.join(',') === 'POST /api/reset' && (await offen()) === 2 && (await schl()) === s1, boardBefehle.join(',') + ' ' + (await offen()));
+      await wirf('S5');
+      check(art + ': der echte dritte Dart zählt', (await offen()) === 0 && (await schl()) !== s1, (await offen()) + ' ' + (await schl()));
+      await ziehe();
+      const korr = async () => { if (art !== 'hunter') { await page.locator('#screen-' + art + ' [data-action$="ad-korrigieren"]').first().click(); await warte(100); } };
+      const beide = async (was, s) => {
+        /* Der Naechste wirft: genau ein Dart in einer NEUEN Aufnahme. */
+        await wirf('S1');
+        check(art + ': ' + was + ': der nächste Dart zählt beim Nächsten', (await offen()) === 1 && (await schl()) !== s, (await offen()) + ' ' + (await schl()) + ' statt ' + s);
+        await ziehe();
+      };
+      {
+        /* Falschen Dart weg, gleich gezogen, dann lange bei den Tasten (Prüfer 16.12.). */
+        const s3 = await schl();
+        await wirf('S5'); await wirf('S7'); await korr(); await zurueckDart();
+        boardBefehle.length = 0;
+        await ziehe(); await warte(3600);
+        check(art + ': schon gezogen: Autodarts wird nicht mehr zurückgesetzt', boardBefehle.length === 0, boardBefehle.join(','));
+        if (art !== 'hunter') { await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(300); }
+        await beide('gezogen und lange korrigiert', s3);
+        /* Dasselbe, aber das Spiel wird dabei verlassen. */
+        const s4 = await schl();
+        await wirf('S5'); await wirf('S7'); await korr(); await zurueckDart(); await ziehe();
+        await page.evaluate(() => window.__dart.setScreen('setup')); await warte(300);
+        await page.evaluate((art) => window.__dart.setScreen(art), art); await warte(400);
+        await beide('gezogen und Spiel verlassen', s4);
+        /* Neu geladen, waehrend drei Pfeile stecken und einer falsch war. */
+        const s5 = await schl();
+        await wirf('S5'); await wirf('S5'); await wirf('S7'); await korr(); await zurueckDart(); await warte(250);
+        await page.reload();
+        await page.waitForFunction(() => window.__dart && window.DartAutodarts && window.DartAutodarts.zustand().verbunden, null, { timeout: 8000 });
+        if ((await page.evaluate(() => window.__dart.state().screen)) !== art) await page.evaluate((art) => window.__dart.setScreen(art), art);
+        await page.waitForFunction(() => { const b = window.DartAutodarts.zustand().bindung; return b && b.wartetNeu; }, null, { timeout: 6000 }).catch(() => {});
+        await wirf('S5');
+        check(art + ': neu geladen: Autodarts zählt neu, der richtige dritte Dart kommt an', (await offen()) === 0 && (await schl()) !== s5, (await offen()) + ' ' + (await schl()));
+        await ziehe(); await beide('neu geladen', s5);
+        /* Der Naechste hat schon geworfen, dann zurueck in die vorige Aufnahme. */
+        const s6 = await schl();
+        await wirf('S5'); await wirf('S5'); await wirf('S7'); await ziehe();
+        const s7 = await schl();
+        await wirf('S1'); await korr(); await zurueckDart(); await zurueckDart();
+        check(art + ': zweimal zurück: vorige Aufnahme mit zwei Darts', (await offen()) === 2 && (await schl()) === s6, (await offen()) + ' ' + (await schl()));
+        if (art !== 'hunter') await page.evaluate(() => window.__dart.action('ad-zurueck'));
+        await warte(2000); await wirf('S5');
+        check(art + ': …der nächste Dart füllt sie, danach ist der andere dran', (await offen()) === 0 && (await schl()) === s7, (await offen()) + ' ' + (await schl()));
+        await ziehe(); await beide('nach der vorigen Aufnahme', s6);
+        for (const weg of ['erst ziehen', 'gleich werfen']) {
+          const s8 = await schl();
+          await wirf('S5'); await wirf('S5'); await wirf('S7'); await ziehe();
+          const s9 = await schl();
+          await wirf('S1');
+          await page.evaluate(() => { window.__dart.action('undo-game'); }); await page.evaluate(() => { window.__dart.action('undo-game'); });
+          if (weg === 'erst ziehen') {
+            await warte(2000); await ziehe();
+            check(art + ': vorige Aufnahme, der Nächste zieht seinen Pfeil: nichts wird aufgefüllt', (await offen()) === 2 && (await schl()) === s8, (await offen()) + ' ' + (await schl()));
+            await wirf('S5');
+            check(art + ': …und der dritte Dart schließt sie ab', (await offen()) === 0 && (await schl()) === s9, (await offen()) + ' ' + (await schl()));
+            await ziehe(); await beide('Scheibe frei gemacht', s8);
+          } else {
+            await wirf('S5'); await wirf('S1');
+            check(art + ': vorige Aufnahme, sofort weitergeworfen: beide Darts zählen richtig', (await offen()) === 1 && (await schl()) === s9, (await offen()) + ' ' + (await schl()));
+            await warte(1800); await ziehe();
+          }
+        }
+      }
+      if (art !== 'hunter') {
+        /* Taste K hin und zurueck, Entf nimmt beim Korrigieren einen Pfeil. */
+        await wirf('S5'); await page.keyboard.press('k'); await warte(80);
+        const k1 = await hand(); await page.keyboard.press('Delete'); await warte(80);
+        const k2 = await offen(); await page.keyboard.press('k'); await warte(80);
+        check(art + ': Taste K: Korrigieren und zurück, Entf nimmt den Pfeil weg', k1 && k2 === 0 && !(await hand()), k1 + ' ' + k2);
+        await warte(1800); await ziehe();
+        if ((await offen()) > 0) { await page.evaluate(() => window.__dart.aufnahmeAuffuellen && window.__dart.aufnahmeAuffuellen()); await warte(100); }
+        /* Pfeile gezogen, waehrend noch korrigiert wird: keine Fehlwuerfe. */
+        const s2 = await schl();
+        await wirf('S5'); await wirf('S7');
+        await page.locator('#screen-' + art + ' [data-action$="ad-korrigieren"]').first().click(); await warte(100);
+        await ziehe();
+        check(art + ': Ziehen während der Korrektur füllt nicht auf', (await offen()) === 2 && (await schl()) === s2 && await hand(), String(await offen()));
+        await page.locator('#screen-' + art + ' .ad-zurueck-knopf').first().click(); await warte(350);
+        check(art + ': zurück zu Autodarts schließt die gezogene Aufnahme ab', (await offen()) === 0 && (await schl()) !== s2 && !(await hand()) && await sicht(SCHEIBE[art]), String(await offen()));
+        /* Verlassen mitten im Korrigieren: beim Wiederkommen steht Autodarts. */
+        await page.locator('#screen-' + art + ' [data-action$="ad-korrigieren"]').first().click(); await warte(100);
+        await page.evaluate((art) => { const D = window.__dart; D.setScreen('setup'); D.setScreen(art); }, art); await warte(250);
+        check(art + ': Spiel verlassen und zurück: Autodarts, nicht die Tasten', !(await hand()) && await sicht(SCHEIBE[art]));
+      }
+    }
+    await page.evaluate((a) => { const D = window.__dart, S = D.state(); S.game = a.game; S.mode = a.mode; S.lineup = a.lineup; D.ui().overlay = null; D.setScreen(a.screen); }, vorherSpiel);
+    await warte(300);
+  }
   check('kein Fehler beim Korrigieren', errors.length === 0, errors.join(' | '));
 
   console.log('\nFehlerfälle');

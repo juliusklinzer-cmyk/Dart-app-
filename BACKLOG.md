@@ -2,7 +2,6 @@
 
 ## In Arbeit
 
-
 - [ ] DRT-135 Mehrere Teams, Phase 2: Team-Einstellungen (Name, Kurzname, Logo, Farbe, Lokal, Adresse, Training, SDM-Name, Absender der Spielberichte) in `teams` und in Einstellungen › Team für Admins; feste Rollen Admin, Captain, Mitglied, Gast, Kassenwart statt Namensabgleich (ersetzt DRT-102, Captains einmalig übernommen); neutraler App-Name „Okki Liga“ (Julius 04.12.); offen: neues Icon passend zum Namen. Offen danach: öffentliche Webseite und Live-Ticker bleiben Blink 180, Spielplan/Liga-Daten je Team erst mit DRT-136 · von:Julius · am:2026-12-03
 
 
@@ -23,6 +22,7 @@
 
 ## Offen
 
+- [ ] DRT-147 Rest aus der Prüfung zu v305: Nimmt ein Spieler beim Korrigieren alle drei Darts weg, zieht und tippt nichts ein, landet der erste Dart des Nächsten ohne Hinweis in seiner Aufnahme; wird genau während des Neuladens gezogen oder geworfen, kommt nur ein Hinweis (die Brücke müsste nachliefern); Kaiwen hochkant am Handy: Ziffern sitzen zu tief in den Tasten · von:Claude · am:2026-12-16
 - [ ] DRT-144 Rest aus der Kritik zu v304 (15.12.): Doppel-Frage bei 56 (Weg T16 D4) bietet groß nur D4 an, D20 nach einfacher 16 steht bei den kleinen Knöpfen; 82 mit einem Dart ist „Bull → 32“ und zählt in Kaiwen-Statistik und Dartvergleich als Dart aufs Doppel; „★ = Finish-Kette D16 …“ in der Doppel-Analyse ohne Bezug in der Oberfläche; Finish-Tabelle lässt Stellwürfe auf Reste ohne Finish zu (170 → 169); toter Code aufräumen (Dialog „Meine besten Finishes“, Gruppenwahl, Engine/Worker, Tabellen je Lieblingsdoppel); sporadisch klappt im Test die Game-Day-Aufstellung wieder zu (Ursache offen, Test wartet jetzt) · von:Claude · am:2026-12-15
 
 - [ ] DRT-141 Liga: Ligaleitung kennzeichnet verschobene Spiele nicht mehr („verschoben“ fehlt im neuen HTML, offene Spiele haben nur ein leeres Ergebnisfeld). Die App zeigt „verschoben“ seit dem Umbau nicht mehr; ggf. aus dem Datum ableiten (Termin nach dem nächsten Spieltag) · von:Claude · am:2026-12-13
@@ -31,11 +31,11 @@
 
 - [ ] DRT-131 Rest aus der Kritik zu v249 (30.11.): Zahl im Statistik-Chip und rote Siegernamen in „Alle Spiele“ nur knapp über 3:1; Cricket mit 4 Spielern bei 1366 × 1024 (Zoom 1,15) kürzt auch kurze Namen; CSS-Zoom und Fingerpositionen nur in Chromium gemessen, auf iPad/Safari prüfen · von:Claude · am:2026-11-30
 
-- [ ] DRT-128 Rest aus der Kritik zu v248: Cricket mit Autodarts im Handy quer kaum bedienbar (Zeilen 20 px, Scheibe 50 px); Spielmenü „Als Nächstes“ übersieht im RTW (Bull schon getroffen) und Hunter (gefangen) übersprungene Spieler; Autodarts-Korrektur: Zurück über die Aufnahmegrenze holt wieder die Scheibe; Cricket-Tasten im Handy quer unter 44 px (wie vorher); fehlende Tests für PB/Rekord (cricketBestMpr, RTW-Rekord), cr-/rw-ad-korrigieren und Finisher ab 3 Spielern · von:Claude · am:2026-11-30
+- [ ] DRT-128 Rest aus der Kritik zu v248: Cricket mit Autodarts im Handy quer kaum bedienbar (Zeilen 20 px, Scheibe 50 px); Spielmenü „Als Nächstes“ übersieht im RTW (Bull schon getroffen) und Hunter (gefangen) übersprungene Spieler; Cricket-Tasten im Handy quer unter 44 px (wie vorher); fehlende Tests für PB/Rekord (cricketBestMpr, RTW-Rekord) und Finisher ab 3 Spielern · von:Claude · am:2026-11-30
 
 - [ ] DRT-126 Rest aus der Kritik zu v247 (29.11.): Doppel-Analyse weicht von der Quote ab (Checkout ohne `dd` von einem Nicht-Doppel-Rest fehlt dort; ohne `dd` bekommt immer das Doppel des Rests den Treffer, auch wenn mit 2–3 Darts ein anderes zugemacht hat); Treffer von Nicht-Doppel-Resten zählen, Fehlversuche von dort nicht (Quote eher zu hoch); Autodarts-Positionen machen Online-Stände größer (LIVE_MAX_STATE 256 KB, langes Spiel mit 4 Spielern an der Grenze), halbe Aufnahmen gehen online ohne Positionen; Kalibrierung ohne Mindestgüte; Kaiwen nach „Spiel beenden“ mit offenen Darts: „Letzten Dart zurück“ nimmt nur einen davon, das Spiel bleibt beendet; Online: Endseite länger offen als der Dialog, das Rennen „zwei Endstände“ (siehe Abgleich) dauert entsprechend länger; Cricket-Menü nach Entwurf mit „Austragen“/„Spieler nachmelden“ mitten im Spiel (braucht Spieler je Wurf im Datenmodell) · von:Claude · am:2026-11-29
 
-- [ ] DRT-121 Rest aus der Kritik zu DRT-120 (29.11.): Autodarts „Aufnahme korrigieren“ hängt an der Zahl der Aufnahmen (Löschen bei leerer Aufnahme nimmt die vorige zurück und zeigt sofort wieder die Scheibe); Handy quer sehr klein (568 × 320): unterste Tastenreihe ausserhalb des Bilds, 667 × 375 mit 4 Spielern und Tastatur: Aufnahmen-Zeile abgeschnitten; im Ligaspiel mit Autodarts steht jetzt auch die Scheibe statt des Einzel-Darts-Felds (so gewollt?) · von:Claude · am:2026-11-29
+- [ ] DRT-121 Rest aus der Kritik zu DRT-120 (29.11.): Handy quer sehr klein (568 × 320): unterste Tastenreihe ausserhalb des Bilds, 667 × 375 mit 4 Spielern und Tastatur: Aufnahmen-Zeile abgeschnitten; im Ligaspiel mit Autodarts steht jetzt auch die Scheibe statt des Einzel-Darts-Felds (so gewollt?) · von:Claude · am:2026-11-29
 - [ ] DRT-119 Reiter Online Schritt 2: in laufendes X01 ab dem nächsten Leg einsteigen (Anfrage, Ersteller lässt zu), „Nächste Runde mitspielen“ bei Cricket/RTW/Finisher, fremden Online-Spielen zuschauen, Kaiwen (und Hunter) online · von:Julius · am:2026-11-29
 - [ ] DRT-117 Testlücken aus der Kritik zu den Einstellungen (29.11.): Nutzerwechsel am selben Gerät (Geräteliste und Mitteilungen des Vorgängers weg), fremder Profil-Entwurf bleibt beim Ausflug in die Einstellungen erhalten, Abmelden aus Einstellungen › Autodarts trennt die Brücke, Migration 023 an einer alten Datenbank (von Hand geprüft, kein Test) · von:Claude · am:2026-11-29
 - [ ] DRT-116 Redesign „Spiel“ Teil 2 aus dem Artefakt (Paket 1 Zählen erledigt, DRT-120; als Nächstes Paket 2 Turnier-Übersicht/Zahnrad/Ausbullen, dann Paket 3 Endbildschirme, Paket 4 34 Zoll): Turnier-Übersicht mit Zahnrad, Ausbullen (auch 3–4 Spieler), X01 zählen (Punkte, Einzel-Darts, Board-Anzeige, Autodarts-Board, Checkout-Frage), Schnelles X01 (3/4 Spieler, Session Solo, Spielende), Leg gewonnen, Turniersieger, Cricket, Round the World, Finisher, Kaiwen, Hunter (je mit Autodarts), Autodarts-Statistik, 34-Zoll-Ansichten · von:Julius · am:2026-11-29
@@ -75,6 +75,8 @@
 
 ## Erledigt
 
+- [x] DRT-145 Autodarts in allen Spielarten: nach „Aufnahme korrigieren“ immer ein Weg zurück, „Autodarts zurücksetzen“ in jedem Spiel, automatisches Zurücksetzen auch nach einer schon gebuchten Aufnahme · von:Julius · am:2026-12-16; Cache v305 · fertig:2026-12-16
+- [x] DRT-146 Darts-WM nicht aktuell: Bzzoiro schreibt „Białecki“, unser Plan „Bialecki“, das Spiel wurde nicht zugeordnet und stand stundenlang auf 0:1 live; dazu heilt der Spielplan-Abgleich hängende Live-Stände · von:Julius · am:2026-12-16 · fertig:2026-12-16
 - [x] DRT-143 Finish-Wege: für alle gilt die übliche Checkout-Tabelle nach Guido Wessendorf („How the Pros Do It“, Julius 15.12. nach vielen Beschwerden über unkonventionelle Wege); Lieblingsgruppe, „Meine besten Finishes ermitteln“, Spielweise und Alternativen laut Modell raus (Daten bleiben liegen); in „Finish-Tabelle anpassen“ trägt jeder je Rest seinen eigenen Weg ein; nach einem Treffer gilt überall der Plan vom Aufnahmebeginn; Cache v304 · von:Julius · am:2026-12-15 · fertig:2026-12-15
 
 - [x] DRT-142 Reiter Online „Läuft gerade“: ein Online-Spiel steht nur dort, solange mindestens ein Mitspieler online ist (Julius 15.12.: beendete Spiele standen noch einen Tag); nach 3 Stunden ohne Mitspieler schließt es der Server endgültig (vorher 24 h nach dem letzten Wurf) · von:Julius · am:2026-12-15 · fertig:2026-12-15

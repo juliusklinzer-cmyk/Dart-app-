@@ -1511,6 +1511,24 @@ Ziehen, mit „Weiter“ (im Spielbild und in der Großanzeige) oder spätestens
 der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. 180 und 60 werden schon
 beim dritten Dart gefeiert. Ein Finish bucht weiter sofort.
 
+**Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.):** Unter der Scheibe stehen
+in X01, Cricket, Round the World, Finisher und Kaiwen „Aufnahme korrigieren“ und „Autodarts
+zurücksetzen“; Hunter zeigt die Tasten immer und hat nur das Zurücksetzen, die Großanzeige hat
+beides oben rechts. Beim Korrigieren führt „Zurück zu Autodarts“ über den Tasten zur Scheibe; wo
+dort kein Platz ist (Cricket hochkant), wird der Zustands-Knopf oben in der Mitte dazu. Von
+selbst geht es zurück, sobald die korrigierte Aufnahme gebucht ist, beim Verlassen des Spiels und
+am Spielende. Wer mit ← in die vorige Aufnahme geht, bleibt bei den Tasten (`UI.adKorr = {id,
+nr}`, `adStelle()`, `adVonHand()` in `js/app.js`). Außer im X01 bucht der dritte Dart sofort:
+Nimmt man ihn zurück, solange die Pfeile stecken, ist die Aufnahme wieder offen, und die App
+setzt Autodarts zurück wie mitten in der Aufnahme (`wiederOffen()` in `js/autodarts.js`).
+„Autodarts zurücksetzen“ lässt die Aufnahme in der App stehen und füllt nichts auf. Werden die
+Pfeile während der Korrektur gezogen, wartet das Ziehen, bis man zurückgeht oder der Nächste
+wirft; so lange wird Autodarts nicht zurückgesetzt. Geht man in eine frühere Aufnahme, während
+ein Dart der späteren noch steckt, zählen neue Darts für die offene, und Autodarts wird
+zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`sessionStorage`
+`dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
+Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
+
 **Falsch erkannt: korrigieren (seit 15.12.):** Im X01 mit Autodarts führt ein Tipp auf einen
 geworfenen Pfeil in der Großanzeige, „Korrigieren“ oben rechts oder die Taste K zum Tastenfeld
 „Von Hand“ für die laufende Aufnahme (Pfeil zurück mit ⌫, neu eintippen). Ist die Aufnahme

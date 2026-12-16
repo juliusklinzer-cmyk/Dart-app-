@@ -188,6 +188,20 @@ async function main() {
     importe.length = 0;
     await L.takt();
     gleich(importe.map((x) => [x[0].sa, x[0].sb, x[0].live]), [[1, 3, false]], 'verschwundenes Spiel: Endergebnis nachgeholt');
+    /* 16.12.: Bzzoiro schreibt "Białecki", unser Plan "Bialecki". */
+    gleich(W.namensSchluessel('Sebastian Białecki'), 'sebastianbialecki', 'ł wird l, nicht verschluckt');
+    gleich([W.namensSchluessel('Søren Đurić'), W.namensSchluessel('Groß'), W.namensSchluessel('José Müller')], ['sorenduric', 'gross', 'josemuller'], 'ø, đ, ß und Akzente');
+    gleich([{ quelle: 'pdc', saetze_a: 3, saetze_b: 1, live: 0 }, { quelle: 'pdc', saetze_a: 1, saetze_b: 1, live: 1 }, { quelle: 'pdc', saetze_a: null, live: 0 }, { quelle: 'live', saetze_a: 3, saetze_b: 1, live: 0 }, {}].map(W.offiziellFertig),
+      [true, false, false, false, false], 'nur ein fertiger PDC-Stand ist vor den Live-Daten geschuetzt');
+    antworten['matches/live/?limit=50'] = { count: 1, results: [{ id: 902, status: 'live', player1: { name: 'Sebastian Białecki' }, player2: { name: 'Christian Perez' }, player1_sets: 0, player2_sets: 1, player1_legs: 1, player2_legs: 0 }] };
+    importe.length = 0;
+    await L.takt();
+    gleich(importe.map((x) => [x[0].a, x[0].b, x[0].sa, x[0].sb, x[0].live]), [['Sebastian Bialecki', 'Christian Perez', 0, 1, true]], 'Białecki – Perez wird live zugeordnet');
+    antworten['matches/live/?limit=50'] = { count: 0, results: [] };
+    antworten['matches/902/'] = { id: 902, status: 'finished', player1: { name: 'Sebastian Białecki' }, player2: { name: 'Christian Perez' }, player1_sets: 1, player2_sets: 3 };
+    importe.length = 0;
+    await L.takt();
+    gleich(importe.map((x) => [x[0].a, x[0].sa, x[0].sb, x[0].live]), [['Sebastian Bialecki', 1, 3, false]], '…und sein Endstand auch');
     antworten['tournaments/?limit=100&offset=0'] = { count: 4, results: [{ id: 5, name: 'PDC World Championship 2025' }, { id: 97, name: 'PDC World Championship 2026' }, { id: 1, name: 'World Matchplay 2026' }, { id: 2, name: 'PDC World Championship 26/27' }] };
     const pr = await L.pruefen();
     ok(pr.ok && pr.wm === 'PDC World Championship 26/27' && L.status().pruefung.wm, 'Pruefung beim Speichern findet die richtige WM (26/27, nicht die alte 2025) in der Turnierliste');
@@ -227,6 +241,14 @@ async function main() {
       ok(!!wenig, 'verpasstes Endergebnis (Seite 2 der Liste, nie live gesehen) wird nachgeholt');
       ok(spd.kimberlyhuybrechts.karriere && spd.kimberlyhuybrechts.karriere.avg === 94.4 && spd.kimberlyhuybrechts.karriere.co === 38.2 && !spd.harukimuramatsu.karriere, 'Karrierewerte nur für bekannte WM-Spieler');
       gleich(await Z.zusatz(), [], 'zweiter Durchgang gleich danach: nichts (Takte)');
+      /* Haengt ein Spiel bei uns noch auf "live" (Serverneustart im Spiel),
+         holt der Spielplan-Abgleich den Endstand trotzdem. */
+      const haengt = lsp.map((m) => (m.a === 'Lukas Wenig' || m.b === 'Lukas Wenig') ? Object.assign({}, m, { erg: { a: 0, b: 1 }, live: true, fertig: false }) : m);
+      const imp2 = [];
+      const Z2 = wmLive({ db: zdb, wmId: d.id, spiele: () => haengt, jetzt: () => tz, eintragImportieren: (e) => imp2.push(e),
+        holeJson: async (pfad) => { if (!ant[pfad]) { const f = new Error('HTTP 404 ' + pfad); f.status = 404; throw f; } return ant[pfad]; } });
+      await Z2.zusatz();
+      ok(imp2.some((e) => e.a === 'Lukas Wenig' && e.sa === 3 && e.sb === 0 && !e.live), 'haengender Live-Stand wird mit dem Endstand abgeschlossen');
       zdb.close();
     }
     const vorher = rufe.length;

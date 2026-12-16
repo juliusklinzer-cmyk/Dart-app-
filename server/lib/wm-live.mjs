@@ -185,6 +185,8 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     db.prepare('INSERT INTO wm_bz_spieler (name_key, bz_id, name, land, elo, rang, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (name_key) DO UPDATE SET ' +
       'bz_id = excluded.bz_id, name = excluded.name, land = excluded.land, elo = excluded.elo, rang = excluded.rang, updated_at = excluded.updated_at')
       .run(k, p.id != null ? Number(p.id) : (alt.bz_id ?? null), String(p.name).slice(0, 80), p.country_code ? String(p.country_code).slice(0, 3) : (alt.land ?? null), elo, rang, new Date(jetzt()).toISOString());
+    /* Derselbe Spieler unter einem alten Schluessel ("biaecki"): weg, sonst findet die Suche zwei. */
+    if (p.id != null) db.prepare('DELETE FROM wm_bz_spieler WHERE bz_id = ? AND name_key <> ? AND name = ?').run(Number(p.id), k, String(p.name).slice(0, 80));
   }
   /* Satzverlauf, Anwurf, aktueller Satz (Bzzoiro-Ausrichtung). */
   function infoMerken(d) {
@@ -259,10 +261,12 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
         if (!zuordnen(d)) continue;
         n++;
         infoMerken(d);
-        /* Endstand gleich mitnehmen, falls noch keiner da ist (offiziell bleibt PDC). */
+        /* Endstand gleich mitnehmen, falls noch keiner da ist (offiziell bleibt PDC)
+           oder das Spiel bei uns noch als laufend steht (Serverneustart mitten
+           im Spiel, verpasstes Ende). */
         if (FERTIG.has(String(d.status))) {
           const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
-          if (t && !t.spiel.erg) { const e = eintrag(d, false); if (e) eintragImportieren(e, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] }); }
+          if (t && (!t.spiel.erg || t.spiel.live)) { const e = eintrag(d, false); if (e) eintragImportieren(e, 'live', { gespeichert: [], unveraendert: [], unbekannt: [], ungueltig: [], konflikt: [] }); }
         }
         if (d.status === 'walkover') {
           const t = W.spielZuNamenTolerant(spiele(), name(d.player1), name(d.player2));
