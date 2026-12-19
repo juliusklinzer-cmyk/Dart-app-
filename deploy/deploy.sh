@@ -35,6 +35,9 @@ if [ -z "$SERVER" ]; then
 fi
 
 echo "── 1/6 Tests ──"
+# Schnellspur: Hat sich seit dem letzten Deploy (Git-Marke `deployt`) nur der
+# WM-Bereich oder Text geaendert, laufen nur Syntax, Buendel und WM-Suite
+# (unter einer Minute statt rund 17). DARTS_TESTS=alle erzwingt die volle Runde.
 # Nie etwas hochladen, das lokal nicht laeuft. tests/alle.mjs laesst alle
 # Suiten nacheinander laufen -- Engine, Liga, Mail, Mitteilungen, Browser
 # gegen index.html, dann baut es das Buendel und prueft dart-turnier.html,
@@ -90,6 +93,10 @@ ssh "$SERVER" "cd $ZIEL && docker compose -f compose.yml up -d --remove-orphans"
 ssh "$SERVER" "docker images dart-turnier --filter dangling=true -q | xargs -r docker rmi >/dev/null 2>&1 || true"
 sleep 4
 ssh "$SERVER" "docker exec darts-app node -e \"fetch('http://127.0.0.1:3002/api/ping').then(r=>{console.log('ping',r.status);process.exit(r.ok?0:1)})\""
+
+# Stand festhalten: tests/alle.mjs vergleicht beim naechsten Deploy gegen diese
+# Marke und laesst bei reinen WM-/Text-Aenderungen nur die Schnellspur laufen.
+git tag -f deployt HEAD >/dev/null 2>&1 || echo "   Hinweis: Git-Marke 'deployt' nicht gesetzt -- naechstes Deploy laeuft mit allen Tests."
 
 echo
 echo "Fertig: $URL"

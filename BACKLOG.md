@@ -76,6 +76,7 @@
 
 ## Erledigt
 
+- [x] DRT-151 Deploy schneller: Schnellspur in `tests/alle.mjs` (nur WM-Bereich oder Text geändert → Syntax, Bündel, WM-Suite), Git-Marke `deployt`; dazu aus der Prüfung zum Tippen bis ins Finale: einmal zu bleibt zu (`zu_at`, Migration 039), Schluss ohne Termin am ersten Tag der Runde ohne Ansetzung, keine Erinnerungen für Spiele ohne Termin · von:Julius · am:2026-12-20; Cache v307 · fertig:2026-12-20
 - [x] DRT-150 WM-Tippspiel: alle Spiele bis zum Finale tippbar, auch ohne feste Spieler („tbd“, Tipp auf die Seite im Turnierbaum, Spielansicht zeigt alle Möglichen); Halbfinale und Finale mit festem Termin · von:Julius · am:2026-12-19; Cache v306 · fertig:2026-12-19
 - [x] DRT-148 WM-Tippspiel: Runde 2 war nicht tippbar, weil die Spiele keinen Termin hatten. Termine für 20. und 21.12. fest in `js/wm-daten.js` (`termine`) · von:Julius · am:2026-12-19; Cache v306 · fertig:2026-12-19
 - [x] DRT-145 Autodarts in allen Spielarten: nach „Aufnahme korrigieren“ immer ein Weg zurück, „Autodarts zurücksetzen“ in jedem Spiel, automatisches Zurücksetzen auch nach einer schon gebuchten Aufnahme · von:Julius · am:2026-12-16; Cache v305 · fertig:2026-12-16

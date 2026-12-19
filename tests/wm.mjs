@@ -132,9 +132,13 @@ async function main() {
     /* Julius 19.12.: alles bis zum Finale tippbar, auch ohne feste Spieler. */
     const frueh = Date.parse('2026-12-20T12:00:00+01:00');
     const r220 = sp.find((m) => m.id === 'r2-20');
-    ok(r220.tag == null && r220.startGrob && r220.start === Date.parse('2026-12-20T13:30:00+01:00') && W.tippOffen(d, r220, frueh) && !W.tippOffen(d, r220, r220.start), 'Runde 2 ohne Termin: tippbar bis zur ersten Session der Runde');
-    const spB = W.baueSpiele(d, new Map([['r2-20', { bz_beginn: Date.parse('2026-12-22T13:30:00+01:00') }]]));
-    ok(spB.find((m) => m.id === 'r2-20').start === Date.parse('2026-12-22T13:30:00+01:00'), 'Runde 2 ohne Termin: Tag laut Bzzoiro geht vor');
+    ok(r220.tag == null && r220.startGrob && r220.start === Date.parse('2026-12-22T13:45:00+01:00') && W.tippOffen(d, r220, frueh) && !W.tippOffen(d, r220, r220.start), 'Runde 2 ohne Termin: tippbar bis zum ersten Tag der Runde ohne Ansetzung (22.12.)');
+    const spB = W.baueSpiele(d, new Map([['r2-20', { bz_beginn: Date.parse('2026-12-23T13:30:00+01:00') }], ['r2-21', { bz_beginn: Date.parse('2026-12-20T13:30:00+01:00') }], ['r2-22', { bz_beginn: Date.parse('2026-12-29T21:15:00+01:00') }],
+      ['r3-02', { zu_at: '2026-12-27T12:45:00.000Z', tag: '2026-12-29', session: 'A', nr: 4 }]]));
+    ok(spB.find((m) => m.id === 'r2-20').start === Date.parse('2026-12-23T13:30:00+01:00'), 'Runde 2 ohne Termin: freier Tag laut Bzzoiro geht vor');
+    ok(spB.find((m) => m.id === 'r2-21').start === Date.parse('2026-12-22T13:45:00+01:00'), 'Bzzoiro-Tag, der schon voll angesetzt ist (20.12.), zaehlt nicht');
+    ok(spB.find((m) => m.id === 'r2-22').start === Date.parse('2026-12-22T13:45:00+01:00'), 'Bzzoiro-Tag ausserhalb der Runde zaehlt nicht');
+    ok(spB.find((m) => m.id === 'r3-02').start === Date.parse('2026-12-27T13:45:00+01:00') && !W.tippOffen(d, spB.find((m) => m.id === 'r3-02'), Date.parse('2026-12-28T10:00:00+01:00')), 'einmal zu bleibt zu: spaeterer Termin oeffnet das Spiel nicht wieder');
     const fin = sp.find((m) => m.id === 'f-01'), r301 = sp.find((m) => m.id === 'r3-01'), vf1 = sp.find((m) => m.id === 'vf-01');
     ok(!fin.a && !fin.b && fin.tag === '2027-01-03' && fin.start === Date.parse('2027-01-03T21:00:00+01:00') && W.zaehlt(d, fin) && W.tippOffen(d, fin, frueh), 'Finale: tbd – tbd, mit Termin, tippbar');
     ok(r301.start === Date.parse('2026-12-27T13:45:00+01:00') && W.tippOffen(d, r301, frueh) && !W.tippOffen(d, r301, r301.start), 'Runde 3 ohne Termin: zu ab der ersten Session der Runde');
@@ -481,6 +485,26 @@ async function main() {
     gleich(im.daten.gespeichert, ['r1-40'], 'Import: Anwurfzeit und Quoten ohne Ergebnis');
     g = (await ben.ruf('GET', '/api/wm')).daten;
     gleich(g.spiele.find((m) => m.id === 'r1-40').zeit, '22:30', 'offizielle Anwurfzeit kommt an');
+    /* Julius 19.12.: tippen bis ins Finale, auch ohne feste Spieler. */
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/f-01', { a: 7, b: 5 })).status, 200, 'Finale (tbd – tbd) ist tippbar');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 2 })).status, 200, 'Runde 3 ohne Termin ist tippbar');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/f-01', { a: 3, b: 1 })).status, 400, 'Finale: nur Ergebnisse dieser Runde');
+    const fin2 = (await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'f-01');
+    ok(fin2.offen && fin2.a == null && fin2.kannA.length > 2 && fin2.meinTipp.a === 7 && fin2.tipps === undefined, 'Finale: offen, Liste der Moeglichen, eigener Tipp, fremde Tipps noch verdeckt');
+  } finally { await stoppe(proc); }
+
+  console.log('Runde 3 ohne Termin nach Rundenbeginn (27.12., 14:00)');
+  proc = await starte(dbDatei, '2026-12-27T14:00:00+01:00');
+  try {
+    const ben2 = geraet();
+    gleich((await ben2.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' })).status, 200, 'Ben meldet sich an');
+    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 0 })).status, 409, 'Runde 3 ohne Termin ist nach Rundenbeginn zu');
+    const dbZ = new DatabaseSync(dbDatei);
+    gleich((dbZ.prepare("SELECT zu_at FROM wm_spiel WHERE spiel_id = 'r3-01'").get() || {}).zu_at, '2026-12-27T12:45:00.000Z', 'die erste Sperre ist festgehalten (zu_at)');
+    dbZ.prepare("UPDATE wm_spiel SET tag = '2026-12-29', session = 'A', nr = 4 WHERE spiel_id = 'r3-01'").run();
+    dbZ.close();
+    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 0 })).status, 409, 'spaeterer Termin oeffnet das Spiel nicht wieder');
+    ok(!(await ben2.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r3-01').offen, 'und es bleibt in der Ansicht zu');
   } finally { await stoppe(proc); }
 
   console.log('\n' + (geprueft - fehler) + ' von ' + geprueft + ' Pruefungen ok');

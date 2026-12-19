@@ -40,13 +40,10 @@ export function sessionBeginn(daten, tag, s) {
   return Number.isFinite(t) ? t : null;
 }
 
-/* Frueheste Session der Runde laut Spieltagen (ms) oder null. */
-export function rundenBeginn(daten, runde) {
+/* Frueheste Session eines Tages (ms) oder null. */
+export function tagBeginn(daten, tag) {
   let frueh = null;
-  (daten.tage || []).forEach((t) => {
-    if (t.runde !== runde) return;
-    ['N', 'A'].forEach((s) => { const b = sessionBeginn(daten, t.tag, s); if (b != null && (frueh == null || b < frueh)) frueh = b; });
-  });
+  ['N', 'A'].forEach((s) => { const b = sessionBeginn(daten, tag, s); if (b != null && (frueh == null || b < frueh)) frueh = b; });
   return frueh;
 }
 
@@ -89,6 +86,7 @@ export function baueSpiele(daten, zeilen) {
       if (z.ausfall) m.ausfall = true;
       if (z.begonnen_at) m.begonnen = Date.parse(z.begonnen_at);
       if (Number.isFinite(z.bz_beginn)) m.bzBeginn = z.bz_beginn;
+      if (z.zu_at) { const zu = Date.parse(z.zu_at); if (Number.isFinite(zu)) m.zuAt = zu; }
     }
     /* Ein Ergebnis zaehlt erst als Endstand, wenn es gueltig ist und das
        Spiel nicht mehr laeuft. */
@@ -158,7 +156,14 @@ export function baueSpiele(daten, zeilen) {
     /* Noch ohne Termin (spaetere Runden): tippbar bis zum Tag laut Bzzoiro,
        sonst bis zur ersten Session der Runde. Mit dem echten Termin gilt der. */
     if (anwurf == null && m.runde !== 'R1') {
-      const grob = Number.isFinite(m.bzBeginn) ? m.bzBeginn : rundenBeginn(daten, m.runde);
+      /* Tage der Runde, an denen noch nichts angesetzt ist (ein Tag mit Terminen gilt als voll). */
+      const tageR = (daten.tage || []).filter((t) => t.runde === m.runde).map((t) => t.tag);
+      const frei = tageR.filter((tag) => !alle.some((x) => x.tag === tag));
+      const tage = frei.length ? frei : tageR;
+      const bzTag = Number.isFinite(m.bzBeginn) ? new Date(m.bzBeginn + 3600e3).toISOString().slice(0, 10) : null;
+      let grob = null;
+      if (bzTag && tage.includes(bzTag)) { const tb = tagBeginn(daten, bzTag); grob = tb != null ? Math.min(tb, m.bzBeginn) : m.bzBeginn; }
+      else tage.forEach((tag) => { const tb = tagBeginn(daten, tag); if (tb != null && (grob == null || tb < grob)) grob = tb; });
       if (grob != null) { anwurf = grob; m.startGrob = true; }
     }
     m.start = anwurf;
@@ -180,6 +185,8 @@ export function baueSpiele(daten, zeilen) {
     const b = m.tag && m.s ? frueh.get(m.tag + m.s) : null;
     if (nah(b, m.sessionStart)) m.start = Math.min(m.start, b);
     if (nah(m.begonnen, m.start)) m.start = m.begonnen;
+    /* Einmal zu bleibt zu: ein spaeter eingetragener Termin oeffnet kein Spiel wieder. */
+    if (m.zuAt != null && (m.start == null || m.zuAt < m.start)) m.start = m.zuAt;
     delete m.begonnen;
   });
   return alle;

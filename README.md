@@ -2515,6 +2515,10 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   steht „Name / Name“ statt „tbd“. Spiele ohne Termin (`startGrob`) schließen am Tag laut Bzzoiro-Plan, sonst zur ersten
   Session ihrer Runde; in „Tippen“ stehen sie auf einer eigenen Seite je Runde („Termin folgt“). Die Termine müssen vor
   Beginn der Runde in `termine` stehen, sonst bleibt die ganze Runde ab ihrer ersten Session zu.
+- **Einmal zu bleibt zu (Migration `039`):** Schließt ein Spiel ohne Termin, hält der Server den Zeitpunkt in
+  `wm_spiel.zu_at` fest; ein später eingetragener Termin öffnet es nicht wieder. Ohne Termin gilt als Schluss der
+  früheste Tag der Runde, an dem noch nichts angesetzt ist (Bzzoiro-Tag nur, wenn er so ein Tag ist). Erinnerungen
+  gibt es nur für Spiele mit Termin.
 - **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
   `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky). Halbfinale und Finale stehen fest drin. Ein von Hand in der
   Spielansicht gesetzter Termin (Datenbank) geht vor.
@@ -2945,7 +2949,12 @@ npm run test:alle          # alles nacheinander – auch Build und Einzeldatei, 
 Browser gegen `index.html`, dann `node build-single.mjs` und dieselben Browser-Tests
 gegen `dart-turnier.html`, zuletzt API und Konto – Abbruch beim ersten Fehler. Genau
 das lässt auch `deploy/deploy.sh` vor jedem Deploy laufen (bewusst mit `node …`
-statt `npm run …`, damit es im WSL-Shim ohne npm funktioniert). Die Browser-Suiten
+statt `npm run …`, damit es im WSL-Shim ohne npm funktioniert). **Schnellspur
+(20.12.2026):** Hat sich seit dem letzten Deploy (Git-Marke `deployt`, setzt
+`deploy/deploy.sh` nach jedem Erfolg) nur der WM-Bereich (`js/wm*.js`, `css/wm.css`,
+`server/lib/wm*.mjs`, WM-Migrationen, `tests/wm.mjs`) oder nur Text geändert, laufen
+nur Syntaxprüfung, Bündel und die WM-Suite (unter einer Minute). Jede andere
+Änderung, eine fehlende Marke oder `DARTS_TESTS=alle` bedeutet die volle Runde. Die Browser-Suiten
 nehmen den Playwright-Chromium; `PW_CHROMIUM=/pfad/zu/chrome` schaltet in
 `tests/konto.mjs` auf einen anderen Browser um. Die Playwright-Version ist über
 `package-lock.json` fixiert (`npm ci` statt `npm install`, wenn es genau die sein

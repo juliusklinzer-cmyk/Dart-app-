@@ -51,7 +51,22 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     } catch (_) { /* wm_bz fehlt (alte DB) */ }
     return m;
   }
-  function spiele() { return W.baueSpiele(daten, zeilen()); }
+  function spiele() {
+    const sp = W.baueSpiele(daten, zeilen());
+    /* Grob gesperrte Spiele (noch ohne Termin) festhalten, bevor jemand fremde
+       Tipps sieht: ein spaeterer Termin oeffnet sie nicht wieder (zu_at). */
+    const t = jetzt();
+    for (const m of sp) {
+      if (!m.startGrob || m.zuAt != null || m.start == null || t < m.start) continue;
+      try {
+        const iso = new Date(m.start).toISOString();
+        db.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, live, quelle, updated_at, zu_at) VALUES (?, ?, 0, 'pdc', ?, ?) " +
+          'ON CONFLICT (wm_id, spiel_id) DO UPDATE SET zu_at = excluded.zu_at WHERE wm_spiel.zu_at IS NULL').run(daten.id, m.id, iso, iso);
+        m.zuAt = m.start;
+      } catch (e) { console.error('[wm] zu_at nicht gespeichert:', m.id, e.message); }
+    }
+    return sp;
+  }
   function teilnahme(u) {
     return db.prepare('SELECT bezahlt, gemeldet_at, team_id, erinnerung FROM wm_teilnahme WHERE wm_id = ? AND user_id = ?').get(daten.id, u.id) || null;
   }

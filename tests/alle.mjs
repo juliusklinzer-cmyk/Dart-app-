@@ -40,9 +40,62 @@ const SCHRITTE = [
   { name: 'Probe vor dem Spieltag: Übungsspiel als Game Day', skript: 'tests/ligatag-probe.mjs' }
 ];
 
+/*
+ * Schnellspur (Julius 20.12.2026): Hat sich seit dem letzten Deploy nur der
+ * WM-Bereich oder nur Text (README, BACKLOG) geaendert, laufen nur Syntax,
+ * Buendel und die WM-Suite. Alles andere: volle Runde. "Seit dem letzten
+ * Deploy" = Git-Marke `deployt`, die deploy/deploy.sh nach jedem Erfolg
+ * setzt; dazu zaehlt alles, was noch nicht committet ist. Ohne Marke, bei
+ * einem Git-Fehler oder mit DARTS_TESTS=alle laeuft immer alles.
+ */
+const NUR_WM = /^(js\/wm[^/]*\.js|css\/wm\.css|server\/lib\/wm[^/]*\.mjs|server\/scripts\/wm-[^/]*\.mjs|server\/migrations\/\d+_wm_[^/]*\.sql|tests\/wm\.mjs|icons\/wm-[^/]*)$/;
+const EGAL = /^(README\.md|BACKLOG\.md|CLAUDE\.md|audit-[^/]*\/.*|dart-turnier\.html|build\/artifact\.html|sw\.js)$/;
+function geaendert() {
+  const git = (args) => {
+    const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error((r.stderr || 'git ' + args.join(' ')).trim());
+    return r.stdout.split('\n').filter((z) => z.trim());
+  };
+  const seit = git(['diff', '--name-only', 'deployt', 'HEAD']).map((z) => z.trim());
+  const offen = git(['status', '--porcelain']).map((z) => z.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''));
+  return Array.from(new Set(seit.concat(offen)));
+}
+function auswahl() {
+  if (process.env.DARTS_TESTS === 'alle') return { schritte: SCHRITTE, grund: 'DARTS_TESTS=alle' };
+  let dateien;
+  try { dateien = geaendert(); } catch (e) { return { schritte: SCHRITTE, grund: 'kein Stand vom letzten Deploy (' + e.message.split('\n')[0] + ')' }; }
+  const fremd = dateien.filter((f) => !NUR_WM.test(f) && !EGAL.test(f));
+  /* sw.js zaehlt nur als "egal", wenn sonst nur WM-Dateien dabei sind (CACHE hochgezaehlt). */
+  if (fremd.length) return { schritte: SCHRITTE, grund: 'geaendert ausserhalb des WM-Bereichs: ' + fremd.slice(0, 5).join(', ') + (fremd.length > 5 ? ' …' : '') };
+  if (!dateien.length) return { schritte: SCHRITTE, grund: 'nichts geaendert seit dem letzten Deploy' };
+  const kurz = [
+    { name: 'Syntax aller Skripte', syntax: true },
+    ...SCHRITTE.filter((s) => s.skript === 'build-single.mjs' || s.skript === 'tests/wm.mjs')
+  ];
+  return { schritte: kurz, grund: 'nur WM-Bereich/Text geaendert (' + dateien.length + ' Dateien) – Schnellspur; volle Runde mit DARTS_TESTS=alle' };
+}
+function syntaxPruefen() {
+  const r = spawnSync('git', ['ls-files', 'js/*.js', 'sw.js', 'server/*.mjs', 'server/lib/*.mjs', 'tests/*.mjs', '*.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  const dateien = r.stdout.split('\n').filter(Boolean);
+  for (const f of dateien) {
+    const c = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { cwd: ROOT, encoding: 'utf8' });
+    if (c.status !== 0) { console.error(c.stderr); return 1; }
+  }
+  console.log('  ' + dateien.length + ' Dateien ohne Syntaxfehler');
+  return dateien.length ? 0 : 1;
+}
+
+const wahl = auswahl();
+const LISTE = wahl.schritte;
+console.log('Testumfang: ' + LISTE.length + ' von ' + SCHRITTE.length + ' Suiten – ' + wahl.grund);
 const start = Date.now();
-for (const [i, s] of SCHRITTE.entries()) {
-  console.log(`\n══ ${i + 1}/${SCHRITTE.length} ${s.name} (${s.skript}) ══`);
+for (const [i, s] of LISTE.entries()) {
+  if (s.syntax) {
+    console.log(`\n══ ${i + 1}/${LISTE.length} ${s.name} ══`);
+    if (syntaxPruefen() !== 0) { console.error('\nFEHLER: Syntaxfehler. Abbruch.'); process.exit(1); }
+    continue;
+  }
+  console.log(`\n══ ${i + 1}/${LISTE.length} ${s.name} (${s.skript}) ══`);
   const t = Date.now();
   const erg = spawnSync(process.execPath, [path.join(ROOT, s.skript)], {
     cwd: ROOT,
@@ -60,4 +113,4 @@ for (const [i, s] of SCHRITTE.entries()) {
   }
   console.log(`── ${s.name}: gruen nach ${dauer} s ──`);
 }
-console.log(`\nAlle ${SCHRITTE.length} Suiten gruen, ${Math.round((Date.now() - start) / 1000)} s insgesamt.`);
+console.log(`\n${LISTE.length === SCHRITTE.length ? 'Alle' : 'Schnellspur:'} ${LISTE.length} Suiten gruen, ${Math.round((Date.now() - start) / 1000)} s insgesamt.`);

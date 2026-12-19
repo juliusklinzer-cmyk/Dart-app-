@@ -31,7 +31,8 @@ export function berlin(ms) {
 export function faelligeSessions(spiele, zaehlt, t) {
   const s = new Map();
   for (const m of spiele) {
-    if (!m.a || !m.b || m.start == null || m.fertig || m.ausfall || !zaehlt(m)) continue;
+    /* Spiele ohne Termin (sessionStart fehlt) erinnern nicht: sonst je grober Zeit eine eigene Mail. */
+    if (!m.a || !m.b || m.start == null || m.sessionStart == null || m.fertig || m.ausfall || !zaehlt(m)) continue;
     const k = m.sessionStart != null ? m.sessionStart : m.start;
     if (t >= m.start) continue; /* dieses Spiel ist schon gesperrt */
     if (t < k - VORLAUF_MS || t > k - LETZTE_MS) continue;
