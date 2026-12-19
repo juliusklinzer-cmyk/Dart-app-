@@ -153,6 +153,15 @@ async function main() {
   gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
   gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');
 
+  {
+    const { infoInhalt } = await import('../server/lib/wm-mail.mjs');
+    const bs = Date.parse(d.bonusSchluss);
+    const i0 = infoInhalt({ name: 'Anna <b>', url: 'https://x.de/#wm', titel: d.titel, bonusSchluss: bs, bonusFehlt: 0 });
+    const i5 = infoInhalt({ name: 'Ben', url: 'https://x.de/#wm', titel: d.titel, bonusSchluss: bs, bonusFehlt: 5 });
+    const i2 = infoInhalt({ name: 'Cara', url: 'https://x.de/#wm', titel: d.titel, bonusSchluss: bs, bonusFehlt: 2, test: true });
+    ok(/13:30 Uhr/.test(i0.betreff) && /Sonntag, 20\.12\./.test(i0.text) && /sind gespeichert/.test(i0.text) && !i0.html.includes('Anna <b>') && i0.html.includes('https://x.de/#wm'), 'Info-Mail: Bonus-Schluss, Stand „gespeichert“, Name maskiert, Link');
+    ok(/noch kein Bonus-Tipp/.test(i5.text) && /noch kein Bonus-Tipp/.test(i5.push.text) && /fehlen noch 2 von 5/.test(i2.html) && i2.betreff.startsWith('[Test] '), 'Info-Mail: persoenlicher Bonus-Stand, Test-Kennung');
+  }
   console.log('Spielerfotos (server/lib/wm-bilder.mjs, Wikimedia gemockt)');
   {
     const m = new Map([['frederickkrueger', { name: 'Frederick Krueger' }], ['lukelittler', { name: 'Luke Littler' }], ['jonnyclayton', { name: 'Jonny Clayton' }], ['jamesclayton', { name: 'James Clayton' }]]);

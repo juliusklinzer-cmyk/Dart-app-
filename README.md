@@ -2494,6 +2494,9 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   und eine Push-Mitteilung auf den Geräten, auf denen Push an ist. Je Konto und Session höchstens einmal
   (`wm_erinnerung`, Migration 038), abschaltbar unter WM › Zahnrad › Erinnerungen (`wm_teilnahme.erinnerung`,
   Bit 1 Mail, Bit 2 Push). Code: `server/lib/wm-mail.mjs`. WM-Gäste dürfen dafür Push einschalten.
+- **Einmalige Info an alle (20.12.):** `server/scripts/wm-infomail.mjs` schickt die Info „Bonus-Tipps bis zum Anwurf von
+  Runde 2, tippen bis ins Finale“ im WM-Design: ohne Parameter als Test nur an den Betreiber, mit `--alle` an alle
+  Mittipper (Mail an jeden, Push dazu, wo eingeschaltet), je Konto einmal (`wm_erinnerung`, `INFO_SCHLUESSEL`).
 - **Info an den Betreiber (14.12.):** Jede neue Teilnahme (WM-Link oder Beitritt aus der Mannschaft) schickt dem
   Betreiber (users.admin) eine Mail: Name, E-Mail, über wessen Link, Zahl der Mitspieler. Testmails (Erinnerung +
   Anmelde-Info) nur an die eigene Adresse: WM › Zahnrad › „Mails testen“ oder

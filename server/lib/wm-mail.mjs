@@ -197,3 +197,80 @@ export async function testMailsSenden({ db, mailer, appUrl, titel, spiele, zaehl
   await mailer.sende({ von: 'app', an: [an.email], betreff: a.betreff, text: a.text, html: a.html });
   return 2;
 }
+
+/* ---------- Einmalige Info an alle Mittipper (Julius 20.12.2026) ----------
+ * Bonus-Tipps nur noch bis zum Anwurf von Runde 2, und: ab jetzt ist jedes
+ * Spiel bis zum Finale tippbar. Versand ueber server/scripts/wm-infomail.mjs,
+ * erst als Test an den Betreiber, dann nach Freigabe an alle. Je Konto nur
+ * einmal (wm_erinnerung, session = INFO_SCHLUESSEL). */
+export const INFO_SCHLUESSEL = 2026122001;
+export function infoInhalt({ name, url, titel, bonusSchluss, bonusFehlt, test }) {
+  const b = berlin(bonusSchluss);
+  const betreff = (test ? '[Test] ' : '') + 'WM-Tippspiel: Bonus-Tipps bis ' + b.zeit + ' Uhr, und neu: tippen bis ins Finale';
+  const bonusSatz = bonusFehlt > 0
+    ? (bonusFehlt >= 5 ? 'Bei dir ist noch kein Bonus-Tipp gespeichert.' : 'Bei dir ' + (bonusFehlt === 1 ? 'fehlt noch 1 von 5 Bonus-Tipps.' : 'fehlen noch ' + bonusFehlt + ' von 5 Bonus-Tipps.'))
+    : 'Deine fünf Bonus-Tipps sind gespeichert. Ändern kannst du sie bis dahin noch.';
+  const text = 'Hallo ' + name + ',\n\nzwei Dinge zum Tippspiel:\n\n' +
+    '1. Bonus-Tipps bis ' + b.tag + ' ' + b.zeit + ' Uhr\n' +
+    'Vier Halbfinalisten und der Weltmeister. Mit dem Anwurf der 2. Runde ist Schluss, danach geht nichts mehr. ' + bonusSatz + '\n\n' +
+    '2. Neu: tippen bis ins Finale\n' +
+    'Ab sofort kannst du jedes Spiel bis zum Finale schon jetzt tippen. Steht ein Spieler noch nicht fest, steht dort „tbd“. ' +
+    'Du tippst dann auf die Seite im Turnierbaum, und der Tipp gilt für den, der dort ankommt. Antippen zeigt, wer das sein kann. ' +
+    'Jeden Tipp kannst du bis zum Anwurf des Spiels ändern. Hat ein Spiel noch keinen Termin, ist spätestens zu Beginn seines Spieltags Schluss.\n' +
+    'Du musst nichts vorab tippen: Wie bisher reicht es, vor jedem Spiel zu tippen.\n\n' +
+    'Zum Tippspiel: ' + url;
+  const absatz = (t) => '<p style="margin:0 0 12px;font-family:' + SCHRIFT + ';font-size:16px;line-height:1.5;color:' + F.leise + ';">' + t + '</p>';
+  const kasten = (nr, kopf, innen) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + F.karte + '" style="' + flaeche(F.karte) + 'border:1px solid ' + F.linie + ';border-radius:12px;border-collapse:separate;margin:0 0 16px;"><tr><td style="padding:16px 18px 6px;">' +
+    '<p style="margin:0 0 4px;font-family:' + SCHRIFT + ';font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:' + F.gold + ';">' + escapeHtml(nr) + '</p>' +
+    '<h2 style="margin:0 0 10px;font-family:' + TITEL + ';font-size:22px;line-height:1.15;font-weight:400;text-transform:uppercase;color:' + F.text + ';">' + kopf + '</h2>' + innen + '</td></tr></table>';
+  const stark = (t) => '<b style="color:' + F.text + ';">' + escapeHtml(t) + '</b>';
+  const html = rahmen((titel || 'Darts-WM') + ' · Tippspiel', 'Zwei Dinge zum Tippspiel',
+    absatz('Hallo ' + escapeHtml(name) + ', kurz das Wichtigste:') +
+    kasten('Heute', 'Bonus-Tipps bis <span style="color:' + F.gold + ';">' + escapeHtml(b.zeit) + ' Uhr</span>',
+      absatz('Vier Halbfinalisten und der Weltmeister. Schluss ist am ' + stark(b.tag) + ' um ' + stark(b.zeit + ' Uhr') + ' mit dem Anwurf der 2. Runde, danach geht nichts mehr.') +
+      absatz('<b style="color:' + (bonusFehlt > 0 ? F.gold : F.text) + ';">' + escapeHtml(bonusSatz) + '</b>')) +
+    kasten('Neu', 'Tippen bis ins Finale',
+      absatz('Ab sofort kannst du ' + stark('jedes Spiel bis zum Finale') + ' schon jetzt tippen.') +
+      absatz('Steht ein Spieler noch nicht fest, steht dort ' + stark('„tbd“') + '. Du tippst dann auf die Seite im Turnierbaum, und der Tipp gilt für den, der dort ankommt. Antippen zeigt, wer das sein kann.') +
+      absatz('Jeden Tipp kannst du bis zum Anwurf des Spiels ändern. Hat ein Spiel noch keinen Termin, ist spätestens zu Beginn seines Spieltags Schluss.') +
+      absatz('Du musst nichts vorab tippen: Wie bisher reicht es, vor jedem Spiel zu tippen.')) +
+    knopfHtml(url, 'Zum Tippspiel'),
+    'Du bekommst diese Mail, weil du beim WM-Tippspiel in Okki Liga mitmachst.');
+  return { betreff, text, html, push: { titel: 'WM-Tippspiel: Bonus-Tipps bis ' + b.zeit + ' Uhr', text: (bonusFehlt > 0 ? bonusSatz + ' ' : '') + 'Neu: Ab sofort sind alle Spiele bis zum Finale tippbar.' } };
+}
+
+/* an = null: alle Mittipper (je Konto einmal); sonst nur diese eine Adresse als Test. */
+export async function infoSenden({ db, mailer, push, appUrl, wmId, titel, bonusSchluss, an }) {
+  if (!mailer || !mailer.bereit) throw new Error('Mailversand ist auf dem Server nicht eingerichtet.');
+  const url = String(appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/#wm';
+  const fehlt = (id) => 5 - db.prepare('SELECT COUNT(*) AS n FROM wm_bonus WHERE wm_id = ? AND user_id = ?').get(wmId, id).n;
+  const aus = { mails: 0, pushes: 0, schonDa: 0, ohneAdresse: 0, fehler: 0 };
+  if (an) {
+    const e = infoInhalt({ name: an.name, url, titel, bonusSchluss, bonusFehlt: an.id ? fehlt(an.id) : 0, test: true });
+    await mailer.sende({ von: 'app', an: [an.email], betreff: e.betreff, text: e.text, html: e.html });
+    aus.mails = 1;
+    return aus;
+  }
+  const pushOk = !!(push && push.bereit);
+  const leute = db.prepare("SELECT u.id, u.email, u.display_name AS name, t.erinnerung AS art FROM wm_teilnahme t JOIN users u ON u.id = t.user_id WHERE t.wm_id = ? AND (u.status IS NULL OR u.status != 'geloescht')").all(wmId);
+  for (const p of leute) {
+    if (db.prepare('SELECT 1 FROM wm_erinnerung WHERE wm_id = ? AND user_id = ? AND session = ?').get(wmId, p.id, INFO_SCHLUESSEL)) { aus.schonDa++; continue; }
+    const e = infoInhalt({ name: p.name, url, titel, bonusSchluss, bonusFehlt: fehlt(p.id) });
+    let ok = false;
+    if (istAdresse(p.email)) {
+      try { await mailer.sende({ von: 'app', an: [p.email], betreff: e.betreff, text: e.text, html: e.html }); aus.mails++; ok = true; }
+      catch (err) { aus.fehler++; console.error('[wm-mail] Info an ' + maskiere(p.email) + ' fehlgeschlagen: ' + (err && err.message)); }
+    } else aus.ohneAdresse++;
+    if (pushOk && (p.art & 2)) {
+      for (const abo of db.prepare('SELECT id, endpoint, p256dh, auth FROM push_abos WHERE user_id = ?').all(p.id)) {
+        try {
+          const r = await push.sende({ endpoint: abo.endpoint, keys: { p256dh: abo.p256dh, auth: abo.auth } }, { titel: e.push.titel, text: e.push.text, url, tag: 'wm-info-' + INFO_SCHLUESSEL });
+          if (r.weg) db.prepare('DELETE FROM push_abos WHERE id = ?').run(abo.id);
+          else if (r.ok) { aus.pushes++; ok = true; }
+        } catch (err) { console.error('[wm-mail] Info-Push an ' + p.id + ' fehlgeschlagen: ' + (err && err.message)); }
+      }
+    }
+    if (ok) db.prepare('INSERT INTO wm_erinnerung (wm_id, user_id, session, fehlend, gesendet_at) VALUES (?, ?, ?, 0, ?)').run(wmId, p.id, INFO_SCHLUESSEL, new Date().toISOString());
+  }
+  return aus;
+}
