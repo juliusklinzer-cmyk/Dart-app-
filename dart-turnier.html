@@ -13232,6 +13232,10 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tz-name { border: 0; background: transparent; color: var(--wm-text); font: 600 15px/1.2 var(--font-body, Barlow, sans-serif); padding: 0; min-height: 44px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .wm-tz-name:last-child { text-align: left; }
 .wm-tz-name.sieg { color: var(--wm-gold); }
+.wm-tz-name .wm-tbd { opacity: .7; font-weight: 500; }
+.wm-kann-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wm-kann h4 { margin: 0 0 6px; font: 600 14px/1.2 var(--font-body, Barlow, sans-serif); color: var(--wm-gold); }
+.wm-kann ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .wm-tz-wahl { -webkit-appearance: none; appearance: none; width: 86px; height: 44px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-leiser);
   font-family: var(--font-display); font-size: 22px; text-align: center; text-align-last: center; cursor: pointer; padding: 0 4px; }
 .wm-tz.getippt .wm-tz-wahl { color: var(--wm-text); }
@@ -17556,7 +17560,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       'r2-10': { tag: '2026-12-21', s: 'N', nr: 1 }, 'r2-16': { tag: '2026-12-21', s: 'N', nr: 2 },
       'r2-11': { tag: '2026-12-21', s: 'N', nr: 3 }, 'r2-08': { tag: '2026-12-21', s: 'N', nr: 4 },
       'r2-15': { tag: '2026-12-21', s: 'A', nr: 1 }, 'r2-13': { tag: '2026-12-21', s: 'A', nr: 2 },
-      'r2-09': { tag: '2026-12-21', s: 'A', nr: 3 }, 'r2-07': { tag: '2026-12-21', s: 'A', nr: 4 }
+      'r2-09': { tag: '2026-12-21', s: 'A', nr: 3 }, 'r2-07': { tag: '2026-12-21', s: 'A', nr: 4 },
+      /* Halbfinale und Finale: Tag und Session stehen fest (Reihenfolge der Halbfinals geschaetzt). */
+      'hf-01': { tag: '2027-01-02', s: 'A', nr: 1 }, 'hf-02': { tag: '2027-01-02', s: 'A', nr: 2 },
+      'f-01': { tag: '2027-01-03', s: 'A', nr: 1 }
     },
     tage: [
     {"tag": "2026-12-11", "runde": "R1"},
@@ -17738,6 +17745,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function schlussText(m) { return m.start != null ? uhrVon(m.start) : spielZeit(m); }
   function sessionKopf(m) {
     var t = jetzt();
+    if (!m.tag) {
+      var zuO = m.start != null && t >= m.start;
+      return '<div class="wm-tzkopf' + (zuO ? ' zu' : '') + '"><span>' + esc(rundeName(m.runde)) + ' · Termin folgt</span><span class="wm-tzschluss">' + (zuO ? 'gesperrt' : m.start != null ? 'Tipp-Schluss spätestens ' + esc(tagUhr(m.start)) : '') + '</span></div>';
+    }
     var txt = relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ' · ' + (m.s === 'N' ? 'Nachmittag' : 'Abend');
     var zu = m.start != null && t >= m.start;
     var rechts = !m.zaehlt ? 'zählt nicht' : zu ? 'Tipp-Schluss je Spiel beim Anwurf' : 'Tipp-Schluss je Spiel beim Anwurf · erstes in ' + dauerText(m.start - t);
@@ -17754,6 +17765,29 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function euro(n) { return (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0).replace('.', ',') + ' €'; }
   function nachname(n) { var t = String(n || '').split(' '); return t.length > 1 ? t.slice(1).join(' ') : n; }
   function rundeName(r) { return (D.runden[r] && D.runden[r].name) || r; }
+  /* Name einer Seite; steht der Spieler noch nicht fest: die zwei Möglichen, sonst „tbd“ (Julius 19.12.). */
+  function seitenName(m, i, kurz) {
+    var n = i ? m.b : m.a;
+    if (n) return kurz ? nachname(n) : n;
+    var k = (i ? m.kannB : m.kannA) || [];
+    return k.length === 2 ? k.map(nachname).join(' / ') : 'tbd';
+  }
+  /* Seiten der Tippabgabe: Spieltage mit Spielen, danach je Runde die Spiele ohne Termin. */
+  function tippSeite(m) { return m.tag || 'ohne:' + m.runde; }
+  function tippSeiten() {
+    var sp = W.stand.spiele, l = D.tage.filter(function (t) { return sp.some(function (m) { return m.tag === t.tag; }); }).map(function (t) { return t.tag; });
+    Object.keys(D.runden).forEach(function (r) { if (sp.some(function (m) { return !m.tag && m.runde === r && m.zaehlt; })) l.push('ohne:' + r); });
+    /* nach Zeit: eine Runde ohne Termin steht vor den spaeteren Spieltagen */
+    var wann = {};
+    sp.forEach(function (m) { var k = tippSeite(m), t = m.start != null ? m.start : Date.parse((m.tag || '2099-01-01') + 'T12:00:00+01:00'); if (wann[k] == null || t < wann[k]) wann[k] = t; });
+    l.sort(function (x, y) { return (wann[x] || 0) - (wann[y] || 0) || (x.indexOf('ohne:') === 0 ? 1 : 0) - (y.indexOf('ohne:') === 0 ? 1 : 0); });
+    return l;
+  }
+  function tagUhr(ms) { return new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)) + ' Uhr'; }
+  function schlussSatz(m) {
+    if (!m.tag || m.startGrob) return 'Tipp-Schluss: spätestens ' + tagUhr(m.start) + ' (Termin folgt, dann zum Anwurf dieses Spiels).';
+    return 'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels).';
+  }
   function saetze(r) { return (D.runden[r] && D.runden[r].saetze) || 3; }
 
   /* ---------- Zeitfenster ---------- */
@@ -17852,8 +17886,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return '<button type="button" class="wm-chip' + (an ? ' an' : '') + '" data-action="wm-tipp" data-id="' + m.id + '" data-a="' + x[0] + '" data-b="' + x[1] + '" aria-pressed="' + (an ? 'true' : 'false') + '">' + x[0] + ':' + x[1] + '</button>';
     }
     return '<div class="wm-chips' + (gross ? ' gross' : '') + '">' +
-      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.a)) + '</span>' + e.a.map(chip).join('') + '</div>' +
-      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(nachname(m.b)) + '</span>' + e.b.map(chip).join('') + '</div>' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(m.a || (m.kannA || []).length === 2 ? seitenName(m, 0, true) : 'links') + '</span>' + e.a.map(chip).join('') + '</div>' +
+      '<div class="wm-chipreihe"><span class="wm-chipname">' + esc(m.b || (m.kannB || []).length === 2 ? seitenName(m, 1, true) : 'rechts') + '</span>' + e.b.map(chip).join('') + '</div>' +
       '</div>';
   }
 
@@ -17877,7 +17911,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }).join('') + (mein ? '<button type="button" class="weg" style="grid-row:' + (nE + 1) + '" data-action="wm-tz-setzen" data-id="' + m.id + '" data-wert="">Tipp löschen</button>' : '') + '</span>' : '';
       /* Gespeichert = der Tipp steht schlicht im Feld (Julius 13.12.); markiert wird nur „geändert, nicht gespeichert“ und Fehler. */
       var stText = ent !== undefined ? 'nicht gespeichert' : zustand && zustand.fehler ? esc(zustand.fehler) : '';
-      rechts = '<span class="wm-tz-rechts"><button type="button" class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + (auf ? ' auf' : '') + '" id="wm-tz-' + m.id + '" data-action="wm-tz-auf" data-id="' + m.id + '" aria-haspopup="listbox" aria-expanded="' + auf + '" aria-label="Tipp ' + esc(m.a) + ' gegen ' + esc(m.b) + '">' + (mein ? mein.a + ' : ' + mein.b : '– : –') + '</button>' + pop +
+      rechts = '<span class="wm-tz-rechts"><button type="button" class="wm-tz-wahl' + (ent !== undefined ? ' entwurf' : '') + (auf ? ' auf' : '') + '" id="wm-tz-' + m.id + '" data-action="wm-tz-auf" data-id="' + m.id + '" aria-haspopup="listbox" aria-expanded="' + auf + '" aria-label="Tipp ' + esc(seitenName(m, 0)) + ' gegen ' + esc(seitenName(m, 1)) + '">' + (mein ? mein.a + ' : ' + mein.b : '– : –') + '</button>' + pop +
         (stText ? '<small class="wm-tz-st' + (ent !== undefined ? ' offen' : ' fehler') + '">' + stText + '</small>' : '') + '</span>';
     } else {
       var p = m.meinePunkte;
@@ -17885,11 +17919,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       rechts = '<span class="wm-tz-fest"><b class="' + (p > 0 ? (p >= D.punkte.exakt ? 'exakt' : 'treffer') : '') + (m.punkteVorl ? ' vorl' : '') + '"' + (m.punkteVorl ? ' title="vorläufig, solange das Spiel läuft"' : '') + '>' + (mein ? mein.a + ':' + mein.b : '–') + (p > 0 ? '<sub>' + p + '</sub>' : '') + '</b>' +
         (m.erg ? '<small>' + (m.live ? 'live ' : 'Ergebnis ') + ergHtml(m, 'mini') + '</small>' : '<small>' + (!m.zaehlt ? 'zählt nicht' : m.start != null && jetzt() >= m.start ? '🔒 gesperrt' + (mein ? '' : ' · kein Tipp') : 'noch nicht tippbar') + '</small>') + '</span>';
     }
-    function name(n, sieg, i) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + ava(m, i, 'klein wm-nur-gross') + '<span>' + esc(n) + '</span></button>'; }
+    function name(n, sieg, i) { return '<button type="button" class="wm-tz-name' + (sieg ? ' sieg' : '') + '" data-action="wm-detail" data-id="' + m.id + '">' + ava(m, i, 'klein wm-nur-gross') + '<span' + ((i ? m.b : m.a) ? '' : ' class="wm-tbd"') + '>' + esc(n) + '</span></button>'; }
     var q = (m.tag && m.s ? '<span class="wm-tz-uhr">' + (m.zeit ? '' : 'ca. ') + esc(spielZeit(m)) + '</span>' : '') +
       (m.quoten && !begonnen(m) ? '<span class="wm-qk"><i>1</i>' + quote(m.quoten[0]) + pfeil(m, 0) + '</span><span class="wm-qk"><i>2</i>' + quote(m.quoten[1]) + pfeil(m, 1) + '</span>' : '') +
       (m.bz && m.bz.prognose && !begonnen(m) ? '<span class="wm-tz-prog" title="ELO-Prognose">' + m.bz.prognose[0] + ':' + m.bz.prognose[1] + ' %</span>' : '');
-    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(m.a, m.fertig && m.sieger === m.a, 0) + name(m.b, m.fertig && m.sieger === m.b, 1) + rechts +
+    return '<div class="wm-tz' + (mein ? ' getippt' : '') + (kann ? '' : ' fest') + (ent !== undefined ? ' entwurf' : '') + '">' + name(seitenName(m, 0), m.fertig && m.sieger === m.a, 0) + name(seitenName(m, 1), m.fertig && m.sieger === m.b, 1) + rechts +
       (q ? '<div class="wm-tz-q">' + q + '</div>' : '') + '</div>';
   }
   /* Entwurf (noch nicht gespeichert). Gleich dem gespeicherten Tipp = kein Entwurf. */
@@ -18124,9 +18158,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var mitte = m.erg ? ergHtml(m, 'gross') + (m.live ? '<span class="wm-live">LIVE</span>' + liveZusatz(m) : '<small>Endstand</small>')
       : '<span class="wm-zeit gross">' + (m.tag && m.s ? esc(sessionZeit(m.tag, m.s)) : '–') + '</span><small>' + (m.start ? 'Session-Beginn' : '') + '</small>';
     var html = kopf + '<div class="wm-detail"><p class="wm-dinfo">' + esc(info) + '</p>' +
-      '<div class="wm-duell">' + seite(m.a || vonText(m.vonA), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a, 0) +
+      '<div class="wm-duell">' + seite(m.a || (m.kannA && m.kannA.length > 2 ? 'tbd' : vonText(m.vonA)), m.sa, m.erg && m.erg.avgA, m.fertig && m.sieger === m.a, 0) +
       '<div class="wm-dmitte">' + mitte + '</div>' +
-      seite(m.b || vonText(m.vonB), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b, 1) + '</div>';
+      seite(m.b || (m.kannB && m.kannB.length > 2 ? 'tbd' : vonText(m.vonB)), m.sb, m.erg && m.erg.avgB, m.fertig && m.sieger === m.b, 1) + '</div>';
+    if (!m.a || !m.b) {
+      var kannListe = function (titel, k) { return '<div><h4>' + esc(titel) + '</h4><ul>' + (k || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>'; };
+      html += '<section class="wm-block wm-kann"><h3>Wer hier spielen kann</h3><div class="wm-kann-spalten">' +
+        kannListe(m.a ? m.a : 'Links (' + ((m.kannA || []).length) + ' möglich)', m.a ? [] : m.kannA) + kannListe(m.b ? m.b : 'Rechts (' + ((m.kannB || []).length) + ' möglich)', m.b ? [] : m.kannB) + '</div></section>';
+    }
     if (m.quoten) html += '<p class="wm-quoten">Quoten' + (m.quoteStand && /Buchmacher/.test(m.quoteStand) ? ' (' + esc(m.quoteStand.split(' · ')[0]) + ')' : '') + ': ' + esc(nachname(m.a)) + ' <b>' + m.quoten[0] + '</b>' + pfeil(m, 0) + ' · ' + esc(nachname(m.b)) + ' <b>' + m.quoten[1] + '</b>' + pfeil(m, 1) + '</p>';
     if (m.erg && m.erg.statistik) html += htmlStatistik(m);
     else if (m.bz && m.bz.stats) html += htmlBzStatistik(m);
@@ -18142,7 +18181,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         var dEnt = W.entwurf[m.id], dTipp = dEnt !== undefined ? dEnt : m.meinTipp, dSt = W.tippStatus[m.id];
         html += '<section class="wm-block"><h3>Dein Tipp</h3>' + tippChips(m, dTipp, true) +
           '<p class="wm-klein">' + (dEnt !== undefined ? '<span class="wm-gold">Noch nicht gespeichert.</span> ' : dSt && dSt.fehler ? '<b class="wm-fehler-text">' + esc(dSt.fehler) + '</b> ' : m.meinTipp ? 'Dein Tipp: <b>' + m.meinTipp.a + ':' + m.meinTipp.b + '</b>. ' : 'Noch kein Tipp. ') +
-          'Tipp-Schluss: ' + relTag(m.tag) + wochentag(m.tag) + ' ' + kurzDatum(m.tag) + ', ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels).' +
+          schlussSatz(m) + (m.a && m.b ? '' : ' Du tippst auf die Seite im Turnierbaum: Der Tipp gilt für den, der dort ankommt.') +
           (dTipp ? ' <button type="button" class="wm-link" data-action="wm-tipp-weg" data-id="' + m.id + '">Tipp löschen</button>' : '') + '</p>' +
           (entwuerfe().length ? '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-speichern"' + (W.speichert ? ' disabled' : '') + '>' + (W.speichert ? 'Speichert …' : 'Tipp speichern') + '</button></div>' : '') + '</section>';
       } else if (ich && ich.darfBeitreten) {
@@ -18153,7 +18192,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     } else if (m.zaehlt && m.a && m.b && m.start != null && !m.erg && ich && ich.dabei) {
       html += '<p class="wm-hinweis">Tipp-Schluss war um ' + esc(schlussText(m)) + ' Uhr (Anwurf dieses Spiels). Für dieses Spiel geht kein Tipp mehr.</p>';
     } else if (!m.a || !m.b) {
-      html += '<p class="wm-hinweis">Getippt werden kann, sobald beide Spieler feststehen und das Spiel angesetzt ist.</p>';
+      html += '<p class="wm-hinweis">Dieses Spiel ist gerade nicht tippbar.</p>';
     }
     /* Tipps der anderen (erst ab Beginn der Session) */
     if (m.tipps && m.tipps.length) {
@@ -18311,32 +18350,34 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return html;
     }
     /* Tippabgabe: Spieltage blaettern, Bonus als eigener Reiter daneben */
-    var tage = D.tage.filter(function (t) { return s.spiele.some(function (m) { return m.tag === t.tag && m.a && m.b; }); });
+    var tage = tippSeiten();
     var offene = s.spiele.filter(offen);
-    var ohne = offene.filter(function (m) { return !m.meinTipp; }).length;
-    if (!W.tTag || !tage.some(function (t) { return t.tag === W.tTag; })) {
+    var ohne = offene.filter(function (m) { return !m.meinTipp && m.a && m.b; }).length;
+    if (!W.tTag || tage.indexOf(W.tTag) < 0) {
       var erst = offene.slice().sort(function (x, y) { return x.start - y.start; })[0];
-      W.tTag = erst ? erst.tag : (tage.length ? tage[tage.length - 1].tag : null);
+      W.tTag = erst ? tippSeite(erst) : (tage.length ? tage[tage.length - 1] : null);
     }
-    var ti = tage.map(function (t) { return t.tag; }).indexOf(W.tTag);
+    var ti = tage.indexOf(W.tTag);
+    var tOhne = W.tTag && W.tTag.indexOf('ohne:') === 0 ? W.tTag.slice(5) : null;
     html += '<div class="wm-treiter"><div class="wm-blatt' + (W.tBonus ? '' : ' an') + '"><button type="button" class="wm-bl" data-action="wm-t-tag" data-dir="-1"' + (ti > 0 ? '' : ' disabled') + ' aria-label="Tag zurück">◀</button>' +
-      '<button type="button" class="wm-bl-mitte" data-action="wm-t-bonus" data-wert="0"><b>' + (W.tTag ? relTag(W.tTag) + wochentag(W.tTag) + ' ' + kurzDatum(W.tTag) : '–') + '</b><small>' + (W.tTag ? esc(rundeName((D.tage.filter(function (t) { return t.tag === W.tTag; })[0] || {}).runde)) : '') + '</small></button>' +
+      '<button type="button" class="wm-bl-mitte" data-action="wm-t-bonus" data-wert="0"><b>' + (tOhne ? esc(rundeName(tOhne)) : W.tTag ? relTag(W.tTag) + wochentag(W.tTag) + ' ' + kurzDatum(W.tTag) : '–') + '</b><small>' + (tOhne ? 'Termin folgt' : W.tTag ? esc(rundeName((D.tage.filter(function (t) { return t.tag === W.tTag; })[0] || {}).runde)) : '') + '</small></button>' +
       '<button type="button" class="wm-bl" data-action="wm-t-tag" data-dir="1"' + (ti >= 0 && ti < tage.length - 1 ? '' : ' disabled') + ' aria-label="Tag vor">▶</button></div>' +
       '<button type="button" class="wm-breiter' + (W.tBonus ? ' an' : '') + '" data-action="wm-t-bonus" data-wert="1">Bonus<small>' + (W.stand.bonus && W.stand.bonus.offen ? 'bis ' + kurzDatum(D.bonusSchluss.slice(0, 10)) : 'zu') + '</small></button></div>';
     if (W.tBonus) {
       html += htmlBonus();
     } else {
-      var amTag = s.spiele.filter(function (m) { return m.tag === W.tTag && m.a && m.b; })
-        .sort(function (x, y) { return (x.s === y.s ? 0 : x.s === 'N' ? -1 : 1) || (x.nr || 9) - (y.nr || 9); });
+      var amTag = s.spiele.filter(function (m) { return tippSeite(m) === W.tTag && (m.tag || m.zaehlt); })
+        .sort(function (x, y) { return (x.s === y.s ? 0 : x.s === 'N' ? -1 : 1) || (x.nr || 9) - (y.nr || 9) || (x.id < y.id ? -1 : 1); });
       var kopfVor = '';
       html += '<div class="wm-tliste">';
       amTag.forEach(function (m) {
-        var k = m.tag + m.s;
+        var k = m.tag ? m.tag + m.s : 'ohne' + m.start;
         if (k !== kopfVor) { kopfVor = k; html += sessionKopf(m); }
         html += tippZeile(m);
       });
       if (!amTag.length) html += '<p class="wm-klein">An diesem Tag ist noch nichts angesetzt.</p>';
       html += '</div>';
+      if (amTag.some(function (m) { return !m.a || !m.b; })) html += '<p class="wm-klein">„tbd“ = Spieler steht noch nicht fest. Du tippst auf die Seite im Turnierbaum; antippen zeigt, wer dort landen kann.</p>';
       html += '<p class="wm-qhinweis">Quoten zur Info für deine Tipps' + (ohne ? ' · <b>' + ohne + ' offen ohne Tipp</b>' : '') + '</p>';
       html += speicherLeiste();
     }
@@ -18597,6 +18638,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var P = D.punkte;
     return '<section class="wm-block wm-regeln"><h2>So läuft das Tippspiel</h2>' +
       '<h3>Tippen</h3><ul><li>Jede Begegnung ab dem ' + zeitText(D.tippStart) + ' wird exakt in Sätzen getippt, z. B. 3:1.</li>' +
+      '<li><b>Alle Spiele bis zum Finale sind von Anfang an tippbar</b>, auch wenn die Spieler noch nicht feststehen („tbd“). Du tippst dann auf die Seite im Turnierbaum (links oder rechts): Der Tipp gilt für den Spieler, der dort ankommt. Im Spiel steht, wer das sein kann. Ändern geht bis zum Tipp-Schluss. Hat ein Spiel noch keinen Termin, ist spätestens zu Beginn seines Spieltags bzw. der Runde Schluss.</li>' +
       '<li>Tipp auswählen und mit <b>„Tipps speichern“</b> abschicken. Gezählt wird nur, was gespeichert ist. Bis zum Tipp-Schluss kannst du jeden Tipp ändern oder löschen.</li>' +
       '<li><b>Tipp-Schluss ist der Anwurf des jeweiligen Spiels</b>: die offizielle PDC-Zeit, sonst die geplante Zeit aus den Live-Daten oder die geschätzte (Session-Beginn plus eine Stunde je Spiel davor), je nachdem was früher ist. Jedes Spiel lässt sich bis kurz vor seinem eigenen Anwurf tippen und ändern. Beginnt ein Spiel früher, ist es ab dem ersten Live-Stand gesperrt. Gesperrt wird auf dem Server nach Serverzeit, auch für Admins und nachgereichte Tipps aus offenen Fenstern.</li>' +
       '<li>Ein Tipp, der zum Tipp-Schluss noch nicht gespeichert ist, verfällt. Ab dem Tipp-Schluss nimmt der Server nichts mehr an, auch nicht aus einem offenen Fenster oder von einem zweiten Gerät.</li>' +
@@ -18749,7 +18791,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var ERKL = [
     ['Ally Pally ruft', 'Jeden Tag Darts', 'Alle Spiele, alle Ergebnisse, nach jeder Session mit Average, 180ern und Checkouts. Tage wischen, Spiel antippen, mitfiebern.',
       '<div class="wm-erkl-bild scheibe">' + SCHEIBE + '</div>'],
-    ['Dein Tipp, dein Ruhm', 'Sätze tippen', 'Tipp jedes Spiel ab ' + kurzDatum(D.tippStart.slice(0, 10)) + ' bis die Session startet. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + ', Game on.',
+    ['Dein Tipp, dein Ruhm', 'Sätze tippen', 'Tipp jedes Spiel ab ' + kurzDatum(D.tippStart.slice(0, 10)) + ' bis zum Anwurf, auf Wunsch schon jetzt bis zum Finale. Dazu vier Halbfinalisten und den Weltmeister. Einsatz ' + euro(D.einsatz) + ', Game on.',
       '<div class="wm-erkl-bild chips"><span>3:0</span><span class="an">3:1</span><span>3:2</span></div>'],
     ['Um den Topf', 'Punkte jagen', 'Platz 1 räumt den Topf ab (minus ' + euro(D.einsatz) + '), Platz 2 kriegt den Einsatz zurück. Wer am Ende oben steht, hat ein Jahr lang recht.',
       '<div class="wm-erkl-bild werte"><b><i>' + D.punkte.exakt + '</i>exakt</b><b><i>' + D.punkte.sieger + '</i>Sieger</b><b><i>+' + D.punkte.halbfinalist + '</i>je HF</b><b><i>+' + D.punkte.weltmeister + '</i>Weltmeister</b></div>']
@@ -18979,7 +19021,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         break;
       case 'wm-t-bonus': W.tBonus = el.getAttribute('data-wert') === '1'; W.bonusWahl = null; zeichnen(); break;
       case 'wm-t-tag': {
-        var tl = D.tage.filter(function (t) { return W.stand.spiele.some(function (m) { return m.tag === t.tag && m.a && m.b; }); }).map(function (t) { return t.tag; });
+        var tl = tippSeiten();
         var ti2 = tl.indexOf(W.tTag) + Number(el.getAttribute('data-dir'));
         if (ti2 >= 0 && ti2 < tl.length) W.tTag = tl[ti2];
         W.tBonus = false; zeichnen(); break;

@@ -65,7 +65,10 @@
       'r2-10': { tag: '2026-12-21', s: 'N', nr: 1 }, 'r2-16': { tag: '2026-12-21', s: 'N', nr: 2 },
       'r2-11': { tag: '2026-12-21', s: 'N', nr: 3 }, 'r2-08': { tag: '2026-12-21', s: 'N', nr: 4 },
       'r2-15': { tag: '2026-12-21', s: 'A', nr: 1 }, 'r2-13': { tag: '2026-12-21', s: 'A', nr: 2 },
-      'r2-09': { tag: '2026-12-21', s: 'A', nr: 3 }, 'r2-07': { tag: '2026-12-21', s: 'A', nr: 4 }
+      'r2-09': { tag: '2026-12-21', s: 'A', nr: 3 }, 'r2-07': { tag: '2026-12-21', s: 'A', nr: 4 },
+      /* Halbfinale und Finale: Tag und Session stehen fest (Reihenfolge der Halbfinals geschaetzt). */
+      'hf-01': { tag: '2027-01-02', s: 'A', nr: 1 }, 'hf-02': { tag: '2027-01-02', s: 'A', nr: 2 },
+      'f-01': { tag: '2027-01-03', s: 'A', nr: 1 }
     },
     tage: [
     {"tag": "2026-12-11", "runde": "R1"},

@@ -125,11 +125,26 @@ async function main() {
     ok(W.tippOffen(d, r201, Date.parse('2026-12-20T12:00:00+01:00')) && !W.tippOffen(d, r201, r201.start), 'Runde 2 mit Termin ist bis zum Anwurf tippbar');
     const ids = Object.keys(d.termine);
     ok(ids.length === new Set(ids).size && ids.every((id) => sp.some((m) => m.id === id) && d.tage.some((t) => t.tag === d.termine[id].tag)), 'alle festen Termine gehoeren zu einem Spiel und einem Spieltag');
-    const plaetze = ids.map((id) => d.termine[id].tag + d.termine[id].s + d.termine[id].nr);
+    const plaetze = ids.filter((id) => /^r2/.test(id)).map((id) => d.termine[id].tag + d.termine[id].s + d.termine[id].nr);
     ok(plaetze.length === new Set(plaetze).size, 'kein Platz in einer Session doppelt vergeben');
     const spV = W.baueSpiele(d, new Map([['r2-01', { tag: '2026-12-21', session: 'N', nr: 2 }]]));
     gleich([spV.find((m) => m.id === 'r2-01').tag, spV.find((m) => m.id === 'r2-01').s], ['2026-12-21', 'N'], 'Termin aus der Datenbank geht vor');
-    ok(sp.find((m) => m.id === 'r2-20').tag == null && !W.tippOffen(d, sp.find((m) => m.id === 'r2-20'), Date.parse('2026-12-20T12:00:00+01:00')), 'Runde 2 ohne Termin bleibt zu');
+    /* Julius 19.12.: alles bis zum Finale tippbar, auch ohne feste Spieler. */
+    const frueh = Date.parse('2026-12-20T12:00:00+01:00');
+    const r220 = sp.find((m) => m.id === 'r2-20');
+    ok(r220.tag == null && r220.startGrob && r220.start === Date.parse('2026-12-20T13:30:00+01:00') && W.tippOffen(d, r220, frueh) && !W.tippOffen(d, r220, r220.start), 'Runde 2 ohne Termin: tippbar bis zur ersten Session der Runde');
+    const spB = W.baueSpiele(d, new Map([['r2-20', { bz_beginn: Date.parse('2026-12-22T13:30:00+01:00') }]]));
+    ok(spB.find((m) => m.id === 'r2-20').start === Date.parse('2026-12-22T13:30:00+01:00'), 'Runde 2 ohne Termin: Tag laut Bzzoiro geht vor');
+    const fin = sp.find((m) => m.id === 'f-01'), r301 = sp.find((m) => m.id === 'r3-01'), vf1 = sp.find((m) => m.id === 'vf-01');
+    ok(!fin.a && !fin.b && fin.tag === '2027-01-03' && fin.start === Date.parse('2027-01-03T21:00:00+01:00') && W.zaehlt(d, fin) && W.tippOffen(d, fin, frueh), 'Finale: tbd – tbd, mit Termin, tippbar');
+    ok(r301.start === Date.parse('2026-12-27T13:45:00+01:00') && W.tippOffen(d, r301, frueh) && !W.tippOffen(d, r301, r301.start), 'Runde 3 ohne Termin: zu ab der ersten Session der Runde');
+    ok(fin.kannA.length + fin.kannB.length <= 128 && fin.kannA.length >= 32 && fin.kannA.includes('Luke Littler') && !fin.kannB.includes('Luke Littler'), 'Finale: links alle noch Moeglichen der oberen Haelfte');
+    ok(!fin.kannA.some((n) => fin.kannB.includes(n)), 'niemand kann auf beiden Seiten landen');
+    gleich(sp.find((m) => m.id === 'r3-01').kannA.slice().sort(), ['Adam Sevada', 'Luke Littler'], 'Runde 3: links die zwei aus dem Zubringer');
+    ok(vf1.kannA.length >= 2 && vf1.kannA.every((n) => typeof n === 'string'), 'Viertelfinale: Liste der Moeglichen');
+    const raus = new Set(sp.filter((m) => m.fertig).map((m) => (m.sieger === m.a ? m.b : m.a)));
+    ok(!fin.kannA.concat(fin.kannB).some((n) => raus.has(n)), 'Ausgeschiedene stehen nicht mehr in der Liste');
+    ok(!W.tippOffen(d, Object.assign({}, r301, { ausfall: true }), frueh) && !W.tippOffen(d, Object.assign({}, r301, { live: true }), frueh), 'Ausfall oder laufend: zu');
   }
   gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
   gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');

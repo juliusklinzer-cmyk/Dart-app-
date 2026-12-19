@@ -2508,8 +2508,15 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
   minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: wer gezahlt hat,
   tippt „Ich habe bezahlt“, der Kassenwart bestätigt (Admins haken sich selbst direkt ab).
+- **Tippen bis ins Finale (Julius 19.12.):** Jedes Spiel ist tippbar, sobald es einen Tipp-Schluss hat, auch ohne
+  feststehende Spieler. Getippt wird auf die Seite im Turnierbaum (a = Sieger des oberen Zubringers, b = des unteren);
+  steht ein Spieler fest, ersetzt sein Name „tbd“, der Tipp bleibt. `kannA`/`kannB` (Server, `baueSpiele`) listen,
+  wer auf der Seite noch landen kann; die Spielansicht zeigt sie unter „Wer hier spielen kann“. Bei genau zwei Möglichen
+  steht „Name / Name“ statt „tbd“. Spiele ohne Termin (`startGrob`) schließen am Tag laut Bzzoiro-Plan, sonst zur ersten
+  Session ihrer Runde; in „Tippen“ stehen sie auf einer eigenen Seite je Runde („Termin folgt“). Die Termine müssen vor
+  Beginn der Runde in `termine` stehen, sonst bleibt die ganze Runde ab ihrer ersten Session zu.
 - **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
-  `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky). Ohne Termin ist ein Spiel nicht tippbar. Ein von Hand in der
+  `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky). Halbfinale und Finale stehen fest drin. Ein von Hand in der
   Spielansicht gesetzter Termin (Datenbank) geht vor.
 - **Tipprunden-Stil:** „Tippen“ blättert pro Spieltag (Bonus als eigener Reiter, Quoten als
   Kästchen 1/2). „Übersicht“ zeigt die Tippübersicht je Spieltag (alle Tipps mit Punkten,

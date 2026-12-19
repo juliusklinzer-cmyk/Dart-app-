@@ -112,6 +112,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     const spieleAus = sp.map(function (m) {
       const o = {
         id: m.id, runde: m.runde, q: m.q, a: m.a, b: m.b, sa: m.sa, sb: m.sb, vonA: m.vonA || null, vonB: m.vonB || null,
+        kannA: m.a ? null : (m.kannA || null), kannB: m.b ? null : (m.kannB || null), startGrob: !!m.startGrob,
         tag: m.tag, s: m.s, nr: m.nr, start: m.start, erg: m.erg || null, live: !!m.live, liveLegs: m.liveLegs || null,
         quoten: m.start != null && t < m.start ? (m.quoten || null) : null, quoteStand: m.quoteStand || null,
         zeit: m.zeit || null, ausfall: !!m.ausfall,

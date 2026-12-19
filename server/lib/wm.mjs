@@ -40,6 +40,16 @@ export function sessionBeginn(daten, tag, s) {
   return Number.isFinite(t) ? t : null;
 }
 
+/* Frueheste Session der Runde laut Spieltagen (ms) oder null. */
+export function rundenBeginn(daten, runde) {
+  let frueh = null;
+  (daten.tage || []).forEach((t) => {
+    if (t.runde !== runde) return;
+    ['N', 'A'].forEach((s) => { const b = sessionBeginn(daten, t.tag, s); if (b != null && (frueh == null || b < frueh)) frueh = b; });
+  });
+  return frueh;
+}
+
 function rundeVonId(id) {
   const p = String(id).split('-')[0];
   return RUNDEN.find((r) => PRAEFIX[r] === p) || null;
@@ -109,6 +119,10 @@ export function baueSpiele(daten, zeilen) {
         vonIds: [v1.id, v2.id], tag: null, s: null, nr: null
       };
       /* Fester Termin aus js/wm-daten.js (termine); die Datenbank geht vor. */
+      /* Wer auf dieser Seite landen kann, solange der Zubringer offen ist
+         (Julius 19.12.: tippen bis ins Finale, „tbd“ mit allen Moeglichen). */
+      const kann = (v) => (v.sieger ? [v.sieger] : (v.kannA || [v.a]).concat(v.kannB || [v.b]).filter(Boolean));
+      m.kannA = kann(v1); m.kannB = kann(v2);
       const termin = daten.termine && daten.termine[id];
       if (termin) { m.tag = termin.tag; m.s = termin.s; m.nr = termin.nr; m.planTag = termin.tag; m.planS = termin.s; }
       mische(m);
@@ -141,6 +155,12 @@ export function baueSpiele(daten, zeilen) {
       }
     }
     if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
+    /* Noch ohne Termin (spaetere Runden): tippbar bis zum Tag laut Bzzoiro,
+       sonst bis zur ersten Session der Runde. Mit dem echten Termin gilt der. */
+    if (anwurf == null && m.runde !== 'R1') {
+      const grob = Number.isFinite(m.bzBeginn) ? m.bzBeginn : rundenBeginn(daten, m.runde);
+      if (grob != null) { anwurf = grob; m.startGrob = true; }
+    }
     m.start = anwurf;
     delete m.planTag; delete m.planS; delete m.bzBeginn;
   });
@@ -155,7 +175,7 @@ export function baueSpiele(daten, zeilen) {
   });
   alle.forEach((m) => {
     /* Ob ein Spiel zaehlt, haengt am geplanten Session-Termin. */
-    m.planStart = m.sessionStart;
+    m.planStart = m.sessionStart != null ? m.sessionStart : (m.startGrob ? m.start : null);
     const nah = (x, ref) => x != null && ref != null && x < ref && x >= ref - 6 * 3600e3;
     const b = m.tag && m.s ? frueh.get(m.tag + m.s) : null;
     if (nah(b, m.sessionStart)) m.start = Math.min(m.start, b);
@@ -181,7 +201,8 @@ export function zaehlt(daten, m) {
 }
 
 export function tippOffen(daten, m, jetzt) {
-  return !!(m.a && m.b && m.start != null && zaehlt(daten, m) && jetzt < m.start && !m.fertig && !m.live);
+  /* Auch ohne feststehende Spieler (Julius 19.12.): getippt wird auf die Seite im Turnierbaum. */
+  return !!(m.start != null && zaehlt(daten, m) && jetzt < m.start && !m.fertig && !m.live && !m.ausfall);
 }
 
 /* Halbfinalisten (Sieger der Viertelfinals) und Weltmeister, soweit bekannt. */

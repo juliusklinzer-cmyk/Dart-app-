@@ -270,6 +270,10 @@ body.nur-wm .wm-zurueck, body.nur-wm #nav { display: none !important; }
 .wm-tz-name { border: 0; background: transparent; color: var(--wm-text); font: 600 15px/1.2 var(--font-body, Barlow, sans-serif); padding: 0; min-height: 44px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .wm-tz-name:last-child { text-align: left; }
 .wm-tz-name.sieg { color: var(--wm-gold); }
+.wm-tz-name .wm-tbd { opacity: .7; font-weight: 500; }
+.wm-kann-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wm-kann h4 { margin: 0 0 6px; font: 600 14px/1.2 var(--font-body, Barlow, sans-serif); color: var(--wm-gold); }
+.wm-kann ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .wm-tz-wahl { -webkit-appearance: none; appearance: none; width: 86px; height: 44px; border-radius: 12px; border: 1px solid var(--wm-linie); background: var(--wm-bg); color: var(--wm-leiser);
   font-family: var(--font-display); font-size: 22px; text-align: center; text-align-last: center; cursor: pointer; padding: 0 4px; }
 .wm-tz.getippt .wm-tz-wahl { color: var(--wm-text); }
