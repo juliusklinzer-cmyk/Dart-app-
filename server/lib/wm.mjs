@@ -108,6 +108,9 @@ export function baueSpiele(daten, zeilen) {
         vonA: v1.sieger ? null : [v1.a, v1.b].filter(Boolean), vonB: v2.sieger ? null : [v2.a, v2.b].filter(Boolean),
         vonIds: [v1.id, v2.id], tag: null, s: null, nr: null
       };
+      /* Fester Termin aus js/wm-daten.js (termine); die Datenbank geht vor. */
+      const termin = daten.termine && daten.termine[id];
+      if (termin) { m.tag = termin.tag; m.s = termin.s; m.nr = termin.nr; m.planTag = termin.tag; m.planS = termin.s; }
       mische(m);
       m.sa = m.a ? setz.get(m.a) || null : null;
       m.sb = m.b ? setz.get(m.b) || null : null;

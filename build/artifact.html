@@ -17531,6 +17531,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       { name: 'Luke Humphries', quote: 7.0 },
       { name: 'Gerwyn Price', quote: 9.0 }
     ],
+    /* Termine ab Runde 2 (Sky Sports/PDC, Stand 19.12. abends): Tag, Session,
+       Platz in der Session. Ohne Eintrag hat ein Spiel keinen Termin und ist
+       nicht tippbar. Ein Termin in der Datenbank (von Hand verlegt) geht vor. */
+    termine: {
+      'r2-03': { tag: '2026-12-20', s: 'N', nr: 1 }, 'r2-14': { tag: '2026-12-20', s: 'N', nr: 2 },
+      'r2-06': { tag: '2026-12-20', s: 'N', nr: 3 }, 'r2-02': { tag: '2026-12-20', s: 'N', nr: 4 },
+      'r2-04': { tag: '2026-12-20', s: 'A', nr: 1 }, 'r2-05': { tag: '2026-12-20', s: 'A', nr: 2 },
+      'r2-01': { tag: '2026-12-20', s: 'A', nr: 3 }, 'r2-12': { tag: '2026-12-20', s: 'A', nr: 4 },
+      'r2-10': { tag: '2026-12-21', s: 'N', nr: 1 }, 'r2-16': { tag: '2026-12-21', s: 'N', nr: 2 },
+      'r2-11': { tag: '2026-12-21', s: 'N', nr: 3 }, 'r2-08': { tag: '2026-12-21', s: 'N', nr: 4 },
+      'r2-15': { tag: '2026-12-21', s: 'A', nr: 1 }, 'r2-13': { tag: '2026-12-21', s: 'A', nr: 2 },
+      'r2-09': { tag: '2026-12-21', s: 'A', nr: 3 }, 'r2-07': { tag: '2026-12-21', s: 'A', nr: 4 }
+    },
     tage: [
     {"tag": "2026-12-11", "runde": "R1"},
     {"tag": "2026-12-12", "runde": "R1"},

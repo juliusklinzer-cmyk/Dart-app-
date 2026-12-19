@@ -119,6 +119,18 @@ async function main() {
   const r201 = sp.find((m) => m.id === 'r2-01');
   gleich([r201.a, r201.b], ['Luke Littler', 'Adam Sevada'], 'Runde 2 aus dem Turnierbaum (Sieger 1 und 2)');
   ok(!W.zaehlt(d, sp.find((m) => m.id === 'r1-01')), 'Spiel vom 11.12. zaehlt nicht (vor Tippstart)');
+  {
+    gleich([r201.tag, r201.s, r201.nr], ['2026-12-20', 'A', 3], 'Runde 2: fester Termin aus wm-daten.js (termine)');
+    ok(r201.start === Date.parse('2026-12-20T22:15:00+01:00'), 'Runde 2: Tipp-Schluss = Session-Beginn + 1 Std. je Spiel davor');
+    ok(W.tippOffen(d, r201, Date.parse('2026-12-20T12:00:00+01:00')) && !W.tippOffen(d, r201, r201.start), 'Runde 2 mit Termin ist bis zum Anwurf tippbar');
+    const ids = Object.keys(d.termine);
+    ok(ids.length === new Set(ids).size && ids.every((id) => sp.some((m) => m.id === id) && d.tage.some((t) => t.tag === d.termine[id].tag)), 'alle festen Termine gehoeren zu einem Spiel und einem Spieltag');
+    const plaetze = ids.map((id) => d.termine[id].tag + d.termine[id].s + d.termine[id].nr);
+    ok(plaetze.length === new Set(plaetze).size, 'kein Platz in einer Session doppelt vergeben');
+    const spV = W.baueSpiele(d, new Map([['r2-01', { tag: '2026-12-21', session: 'N', nr: 2 }]]));
+    gleich([spV.find((m) => m.id === 'r2-01').tag, spV.find((m) => m.id === 'r2-01').s], ['2026-12-21', 'N'], 'Termin aus der Datenbank geht vor');
+    ok(sp.find((m) => m.id === 'r2-20').tag == null && !W.tippOffen(d, sp.find((m) => m.id === 'r2-20'), Date.parse('2026-12-20T12:00:00+01:00')), 'Runde 2 ohne Termin bleibt zu');
+  }
   gleich(W.topf(d, [{ bezahlt: true }, { bezahlt: true }, { bezahlt: false }]), { summe: 10, bezahlt: 2, teilnehmer: 3, platz1: 5, platz2: 5 }, 'Topf bei 2 Bezahlten');
   gleich(W.topf(d, [{ bezahlt: true }]).platz1, 5, 'Topf bei 1 Bezahltem: Einsatz zurueck');
 

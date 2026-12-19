@@ -2508,6 +2508,9 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   = Abschluss Runde 1 (Anwurf Runde 2, 20.12., 13:30 Uhr). Gewertet wird ab 14.12., 20:15 Uhr. Platz 1 bekommt den Topf
   minus 5 €, Platz 2 seinen Einsatz zurück. Die App bewegt kein Geld: wer gezahlt hat,
   tippt „Ich habe bezahlt“, der Kassenwart bestätigt (Admins haken sich selbst direkt ab).
+- **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
+  `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky). Ohne Termin ist ein Spiel nicht tippbar. Ein von Hand in der
+  Spielansicht gesetzter Termin (Datenbank) geht vor.
 - **Tipprunden-Stil:** „Tippen“ blättert pro Spieltag (Bonus als eigener Reiter, Quoten als
   Kästchen 1/2). „Übersicht“ zeigt die Tippübersicht je Spieltag (alle Tipps mit Punkten,
   P/B/G) und die Gesamtübersicht (Punkte je Spieltag, Tagessieger gelb). „Tabelle“ ist die
