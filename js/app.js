@@ -14077,6 +14077,7 @@
     });
     /* Kartenhoehen aendern sich auch ohne Neuzeichnen (Schrift laedt nach). */
     if (neu && lgWisch.ro) { lgWisch.ro.disconnect(); Array.prototype.forEach.call(kar.children, function (c) { lgWisch.ro.observe(c); }); }
+    lgEinpassen(kar);
     lgWischMessen(kar);
     /* Noch ohne Breite (Seite gerade erst sichtbar): nach dem naechsten
        Bild noch einmal, hoechstens dreimal. */
@@ -14095,6 +14096,39 @@
     else lgWischHoehe(kar);
     lgWisch.sanft = false;
   }
+  /* Die Karte passt immer ganz ins Bild (Julius 20.12.): Hoehe = Platz zwischen
+     Kopf und Menue, Inhalt so weit verkleinert (--lgz), dass die hoechste Karte passt. */
+  var lgPass = { key: '' };
+  function lgEinpassen(kar, erzwingen) {
+    if (!kar || !kar.children.length || !kar.clientWidth) return;
+    var nav = $('nav'), navR = nav ? nav.getBoundingClientRect() : null;
+    var unten = navR && navR.height && navR.top > 0 ? navR.top : window.innerHeight;
+    var laenge = 0;
+    for (var i = 0; i < kar.children.length; i++) laenge += (kar.children[i].lgHtml || '').length;
+    var key = kar.getAttribute('data-ids') + '|' + laenge + '|' + window.innerWidth + 'x' + window.innerHeight + '|' + Math.round(unten);
+    if (!erzwingen && key === lgPass.key) return;
+    lgPass.key = key;
+    /* Oberkante im Dokument: unabhaengig davon, wie weit gerade gerollt ist. */
+    var roll = kar.closest('.screen'), y = kar.getBoundingClientRect().top + (window.scrollY || 0) + (roll && roll.scrollTop ? roll.scrollTop : 0);
+    var st = getComputedStyle(kar), frei = Math.floor(unten - y - (parseFloat(st.paddingTop) || 0) - 10);
+    if (frei < 260) { kar.style.removeProperty('--lgh'); for (var q = 0; q < kar.children.length; q++) kar.children[q].style.removeProperty('--lgz'); return; }
+    /* Jede Karte bekommt ihren eigenen Massstab: den groessten, bei dem sie noch passt.
+       Alle Karten werden gemeinsam gemessen (sieben Messungen statt sieben je Karte). */
+    var c = kar.children, n = c.length, i2, lo = [], hi = [], eng = false;
+    kar.style.setProperty('--lgh', 'auto');
+    kar.style.alignItems = 'flex-start'; /* sonst sind alle so hoch wie die hoechste */
+    kar.style.removeProperty('--lgz');
+    for (i2 = 0; i2 < n; i2++) c[i2].style.setProperty('--lgz', '1');
+    for (i2 = 0; i2 < n; i2++) { var zuHoch = c[i2].scrollHeight > frei; lo.push(zuHoch ? 0.5 : 1); hi.push(1); if (zuHoch) eng = true; }
+    for (var runde = 0; eng && runde < 6; runde++) {
+      for (i2 = 0; i2 < n; i2++) if (lo[i2] < 1) c[i2].style.setProperty('--lgz', ((lo[i2] + hi[i2]) / 2).toFixed(3));
+      for (i2 = 0; i2 < n; i2++) if (lo[i2] < 1) { var m2 = (lo[i2] + hi[i2]) / 2; if (c[i2].scrollHeight <= frei) lo[i2] = m2; else hi[i2] = m2; }
+    }
+    for (i2 = 0; i2 < n; i2++) c[i2].style.setProperty('--lgz', lo[i2].toFixed(3));
+    kar.style.alignItems = '';
+    kar.style.setProperty('--lgh', frei + 'px');
+  }
+  window.addEventListener('resize', function () { var k = $('liga-karussell'); if (k && S.screen === 'liga' && !k.classList.contains('hidden')) lgEinpassen(k); });
   function lgWischMessen(kar) {
     var c = kar.children;
     lgWisch.mitten = []; lgWisch.hoehen = [];

@@ -12952,42 +12952,49 @@ body.gesperrt .konto-recht { margin-top: 4px; }
    Spielerbilder gehen mit der Bildschirmbreite mit (320 px bis etwa 440 px).
    Touch-Ziele bleiben 44 px hoch. */
 @media (max-width: 699px) {
-  #liga-plan .lg-karte, #liga-training .lg-karte { padding: clamp(12px, 3.6vw, 16px); gap: clamp(8px, 2.6vw, 12px); border-radius: 18px; }
-  #liga-plan .lg-etikett, #liga-training .lg-etikett { font-size: 11px; letter-spacing: 1px; }
-  #liga-plan .lg-tag { font-size: clamp(36px, 11.4vw, 50px); }
+  #liga-plan .lg-karte, #liga-training .lg-karte { padding: calc(clamp(12px, 3.6vw, 16px) * var(--lgz, 1)) clamp(12px, 3.6vw, 16px); gap: calc(clamp(8px, 2.6vw, 12px) * var(--lgz, 1)); border-radius: 18px; }
+  #liga-plan .lg-etikett, #liga-training .lg-etikett { font-size: calc(11px * var(--lgz, 1)); letter-spacing: 1px; }
+  #liga-plan .lg-tag { font-size: calc(clamp(36px, 11.4vw, 50px) * var(--lgz, 1)); }
   #liga-plan .lg-karte .lk-datum { gap: clamp(6px, 2.3vw, 10px); }
-  #liga-plan .lg-monat b { font-size: clamp(16px, 5vw, 22px); }
-  #liga-plan .lg-monat small { font-size: clamp(12px, 3.2vw, 14px); }
-  #liga-plan .lg-gegner b { font-size: clamp(18px, 5.4vw, 24px); }
-  #liga-plan .lg-gegner small { font-size: 12px; }
-  #liga-plan .liga-karte .lk-punkte { font-size: clamp(30px, 9.8vw, 44px); }
-  #liga-plan .lg-karte .lk-ergebnis .lk-legs { font-size: 14px; }
-  #liga-plan .lg-ort b, #liga-training .lg-dd-ort b { font-size: 13px; }
-  #liga-plan .lg-adresse, #liga-training .lg-dd-ort span { font-size: 12px; }
+  #liga-plan .lg-monat b { font-size: calc(clamp(16px, 5vw, 22px) * var(--lgz, 1)); }
+  #liga-plan .lg-monat small { font-size: calc(clamp(12px, 3.2vw, 14px) * var(--lgz, 1)); }
+  #liga-plan .lg-gegner b { font-size: calc(clamp(18px, 5.4vw, 24px) * var(--lgz, 1)); }
+  #liga-plan .lg-gegner small { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-plan .liga-karte .lk-punkte { font-size: calc(clamp(30px, 9.8vw, 44px) * var(--lgz, 1)); }
+  #liga-plan .lg-karte .lk-ergebnis .lk-legs { font-size: calc(14px * var(--lgz, 1)); }
+  #liga-plan .lg-ort b, #liga-training .lg-dd-ort b { font-size: calc(13px * var(--lgz, 1)); }
+  #liga-plan .lg-adresse, #liga-training .lg-dd-ort span { font-size: calc(12px * var(--lgz, 1)); }
   #liga-plan .lg-auf, #liga-training .lg-auf { gap: 8px; }
-  #liga-plan .lg-auf b, #liga-training .lg-auf b { font-size: clamp(16px, 4.6vw, 20px); }
-  #liga-plan .lg-auf span, #liga-training .lg-auf span { font-size: 12px; }
-  #liga-plan .lg-karte .lk-crew, #liga-training .lg-karte .lk-crew { gap: 10px 20px; }
-  #liga-plan .lk-crew-titel, #liga-training .lk-crew-titel { font-size: 11px; }
+  #liga-plan .lg-auf b, #liga-training .lg-auf b { font-size: calc(clamp(16px, 4.6vw, 20px) * var(--lgz, 1)); }
+  #liga-plan .lg-auf span, #liga-training .lg-auf span { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-plan .lg-karte .lk-crew, #liga-training .lg-karte .lk-crew { gap: calc(10px * var(--lgz, 1)) 20px; }
+  #liga-plan .lk-crew-titel, #liga-training .lk-crew-titel { font-size: calc(11px * var(--lgz, 1)); }
   #liga-plan .lg-gruppe .lt-leute, #liga-training .lg-gruppe .lt-leute { gap: clamp(4px, 1.6vw, 8px); }
-  #liga-plan .lg-gruppe .lt-person, #liga-training .lg-gruppe .lt-person { width: clamp(40px, 11.3vw, 50px); gap: 3px; }
-  #liga-plan .lg-gruppe .lt-person .av, #liga-training .lg-gruppe .lt-person .av { width: clamp(30px, 9.2vw, 40px); height: clamp(30px, 9.2vw, 40px); font-size: clamp(11px, 3.2vw, 14px); }
-  #liga-plan .lg-gruppe .lt-person > span:last-child, #liga-training .lg-gruppe .lt-person > span:last-child { font-size: 11px; max-width: calc(100% + 2px); }
+  #liga-plan .lg-gruppe .lt-person, #liga-training .lg-gruppe .lt-person { width: calc(clamp(40px, 11.3vw, 50px) * var(--lgz, 1)); gap: 3px; }
+  #liga-plan .lg-gruppe .lt-person .av, #liga-training .lg-gruppe .lt-person .av { width: calc(clamp(30px, 9.2vw, 40px) * var(--lgz, 1)); height: calc(clamp(30px, 9.2vw, 40px) * var(--lgz, 1)); font-size: calc(clamp(11px, 3.2vw, 14px) * var(--lgz, 1)); }
+  #liga-plan .lg-gruppe .lt-person > span:last-child, #liga-training .lg-gruppe .lt-person > span:last-child { font-size: calc(11px * var(--lgz, 1)); max-width: calc(100% + 2px); }
   #liga-plan .lg-frage, #liga-training .lg-frage { gap: 2px 18px; }
-  #liga-plan .lg-frage > span, #liga-training .lg-frage > span { font-size: 12px; }
-  #liga-plan .lg-wort, #liga-training .lg-wort { font-size: clamp(15px, 4.1vw, 18px); }
-  #liga-plan .lk-hinweis { font-size: 12px; }
-  #liga-plan .lg-platz-nr { font-size: clamp(24px, 7.2vw, 32px); width: clamp(28px, 8.2vw, 36px); }
-  #liga-plan .lg-platz-text { font-size: 12px; }
-  #liga-liste .lt-datum b, #liga-training .lg-termin-datum { font-size: clamp(14px, 3.8vw, 17px); }
-  #liga-liste .lt-datum small { font-size: 11px; }
-  #liga-liste .lt-gegner { font-size: 13px; }
-  #liga-training .lg-termin-du, #liga-training .lg-termin-zahl { font-size: 12px; }
-  #liga-training .lg-dd-name { font-size: clamp(22px, 7.2vw, 32px); }
-  #liga-training .lg-dd-datum { font-size: clamp(15px, 4.4vw, 19px); }
+  #liga-plan .lg-frage > span, #liga-training .lg-frage > span { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-plan .lg-wort, #liga-training .lg-wort { font-size: calc(clamp(15px, 4.1vw, 18px) * var(--lgz, 1)); }
+  #liga-plan .lk-hinweis { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-plan .lg-platz-nr { font-size: calc(clamp(24px, 7.2vw, 32px) * var(--lgz, 1)); width: clamp(28px, 8.2vw, 36px); }
+  #liga-plan .lg-platz-text { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-liste .lt-datum b, #liga-training .lg-termin-datum { font-size: calc(clamp(14px, 3.8vw, 17px) * var(--lgz, 1)); }
+  #liga-liste .lt-datum small { font-size: calc(11px * var(--lgz, 1)); }
+  #liga-liste .lt-gegner { font-size: calc(13px * var(--lgz, 1)); }
+  #liga-training .lg-termin-du, #liga-training .lg-termin-zahl { font-size: calc(12px * var(--lgz, 1)); }
+  #liga-training .lg-dd-name { font-size: calc(clamp(22px, 7.2vw, 32px) * var(--lgz, 1)); }
+  #liga-training .lg-dd-datum { font-size: calc(clamp(15px, 4.4vw, 19px) * var(--lgz, 1)); }
   #dienstdarts-karte .lg-dd-kopf .sehnsucht-logo { width: clamp(48px, 15vw, 66px); height: clamp(48px, 15vw, 66px); border-width: 5px; border-radius: 12px; }
   #liga-training .lg-termin { grid-template-columns: 30px clamp(50px, 14vw, 58px) minmax(0, 1fr) auto; gap: 8px; }
   #liga-training .lg-termin .sehnsucht-logo.klein { width: 30px; height: 30px; }
+  /* Die Karte im Spielplan passt immer ganz zwischen Kopf und Menue (Julius 20.12.):
+     lgEinpassen (js/app.js) setzt die Hoehe (--lgh) und verkleinert den Inhalt (--lgz),
+     bis die hoechste Karte hineinpasst. Reicht auch das nicht, rollt die Karte in sich. */
+  #screen-liga .lg-karussell > .lg-karte { height: var(--lgh, auto); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; }
+  #screen-liga .lg-karussell > .lg-karte::-webkit-scrollbar { display: none; }
+  #screen-liga .lg-karussell .lg-ort { min-height: calc(44px * var(--lgz, 1)); }
+  #screen-liga .lg-karussell .lg-plaetze, #screen-liga .lg-karussell .lg-balken { flex: none; }
 }
 
 /* Reiter "WM" (Darts-WM 2026/27 mit Tippspiel), Entwurf 13.12.2026:
@@ -33333,6 +33340,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     });
     /* Kartenhoehen aendern sich auch ohne Neuzeichnen (Schrift laedt nach). */
     if (neu && lgWisch.ro) { lgWisch.ro.disconnect(); Array.prototype.forEach.call(kar.children, function (c) { lgWisch.ro.observe(c); }); }
+    lgEinpassen(kar);
     lgWischMessen(kar);
     /* Noch ohne Breite (Seite gerade erst sichtbar): nach dem naechsten
        Bild noch einmal, hoechstens dreimal. */
@@ -33351,6 +33359,39 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     else lgWischHoehe(kar);
     lgWisch.sanft = false;
   }
+  /* Die Karte passt immer ganz ins Bild (Julius 20.12.): Hoehe = Platz zwischen
+     Kopf und Menue, Inhalt so weit verkleinert (--lgz), dass die hoechste Karte passt. */
+  var lgPass = { key: '' };
+  function lgEinpassen(kar, erzwingen) {
+    if (!kar || !kar.children.length || !kar.clientWidth) return;
+    var nav = $('nav'), navR = nav ? nav.getBoundingClientRect() : null;
+    var unten = navR && navR.height && navR.top > 0 ? navR.top : window.innerHeight;
+    var laenge = 0;
+    for (var i = 0; i < kar.children.length; i++) laenge += (kar.children[i].lgHtml || '').length;
+    var key = kar.getAttribute('data-ids') + '|' + laenge + '|' + window.innerWidth + 'x' + window.innerHeight + '|' + Math.round(unten);
+    if (!erzwingen && key === lgPass.key) return;
+    lgPass.key = key;
+    /* Oberkante im Dokument: unabhaengig davon, wie weit gerade gerollt ist. */
+    var roll = kar.closest('.screen'), y = kar.getBoundingClientRect().top + (window.scrollY || 0) + (roll && roll.scrollTop ? roll.scrollTop : 0);
+    var st = getComputedStyle(kar), frei = Math.floor(unten - y - (parseFloat(st.paddingTop) || 0) - 10);
+    if (frei < 260) { kar.style.removeProperty('--lgh'); for (var q = 0; q < kar.children.length; q++) kar.children[q].style.removeProperty('--lgz'); return; }
+    /* Jede Karte bekommt ihren eigenen Massstab: den groessten, bei dem sie noch passt.
+       Alle Karten werden gemeinsam gemessen (sieben Messungen statt sieben je Karte). */
+    var c = kar.children, n = c.length, i2, lo = [], hi = [], eng = false;
+    kar.style.setProperty('--lgh', 'auto');
+    kar.style.alignItems = 'flex-start'; /* sonst sind alle so hoch wie die hoechste */
+    kar.style.removeProperty('--lgz');
+    for (i2 = 0; i2 < n; i2++) c[i2].style.setProperty('--lgz', '1');
+    for (i2 = 0; i2 < n; i2++) { var zuHoch = c[i2].scrollHeight > frei; lo.push(zuHoch ? 0.5 : 1); hi.push(1); if (zuHoch) eng = true; }
+    for (var runde = 0; eng && runde < 6; runde++) {
+      for (i2 = 0; i2 < n; i2++) if (lo[i2] < 1) c[i2].style.setProperty('--lgz', ((lo[i2] + hi[i2]) / 2).toFixed(3));
+      for (i2 = 0; i2 < n; i2++) if (lo[i2] < 1) { var m2 = (lo[i2] + hi[i2]) / 2; if (c[i2].scrollHeight <= frei) lo[i2] = m2; else hi[i2] = m2; }
+    }
+    for (i2 = 0; i2 < n; i2++) c[i2].style.setProperty('--lgz', lo[i2].toFixed(3));
+    kar.style.alignItems = '';
+    kar.style.setProperty('--lgh', frei + 'px');
+  }
+  window.addEventListener('resize', function () { var k = $('liga-karussell'); if (k && S.screen === 'liga' && !k.classList.contains('hidden')) lgEinpassen(k); });
   function lgWischMessen(kar) {
     var c = kar.children;
     lgWisch.mitten = []; lgWisch.hoehen = [];

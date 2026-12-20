@@ -307,6 +307,10 @@ der gewählte Spieltag (in der Liste markiert); ein Tipp auf eine Zeile lässt d
 Streifen zu ihrer Karte gleiten, ein Tipp auf die hereinschauende Nachbarkarte
 holt sie in die Mitte. Der Streifen ist so hoch wie die Karte im Bild, beim
 Wischen gleitet die Höhe mit. Im ganzen Liga-Bereich gibt ein Knopf beim Tipp
+**Seit 20.12.2026 (v313):** Am Handy sind Spielplan und Training kleiner gesetzt, Schriften und Spielerbilder gehen mit
+der Bildschirmbreite mit. Die Spieltag-Karte ist immer genau so hoch wie der Platz zwischen Kopf und Menü
+(`lgEinpassen` in `js/app.js`); passt ihr Inhalt nicht, wird er je Karte verkleinert (`--lgz`, bis zur Hälfte),
+erst danach rollt die Karte in sich.
 kurz nach und wird blasser, statt hell aufzublitzen (der Blitz sah auf Reitern
 ohne eigene Fläche wie ein weißes Viereck aus). Die Gegner tragen die Abzeichen aus dem Entwurf
 (`TEAM_ABZEICHEN` in `js/app.js`), wer keins hat, bekommt eins aus Kürzel und

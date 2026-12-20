@@ -76,7 +76,7 @@
 
 ## Erledigt
 
-- [x] DRT-155 Liga am Handy: Spielplan und Training kleiner, Schriften und Spielerbilder gehen mit der Bildschirmbreite mit (unter 700 px) · von:Julius · am:2026-12-20; Cache v311 · fertig:2026-12-20
+- [x] DRT-155 Liga am Handy: Spielplan und Training kleiner, Schriften und Spielerbilder gehen mit der Bildschirmbreite mit (unter 700 px); die Spieltag-Karte passt immer ganz zwischen Kopf und Menü (`lgEinpassen`: Höhe = freier Platz, Inhalt je Karte so weit verkleinert, bis er passt) · von:Julius · am:2026-12-20; Cache v313 · fertig:2026-12-20
 - [x] DRT-154 WM-Tippspiel: Tippspiel-Konten (nur WM) sahen nach dem Start bis zu 20 s nur den alten Stand, weil das Konto beim Betreten noch nicht geladen war; lädt jetzt sofort nach · von:Julius · am:2026-12-20; Cache v310 · fertig:2026-12-20
 - [x] DRT-153 WM-Tippspiel: alle Termine bis zum Finale eingetragen (22./23.12., Runde 3 bis Viertelfinale, Halbfinale 20:45; Quelle darts1.de); gesperrte Spiele ab Runde 2 bleiben immer zu (`zu_at`), auch mit Termin; Erklärtext unter der Tipp-Übersicht entfernt · von:Julius · am:2026-12-20; Cache v309 · fertig:2026-12-20
 - [x] DRT-152 WM-Tippspiel: einmalige Info an alle Mittipper (Bonus-Tipps bis 13:30 Uhr, tippen bis ins Finale), nach Freigabe verschickt: 10 Mails, 3 Push, 0 Fehler · von:Julius · am:2026-12-20 · fertig:2026-12-20
