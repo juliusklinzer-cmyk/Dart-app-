@@ -76,6 +76,7 @@
 
 ## Erledigt
 
+- [x] DRT-154 WM-Tippspiel: Tippspiel-Konten (nur WM) sahen nach dem Start bis zu 20 s nur den alten Stand, weil das Konto beim Betreten noch nicht geladen war; lädt jetzt sofort nach · von:Julius · am:2026-12-20; Cache v310 · fertig:2026-12-20
 - [x] DRT-153 WM-Tippspiel: alle Termine bis zum Finale eingetragen (22./23.12., Runde 3 bis Viertelfinale, Halbfinale 20:45; Quelle darts1.de); gesperrte Spiele ab Runde 2 bleiben immer zu (`zu_at`), auch mit Termin; Erklärtext unter der Tipp-Übersicht entfernt · von:Julius · am:2026-12-20; Cache v309 · fertig:2026-12-20
 - [x] DRT-152 WM-Tippspiel: einmalige Info an alle Mittipper (Bonus-Tipps bis 13:30 Uhr, tippen bis ins Finale), nach Freigabe verschickt: 10 Mails, 3 Push, 0 Fehler · von:Julius · am:2026-12-20 · fertig:2026-12-20
 - [x] DRT-151 Deploy schneller: Schnellspur in `tests/alle.mjs` (nur WM-Bereich oder Text geändert → Syntax, Bündel, WM-Suite), Git-Marke `deployt`; dazu aus der Prüfung zum Tippen bis ins Finale: einmal zu bleibt zu (`zu_at`, Migration 039), Schluss ohne Termin am ersten Tag der Runde ohne Ansetzung, keine Erinnerungen für Spiele ohne Termin · von:Julius · am:2026-12-20; Cache v307 · fertig:2026-12-20

@@ -18896,12 +18896,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     W.tagNeu = true;
     cacheLaden();
     laden(true);
+    /* Startet die App direkt im WM-Bereich (Tippspiel-Konto), ist das Konto beim Betreten
+       oft noch nicht da: sofort nachladen, sobald es da ist, statt erst mit dem Takt. */
+    if (!konto()) kontoWarten(0);
     /* Laeuft ein Spiel, alle 20 s neu laden (Live-Stand), sonst jede Minute. */
     if (!W.timer) W.timer = setInterval(function () {
       if (!W.aktiv || document.hidden) return;
       if (liveSpiele().length || Date.now() - W.geladenAm >= TAKT) laden(true);
     }, 20000);
     if (lies(K_ERKL) !== '1' && !W.erkl) W.erkl = 1;
+  }
+  function kontoWarten(n) {
+    if (!W.aktiv || n > 60 || W.quelle === 'server') return;
+    if (konto()) { laden(true); return; }
+    setTimeout(function () { kontoWarten(n + 1); }, 250);
   }
   function verlassen() {
     if (!W.aktiv) return;
