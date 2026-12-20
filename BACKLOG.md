@@ -76,6 +76,7 @@
 
 ## Erledigt
 
+- [x] DRT-152 WM-Tippspiel: einmalige Info an alle Mittipper (Bonus-Tipps bis 13:30 Uhr, tippen bis ins Finale), nach Freigabe verschickt: 10 Mails, 3 Push, 0 Fehler · von:Julius · am:2026-12-20 · fertig:2026-12-20
 - [x] DRT-151 Deploy schneller: Schnellspur in `tests/alle.mjs` (nur WM-Bereich oder Text geändert → Syntax, Bündel, WM-Suite), Git-Marke `deployt`; dazu aus der Prüfung zum Tippen bis ins Finale: einmal zu bleibt zu (`zu_at`, Migration 039), Schluss ohne Termin am ersten Tag der Runde ohne Ansetzung, keine Erinnerungen für Spiele ohne Termin · von:Julius · am:2026-12-20; Cache v307 · fertig:2026-12-20
 - [x] DRT-150 WM-Tippspiel: alle Spiele bis zum Finale tippbar, auch ohne feste Spieler („tbd“, Tipp auf die Seite im Turnierbaum, Spielansicht zeigt alle Möglichen); Halbfinale und Finale mit festem Termin · von:Julius · am:2026-12-19; Cache v306 · fertig:2026-12-19
 - [x] DRT-148 WM-Tippspiel: Runde 2 war nicht tippbar, weil die Spiele keinen Termin hatten. Termine für 20. und 21.12. fest in `js/wm-daten.js` (`termine`) · von:Julius · am:2026-12-19; Cache v306 · fertig:2026-12-19
