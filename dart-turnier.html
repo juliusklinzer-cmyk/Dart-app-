@@ -18536,7 +18536,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<td class="wm-zahl' + (p > 0 ? ' plus' : '') + '">' + p + '</td>' + (mitBonus(rl) ? '<td class="wm-zahl">' + (z.bonusPunkte || 0) + '</td>' : '') + '<td class="wm-zahl wm-g">' + z.punkte + '</td></tr>';
     }).join('');
     html += '<div class="wm-tscroll"><table class="wm-tabelle wm-tue">' + '<thead>' + kopf + '</thead><tbody>' + zeilen + '</tbody></table></div>';
-    html += '<p class="wm-klein">Tipps der anderen erscheinen mit dem Anwurf des Spiels, vorher steht –:– für „hat schon getippt“. Grau = keine Punkte, hell mit Zahl = Punkte, gelb unterlegt = exakt. Läuft ein Spiel, zählen vorläufig ' + D.punkte.sieger + ' Punkte für alle, die auf den gerade Führenden getippt haben (gelbe Zahl mit Punkt); mit dem Endergebnis kommen die echten Punkte.</p>';
     return html;
   }
   function htmlGesamt(st, rl) {
