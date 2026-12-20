@@ -2518,12 +2518,13 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   steht „Name / Name“ statt „tbd“. Spiele ohne Termin (`startGrob`) schließen am Tag laut Bzzoiro-Plan, sonst zur ersten
   Session ihrer Runde; in „Tippen“ stehen sie auf einer eigenen Seite je Runde („Termin folgt“). Die Termine müssen vor
   Beginn der Runde in `termine` stehen, sonst bleibt die ganze Runde ab ihrer ersten Session zu.
-- **Einmal zu bleibt zu (Migration `039`):** Schließt ein Spiel ohne Termin, hält der Server den Zeitpunkt in
+- **Einmal zu bleibt zu (Migration `039`):** Schließt ein Spiel ab Runde 2 (mit oder ohne Termin), hält der Server den Zeitpunkt in
   `wm_spiel.zu_at` fest; ein später eingetragener Termin öffnet es nicht wieder. Ohne Termin gilt als Schluss der
   früheste Tag der Runde, an dem noch nichts angesetzt ist (Bzzoiro-Tag nur, wenn er so ein Tag ist). Erinnerungen
   gibt es nur für Spiele mit Termin.
 - **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
-  `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky). Halbfinale und Finale stehen fest drin. Ein von Hand in der
+  `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky, ab dem 22.12. darts1.de). Seit dem 20.12. stehen alle Spiele bis
+  zum Finale drin, ab Runde 3 in der Reihenfolge des Turnierbaums (ab dem 23.12. laut Quelle noch änderbar). Ein von Hand in der
   Spielansicht gesetzter Termin (Datenbank) geht vor.
 - **Tipprunden-Stil:** „Tippen“ blättert pro Spieltag (Bonus als eigener Reiter, Quoten als
   Kästchen 1/2). „Übersicht“ zeigt die Tippübersicht je Spieltag (alle Tipps mit Punkten,

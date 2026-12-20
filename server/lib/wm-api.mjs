@@ -53,11 +53,11 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
   }
   function spiele() {
     const sp = W.baueSpiele(daten, zeilen());
-    /* Grob gesperrte Spiele (noch ohne Termin) festhalten, bevor jemand fremde
-       Tipps sieht: ein spaeterer Termin oeffnet sie nicht wieder (zu_at). */
+    /* Gesperrte Spiele ab Runde 2 festhalten, bevor jemand fremde Tipps sieht:
+       ein spaeterer Termin oeffnet sie nicht wieder (zu_at). */
     const t = jetzt();
     for (const m of sp) {
-      if (!m.startGrob || m.zuAt != null || m.start == null || t < m.start) continue;
+      if (m.runde === 'R1' || m.zuAt != null || m.start == null || t < m.start) continue;
       try {
         const iso = new Date(m.start).toISOString();
         db.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, live, quelle, updated_at, zu_at) VALUES (?, ?, 0, 'pdc', ?, ?) " +

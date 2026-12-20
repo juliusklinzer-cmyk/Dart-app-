@@ -22,7 +22,7 @@
 
 ## Offen
 
-- [ ] DRT-149 WM-Tippspiel: Termine ab Runde 2 kommen nur über `termine` in `js/wm-daten.js` (je Deploy). Offen: 22./23.12. (bei Sky am 19.12. noch „TBC“, bis dahin Tipp-Schluss am Tag laut Bzzoiro), Runde 3 (vor dem 27.12.), Achtelfinale (vor dem 30.12.), Viertelfinale (vor dem 1.1.), Reihenfolge der Halbfinals; ohne Eintrag schließt die ganze Runde zu ihrer ersten Session. Besser automatisch aus dem Bzzoiro-Plan, sobald dort echte Uhrzeiten stehen (heute Platzhalter 12:30 UTC). Übersicht je Spieltag zeigt Spiele ohne Termin nicht · von:Claude · am:2026-12-19
+- [ ] DRT-149 WM-Tippspiel: Reihenfolge der Spiele ab dem 23.12. und ab Runde 3 gegenprüfen, sobald die PDC sie bestätigt (eingetragen nach darts1.de vom 20.12., dort als änderbar markiert); bei Abweichung `termine` in `js/wm-daten.js` anpassen. Besser automatisch aus dem Bzzoiro-Plan · von:Claude · am:2026-12-19
 - [ ] DRT-147 Rest aus der Prüfung zu v305: Nimmt ein Spieler beim Korrigieren alle drei Darts weg, zieht und tippt nichts ein, landet der erste Dart des Nächsten ohne Hinweis in seiner Aufnahme; wird genau während des Neuladens gezogen oder geworfen, kommt nur ein Hinweis (die Brücke müsste nachliefern); Kaiwen hochkant am Handy: Ziffern sitzen zu tief in den Tasten · von:Claude · am:2026-12-16
 - [ ] DRT-144 Rest aus der Kritik zu v304 (15.12.): Doppel-Frage bei 56 (Weg T16 D4) bietet groß nur D4 an, D20 nach einfacher 16 steht bei den kleinen Knöpfen; 82 mit einem Dart ist „Bull → 32“ und zählt in Kaiwen-Statistik und Dartvergleich als Dart aufs Doppel; „★ = Finish-Kette D16 …“ in der Doppel-Analyse ohne Bezug in der Oberfläche; Finish-Tabelle lässt Stellwürfe auf Reste ohne Finish zu (170 → 169); toter Code aufräumen (Dialog „Meine besten Finishes“, Gruppenwahl, Engine/Worker, Tabellen je Lieblingsdoppel); sporadisch klappt im Test die Game-Day-Aufstellung wieder zu (Ursache offen, Test wartet jetzt) · von:Claude · am:2026-12-15
 
@@ -76,6 +76,7 @@
 
 ## Erledigt
 
+- [x] DRT-153 WM-Tippspiel: alle Termine bis zum Finale eingetragen (22./23.12., Runde 3 bis Viertelfinale, Halbfinale 20:45; Quelle darts1.de); gesperrte Spiele ab Runde 2 bleiben immer zu (`zu_at`), auch mit Termin; Erklärtext unter der Tipp-Übersicht entfernt · von:Julius · am:2026-12-20; Cache v309 · fertig:2026-12-20
 - [x] DRT-152 WM-Tippspiel: einmalige Info an alle Mittipper (Bonus-Tipps bis 13:30 Uhr, tippen bis ins Finale), nach Freigabe verschickt: 10 Mails, 3 Push, 0 Fehler · von:Julius · am:2026-12-20 · fertig:2026-12-20
 - [x] DRT-151 Deploy schneller: Schnellspur in `tests/alle.mjs` (nur WM-Bereich oder Text geändert → Syntax, Bündel, WM-Suite), Git-Marke `deployt`; dazu aus der Prüfung zum Tippen bis ins Finale: einmal zu bleibt zu (`zu_at`, Migration 039), Schluss ohne Termin am ersten Tag der Runde ohne Ansetzung, keine Erinnerungen für Spiele ohne Termin · von:Julius · am:2026-12-20; Cache v307 · fertig:2026-12-20
 - [x] DRT-150 WM-Tippspiel: alle Spiele bis zum Finale tippbar, auch ohne feste Spieler („tbd“, Tipp auf die Seite im Turnierbaum, Spielansicht zeigt alle Möglichen); Halbfinale und Finale mit festem Termin · von:Julius · am:2026-12-19; Cache v306 · fertig:2026-12-19
