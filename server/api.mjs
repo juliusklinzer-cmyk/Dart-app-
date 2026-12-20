@@ -415,11 +415,15 @@ export function createApi(db, config) {
 
   /* Ein Token aus der Tabelle, mit dem Urteil, ob es noch gilt. Alles, was
      nicht wie ein Token aussieht, ist keins (dann greifen die Codes). */
+  /* Uhr fuer WM-Einladungen: in Tests dieselbe feste Uhr wie im WM-Bereich (DARTS_WM_JETZT),
+     sonst laufen die WM-Tests nach dem echten Bonus-Schluss rot. */
+  const wmUhrStart = Date.now();
+  const wmJetzt = () => (process.env.DARTS_WM_JETZT ? Date.parse(process.env.DARTS_WM_JETZT) + (Date.now() - wmUhrStart) : Date.now());
   function einladungHolen(token) {
     if (!/^e_[A-Za-z0-9_-]{8,40}$/.test(token)) return null;
     const e = db.prepare('SELECT e.token, e.art, e.created_by, e.expires_at, e.used_by, e.team_id, u.display_name AS von FROM einladungen e JOIN users u ON u.id = e.created_by WHERE e.token = ?').get(token);
     if (!e) return null;
-    e.gueltig = (e.art === 'wm' || !e.used_by) && Date.parse(e.expires_at) > Date.now();
+    e.gueltig = (e.art === 'wm' || !e.used_by) && Date.parse(e.expires_at) > (e.art === 'wm' ? wmJetzt() : Date.now());
     return e;
   }
 
@@ -434,7 +438,7 @@ export function createApi(db, config) {
     if (u.gast_konto && !(u.nur_wm && art === 'wm')) throw new HttpFehler(403, 'Mit einem Gast-Konto kannst du niemanden einladen.');
     const warte = limit.pruefe('einladung:' + u.id, 30, 24 * 3600e3);
     if (warte) throw new HttpFehler(429, 'Genug Einladungen fuer heute. Bitte morgen nochmal.');
-    const jetzt = Date.now();
+    const jetzt = art === 'wm' ? wmJetzt() : Date.now();
     /* WM-Tippspiel: ein Link fuer alle, gueltig bis zum Bonus-Schluss. Wer
        schon einen hat, bekommt denselben wieder. */
     if (art === 'wm') {
