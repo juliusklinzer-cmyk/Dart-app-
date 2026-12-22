@@ -21092,7 +21092,7 @@
   function dialogGeoeffnet(ov, karte, o) {
     dialogBeschriften(ov, karte);
     if (dialogOffen === o) return;
-    if (o && !o.seit) o.seit = Date.now();
+    if (o && o.type === 'game-done' && !o.seit) o.seit = Date.now();
     var ersterAuf = !dialogOffen;
     dialogOffen = o;
     feierAbbrechen();
