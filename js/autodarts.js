@@ -303,11 +303,27 @@
     } catch (e) { /* nichts gemerkt */ }
   }
   erinnern();
+  function neuerWurfWartet() {
+    for (var i = 0; i < schlange.length; i++) {
+      if (schlange[i].typ !== 'ziehen') continue;
+      for (var j = i + 1; j < schlange.length; j++) if (schlange[j].typ === 'dart' && schlange[j].a !== schlange[i].a) return true;
+    }
+    return false;
+  }
   function soll(b) { return b.basis + b.n; }   // so viele Darts muesste die App-Aufnahme haben
   function abarbeiten() {
     if (!D) return;
     var jetzt = Date.now();
     var ui = D.ui();
+    /* Session: hinter dem Dialog "Leg gewonnen" (mit Uhr) wartet schon ein
+       Pfeil einer NEUEN Aufnahme - dann startet das naechste Leg sofort
+       (Julius 22.12.). Sicher ist das nur, wenn die Pfeile des Checkouts
+       gezogen wurden und DANACH ein Pfeil einer anderen Aufnahme kam; eine
+       Fehlmeldung beim Ziehen oder ein von Hand gebuchtes Finish startet
+       nichts - dann laeuft die Uhr im Knopf ab. */
+    if (ui.overlay && !ui.menu && ui.overlay.type === 'leg-done' && ui.overlay.autoBis && D.legAutoWeiter && neuerWurfWartet()) {
+      D.legAutoWeiter(); ui = D.ui();
+    }
     if (gesperrt(ui)) { schlange.forEach(function (x) { x.at = jetzt; }); zeichnen(); return; }
     folgen(); wiederOffen();
     var sNow = D.aufnahmeSchluessel();

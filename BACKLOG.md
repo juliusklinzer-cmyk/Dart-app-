@@ -22,6 +22,8 @@
 
 ## Offen
 
+- [ ] DRT-157 Rest aus der Prüfung zu v314: im Spielende-Dialog gelten 8/2/4/6 am Ziffernblock nicht als Pfeile und Löschen nimmt dort nichts zurück (nur Pfeiltasten, „/“ oder Tab); nach einer Korrektur oder einem von Hand gebuchten Finish startet der erste Pfeil das nächste Leg nicht (dann läuft die Uhr ab); Kaiwen, Stechen im Finisher, Ligaspiel und Online sind im Tastatur-Prüflauf noch nicht bis zum Ende gespielt; Prüflauf als feste Suite in `tests/` aufnehmen · von:Claude · am:2026-12-22
+
 - [ ] DRT-149 WM-Tippspiel: Reihenfolge der Spiele ab dem 23.12. und ab Runde 3 gegenprüfen, sobald die PDC sie bestätigt (eingetragen nach darts1.de vom 20.12., dort als änderbar markiert); bei Abweichung `termine` in `js/wm-daten.js` anpassen. Besser automatisch aus dem Bzzoiro-Plan · von:Claude · am:2026-12-19
 - [ ] DRT-147 Rest aus der Prüfung zu v305: Nimmt ein Spieler beim Korrigieren alle drei Darts weg, zieht und tippt nichts ein, landet der erste Dart des Nächsten ohne Hinweis in seiner Aufnahme; wird genau während des Neuladens gezogen oder geworfen, kommt nur ein Hinweis (die Brücke müsste nachliefern); Kaiwen hochkant am Handy: Ziffern sitzen zu tief in den Tasten · von:Claude · am:2026-12-16
 - [ ] DRT-144 Rest aus der Kritik zu v304 (15.12.): Doppel-Frage bei 56 (Weg T16 D4) bietet groß nur D4 an, D20 nach einfacher 16 steht bei den kleinen Knöpfen; 82 mit einem Dart ist „Bull → 32“ und zählt in Kaiwen-Statistik und Dartvergleich als Dart aufs Doppel; „★ = Finish-Kette D16 …“ in der Doppel-Analyse ohne Bezug in der Oberfläche; Finish-Tabelle lässt Stellwürfe auf Reste ohne Finish zu (170 → 169); toter Code aufräumen (Dialog „Meine besten Finishes“, Gruppenwahl, Engine/Worker, Tabellen je Lieblingsdoppel); sporadisch klappt im Test die Game-Day-Aufstellung wieder zu (Ursache offen, Test wartet jetzt) · von:Claude · am:2026-12-15
@@ -75,6 +77,8 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+
+- [x] DRT-156 Tastatur am Dart-PC mit Autodarts (Julius 22.12.): Dialog am Spielende („Glückwunsch“/„Ausgemacht“) ging außerhalb der X01-Fernsteuerung in keiner Spielart mit Enter weiter, jetzt ist „Weiter zur Spielstatistik“ markiert und Enter drückt; eine selbst belegte Enter-Taste drückt markierte Knöpfe; Pfeil links/rechts bleibt in der Reihe (Spielmenü: „Spiel verlassen“); Enter ohne Markierung drückt am iPad mit Tastatur den Hauptknopf; Session mit Autodarts: 10 statt 30 Sekunden bis zum nächsten Leg, der erste Pfeil nach dem Ziehen startet es sofort; Prüflauf nur mit Tastatur über alle Spielarten · von:Julius · am:2026-12-22 · fertig:2026-12-22 (v314)
 
 - [x] DRT-155 Liga am Handy: Spielplan und Training kleiner, Schriften und Spielerbilder gehen mit der Bildschirmbreite mit (unter 700 px); die Spieltag-Karte passt immer ganz zwischen Kopf und Menü (`lgEinpassen`: Höhe = freier Platz, Inhalt je Karte so weit verkleinert, bis er passt) · von:Julius · am:2026-12-20; Cache v313 · fertig:2026-12-20
 - [x] DRT-154 WM-Tippspiel: Tippspiel-Konten (nur WM) sahen nach dem Start bis zu 20 s nur den alten Stand, weil das Konto beim Betreten noch nicht geladen war; lädt jetzt sofort nach · von:Julius · am:2026-12-20; Cache v310 · fertig:2026-12-20

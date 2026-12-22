@@ -337,15 +337,17 @@ try {
   const ov = await page.evaluate(() => (window.__dart.ui().overlay || {}).type);
   check('D5 checkt: Leg-Dialog offen', ov === 'game-done' || ov === 'leg-done', String(ov));
   check('das Leg ist mit D5 gewonnen', await page.evaluate(() => { const l = window.__dart.currentMatch().legs[0]; const v = l.visits[l.visits.length - 1]; return v.c === true && v.d === 1; }));
-  /* Session mit Autodarts (Julius 07.12.): der Knopf zaehlt 30 s herunter. */
+  /* Session mit Autodarts (Julius 07.12.): der Knopf zaehlt 10 s herunter (22.12., vorher 30). */
   const uhr = await page.evaluate(() => { const k = document.querySelector('#overlay [data-action="ov-next-leg"] .leg-auto-uhr'); return k ? Number(k.textContent) : -1; });
-  check('Session mit Autodarts: im Knopf läuft die Uhr ab 30', uhr >= 28 && uhr <= 30, String(uhr));
+  check('Session mit Autodarts: im Knopf läuft die Uhr ab 10', uhr >= 8 && uhr <= 10, String(uhr));
   await ziehe();
-  /* Bei offenem Leg-Dialog geworfen: wartet, nach "Weiter" im neuen Leg gebucht. */
-  await wirf('T20'); await wirf('S19');
-  check('zwei Darts (und das Ziehen davor) warten hinter dem Leg-Dialog', (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 3);
-  await page.locator('#overlay [data-action="ov-next-leg"]').click();
-  await warte(700);
+  check('das Ziehen nach dem Checkout startet das nächste Leg nicht', (await page.evaluate(() => (window.__dart.ui().overlay || {}).type)) === 'leg-done');
+  /* Der erste Pfeil des neuen Legs schliesst den Dialog (Julius 22.12.). */
+  await wirf('T20');
+  check('der erste Pfeil startet das nächste Leg und zählt dort', await page.evaluate(() => !window.__dart.ui().overlay && window.__dart.currentMatch().legs.length === 2 && window.__dart.ui().darts.map((d) => d.v).join(',') === '60'),
+    JSON.stringify(await page.evaluate(() => [(window.__dart.ui().overlay || {}).type, window.__dart.currentMatch().legs.length, window.__dart.ui().darts.map((d) => d.v).join(',')])));
+  await wirf('S19');
+  await warte(300);
   const leg2 = await page.evaluate(() => { const m = window.__dart.currentMatch(); return [m.legs.length, window.__dart.ui().darts.map((d) => d.v).join(',')]; });
   check('nach dem Dialog stehen beide im neuen Leg', leg2[0] === 2 && leg2[1] === '60,19', JSON.stringify(leg2));
   await ziehe();

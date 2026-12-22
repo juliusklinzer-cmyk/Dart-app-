@@ -120,7 +120,7 @@ zeigt kurz das Leg („Leg 3 in 15 Darts“) und die **Session-Zahlen über alle
 (Legs, Ø, bestes Leg, 180er, höchstes Finish, Darts, höchste Aufnahme, First 9) und
 bleibt stehen, bis er weggetippt wird – „Weiter“, „Eingabe rückgängig“ oder
 „Session beenden“. **Mit Autodarts** (seit 07.12.) zählt im Knopf „Nächstes Leg“ eine
-Uhr 30 Sekunden herunter, danach geht es von selbst weiter; ein Tipp auf den Knopf
+Uhr 10 Sekunden herunter (seit 22.12., vorher 30), danach geht es von selbst weiter; fliegt vorher der erste Pfeil des neuen Legs, startet es sofort und der Pfeil zählt; ein Tipp auf den Knopf
 startet sofort, „Eingabe rückgängig“ hält die Uhr an. Beendet wird die Session jederzeit im Spielmenü
 (•••, **Session beenden**): die fertigen Legs kommen wie ein Übungsspiel ins Archiv
 („X01 · Session“, ohne Sieger – ein Solo zählt wie bisher nicht als Sieg, wohl aber
@@ -2652,6 +2652,12 @@ löscht es ein Zeichen; Escape verlässt dort erst das Feld). Die Navigation
 steht auf jeder Seite als Text-Reiter im Kopf und ist mit den Pfeilen erreichbar.
 Auf dem **Ziffernblock** gelten dort **8/2/4/6** als Pfeile. Turnierplan,
 Ausbullen und die Dialoge nach Leg und Spiel behalten ihre eigene Pfeil-Wahl.
+Der Dialog am Spielende („Glückwunsch“, „Ausgemacht“) folgt außerhalb der
+X01-Fernsteuerung dem gemeinsamen Muster (seit 22.12.2026, v314): „Weiter zur
+Spielstatistik“ ist markiert, Enter drückt, Pfeil runter führt zu „Letzten Dart
+zurück“ – in jeder Spielart, auch mit Autodarts. Die Pfeile bevorzugen Knöpfe in
+derselben Reihe bzw. Spalte (im Spielmenü liegt links von „Weiterspielen“ „Spiel
+verlassen“).
 
 | Datei | Inhalt |
 |---|---|

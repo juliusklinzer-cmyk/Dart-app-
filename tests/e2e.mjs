@@ -9698,6 +9698,53 @@ await gruppe('Neue Version laedt von selbst', async () => {
   await page.evaluate(() => { try { sessionStorage.removeItem('dart-sw-neu-geladen'); } catch (e) {} });
 });
 
+await gruppe('Spielende und Spielmenü nur mit der Tastatur (Julius 22.12.)', async () => {
+  /* Ohne Fernsteuerung (so steht es mit Autodarts): "Glückwunsch" ging nur mit der Maus weiter. */
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); D.ui().overlay = null; D.ui().menu = false; D.ui().turnier = false; S.game = null; S.lineup = [D.activeProfiles()[0].id]; S.settings.feiern = 0; D.save(); D.setScreen('setup'); });
+  await page.locator('[data-action="set-mode"][data-value="cricket"]').first().click();
+  await page.locator('[data-action="start-game"]:visible').first().click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { const D = window.__dart; [[3, 20], [3, 19], [3, 18], [3, 17], [3, 16], [3, 15], [2, 25], [1, 25]].forEach((w) => D.spielDart(w[0], w[1])); });
+  await page.waitForTimeout(500);
+  check('Cricket allein ausgemacht: Dialog offen, "Weiter zur Spielstatistik" ist markiert', await page.evaluate(() => (window.__dart.ui().overlay || {}).type === 'game-done' &&
+    document.activeElement && document.activeElement.getAttribute('data-action') === 'open-summary'), await page.evaluate(() => JSON.stringify([(window.__dart.ui().overlay || {}).type, document.activeElement && document.activeElement.outerHTML.slice(0, 80)])));
+  await page.keyboard.press('ArrowDown');
+  check('Pfeil runter markiert "Letzten Dart zurück"', await page.evaluate(() => document.activeElement.getAttribute('data-action') === 'undo-game'));
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('Enter führt zur Spielstatistik', await page.evaluate(() => window.__dart.state().screen === 'summary' && !window.__dart.ui().overlay), await page.evaluate(() => window.__dart.state().screen));
+  /* Spielmenü: links von "Weiterspielen" liegt "Spiel verlassen", nicht der breite Knopf darüber. */
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); S.game = null; S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id); D.save(); D.setScreen('setup'); });
+  await page.locator('[data-action="set-mode"][data-value="finisher"]').first().click();
+  await page.locator('[data-action="start-game"]:visible').first().click();
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3 && await page.evaluate(() => window.__dart.state().screen === 'bulloff'); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(200); }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('ArrowLeft');
+  check('Finisher › Esc › Pfeil links: "Spiel verlassen" ist markiert', await page.evaluate(() => !!window.__dart.ui().menu && document.activeElement.getAttribute('data-action') === 'leave-game'),
+    await page.evaluate(() => (document.activeElement.textContent || '').trim().slice(0, 40)));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('Enter verlässt das Spiel', await page.evaluate(() => window.__dart.state().screen === 'setup'), await page.evaluate(() => window.__dart.state().screen));
+  /* Eigene Taste als Enter (Einstellungen › Tastatur): kommt als nachgebautes Ereignis und muss den markierten Knopf trotzdem drücken. */
+  await page.evaluate(() => { window.__dart.ui().overlay = { type: 'hinweis', titel: 'Test', text: 'Nur ein Hinweis.' }; window.__dart.render(); });
+  await page.waitForTimeout(150);
+  const nachgebaut = await page.evaluate(() => { const el = document.activeElement; const imDialog = !!(el && el.closest && el.closest('#overlay') && el.tagName === 'BUTTON');
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); return [imDialog, !window.__dart.ui().overlay]; });
+  check('nachgebautes Enter drückt den markierten Knopf im Hinweis-Fenster', nachgebaut[0] && nachgebaut[1], JSON.stringify(nachgebaut));
+  /* Setup: anliegende Knöpfe in einer Reihe werden nicht übersprungen. */
+  await page.evaluate(() => { const D = window.__dart, S = D.state(); S.mode = 'quick'; S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id); D.save(); D.setScreen('setup'); });
+  const reihe = await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#karte-einstellungen .options')).map((o) => Array.from(o.querySelectorAll('button')).filter((b) => b.offsetParent)).filter((l) => l.length >= 3)[0];
+    if (!k) return 'keine Reihe mit drei Knöpfen'; k[0].focus(); return k.length; });
+  if (typeof reihe === 'number') {
+    await page.keyboard.press('ArrowRight');
+    check('Pfeil rechts geht in einer Reihe zum direkten Nachbarn', await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#karte-einstellungen .options')).map((o) => Array.from(o.querySelectorAll('button')).filter((b) => b.offsetParent)).filter((l) => l.length >= 3)[0]; return document.activeElement === k[1]; }),
+      await page.evaluate(() => (document.activeElement.textContent || '').trim()));
+  } else check('Pfeil rechts geht in einer Reihe zum direkten Nachbarn', false, reihe);
+});
+
 await gruppe('Fehlerfreiheit', async () => {
 check('keine JS-Fehler', errors.length === 0, errors.join(' | '));
 

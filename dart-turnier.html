@@ -21836,7 +21836,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       } else {
         /* Ist damit ein ganzer Satz zu, sagt der Dialog das auch. */
         UI.overlay = { type: 'leg-done', pid: pid, satz: st.satzZu };
-        /* Session mit Autodarts: das naechste Leg startet nach 30 s von selbst. */
+        /* Session mit Autodarts: das naechste Leg startet nach 10 s von selbst. */
         if (autodartsAn() && m.session) UI.overlay.autoBis = Date.now() + LEG_AUTO_MS;
       }
       /* Das letzte Einzel des Ligaspiels stempelt die Endzeit für den
@@ -36147,11 +36147,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Autodarts an diesem Geraet eingeschaltet (js/autodarts.js): dann zaehlen
      die Kameras, und das Spielbild zeigt die Einzel-Darts (Julius, 26.11.). */
   /* Session mit Autodarts (Julius 07.12.): nach dem Leg zaehlt der Knopf
-     "Nächstes Leg" 30 Sekunden herunter, dann geht es von selbst weiter.
+     "Nächstes Leg" 10 Sekunden herunter (22.12., vorher 30), dann geht es
+     von selbst weiter - oder sofort mit dem ersten Pfeil des neuen Legs
+     (js/autodarts.js ruft legAutoWeiter).
      Ein Tipp auf den Knopf startet sofort, "Eingabe rückgängig" schliesst
      den Dialog und damit auch die Uhr. Ohne Autodarts oder ausserhalb der Session
      bleibt der Dialog stehen, bis er weggetippt wird (Julius 09.11.). */
-  var LEG_AUTO_MS = 30000;
+  var LEG_AUTO_MS = 10000;
+  function legAutoWeiter() {
+    if (legAutoRest(UI.overlay) < 0) return false;
+    UI.overlay = null; save(); render();
+    return true;
+  }
   function legAutoRest(o) {
     if (!o || o.type !== 'leg-done' || !o.autoBis) return -1;
     return Math.max(0, Math.ceil((o.autoBis - Date.now()) / 1000));
@@ -40353,7 +40360,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        Dort reicht der Fokus auf der Karte fuer Esc und Vorlese-Reihenfolge. */
     var touch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || !!ligaTagVon(UI.overlay);   // Game Day: zeichnet sich nach, kein Feld vorab
     var ziel = touch ? null : karte.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
-    if (!ziel && !touch && !(PFEIL_DIALOGE[typ] || typ === 'checkout-darts' || (typ === 'checkout-doppel' && UI.overlay && UI.overlay.lz))) {
+    if (!ziel && !touch && !(pfeilDialog(typ) || typ === 'checkout-darts' || (typ === 'checkout-doppel' && UI.overlay && UI.overlay.lz))) {
       ziel = karte.querySelector('.btn.primary:not([disabled])') || karte.querySelector('button:not([disabled]), [role="button"], [tabindex="0"]');
     }
     if (!ziel) { karte.setAttribute('tabindex', '-1'); ziel = karte; }
@@ -40362,6 +40369,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function dialogGeoeffnet(ov, karte, o) {
     dialogBeschriften(ov, karte);
     if (dialogOffen === o) return;
+    if (o && !o.seit) o.seit = Date.now();
     var ersterAuf = !dialogOffen;
     dialogOffen = o;
     feierAbbrechen();
@@ -40993,7 +41001,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     } else if (o.type === 'game-done') {
       /* Am Board laeuft auch das Spielende ueber die Tastatur: die Pfeile
          waehlen zwischen Statistik und Ruecknahme, Enter bestaetigt. */
-      var gdWahl = UI.turnier && turnierErlaubt() ? (o.wahl || 0) : -1;
+      var gdWahl = gdEigeneWahl() ? (o.wahl || 0) : -1;
       var gdKl = function (i, sonst) {
         if (gdWahl < 0) return sonst;
         return i === gdWahl ? 'btn primary full wahl' : 'btn ghost full';
@@ -41140,7 +41148,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     dialogGeoeffnet(ov, karte, o);
     /* Mit Tastatur: in Dialogen ohne eigene Pfeil-Wahl gleich den
        Hauptknopf markieren, damit immer etwas sichtbar gewaehlt ist. */
-    if ((document.body.classList.contains('tastatur') || o.type === 'hinweis') && !PFEIL_DIALOGE[o.type] && o.type !== 'checkout-darts' && !(lzDlg && o.type === 'checkout-doppel') &&
+    if ((document.body.classList.contains('tastatur') || o.type === 'hinweis' || o.type === 'game-done') && !pfeilDialog(o.type) && o.type !== 'checkout-darts' && !(lzDlg && o.type === 'checkout-doppel') &&
         !karte.contains(document.activeElement) && !karte.querySelector('input, select, textarea, canvas')) {
       var erster = karte.querySelector('.btn.primary') || karte.querySelector('button');
       if (erster) erster.focus({ preventScroll: true });
@@ -47049,6 +47057,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   var ZIFFERN_PFEILE = { Numpad8: 'ArrowUp', Numpad2: 'ArrowDown', Numpad4: 'ArrowLeft', Numpad6: 'ArrowRight' };
   var ZIFFER_RICHTUNG = { '8': 'ArrowUp', '2': 'ArrowDown', '4': 'ArrowLeft', '6': 'ArrowRight' };
   var PFEIL_DIALOGE = { 'leg-done': 1, 'game-done': 1, 'turnier-ende': 1 };
+  /* "Glückwunsch" (game-done) hat seine eigene Pfeil-Wahl nur in der
+     Fernsteuerung des X01. Ueberall sonst - mit Autodarts, im Tastenfeld,
+     in Cricket, RTW, Finisher, Kaiwen, Hunter - gilt das gemeinsame Muster:
+     der Hauptknopf ist markiert, Pfeile wandern, Enter drueckt (Julius
+     22.12.: mit Autodarts ging das Spielende nur mit der Maus weiter). */
+  function gdEigeneWahl() { return S.screen === 'game' && !!UI.turnier && turnierErlaubt(); }
+  function pfeilDialog(typ) { return typ === 'game-done' ? gdEigeneWahl() : !!PFEIL_DIALOGE[typ]; }
   /* Nach dem Leg (leg-done) sind 8/2/4/6 Pfeile: dort wird gewaehlt
      (naechstes Leg, Eingabe rueckgaengig, Turnieruebersicht). */
   var ZIFFERN_BLEIBEN = { 'checkout-darts': 1, 'checkout-doppel': 1, 'edit-visit': 1, 'match-done': 1, 'game-done': 1 };
@@ -47295,7 +47310,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     /* In allen anderen Dialogen: Pfeile (und der Ziffernblock) wandern von
        Knopf zu Knopf - auch zu "Abbrechen" -, Enter drueckt den markierten.
        Dialoge mit eigener Pfeil-Wahl und Felder/Listen bleiben aussen vor. */
-    if (UI.overlay && !PFEIL_DIALOGE[UI.overlay.type] && UI.overlay.type !== 'checkout-darts' && !(UI.overlay.lz && UI.overlay.type === 'checkout-doppel') &&
+    if (UI.overlay && !pfeilDialog(UI.overlay.type) && UI.overlay.type !== 'checkout-darts' && !(UI.overlay.lz && UI.overlay.type === 'checkout-doppel') &&
         (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || (ev.key === 'Tab' && !ev.isTrusted)) &&
         !(ev.target && ev.target.closest && ev.target.closest('input, select, textarea'))) {
       var oKnoepfe = Array.prototype.filter.call(
@@ -47743,7 +47758,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       } else if (ev.key === 'Backspace') {
         undo(); ev.preventDefault();
       }
-    } else if (ov.type === 'game-done' && UI.turnier && turnierErlaubt()) {
+    } else if (ov.type === 'game-done' && gdEigeneWahl()) {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'Tab') {
         ov.wahl = ev.key === 'Tab' ? 1 - (ov.wahl || 0)
           : (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') ? 1 : 0;
@@ -47841,7 +47856,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     var a = von.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
     var senkrecht = richtung === 'ArrowUp' || richtung === 'ArrowDown';
-    var best = null, bestWert = Infinity;
+    /* Links/rechts: was in derselben Reihe liegt, geht vor - sonst sprang
+       "links" von "Weiterspielen" auf den breiten Knopf darueber statt auf
+       "Spiel verlassen" daneben (22.12.). Hoch/runter bleibt wie bisher. */
+    var best = null, bestWert = Infinity, bestReihe = false;
     ziele.forEach(function (el) {
       if (el === von) return;
       var b = el.getBoundingClientRect(), bx = (b.left + b.right) / 2, by = (b.top + b.bottom) / 2;
@@ -47854,7 +47872,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         ? Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right))
         : Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
       var wert = prim + sec * 3 + (senkrecht ? Math.abs(bx - ax) : Math.abs(by - ay)) * 0.15;
-      if (wert < bestWert) { bestWert = wert; best = el; }
+      var reihe = !senkrecht && sec === 0;
+      if (reihe !== bestReihe ? reihe : wert < bestWert) { bestWert = wert; best = el; bestReihe = reihe; }
     });
     return best;
   }
@@ -47954,7 +47973,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     if (!bereich) return;
     /* Dialoge nach Leg und Spiel waehlen selbst; die Spielbilder ebenso. */
-    if (UI.overlay && (PFEIL_DIALOGE[UI.overlay.type] || UI.overlay.type === 'checkout-darts' || (UI.overlay.lz && UI.overlay.type === 'checkout-doppel'))) return;
+    if (UI.overlay && (pfeilDialog(UI.overlay.type) || UI.overlay.type === 'checkout-darts' || (UI.overlay.lz && UI.overlay.type === 'checkout-doppel'))) return;
     if (istPfeil) {
       if (imFeld) {
         /* Im Textfeld bewegen links/rechts die Schreibmarke, in einer
@@ -48027,14 +48046,46 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     UI.fokusMerk = fokusSchluessel(ziele[n]);
   });
 
+  /* Spielende ohne eigene Pfeil-Wahl: ein gehaltenes oder nachprellendes
+     Enter blaettert nicht gleich weiter zur Statistik. */
+  var gdLeerOk = false;
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.key !== 'Enter' && ev.key !== ' ') || !UI.overlay || UI.overlay.type !== 'game-done' || gdEigeneWahl()) return;
+    var zuFrueh = ev.repeat || Date.now() - (UI.overlay.seit || 0) < 400;
+    if (ev.key === ' ' && !ev.repeat) gdLeerOk = !zuFrueh;
+    if (zuFrueh) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  }, true);
+  /* Die Leertaste drueckt einen Knopf erst beim Loslassen: wurde sie schon
+     vor dem Dialog gedrueckt (Hunter: Leertaste = Miss, der letzte Dart),
+     drueckt das Loslassen nicht "Weiter zur Spielstatistik". */
+  document.addEventListener('keyup', function (ev) {
+    if (ev.key !== ' ' || !UI.overlay || UI.overlay.type !== 'game-done' || gdEigeneWahl()) return;
+    if (!gdLeerOk) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    gdLeerOk = false;
+  }, true);
+  /* Eine eigene Taste als "Enter" (Einstellungen › Tastatur) kommt als
+     nachgebautes Ereignis an - das drueckt einen markierten Knopf nicht von
+     selbst wie die echte Taste. Hat es niemand fuer sich genommen, drueckt
+     es hier den markierten Knopf (22.12.). */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.isTrusted || ev.defaultPrevented || ev.repeat) return;
+    var el = document.activeElement;
+    if (!el || el === document.body || !el.matches || !el.matches('button:not([disabled]), a[href], [role="button"]')) return;
+    if (UI.overlay && !el.closest('#overlay')) return;
+    ev.preventDefault();
+    el.click();
+  });
+
   /* Enter in einem Dialog, in dem noch nichts markiert ist (frisch
      gestartet, Fokus irgendwo auf der Seite): drueckt den Hauptknopf - so
      braucht kein Hinweis die Maus (Julius 15.12., Dart-PC mit Tastatur). */
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' || ev.defaultPrevented || ev.repeat || !UI.overlay) return;
-    if (PFEIL_DIALOGE[UI.overlay.type] || UI.overlay.type === 'checkout-darts' || UI.overlay.type === 'checkout-doppel') return;
+    if (pfeilDialog(UI.overlay.type) || UI.overlay.type === 'checkout-darts' || UI.overlay.type === 'checkout-doppel') return;
     var karte = $('overlay-card');
-    if (!karte || karte.contains(document.activeElement) || karte.querySelector('input, select, textarea, canvas')) return;
+    /* Am iPad mit Tastatur liegt der Fokus auf der Karte selbst - das zaehlt
+       als "nichts markiert". */
+    if (!karte || (karte.contains(document.activeElement) && document.activeElement !== karte) || karte.querySelector('input, select, textarea, canvas')) return;
     var haupt = karte.querySelector('.btn.primary:not([disabled])');
     if (!haupt) return;
     ev.preventDefault();
@@ -48194,7 +48245,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
-      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, legAutoWeiter: legAutoWeiter,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,
