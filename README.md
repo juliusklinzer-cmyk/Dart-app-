@@ -1440,6 +1440,20 @@ wiederherstellen, dort einfach neu werfen.
 
 ## Autodarts-Anschluss (Test)
 
+**Flaches Querformat und viele Spieler (seit 22.12.2026, v315):** Ist das Fenster quer, aber nur
+521 bis 819 px hoch (34 Zoll im Browserfenster oder mit Windows-Skalierung, Laptop, kleines iPad
+im Safari-Tab), schrumpft das X01-Spielbild als Ganzes auf die vorhandene Höhe (`--t-flach`,
+mindestens 0,62; die runden Knöpfe bleiben 44 px). Vorher lief dort der Rahmen des Spielers am
+Wurf durch Namen und Zahlen. Round the World richtet Zahl, Name und Werte im Querformat nach der
+wirklichen Kartenhöhe (Container-Einheiten), ab drei Spielern gilt das Zeilen-Layout für jede
+Spielerzahl; hochkant ab sieben Spielern nur Name und Zahl, die Liste scrollt und hält den Werfer
+im Bild. Der Finisher zeigt ab drei Spielern die Punkte-Kreise wieder und setzt hochkant den
+Finish-Weg in eine eigene Zeile unter Name und Zahl. Hunter stellt ab fünf Spielern den Namen über
+die Zahl (hochkant drei Chips je Zeile, die Scheibe gibt Höhe ab); auf 34 Zoll bleibt die Liste
+im Bild, und die Zahl in der Scheibenmitte lässt Name und „Jagt …“ frei. X01 von Hand am iPad
+hochkant (solo bis drei Spieler): die Werte stehen in einer Zeile und die Zahl ist kleiner, damit
+der Name nicht mehr auf dem Kartenrahmen steht. Offene Randfälle: `BACKLOG.md`, DRT-159.
+
 **34 Zoll für alle Spielarten (seit 30.11.):** Auf großen Schirmen wachsen die Spielbilder von
 Cricket, Round the World, Finisher, Kaiwen und Hunter wie das X01-Spielbild im selben Maß mit
 (`--t-zoom`, ab 2400 px Breite bis 1,8-fach, sonst höchstens 1,5). Cricket mit Autodarts bekommt

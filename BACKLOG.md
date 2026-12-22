@@ -7,6 +7,8 @@
 
 ## Wartet auf Julius
 
+- [ ] DRT-160 Nach v315 am 34-Zoll-Schirm so wie am 22.12. (gleiches Fenster, gleiche Skalierung) ein 501 zu dritt starten und schauen, ob Rahmen und Zahlen jetzt sauber stehen; wenn nicht, bitte ein Bildschirmfoto und die Fenstergröße schicken. Am iPad einmal Finisher zu viert (hoch und quer): Punkte-Kreise da, Finish-Weg lesbar? · von:Claude · am:2026-12-23
+
 - [ ] DRT-139 Fernzugriff auf den Dart-PC für Claude (SSH im Heimnetz): am Dart-PC PowerShell als Administrator öffnen und die vier Befehle aus dem Chat vom 07.12. ausführen (OpenSSH-Server installieren und starten, Schlüssel der Workstation eintragen, nur das Heimnetz zulassen). Danach Claude den Windows-Benutzernamen (`whoami`) und die Adresse (`ipconfig`, IPv4) oder den Rechnernamen (`hostname`) nennen · von:Claude · am:2026-12-07
 
 - [ ] DRT-129 Nach v248 am iPad und iPhone (App neu laden) eine Runde je Spielart: Cricket zu zweit und zu fünft (Bust vor dem ersten Dart, OK danach, hochkant der Tastenblock), Round the World, Finisher mit 3+ Spielern, Kaiwen, Hunter; je einmal ••• (neues Spielmenü) und einmal hell (Einstellungen › Darstellung). Dazu ein X01-Turnier bis zum Turniersieger (Zahnrad, Ausbullen ab 3, Endbildschirm, „Letzten Dart zurück“) und Reiter Online › „Online spielen“. Passt es zum Entwurf? · von:Claude · am:2026-11-30
@@ -21,6 +23,8 @@
 - [ ] DRT-070 Impressum: Telefonnummer bestätigen (die vom 25.11. hatte 15 Stellen, eine deutsche Handynummer hat 11 oder 12), dann trage ich sie ein. AVV Hetzner, Brevo-Tracking aus, Brevo-Standort EU: später (Julius 25.11., noch nicht so wichtig) · von:Claude · am:2026-11-22
 
 ## Offen
+
+- [ ] DRT-159 Randfälle aus dem Rundgang zu v315 (gemessen, nicht gebaut): Finisher mit 8 bis 12 Spielern auf 34 Zoll und im flachen Fenster (Zahl unten angeschnitten); X01 am iPad hochkant zu viert (Finish-Felder liegen an der Zahl) und mit Autodarts zu dritt (Karte zu niedrig für die Pfeil-Zeile), am 768er iPad zu dritt mit Finish-Weg 11 px über dem Rahmen; Tastatur-Ansicht mit 8+ Spielern und sehr langem Namen; Ausbullen mit 12 Spielern am Handy quer (Kreise liegen über „Antippen“, vier Spielarten dort nicht startbar); Kaiwen am iPad hochkant: das eingeblendete „+10“ liegt kurz über dem Wort „Rest“; Finisher zeigt bei Spielern ohne Finish den Rest der letzten Aufnahme statt der Rundenzahl (liest sich wie eine falsche Zahl); aus der Prüfung: im flachen Querformat startet die Flug-Animation der Aufnahme etwas zu kurz (`js/app.js` rechnet dort nur mit `--t-zoom`), Dialoge über dem Spiel schrumpfen bei rund 600 px Höhe nicht mit, Hunter am iPhone SE (375x667) ab drei Spielern mit sehr kleiner Scheibe, Round the World in 320 px Split View 3 px über der Karte · von:Claude · am:2026-12-23
 
 - [ ] DRT-157 Rest aus der Prüfung zu v314: im Spielende-Dialog gelten 8/2/4/6 am Ziffernblock nicht als Pfeile und Löschen nimmt dort nichts zurück (nur Pfeiltasten, „/“ oder Tab); nach einer Korrektur oder einem von Hand gebuchten Finish startet der erste Pfeil das nächste Leg nicht (dann läuft die Uhr ab); Kaiwen, Stechen im Finisher, Ligaspiel und Online sind im Tastatur-Prüflauf noch nicht bis zum Ende gespielt; Prüflauf als feste Suite in `tests/` aufnehmen · von:Claude · am:2026-12-22
 
@@ -77,6 +81,8 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+
+- [x] DRT-158 Rundgang durch die ganze App auf neun Bildschirmgrößen (Handy, iPad, Laptop, Full HD, 34 Zoll, je hoch und quer bzw. im Fenster), jede Spielart solo bis zwölf Spieler, Liga, Abbrechen und Nachtragen, mit Video und Überlappungs-Messung. Behoben: X01 im flachen Querformat (34 Zoll im Fenster, Laptop: Rahmen lief durch Namen und Zahlen, `--t-flach`), X01 von Hand am iPad hochkant (Name stand auf dem Kartenrahmen), Finisher ab drei Spielern (Punkte-Kreise fehlten, hochkant Name über Zahl und Weg abgeschnitten), Round the World (Werte liefen aus der Karte, viele Spieler überlappten), Hunter ab fünf Spielern (Namen ein Buchstabe, zweite Chip-Zeile hinter den Tasten, 34 Zoll Liste aus dem Bild und Zahl über „Jagt …“), Cricket lange Namen, Kaiwen „Bust“ in der Schnellreihe · von:Julius · am:2026-12-22 · fertig:2026-12-23 (v315)
 
 - [x] DRT-156 Tastatur am Dart-PC mit Autodarts (Julius 22.12.): Dialog am Spielende („Glückwunsch“/„Ausgemacht“) ging außerhalb der X01-Fernsteuerung in keiner Spielart mit Enter weiter, jetzt ist „Weiter zur Spielstatistik“ markiert und Enter drückt; eine selbst belegte Enter-Taste drückt markierte Knöpfe; Pfeil links/rechts bleibt in der Reihe (Spielmenü: „Spiel verlassen“); Enter ohne Markierung drückt am iPad mit Tastatur den Hauptknopf; Session mit Autodarts: 10 statt 30 Sekunden bis zum nächsten Leg, der erste Pfeil nach dem Ziehen startet es sofort; Prüflauf nur mit Tastatur über alle Spielarten · von:Julius · am:2026-12-22 · fertig:2026-12-22 (v314)
 

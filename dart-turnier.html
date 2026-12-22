@@ -10256,6 +10256,14 @@ body:has(> #screen-game.lz.active) { padding-bottom: 0; }
    (--t-zoom aus darstellungAnwenden, nie unter 1): Spielbild, Ausbullen,
    Uebersicht, Spielende und die Dialoge darueber. */
 .lz-spiel, .la-seite, #overlay.lz .lz-ov, .overlay.la .overlay-card, #screen-bulloff.lz.active > * { zoom: var(--t-zoom, 1); }
+/* Flaches Querformat (521 bis 819 px Hoehe, --t-flach aus darstellungAnwenden,
+   nie ueber 1): das Spielbild schrumpft im selben Mass, statt ueberzulaufen.
+   Die runden Kopf-Knoepfe behalten ihre 44 px. */
+.lz-spiel { zoom: calc(var(--t-zoom, 1) * var(--t-flach, 1)); }
+.lz-spiel .lz-rund { width: calc(44px / var(--t-flach, 1)); height: calc(44px / var(--t-flach, 1)); min-height: calc(44px / var(--t-flach, 1)); }
+/* Auch Schnellwerte und Ziffern bleiben nach dem Schrumpfen 44 px hoch. */
+.lz-spiel .lz-schnell button, .lz-spiel .lz-tasten button { min-height: calc(44px / var(--t-flach, 1)); }
+.lz-spiel .lz-schnell button { min-width: calc(44px / var(--t-flach, 1)); }
 /* Unterschriftsfeld: unvergroessert, Safari rechnet Fingerpositionen in
    vergroesserten Bereichen anders als Chrome (Kritik 28.11.). */
 .overlay.la.la-sig .overlay-card { zoom: 1; }
@@ -11786,7 +11794,9 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
 #screen-cricket.active .cr-grid.ck .cr-card.act { background: var(--t-fl); box-shadow: var(--t-karte); }
 #screen-cricket.active .cr-grid.ck .cr-card .pkopf { display: flex; align-items: center; gap: clamp(8px, 1vw, 14px); min-width: 0; }
 #screen-cricket.active .cr-grid.ck .cr-card .pkopf .av.sm { width: clamp(36px, 6.6vh, 54px); height: clamp(36px, 6.6vh, 54px); font-size: clamp(13px, 2vh, 18px); flex: none; }
-#screen-cricket.active .cr-grid.ck .cr-card .pblock { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#screen-cricket.active .cr-grid.ck .cr-card .pblock { min-width: 0; max-width: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
+#screen-cricket.active .cr-grid.ck .cr-card .pkopf { max-width: 100%; }
+#screen-cricket.active .cr-grid.ck .cr-card .pname { max-width: 100%; min-width: 0; }
 #screen-cricket.active .cr-grid.ck .cr-card .pname { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(17px, 3.3vh, 27px); line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #screen-cricket.active .cr-grid.ck .cr-card.act .pname { color: var(--t-text); }
 #screen-cricket.active .cr-grid.ck .cr-card .pmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; font-family: var(--font-cond); font-weight: 600; font-size: clamp(11px, 1.6vh, 14px); color: var(--t-leise); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -12075,6 +12085,81 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
 }
 
 /* ================= Finisher nach Entwurf (Spiel Teil 2, Nov. 2026) ================= */
+/* Kaiwen: "Bust" in der Schnellreihe ist ein Wort neben zweistelligen Zahlen
+   und lief rechts aus seiner Taste (Full HD, 22.12.). */
+#screen-kaiwen.kw2.active:not(.fern) #kw-quick button.bust { font-size: clamp(14px, 2.2vh, 28px); letter-spacing: 0; min-width: 0; overflow: hidden; }
+
+/* X01 von Hand am iPad hochkant (Julius 22.12.): die Karten waren je nach
+   iPad und Spielerzahl niedriger als ihr Inhalt, der Name stand dann auf
+   oder ueber dem Rahmen. Die Werte stehen jetzt in einer Zeile, Abstaende
+   sind knapper und die Zahl richtet sich nach der Spielerzahl. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-karte { padding-top: 8px; padding-bottom: 8px; row-gap: 0; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-k-name b { font-size: 30px; line-height: 1.1; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-k-werte { display: flex; flex-wrap: wrap; gap: 0 22px; align-self: end; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-wert { display: inline-flex; flex-direction: row; align-items: baseline; gap: 8px; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-wert b, .lz-spiel.lz-hand:not(.lz-n4) .lz-wert span { order: 0; font-size: 24px; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-wert b { order: 1; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-auf, .lz-spiel.lz-hand:not(.lz-n4) .lz-weg-zeile { margin-top: 0; min-height: 44px; }
+  .lz-spiel.lz-hand:not(.lz-n4) .lz-rest { font-size: clamp(64px, min(11vh, 18vw), 200px); line-height: 1; }
+  .lz-spiel.lz-hand.lz-n3 .lz-rest { font-size: clamp(56px, min(8.6vh, 16vw), 128px); }
+  .lz-spiel.lz-hand.lz-n3 .lz-k-name b { font-size: 26px; }
+  .lz-spiel.lz-hand.lz-n3 .lz-karte { padding-top: 4px; padding-bottom: 4px; }
+}
+
+/* Round the World, Nachbesserung 22.12. (Julius: auf 34 Zoll und ab drei
+   Spielern lagen Rahmen ueber den Zahlen): Die Groessen rechneten nur mit
+   der Bildhoehe, nicht mit der wirklichen Zeilenhoehe. Im Querformat ist
+   jede Karte jetzt ein Container - Zahl, Name und Werte richten sich nach
+   ihrer Hoehe (cqh) und bleiben in der Karte. Ab drei Spielern gilt das
+   Zeilen-Layout fuer jede Spielerzahl (vorher nur 3 bis 6). */
+#screen-rtw.rw2.active .rw2-name b { min-width: 0; max-width: 100%; }
+#screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-karte { grid-template-columns: minmax(0, 1fr) minmax(2.2ch, auto) minmax(0, max-content); grid-template-rows: minmax(0, 1fr); padding-top: 4px; padding-bottom: 4px; }
+#screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel { text-align: center; }
+#screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-name { grid-column: auto; flex-wrap: nowrap; gap: 4px 10px; }
+#screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte { grid-template-columns: repeat(3, auto auto); column-gap: clamp(8px, 1vw, 14px); justify-content: start; min-width: 0; overflow: hidden; }
+@media (orientation: landscape) {
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-karte { container-type: size; }
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-ziel { font-size: min(clamp(54px, calc(38vh / var(--n, 2)), 190px), 58cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-ziel.bull { font-size: min(clamp(40px, calc(26vh / var(--n, 2)), 130px), 44cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-name b { font-size: min(clamp(24px, calc(9vh / var(--n, 2) + 1.4vh), 46px), 26cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel { font-size: min(clamp(54px, calc(38vh / var(--n, 2)), 190px), 86cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel.bull { font-size: min(clamp(40px, calc(26vh / var(--n, 2)), 130px), 60cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-name b { font-size: min(clamp(24px, calc(9vh / var(--n, 2) + 1.4vh), 46px), 62cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dt, #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dd { font-size: min(clamp(15px, calc(6vh / var(--n, 2) + 1vh), 28px), 50cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr { gap: 2px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .rw2-karte { padding-top: 0; padding-bottom: 0; border-radius: 12px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .ck-pb { display: none; }
+  /* Schmale Karte (iPad quer): "Treffer" passt nicht mehr daneben. */
+  @container (max-width: 760px) {
+    #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dt:nth-of-type(3), #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dd:nth-of-type(3) { display: none; }
+  }
+  @container (max-width: 560px) {
+    #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dt:nth-of-type(n+2), #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dd:nth-of-type(n+2) { display: none; }
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-ziel { font-size: min(clamp(30px, calc(30vh / var(--n, 2)), 80px), 56cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel { font-size: min(clamp(30px, calc(30vh / var(--n, 2)), 80px), 86cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste .rw2-name b { font-size: min(clamp(14px, 4.4vh, 22px), 62cqh); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-karte { grid-template-rows: minmax(0, 1fr); }
+}
+/* Hochkant: ab drei Spielern Name links, Zahl rechts, die Werte in einer
+   Zeile darunter; ab sieben nur Name und Zahl, die Liste scrollt. */
+@media (orientation: portrait) {
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; padding: 6px 16px; column-gap: 12px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-name { grid-column: 1; grid-row: 1; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte { grid-column: 1; grid-row: 2; display: flex; flex-wrap: nowrap; gap: 0 6px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-werte dd { margin-right: 8px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel { grid-column: 2; grid-row: 1 / span 2; font-size: clamp(34px, calc(20vh / var(--n, 2)), 110px); line-height: 1; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-viele .rw2-ziel.bull { font-size: clamp(26px, calc(15vh / var(--n, 2)), 80px); }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; gap: 2px; overflow-y: auto; overscroll-behavior: contain; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .rw2-karte { grid-template-rows: auto; padding: 4px 16px; min-height: 44px; border-radius: 12px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .rw2-werte, #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .ck-pb { display: none; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .rw2-ziel { grid-row: 1; font-size: 34px; }
+  #screen-rtw.rw2.active .rw2-spieler-liste.rw2-sehr .rw2-ziel.bull { font-size: 26px; }
+}
+
 #screen-finisher.fn2.active:not(.fern) { color: var(--t-text); }
 #screen-finisher.fn2.active:not(.fern) .game-body {
   display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 390px); grid-template-rows: minmax(0, 1fr);
@@ -12125,7 +12210,9 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
 #screen-finisher.fn2.active #fin-board.viele .fn2-name { grid-column: 1; grid-row: 1; }
 #screen-finisher.fn2.active #fin-board.viele .fn2-name b { font-size: clamp(15px, 2.6vh, 24px); }
 #screen-finisher.fn2.active #fin-board.viele .fn2-punkte { grid-column: 2; grid-row: 1; justify-self: end; font-size: 11px; gap: 6px; }
-#screen-finisher.fn2.active #fin-board.viele .fn2-punkte span { display: none; }
+/* Nur der Text weicht - die Kreise sind selbst span und verschwanden mit
+   (Julius 22.12.: zu viert sah man keine Punkte). */
+#screen-finisher.fn2.active #fin-board.viele .fn2-punkte > span { display: none; }
 #screen-finisher.fn2.active #fin-board.viele .fin-pille { width: 10px; height: 10px; }
 #screen-finisher.fn2.active #fin-board.viele .fn2-zahl { grid-column: 1; grid-row: 2; justify-self: start; }
 #screen-finisher.fn2.active #fin-board.viele .fn2-zahl .rest { font-size: clamp(28px, 9vh, 84px); }
@@ -12201,6 +12288,23 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
   #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button { font-size: clamp(16px, 2.6vh, 24px); }
 }
 #screen-finisher.fn2.active:not(.fern) #fin-pad .num-grid button.bull { text-transform: none; letter-spacing: 0.02em; }
+/* Ab drei Spielern hochkant (Julius 22.12.): die Karten sind halb so breit,
+   Zahl und Weg nebeneinander passten nicht - der Name lag ueber der Zahl,
+   der Weg lief aus der Karte. Jetzt je Karte: Name und Punkte links, die
+   Zahl rechts, der Weg in eigener Zeile ueber die ganze Breite (die Zeile
+   ist immer reserviert, damit nichts springt). Sehr viele Spieler scrollen. */
+@media (orientation: portrait) {
+  #screen-finisher.fn2.active:not(.fern) .game-body:has(#fin-board.viele) { grid-template-rows: minmax(0, 1fr) auto; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-liste { grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); align-content: stretch; overflow-y: auto; overscroll-behavior: contain; }
+  #screen-finisher.fn2.active #fin-board.viele .pcard.fn2-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; align-content: center; column-gap: 10px; row-gap: 4px; padding: 6px 12px; min-height: 0; overflow: visible; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-name { grid-column: 1; grid-row: 1; align-self: end; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-punkte { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-zahl { grid-column: 2; grid-row: 1 / span 2; justify-self: end; align-self: center; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-zahl .rest { font-size: clamp(34px, min(9vh, 12vw), 96px); line-height: 1; }
+  #screen-finisher.fn2.active #fin-board.viele .fn2-rechts { grid-column: 1 / -1; grid-row: 3; min-height: 44px; justify-content: center; }
+  #screen-finisher.fn2.active #fin-board.viele .pfelder { flex-wrap: nowrap; gap: 5px; }
+  #screen-finisher.fn2.active #fin-board.viele .pfelder .fk { min-width: 44px; min-height: 44px; flex: 0 1 auto; padding: 2px 6px; font-size: clamp(16px, 2.2vh, 24px); }
+}
 
 /* ================= Kaiwen nach Entwurf (Spiel Teil 2, Nov. 2026) ================= */
 #screen-kaiwen.kw2.active:not(.fern) { color: var(--t-text); padding: clamp(10px, 2.4vh, 26px) clamp(12px, 2.4vw, 32px) clamp(10px, 2vh, 22px); }
@@ -12294,6 +12398,39 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
 #screen-hunter.hu2.active #hu-liste .hu-chip-ziel { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(26px, 5.4vh, 46px); line-height: 1; color: var(--t-leise); }
 #screen-hunter.hu2.active #hu-liste .hu-chip.aktiv .hu-chip-ziel { color: var(--t-text); }
 #screen-hunter.hu2.active #hu-liste .hu-chip-meta { font-family: var(--font-cond); font-weight: 600; font-size: clamp(11px, 1.7vh, 14px); color: var(--t-leise); }
+/* Ab fuenf Spielern (Julius 22.12.): nebeneinander blieb vom Namen ein
+   Buchstabe. Jetzt steht der Name ueber der Zahl; hochkant drei Chips je
+   Zeile, und die Scheibe gibt Hoehe ab, statt dass die Tasten die zweite
+   Chip-Zeile verdecken. */
+#screen-hunter.hu2.active #hu-liste.viele .hu-chip { padding-left: clamp(8px, 0.9vw, 14px); padding-right: clamp(8px, 0.9vw, 14px); }
+#screen-hunter.hu2.active #hu-liste.viele .hu-chip-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 6px; }
+#screen-hunter.hu2.active #hu-liste.viele .hu-chip-name { font-size: clamp(14px, 2.2vh, 20px); }
+#screen-hunter.hu2.active #hu-liste.viele .hu-chip-ziel { grid-column: 1 / -1; font-size: clamp(24px, 4.4vh, 40px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste.viele .hu-chip-kopf { display: flex; }
+/* 34 Zoll: ab fuenf Spielern lief die Liste oben und unten aus dem Bild,
+   und die grosse Zahl in der Scheibe lag ueber Name und "Jagt …". */
+#screen-hunter.hu2.hu2-ultra.active #hu-liste { min-height: 0; }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste.viele { gap: clamp(4px, 0.8vh, 14px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste.viele .hu-chip { padding-top: clamp(6px, 1vh, 14px); padding-bottom: clamp(6px, 1vh, 14px); gap: 2px; }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste.viele .hu-chip-name { font-size: clamp(24px, 3.6vh, 52px); }
+#screen-hunter.hu2.hu2-ultra.active #hu-liste.viele .hu-chip-ziel { font-size: clamp(40px, 6.4vh, 96px); }
+@media (orientation: portrait) {
+  #screen-hunter.hu2.active .hu-body:has(#hu-liste.viele) { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  #screen-hunter.hu2.active .hu-links:has(#hu-liste.viele) { grid-template-rows: auto minmax(160px, 1fr) auto; min-height: 0; }
+  #screen-hunter.hu2.active .hu-links:has(#hu-liste.viele) .hu-mitte { height: auto; min-height: 0; max-height: min(calc(100vw - 32px), 440px); }
+  #screen-hunter.hu2.active #hu-liste.viele { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Am Handy gibt die Scheibe bei jeder Spielerzahl Hoehe ab, sobald die
+     Chips sonst hinter den Tasten laegen (schon drei brauchen zwei Zeilen). */
+  @media (max-width: 699px) {
+    #screen-hunter.hu2.active .hu-body { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+    #screen-hunter.hu2.active .hu-links { grid-template-rows: auto minmax(160px, 1fr) auto; min-height: 0; }
+    #screen-hunter.hu2.active .hu-links .hu-mitte { height: auto; min-height: 0; max-height: min(calc(100vw - 32px), 440px); }
+  }
+  /* Bis vier Spieler teilen sich die Chips die ganze Breite (auto-fit statt
+     auto-fill: am iPad stand zu zweit "LEN…" in einer 150-px-Spalte). */
+  #screen-hunter.hu2.active #hu-liste:not(.viele) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #screen-hunter.hu2.active #hu-liste.viele .hu-chip { padding-top: 4px; padding-bottom: 4px; }
+}
 #screen-hunter.hu2.active .hu-rechts { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); }
 #screen-hunter.hu2.active .hu-rechts .hu-top { order: 2; }
 #screen-hunter.hu2.active .hu-key { background: var(--t-fl); border: 0; box-shadow: none; color: var(--t-text); border-radius: clamp(10px, 1.4vh, 14px); text-shadow: none; }
@@ -12611,7 +12748,8 @@ html[data-hell="1"].hell-alt #overlay:not(.lz):not(.la) .av.init { color: #fffff
 #screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-name { font-size: clamp(28px, 4.4vh, 64px); }
 #screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-ziel { font-size: clamp(56px, 9vh, 140px); }
 #screen-hunter.hu2.hu2-ultra.active #hu-liste .hu-chip-meta { font-size: clamp(13px, 1.6vh, 22px); }
-#screen-hunter.hu2.hu2-ultra.active .hu-ziel-zahl { font-size: clamp(120px, 22vh, 320px); }
+/* 15vh statt 22vh: die Zahl lag ueber Name und "Jagt …" (Julius 22.12.). */
+#screen-hunter.hu2.hu2-ultra.active .hu-ziel-zahl { font-size: clamp(96px, 15vh, 220px); line-height: 1; }
 #screen-hunter.hu2.hu2-ultra.active #hu-box { display: none; }
 
 /* Liga am Handy hochkant (Julius 2.12.): dieselbe Leiste unten wie im Rest
@@ -27319,7 +27457,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* Hell/dunkel auch in den Spielbildern nach Entwurf (Cricket, RTW,
      Finisher, Kaiwen, Hunter; die Board-Anzeigen bleiben dunkel). */
   function hellZaehlen() { return lzAktiv() || ((S.screen === 'cricket' || S.screen === 'rtw' || (S.screen === 'finisher' && !UI.finFern) || (S.screen === 'kaiwen' && !UI.kwFern) || S.screen === 'hunter') && !!S.game && S.game.kind === S.screen); }
-  var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
+  var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1, tFlachJetzt = 1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
   /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
@@ -27413,6 +27551,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       tz = Math.max(1, Math.min(bw >= 2400 ? 1.8 : 1.5, Math.floor(tz * 100) / 100));
       if (tz !== tZoomJetzt) { tZoomJetzt = tz; de.style.setProperty('--t-zoom', String(tz)); }
     }
+    /* Flache Querformate (34 Zoll im Browserfenster oder mit Windows-
+       Skalierung, Laptops, kleines iPad im Safari-Tab: 521 bis 819 px
+       Hoehe): das X01-Spielbild ist fuer 820 px Hoehe gezeichnet und hat
+       darunter erst ab 520 px (Handy quer) ein eigenes Layout. Dazwischen
+       liefen Karten ueber, der Rahmen der aktiven Karte lag ueber Namen und
+       Feldern (Julius 22.12.). Dort schrumpft das Spielbild im selben Mass
+       (--t-flach, nie ueber 1). Anders als --t-zoom bei jeder Hoehe neu:
+       hier zaehlt jeder Pixel. */
+    var tf = quer && bw >= 700 && bh > 520 && bh < 820 ? Math.max(0.62, Math.floor(bh / 820 * 100) / 100) : 1;
+    if (tf !== tFlachJetzt) { tFlachJetzt = tf; de.style.setProperty('--t-flach', String(tf)); }
     /* WM-Bereich: Statusleiste (Uhr, Akku) im WM-Gruen (Julius 13.12.). */
     var wm = S.screen === 'wm';
     if (de.classList.contains('in-wm') !== wm) { de.classList.toggle('in-wm', wm); statusleisteNeu(); }
@@ -36520,7 +36668,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var titelRw = 'Round the World · ' + (boostAn ? 'Boost' : 'Einfach') + ' · ' + (g.reihe === 'scheibe' ? 'Uhrzeigersinn' : '1 bis 20') + ' · ' + $('rtw-runde').textContent;
     var kopfRw = '<div class="rw2-kopf"><span class="rw2-titel">' + esc(titelRw) + '</span><span class="rw2-titel kurz">RTW · ' + esc($('rtw-runde').textContent) + '</span>' +
       (rekordRw ? '<span class="ck-rekord rw2-rekord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 14H8a5 5 0 0 1-5-5V6h3V3zm0 5H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 9V8zm12 0v1c0 .9-.2 1.7-.4 2.5A3 3 0 0 0 19 9V8h-1z"/></svg>Rekord ' + rekordRw.d + ' Darts · ' + esc(pname(rekordRw.id)) + '</span>' : '') + '</div>';
-    $('rtw-board').innerHTML = kopfRw + '<div class="rw2-spieler-liste" style="--n:' + n + '">' + g.players.map(function (id) {
+    /* rw2-viele (ab 3): Zeilen statt Karten; rw2-sehr (ab 7): knapp, die
+       Liste scrollt hochkant (Julius 22.12.: Zahlen liefen aus den Karten). */
+    $('rtw-board').innerHTML = kopfRw + '<div class="rw2-spieler-liste' + (n > 2 ? ' rw2-viele' : '') + (n > 6 ? ' rw2-sehr' : '') + '" style="--n:' + n + '">' + g.players.map(function (id) {
       var t = st.target[id];
       var fin = st.finished[id];
       var istAkt = id === active;
@@ -36536,6 +36686,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           '<dt>Treffer</dt><dd>' + st.hits[id] + '</dd></dl>' +
         '</div>';
     }).join('') + '</div>' + (active ? '<div class="rw2-unten"><span class="rw2-weg-t">' + esc(pname(active)) + ' · Stationen</span>' + rtwWerteHtml(g, st, active) + '</div>' : '');
+    /* Scrollt die Liste (sehr viele Spieler hochkant), bleibt der Werfer im Bild. */
+    var rwListe = document.querySelector('#rtw-board .rw2-spieler-liste'), rwAkt = rwListe && rwListe.querySelector('.rw2-karte.act');
+    if (rwListe && rwAkt && rwListe.scrollHeight > rwListe.clientHeight + 1) rwListe.scrollTop = Math.max(0, rwAkt.offsetTop - rwListe.offsetTop - (rwListe.clientHeight - rwAkt.offsetHeight) / 2);
 
     $('rtw-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (n < 2 ? 'ist durch' : 'gewinnt')
@@ -37152,6 +37305,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         '<div class="fn2-rechts"><dl class="rw2-werte"><dt>Darts</dt><dd>' + st.darts[id] + '</dd><dt>Aufnahmen</dt><dd>' + st.aufnahmen[id] + '</dd></dl>' + felder + '</div>' +
         '</div>';
     }).join('') + '</div>';
+    /* Scrollt die Liste (viele Spieler hochkant), bleibt der Werfer im Bild. */
+    var fnListe = document.querySelector('#fin-board .fn2-liste'), fnAkt = fnListe && fnListe.querySelector('.fn2-karte.active');
+    if (fnListe && fnAkt && fnListe.scrollHeight > fnListe.clientHeight + 1) fnListe.scrollTop = Math.max(0, fnAkt.offsetTop - fnListe.offsetTop - (fnListe.clientHeight - fnAkt.offsetHeight) / 2);
 
     /* Fernsteuerung: dieselben Karten in Plakatgroesse (fest an ihrem
        Platz), je Spieler der Finish-Weg als Felder, unten die letzten

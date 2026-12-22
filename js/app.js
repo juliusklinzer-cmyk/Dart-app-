@@ -8042,7 +8042,7 @@
   /* Hell/dunkel auch in den Spielbildern nach Entwurf (Cricket, RTW,
      Finisher, Kaiwen, Hunter; die Board-Anzeigen bleiben dunkel). */
   function hellZaehlen() { return lzAktiv() || ((S.screen === 'cricket' || S.screen === 'rtw' || (S.screen === 'finisher' && !UI.finFern) || (S.screen === 'kaiwen' && !UI.kwFern) || S.screen === 'hunter') && !!S.game && S.game.kind === S.screen); }
-  var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1;
+  var tZoomJetzt = 1, tZoomBreite = -1, tZoomHoehe = -1, tFlachJetzt = 1;
   /* Drehen oder Fenstergroesse: die Skalierung (--t-zoom) neu rechnen. */
   window.addEventListener('resize', function () { try { darstellungAnwenden(); } catch (e) { /* vor dem Start */ } });
   /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
@@ -8136,6 +8136,16 @@
       tz = Math.max(1, Math.min(bw >= 2400 ? 1.8 : 1.5, Math.floor(tz * 100) / 100));
       if (tz !== tZoomJetzt) { tZoomJetzt = tz; de.style.setProperty('--t-zoom', String(tz)); }
     }
+    /* Flache Querformate (34 Zoll im Browserfenster oder mit Windows-
+       Skalierung, Laptops, kleines iPad im Safari-Tab: 521 bis 819 px
+       Hoehe): das X01-Spielbild ist fuer 820 px Hoehe gezeichnet und hat
+       darunter erst ab 520 px (Handy quer) ein eigenes Layout. Dazwischen
+       liefen Karten ueber, der Rahmen der aktiven Karte lag ueber Namen und
+       Feldern (Julius 22.12.). Dort schrumpft das Spielbild im selben Mass
+       (--t-flach, nie ueber 1). Anders als --t-zoom bei jeder Hoehe neu:
+       hier zaehlt jeder Pixel. */
+    var tf = quer && bw >= 700 && bh > 520 && bh < 820 ? Math.max(0.62, Math.floor(bh / 820 * 100) / 100) : 1;
+    if (tf !== tFlachJetzt) { tFlachJetzt = tf; de.style.setProperty('--t-flach', String(tf)); }
     /* WM-Bereich: Statusleiste (Uhr, Akku) im WM-Gruen (Julius 13.12.). */
     var wm = S.screen === 'wm';
     if (de.classList.contains('in-wm') !== wm) { de.classList.toggle('in-wm', wm); statusleisteNeu(); }
@@ -17243,7 +17253,9 @@
     var titelRw = 'Round the World · ' + (boostAn ? 'Boost' : 'Einfach') + ' · ' + (g.reihe === 'scheibe' ? 'Uhrzeigersinn' : '1 bis 20') + ' · ' + $('rtw-runde').textContent;
     var kopfRw = '<div class="rw2-kopf"><span class="rw2-titel">' + esc(titelRw) + '</span><span class="rw2-titel kurz">RTW · ' + esc($('rtw-runde').textContent) + '</span>' +
       (rekordRw ? '<span class="ck-rekord rw2-rekord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 14H8a5 5 0 0 1-5-5V6h3V3zm0 5H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 9V8zm12 0v1c0 .9-.2 1.7-.4 2.5A3 3 0 0 0 19 9V8h-1z"/></svg>Rekord ' + rekordRw.d + ' Darts · ' + esc(pname(rekordRw.id)) + '</span>' : '') + '</div>';
-    $('rtw-board').innerHTML = kopfRw + '<div class="rw2-spieler-liste" style="--n:' + n + '">' + g.players.map(function (id) {
+    /* rw2-viele (ab 3): Zeilen statt Karten; rw2-sehr (ab 7): knapp, die
+       Liste scrollt hochkant (Julius 22.12.: Zahlen liefen aus den Karten). */
+    $('rtw-board').innerHTML = kopfRw + '<div class="rw2-spieler-liste' + (n > 2 ? ' rw2-viele' : '') + (n > 6 ? ' rw2-sehr' : '') + '" style="--n:' + n + '">' + g.players.map(function (id) {
       var t = st.target[id];
       var fin = st.finished[id];
       var istAkt = id === active;
@@ -17259,6 +17271,9 @@
           '<dt>Treffer</dt><dd>' + st.hits[id] + '</dd></dl>' +
         '</div>';
     }).join('') + '</div>' + (active ? '<div class="rw2-unten"><span class="rw2-weg-t">' + esc(pname(active)) + ' · Stationen</span>' + rtwWerteHtml(g, st, active) + '</div>' : '');
+    /* Scrollt die Liste (sehr viele Spieler hochkant), bleibt der Werfer im Bild. */
+    var rwListe = document.querySelector('#rtw-board .rw2-spieler-liste'), rwAkt = rwListe && rwListe.querySelector('.rw2-karte.act');
+    if (rwListe && rwAkt && rwListe.scrollHeight > rwListe.clientHeight + 1) rwListe.scrollTop = Math.max(0, rwAkt.offsetTop - rwListe.offsetTop - (rwListe.clientHeight - rwAkt.offsetHeight) / 2);
 
     $('rtw-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (n < 2 ? 'ist durch' : 'gewinnt')
@@ -17875,6 +17890,9 @@
         '<div class="fn2-rechts"><dl class="rw2-werte"><dt>Darts</dt><dd>' + st.darts[id] + '</dd><dt>Aufnahmen</dt><dd>' + st.aufnahmen[id] + '</dd></dl>' + felder + '</div>' +
         '</div>';
     }).join('') + '</div>';
+    /* Scrollt die Liste (viele Spieler hochkant), bleibt der Werfer im Bild. */
+    var fnListe = document.querySelector('#fin-board .fn2-liste'), fnAkt = fnListe && fnListe.querySelector('.fn2-karte.active');
+    if (fnListe && fnAkt && fnListe.scrollHeight > fnListe.clientHeight + 1) fnListe.scrollTop = Math.max(0, fnAkt.offsetTop - fnListe.offsetTop - (fnListe.clientHeight - fnAkt.offsetHeight) / 2);
 
     /* Fernsteuerung: dieselben Karten in Plakatgroesse (fest an ihrem
        Platz), je Spieler der Finish-Weg als Felder, unten die letzten
