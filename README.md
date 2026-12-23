@@ -2540,6 +2540,10 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   `wm_spiel.zu_at` fest; ein später eingetragener Termin öffnet es nicht wieder. Ohne Termin gilt als Schluss der
   früheste Tag der Runde, an dem noch nichts angesetzt ist (Bzzoiro-Tag nur, wenn er so ein Tag ist). Erinnerungen
   gibt es nur für Spiele mit Termin.
+- **Reihenfolge aus dem echten Plan (23.12.):** `termine` ist nur eine Schätzung. Hat Bzzoiro für jedes Spiel eines
+  Tages eine eigene Anwurfzeit an diesem Tag, bestimmt sie Session und Platz (`ordneNachBzzoiro` in
+  `server/lib/wm.mjs`); bei Platzhaltern (alle dieselbe Zeit) oder einem von Hand gesetzten Termin bleibt die Schätzung.
+  Anlass: Am 23.12. standen zwei Abendspiele in `termine` am Nachmittag, sperrten mittags und deckten alle Tipps auf.
 - **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
   `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky, ab dem 22.12. darts1.de). Seit dem 20.12. stehen alle Spiele bis
   zum Finale drin, ab Runde 3 in der Reihenfolge des Turnierbaums (ab dem 23.12. laut Quelle noch änderbar). Ein von Hand in der

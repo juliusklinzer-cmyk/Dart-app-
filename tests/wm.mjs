@@ -129,6 +129,22 @@ async function main() {
     ok(plaetze.length === new Set(plaetze).size, 'kein Platz in einer Session doppelt vergeben');
     const spV = W.baueSpiele(d, new Map([['r2-01', { tag: '2026-12-21', session: 'N', nr: 2 }]]));
     gleich([spV.find((m) => m.id === 'r2-01').tag, spV.find((m) => m.id === 'r2-01').s], ['2026-12-21', 'N'], 'Termin aus der Datenbank geht vor');
+    /* Julius 23.12.: Die Reihenfolge eines Tages kommt aus dem Bzzoiro-Plan, sobald er fuer
+       jedes Spiel eine eigene Zeit hat; die Schaetzung in termine sperrt kein Abendspiel mittags. */
+    {
+      const heute = sp.filter((m) => m.tag === '2026-12-23').sort((x, y) => (x.s === y.s ? x.nr - y.nr : x.s === 'N' ? -1 : 1));
+      const dreh = heute.slice().reverse(), uhr = ['13:45', '14:50', '15:55', '16:40', '20:20', '21:15', '22:15', '23:15'];
+      const bz = (zeiten) => new Map(dreh.map((m, i) => [m.id, { bz_beginn: Date.parse('2026-12-23T' + zeiten[i] + ':00+01:00') }]));
+      const spR = W.baueSpiele(d, bz(uhr)), f = (liste, id) => liste.find((m) => m.id === id);
+      gleich(dreh.map((m) => { const x = f(spR, m.id); return x.s + x.nr; }), ['N1', 'N2', 'N3', 'N4', 'A1', 'A2', 'A3', 'A4'], 'Bzzoiro-Plan mit eigenen Zeiten bestimmt Session und Platz');
+      const spaet = f(spR, dreh[7].id);
+      ok(spaet.start === Date.parse('2026-12-23T23:15:00+01:00') && W.tippOffen(d, spaet, Date.parse('2026-12-23T18:00:00+01:00')), 'laut Schaetzung mittags, laut Plan abends: bis zum Anwurf am Abend tippbar, nicht mittags gesperrt');
+      const spP = W.baueSpiele(d, bz(uhr.map(() => '13:30')));
+      gleich(heute.map((m) => f(spP, m.id).s + f(spP, m.id).nr), heute.map((m) => m.s + m.nr), 'Platzhalter (alle dieselbe Zeit) aendert die Reihenfolge nicht');
+      const zH = bz(uhr); zH.set(dreh[0].id, Object.assign({}, zH.get(dreh[0].id), { tag: '2026-12-23', session: 'A', nr: 4 }));
+      const spH = W.baueSpiele(d, zH);
+      gleich([f(spH, dreh[0].id).s, f(spH, dreh[0].id).nr, f(spH, dreh[1].id).s + f(spH, dreh[1].id).nr], ['A', 4, f(sp, dreh[1].id).s + f(sp, dreh[1].id).nr], 'von Hand gesetzter Termin am Tag: der Bzzoiro-Plan ordnet nichts um');
+    }
     /* Julius 19.12.: alles bis zum Finale tippbar, auch ohne feste Spieler. */
     const frueh = Date.parse('2026-12-20T12:00:00+01:00');
     /* Seit 20.12. haben alle Spiele einen Termin; die Regeln fuer Spiele ohne Termin bleiben

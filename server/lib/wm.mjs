@@ -59,6 +59,36 @@ export function ergebnisGueltig(daten, runde, a, b) {
   return (a === n && b < n) || (b === n && a < n);
 }
 
+/* Reihenfolge eines Spieltags aus dem echten Plan (Julius 23.12.: die
+   geschaetzte Reihenfolge in wm-daten.js war falsch, zwei Abendspiele
+   sperrten mittags und deckten alle Tipps auf). Hat Bzzoiro fuer jedes Spiel
+   des Tages eine eigene Anwurfzeit an diesem Tag, bestimmt sie Session und
+   Platz; die Schaetzung in `termine` gilt nur noch, solange der Plan fehlt
+   oder ein Platzhalter ist (alle Spiele mit derselben Zeit). Von Hand
+   gesetzte Termine in der Datenbank bleiben unberuehrt. */
+function ordneNachBzzoiro(daten, alle, zeilen) {
+  const jeTag = new Map();
+  alle.forEach((m) => {
+    if (m.runde === 'R1' || !m.tag || !m.s) return;
+    if (!jeTag.has(m.tag)) jeTag.set(m.tag, []);
+    jeTag.get(m.tag).push(m);
+  });
+  jeTag.forEach((liste, tag) => {
+    if (liste.some((m) => { const z = zeilen.get(m.id); return !!(z && (z.tag || z.session || z.nr != null || z.zeit)); })) return;
+    const zeiten = liste.map((m) => m.bzBeginn);
+    if (!zeiten.every((z) => Number.isFinite(z) && new Date(z + 3600e3).toISOString().slice(0, 10) === tag)) return;
+    if (new Set(zeiten).size !== zeiten.length) return;
+    const hatN = liste.some((m) => m.s === 'N'), hatA = liste.some((m) => m.s === 'A');
+    const sA = sessionBeginn(daten, tag, 'A');
+    const neu = liste.slice().sort((x, y) => x.bzBeginn - y.bzBeginn)
+      .map((m) => ({ m, s: hatA && (!hatN || (sA != null && m.bzBeginn >= sA - 90 * 60e3)) ? 'A' : 'N' }));
+    /* Nur uebernehmen, wenn die Sessions so voll sind wie geplant. */
+    for (const s of ['N', 'A']) if (neu.filter((x) => x.s === s).length !== liste.filter((m) => m.s === s).length) return;
+    const zaehler = { N: 0, A: 0 };
+    neu.forEach((x) => { x.m.s = x.s; x.m.planS = x.s; x.m.nr = ++zaehler[x.s]; });
+  });
+}
+
 /* Alle Spiele: Runde 1 aus den festen Daten, danach der Turnierbaum.
    zeilen = wm_spiel-Zeilen (Map spiel_id -> Zeile). */
 export function baueSpiele(daten, zeilen) {
@@ -130,6 +160,7 @@ export function baueSpiele(daten, zeilen) {
     }
     vorher = jetzt;
   }
+  ordneNachBzzoiro(daten, alle, zeilen);
   /* Setzplatz auch fuer b in Runde 1 (ungesetzt) */
   /* Tipp-Schluss = Anwurf des einzelnen Spiels (Julius 14.12., ersetzt
      „Beginn der Session“): offizielle Zeit der PDC, sonst Schaetzung
