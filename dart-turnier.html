@@ -13149,6 +13149,20 @@ body.gesperrt .konto-recht { margin-top: 4px; }
   #screen-liga .lg-karussell .lg-plaetze, #screen-liga .lg-karussell .lg-balken { flex: none; }
 }
 
+/* X01 von Hand zu viert am iPad hochkant (23.12.): die Zahl richtet sich nach
+   der Kartenhoehe statt nach dem Bildschirm, sonst liegt sie bei hohem
+   Tastenfeld (Einzel-Darts) auf Namen und Finish-Feldern. Niedrige Karten
+   legen Finish-Weg und Aufnahmen in eine Zeile. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .lz-spiel.lz-hand.lz-n4 .lz-karte { container-type: size; container-name: lzk4; }
+  .lz-spiel.lz-hand.lz-n4 .lz-rest { font-size: clamp(44px, 36cqh, 120px); line-height: 1; }
+  @container lzk4 (max-height: 230px) {
+    .lz-spiel.lz-hand.lz-n4 .lz-weg-zeile { grid-area: 3 / 1 / 4 / 2; justify-content: flex-start; }
+    .lz-spiel.lz-hand.lz-n4 .lz-auf { grid-area: 3 / 2 / 4 / 3; justify-content: flex-end; align-self: center; }
+    .lz-spiel.lz-hand.lz-n4 .lz-feld { font-size: 18px; padding: 4px 6px; }
+  }
+}
+
 /* Reiter "WM" (Darts-WM 2026/27 mit Tippspiel), Entwurf 13.12.2026:
    eigener Bereich in den Farben des WM-Logos: Dunkelgruen, Gruen, Gelb, Weiss
    (Julius 13.12., Version B). Gilt nur in #screen-wm und
