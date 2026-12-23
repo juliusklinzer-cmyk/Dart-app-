@@ -12205,7 +12205,9 @@ html[data-hell="1"] .ad-tag.neu i, html[data-hell="1"] .ad-bahn i.an { backgroun
 #screen-finisher.fn2.active #fin-board .pfelder .fk-auf { font-family: var(--font-body); font-size: 10px; color: var(--t-leise); }
 /* Ab drei Spielern: zwei Spalten wie vorher, je Karte Name und Punkte
    oben, darunter Rest und Weg (Kritik 29.11.: sonst abgeschnitten). */
-#screen-finisher.fn2.active #fin-board.viele .fn2-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+/* min-content statt 0: ab acht Spielern wurden die Zeilen niedriger als die
+   Zahl (unten angeschnitten); jetzt scrollt die Liste, der Werfer bleibt im Bild. */
+#screen-finisher.fn2.active #fin-board.viele .fn2-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); overflow-y: auto; overscroll-behavior: contain; }
 #screen-finisher.fn2.active #fin-board.viele .pcard.fn2-karte { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 8px 14px; }
 #screen-finisher.fn2.active #fin-board.viele .fn2-name { grid-column: 1; grid-row: 1; }
 #screen-finisher.fn2.active #fin-board.viele .fn2-name b { font-size: clamp(15px, 2.6vh, 24px); }
