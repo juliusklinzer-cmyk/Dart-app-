@@ -20,6 +20,8 @@
   var K_STAND = 'okki-wm-stand';
   var K_INTRO = 'okki-wm-intro';
   var K_ERKL = 'okki-wm-erklaert';
+  /* Einmalige Entschuldigung zum falschen Spielplan vom 23.12. (Julius 23.12.); nach dem 27.12. kommt sie nicht mehr. */
+  var K_SORRY = 'okki-wm-sorry-2312', SORRY_BIS = Date.parse('2026-12-28T00:00:00+01:00');
   var K_TON = 'okki-wm-ton';
   var K_HOME = 'okki-wm-home-weg';
   var K_PLATZ = 'okki-wm-platz';
@@ -1137,6 +1139,13 @@
     ['Um den Topf', 'Punkte jagen', 'Platz 1 räumt den Topf ab (minus ' + euro(D.einsatz) + '), Platz 2 kriegt den Einsatz zurück. Wer am Ende oben steht, hat ein Jahr lang recht.',
       '<div class="wm-erkl-bild werte"><b><i>' + D.punkte.exakt + '</i>exakt</b><b><i>' + D.punkte.sieger + '</i>Sieger</b><b><i>+' + D.punkte.halbfinalist + '</i>je HF</b><b><i>+' + D.punkte.weltmeister + '</i>Weltmeister</b></div>']
   ];
+  function htmlSorry() {
+    return '<div class="wm-erkl" role="dialog" aria-modal="true" aria-label="Entschuldigung zum Spielplan vom 23.12."><div class="wm-erkl-karte">' +
+      '<div class="wm-erkl-kopf"><span>In eigener Sache</span></div>' +
+      '<h2>Sorry!</h2><p>Am 23.12. stand der Spielplan in der falschen Reihenfolge: Abendspiele standen am Nachmittag, und zwei Spiele waren zu früh gesperrt. Das ist behoben, Reihenfolge und Uhrzeiten stimmen wieder.</p>' +
+      '<p>Schau bitte kurz, ob deine offenen Tipps passen.</p>' +
+      '<button type="button" class="wm-knopf" data-action="wm-sorry-zu">Alles klar</button></div></div>';
+  }
   function htmlErkl() {
     var i = W.erkl - 1, x = ERKL[i];
     var letzte = i === ERKL.length - 1;
@@ -1180,6 +1189,7 @@
     else if (W.tab === 'regeln') html += htmlRegeln();
     else html += htmlPlan();
     if (W.erkl) html += htmlErkl();
+    else if (W.sorry && W.stand && W.stand.ich && W.stand.ich.dabei) html += htmlSorry();
     var tageScroll = $('wm-tage') ? $('wm-tage').scrollLeft : null;
     box.innerHTML = html;
     var leiste = $('wm-tage');
@@ -1245,6 +1255,7 @@
       if (liveSpiele().length || Date.now() - W.geladenAm >= TAKT) laden(true);
     }, 20000);
     if (lies(K_ERKL) !== '1' && !W.erkl) W.erkl = 1;
+    W.sorry = !W.erkl && lies(K_ERKL) === '1' && lies(K_SORRY) !== '1' && Date.now() < SORRY_BIS;
   }
   function kontoWarten(n) {
     if (!W.aktiv || n > 60 || W.quelle === 'server') return;
@@ -1422,6 +1433,7 @@
       case 'wm-intro-nochmal': intro(el, true); break;
       case 'wm-erkl-nochmal': W.einst = false; W.erkl = 1; zeichnen(); break;
       case 'wm-erkl-weiter': W.erkl++; zeichnen(); break;
+      case 'wm-sorry-zu': W.sorry = false; schreib(K_SORRY, '1'); zeichnen(); break;
       case 'wm-erkl-zu': W.erkl = 0; schreib(K_ERKL, '1'); zeichnen(); break;
       case 'wm-erkl-dabei': W.erkl = 0; schreib(K_ERKL, '1'); W.tab = 'tipp'; aktion('wm-dabei', el); break;
       case 'wm-meldung-zu': W.meldung = ''; zeichnen(); break;
