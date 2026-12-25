@@ -147,6 +147,11 @@ Browser zugeschnitten und als Profilbild gespeichert, sonst geht nichts an den S
   läuft nur nach Freischalten mit `?autodarts=an` (localStorage `dart-autodarts-v1`),
   und es geht kein fremder Server mit. Nach dem Livegang braucht die Erklärung
   höchstens einen Satz, wenn die Brücke selbst eine Cloud anspricht (bisher nicht).
+- Autodarts am Tablet (25.12.2026, nur nach „Einrichten“ am PC): Die Brücke schickt erkannte
+  Darts, den Zustand von Autodarts und einmal den Rechnernamen an unseren Server, der sie an das
+  Tablet desselben Kontos weiterreicht. Gespeichert wird nur die Kopplung (`autodarts_boards`:
+  Konto, Rechnername, Hash des Schlüssels), Würfe nicht. Sie verschwindet mit „Trennen“ und mit
+  dem Konto.
 - `server/lib/liga-gesamt.mjs` und `liga.html`: Die ganze Liga-Webseite wird
   importiert, **inkl. Teamcaptains, Telefon und Adresse je Team**, nur für Angemeldete.
   Abschnitt „Liga-Import“ der Erklärung ist allgemein formuliert und deckt das ab.

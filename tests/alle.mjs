@@ -27,6 +27,7 @@ const SCHRITTE = [
   { name: 'Mitteilungen', skript: 'tests/mitteilungen.mjs' },
   { name: 'Browser: index.html', skript: 'tests/e2e.mjs' },
   { name: 'Autodarts-Brücke', skript: 'tests/autodarts.mjs' },
+  { name: 'Autodarts am Tablet', skript: 'tests/autodarts-tablet.mjs' },
   { name: 'Einzeldatei bauen', skript: 'build-single.mjs' },
   { name: 'Browser: dart-turnier.html', skript: 'tests/e2e.mjs', env: { TARGET: 'dart-turnier.html' } },
   { name: 'Server-API', skript: 'tests/api.mjs' },

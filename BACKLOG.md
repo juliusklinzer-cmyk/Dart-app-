@@ -7,6 +7,8 @@
 
 ## Wartet auf Julius
 
+- [ ] DRT-162 Autodarts am Tablet am echten Board prüfen (nach dem Deploy): neue Brücke 1.5.0 laden, am PC Einstellungen › Autodarts › „Auf dem Tablet spielen“ einrichten, am iPad „Hier zählen“, ein Leg werfen, Deckel zu und noch ein Leg. Kommt jeder Dart ohne spürbare Verzögerung? Danach am Büro-PC ohne Kopplung kurz prüfen, dass alles wie vorher läuft · von:Claude · am:2026-12-25
+
 - [ ] DRT-160 Nach v315 am 34-Zoll-Schirm so wie am 22.12. (gleiches Fenster, gleiche Skalierung) ein 501 zu dritt starten und schauen, ob Rahmen und Zahlen jetzt sauber stehen; wenn nicht, bitte ein Bildschirmfoto und die Fenstergröße schicken. Am iPad einmal Finisher zu viert (hoch und quer): Punkte-Kreise da, Finish-Weg lesbar? · von:Claude · am:2026-12-23
 
 - [ ] DRT-139 Fernzugriff auf den Dart-PC für Claude (SSH im Heimnetz): am Dart-PC PowerShell als Administrator öffnen und die vier Befehle aus dem Chat vom 07.12. ausführen (OpenSSH-Server installieren und starten, Schlüssel der Workstation eintragen, nur das Heimnetz zulassen). Danach Claude den Windows-Benutzernamen (`whoami`) und die Adresse (`ipconfig`, IPv4) oder den Rechnernamen (`hostname`) nennen · von:Claude · am:2026-12-07

@@ -19,6 +19,7 @@ import { sendJson, sendFehler, leseCookies, leseJson, clientIp, HttpFehler, MAX_
 import { istAdresse, adresse } from './lib/mail.mjs';
 import { erstelleMitteilungen, THEMEN, KANAELE } from './lib/mitteilungen.mjs';
 import { wmRouten } from './lib/wm-api.mjs';
+import { autodartsRouten } from './lib/autodarts-funk.mjs';
 import { neueAnmeldungMelden } from './lib/wm-mail.mjs';
 import { ladeWmDaten } from './lib/wm.mjs';
 
@@ -3404,6 +3405,7 @@ export function createApi(db, config) {
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '\\/anfrage$'), onlineAnfrage],
     ['POST', new RegExp('^\\/api\\/online\\/runde\\/' + TID + '$'), onlineLobbyAendern],
     ...wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer: config.mailer, push: config.push, appUrl: config.appUrl }),
+    ...autodartsRouten({ db, config, verlangeNutzer, pruefeHerkunft }),
     ['POST', /^\/api\/live$/, liveAnlegen],
     ['GET', /^\/api\/live$/, liveListe],
     ['GET', new RegExp('^\\/api\\/live\\/' + TID + '$'), liveHolen],

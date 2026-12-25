@@ -24185,7 +24185,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       /* Wer im Online-Spiel auf den anderen wartet, legt das Handy weg: der
          Bildschirm bleibt an (sonst kein Abgleich, kein Klopfen, keine
          Feier), und die Audio-Sitzung wird offen gehalten. */
-      wachHalten(liveSichtbar || !!(ligaTagVon(UI.overlay) && S.ligaTag.platz));
+      /* Zaehlt Autodarts ueber den Server mit, tippt niemand aufs Tablet:
+         ohne die Sperre ginge es mitten im Leg aus. */
+      var adFern = autodartsAn() && !!window.DartAutodarts.status && !!window.DartAutodarts.status().board && (!!SPIEL_SCREENS[S.screen] || S.screen === 'bulloff');
+      wachHalten(liveSichtbar || adFern || !!(ligaTagVon(UI.overlay) && S.ligaTag.platz));
       if (window.DartSound && window.DartSound.halten) window.DartSound.halten(liveSichtbar && tonAn());
       tonKnopf(liveSichtbar);
       var lst = window.DartSync.live.status();
@@ -28065,7 +28068,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return '<li class="' + kl + '"><i aria-hidden="true">' + (x.ok ? '✓' : i + 1) + '</i><span class="ei-zt"><b>' + esc(x.text) + '</b><small>' + esc(x.mehr) + '</small></span></li>';
     }).join('') + '</ol>';
     var info = '<details class="ei-ad-info"' + (st.verbunden ? '' : ' open') + '><summary>Was du brauchst und wie es läuft</summary><ul>' +
-      '<li>Einen Windows- oder Linux-PC an der Scheibe, an dem die Kameras hängen. iPad oder Handy allein reichen nicht, die App läuft dann auf diesem PC.</li>' +
+      '<li>Einen Windows- oder Linux-PC an der Scheibe, an dem die Kameras hängen. iPad oder Handy allein reichen nicht. Gezählt wird am PC oder, nach dem Koppeln, auf deinem Tablet.</li>' +
       '<li>Autodarts Desktop auf diesem PC (von autodarts.io), Kameras kalibriert.</li>' +
       '<li>Die Autodarts-Brücke auf demselben PC. Sie reicht jeden erkannten Dart an die App weiter. Ohne sie kommt nichts an.</li>' +
       '<li>Ist Autodarts an, zählt jedes Spiel an diesem Gerät über die Kameras. Von Hand wird nur noch korrigiert.</li>' +
@@ -28093,9 +28096,31 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           '<li>Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk: Zulassen.</li></ol>' +
         '<p class="ei-klein">Linux: <a href="' + esc(dl('autodarts-bruecke.mjs')) + '" download>autodarts-bruecke.mjs</a> laden und mit Node.js starten: <code>node autodarts-bruecke.mjs</code></p>' +
       '</div>';
-    var nichtPc = st.pc || st.an ? '' :
-      '<div class="ei-ad-lage gelb"><i aria-hidden="true"></i><span class="ei-zt"><b>Nur am PC an der Scheibe</b>' +
-        '<small>Autodarts läuft auf einem Windows- oder Linux-PC. Öffne die App dort und richte es da ein. Auf diesem Gerät geht es nicht.</small></span></div>';
+    /* Am Tablet zaehlen (25.12.), zweiter Weg neben dem Bildschirm am PC:
+       am PC koppeln, am Tablet die Scheibe waehlen. */
+    var ichDa = !!(window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer());
+    var kop = st.kopplung;
+    var tabletZeile = !st.verbunden || st.board ? '' : !kop
+      ? eiZeile('Auf dem Tablet spielen', 'Geht mit der neuen Brücke 1.5.0. Fenster der alten schließen, die neue laden und doppelklicken.',
+          '<a class="ei-knopf" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Herunterladen</a>')
+      : eiZeile('Auf dem Tablet spielen', st.kopplungFehler || (kop.an
+          ? (kop.online ? 'Verbunden. Am Tablet mit demselben Konto anmelden, dann Einstellungen › Autodarts und dort „Hier zählen“. ' : 'Eingerichtet, gerade keine Verbindung zum Server. ') +
+            'Zum Zuklappen: in Windows „Beim Zuklappen: Nichts unternehmen“ und Energie sparen „Nie“ einstellen, Laptop am Strom lassen.'
+          : ichDa ? 'Der PC kann zu bleiben, gezählt wird auf dem Tablet. Beide Geräte brauchen Internet und dasselbe Konto.' : 'Dafür musst du angemeldet sein.'),
+          '<button type="button" class="ei-knopf" data-action="ei-ad-koppeln"' + (st.kopplungLaeuft || (!kop.an && !ichDa) ? ' disabled' : '') + '>' + (kop.an ? 'Trennen' : 'Einrichten') + '</button>');
+    var andere = (st.boards || []).filter(function (b) { return !(kop && kop.an && kop.id === b.id); });
+    /* Die gewaehlte Scheibe steht immer da, auch abgemeldet oder ohne Netz -
+       sonst kaeme man nicht mehr von ihr weg. */
+    if (st.board && !andere.some(function (b) { return b.id === st.board.id; })) andere.unshift({ id: st.board.id, name: st.board.name, da: false });
+    var boardsHtml = !andere.length ? '' : '<div class="ei-ad-boards">' + andere.map(function (b) {
+      var hier = !!st.board && st.board.id === b.id && st.an;
+      return eiZeile('Scheibe an ' + b.name, hier ? (st.abgeloest ? 'Zählt gerade auf einem anderen Gerät.' : 'Zählt auf diesem Gerät. Der PC kann zu bleiben.') : b.da ? 'Bereit. Zählt dann auf diesem Gerät.' : 'Der PC ist gerade nicht verbunden.',
+        (hier ? (st.abgeloest ? '<button type="button" class="ei-knopf ei-voll" data-action="ei-ad-nehmen">Hier übernehmen</button>' : '') + '<button type="button" class="ei-knopf" data-action="ei-ad-board-weg">Ausschalten</button>'
+          : '<button type="button" class="ei-knopf ei-voll" data-action="ei-ad-board" data-id="' + esc(b.id) + '">Hier zählen</button>' + (st.pc && st.board ? '<button type="button" class="ei-knopf" data-action="ei-ad-board-weg">Wieder dieser PC</button>' : '') + '<button type="button" class="ei-knopf" data-action="ei-ad-board-loeschen" data-id="' + esc(b.id) + '" aria-label="Kopplung mit ' + esc(b.name) + ' entfernen">Entfernen</button>'));
+    }).join('') + '</div>';
+    var nichtPc = st.pc || st.an || andere.length ? '' :
+      '<div class="ei-ad-lage gelb"><i aria-hidden="true"></i><span class="ei-zt"><b>Erst am PC an der Scheibe einrichten</b>' +
+        '<small>Autodarts läuft auf einem Windows- oder Linux-PC. Öffne die App dort, richte es ein und tippe bei „Auf dem Tablet spielen“ auf „Einrichten“. Danach kannst du hier mit demselben Konto zählen.</small></span></div>';
     var au = st.autostart;
     var autostartZeile = au && au.moeglich
       ? eiZeile('Mit Windows starten', st.autostartFehler || (au.an ? 'Die Brücke startet nach dem Anmelden von selbst, klein unten in der Taskleiste.' : 'Sonst die Brücke vor jedem Spielabend von Hand starten.'),
@@ -28118,10 +28143,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           '<div class="ei-formular"><label class="ei-feld"><span>Adresse</span><input class="ei-input" type="url" data-role="ei-ad-adresse" value="' + esc(a.wert) + '" spellcheck="false" autocomplete="off" autocapitalize="off"></label>' +
           '<div class="ei-knoepfe"><button type="button" class="ei-knopf" data-action="ei-ad-adresse-zu">Abbrechen</button><button type="button" class="ei-knopf ei-voll" data-action="ei-ad-adresse-ok">Verbinden</button></div></div></div>'
       : eiZeile('Adresse der Brücke', 'Nur ändern, wenn die Brücke auf einem anderen Rechner läuft', '<span class="ei-wert">' + esc(String(st.adresse || '').replace(/^https?:\/\//, '')) + '</span>' + eiLink('ei-ad-adresse', 'Ändern'));
+    /* Dieses Geraet hoert eine gekoppelte Scheibe: Bruecke, Schritte und
+       Adresse gehoeren zum PC, hier zaehlt nur der Zustand. */
+    if (st.board || (!st.pc && andere.length)) {
+      return einstKopf('Autodarts', 'Der PC an der Scheibe erkennt die Darts, dieses Gerät zählt.') +
+        '<div class="ei-ad"><div class="ei-ad-links">' + (st.board ? '<div class="ei-ad-lage ' + (st.lage.farbe || 'gelb') + '"><i aria-hidden="true"></i><span class="ei-zt"><b>' + esc(st.lage.text) + '</b><small>' +
+          esc(st.lage.mehr || (st.an ? 'Jedes Spiel auf diesem Gerät zählt über die Kameras.' : 'Hier ausgeschaltet.')) + '</small></span><span class="ei-ad-schritt">' + (st.an ? 'an' : 'aus') + '</span></div>' : '') +
+          (st.boardsFehler ? '<p class="ei-klein">' + esc(st.boardsFehler) + '</p>' : '') +
+          (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
+        '<div class="ei-ad-rechts">' + boardsHtml + steuerZeile + '</div></div>';
+    }
     return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
       '<div class="ei-ad">' +
         '<div class="ei-ad-links">' + nichtPc + (nichtPc ? '' : status) + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + download + info + anZeile + steuerZeile + autostartZeile + adresse + '</div>' +
+        '<div class="ei-ad-rechts">' + download + info + anZeile + tabletZeile + boardsHtml + steuerZeile + autostartZeile + adresse + '</div>' +
       '</div>';
   }
 
@@ -45021,6 +45056,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if (adS && adS.autostart && window.DartAutodarts.autostartSetzen) window.DartAutodarts.autostartSetzen(!adS.autostart.an, render);
         break;
       }
+      case 'ei-ad-koppeln': {
+        var adK = window.DartAutodarts, adKs = adK && adK.status ? adK.status() : null;
+        if (adKs && adKs.kopplung) adK.koppeln(!adKs.kopplung.an, render);
+        break;
+      }
+      case 'ei-ad-board': window.DartAutodarts.boardWaehlen(el.getAttribute('data-id')); render(); break;
+      case 'ei-ad-board-weg': window.DartAutodarts.boardWeg(); render(); break;
+      case 'ei-ad-board-loeschen': window.DartAutodarts.boardLoeschen(el.getAttribute('data-id')); break;
+      case 'ei-ad-nehmen': window.DartAutodarts.uebernehmen(); render(); break;
       case 'ei-ad-steuern':
         if (window.DartAutodarts && window.DartAutodarts.steuern) window.DartAutodarts.steuern(el.getAttribute('data-befehl'));
         break;

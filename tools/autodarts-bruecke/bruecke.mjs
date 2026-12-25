@@ -37,15 +37,21 @@
  *
  * Seit 1.2.0: GET /autostart { moeglich, an }, POST /autostart?an=1|0 schaltet
  * "Mit Windows starten" (nur die EXE unter Windows, nur von erlaubter Herkunft).
+ *
+ * Seit 1.5.0: Kopplung mit einem Konto (POST /koppeln, aus der App). Dann gehen
+ * dieselben Ereignisse zusaetzlich an unseren Server, und ein Tablet im selben
+ * Konto zaehlt mit (server/lib/autodarts-funk.mjs). Ohne Kopplung spricht die
+ * Bruecke mit keinem Server; der Weg ueber 127.0.0.1 bleibt immer derselbe.
  */
 import http from 'node:http';
 import readline from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 /* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
    Windows beim Anmelden starten kann. */
 const IST_EXE = false;
@@ -291,6 +297,7 @@ function senden(typ, daten) {
   const text = 'event: ' + typ + '\nid: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n';
   puffer.push({ seq: ev.seq, text }); if (puffer.length > 200) puffer.shift();
   for (const res of hoerer) res.write(text);
+  funkEreignis(typ, ev);
   if (typ !== 'status') log(typ, daten.label || '', daten.nr ? '(' + daten.nr + '. Dart)' : '', daten.anzahl ? daten.anzahl + ' Darts' : '');
 }
 function statusSetzen(neu) {
@@ -328,7 +335,7 @@ const server = http.createServer((req, res) => {
   if (pfad === '/ereignisse') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write('retry: 1000\n');
-    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, steuern: Object.keys(BEFEHLE), quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler, autostart: autostartInfo() }) + '\n\n');
+    res.write('event: hallo\ndata: ' + JSON.stringify({ seq, version: VERSION, steuern: Object.keys(BEFEHLE), quelle: DEMO ? 'demo' : QUELLE, verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler, autostart: autostartInfo(), kopplung: kopplungInfo() }) + '\n\n');
     /* Neuverbindung: was seit der zuletzt gesehenen Nummer kam, nachliefern
        (die App verwirft per Laufnummer, was sie schon hat). */
     const seit = Number(req.headers['last-event-id']);
@@ -351,6 +358,26 @@ const server = http.createServer((req, res) => {
         json(200, autostartInfo());
       })
       .catch((e) => json(400, Object.assign(autostartInfo(), { fehler: String(e.message || e) })));
+    return;
+  }
+  if (pfad === '/koppeln') {
+    const json = (code, daten) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(daten)); };
+    if (req.method === 'GET') { json(200, kopplungInfo()); return; }
+    if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+    /* Nur aus der App. Der Server ist immer der, von dem die App kommt. */
+    if (!req.headers.origin) { res.writeHead(403); res.end('Herkunft fehlt'); return; }
+    let roh = '';
+    req.setEncoding('utf8');
+    req.on('data', (c) => { roh += c; if (roh.length > 4000) req.destroy(); });
+    req.on('end', () => {
+      let d = null;
+      try { d = JSON.parse(roh); } catch (e) { /* unten */ }
+      if (d && d.weg === true) { entkoppeln(true).then(() => json(200, kopplungInfo())); return; }
+      if (!d || !/^ad_[0-9a-f]{18}$/.test(d.id) || !/^[\w-]{20,100}$/.test(d.token)) { json(400, Object.assign(kopplungInfo(), { fehler: 'Die Kopplung ist unvollständig.' })); return; }
+      koppeln({ server: req.headers.origin, id: d.id, token: d.token, name: String(d.name || '').slice(0, 40) })
+        .then(() => json(200, kopplungInfo()))
+        .catch((e) => json(400, Object.assign(kopplungInfo(), { fehler: 'Konnte die Kopplung nicht speichern (' + (e.code || e.message) + ').' })));
+    });
     return;
   }
   if (pfad === '/steuern') {
@@ -378,6 +405,7 @@ const server = http.createServer((req, res) => {
         ? '<form method="post" action="/autostart?an=' + (autostartAn ? '0' : '1') + '&amp;zurueck=1"><p>Mit Windows starten: <b>' + (autostartAn ? 'an' : 'aus') + '</b> ' +
           '<button style="font:inherit;padding:8px 14px;min-height:44px">' + (autostartAn ? 'Ausschalten' : 'Einschalten') + '</button></p></form>'
         : '') +
+      '<p>Tablet-Kopplung: ' + (kopplung ? (funkOnline ? 'verbunden' : 'keine Verbindung zum Server') : 'aus') + '</p>' +
       '<p><a style="color:#f66" href="/status">Status als JSON</a></p></body>');
     return;
   }
@@ -415,6 +443,149 @@ async function steuern(befehl) {
   if (befehl === 'reset') verfolger.zurueckgesetzt();
   return { ok: true, befehl };
 }
+
+/* ---------- Kopplung: Wuerfe ueber den Server an ein Tablet (ab 1.5.0) ----------
+   Ein Strom vom Server (Befehle), einzelne POSTs hin (Ereignisse, dazu ein
+   Lebenszeichen: alle 5 s, solange ein Tablet zuhoert, sonst alle 40 s). Faellt das Netz aus, warten die Ereignisse kurz;
+   was aelter als 45 s ist, geht nicht mehr raus - der Spieler hat es dann von
+   Hand eingetragen. Er bekommt stattdessen "verpasst". */
+const LAUF = crypto.randomBytes(6).toString('hex');
+const FUNK_ALT_MS = 45000;
+let kopplung = null;          // { server, id, token, name }
+let funkOnline = false;
+let funkSchlange = [];        // { typ, ev, at }
+let funkAntworten = [];
+let funkSendet = false, funkNochmal = false;
+let funkStromAbbruch = null, funkTimer = null, funkSendeTimer = null;
+let funkVersuch = 0, funkHoert = false, funkGemeldet = 0;
+
+function kopplungDatei() {
+  const eigene = arg('kopplung', '');
+  if (typeof eigene === 'string' && eigene) return eigene;
+  return process.platform === 'win32' ? path.join(installOrdner(), 'kopplung.json') : path.join(os.homedir(), '.config', 'autodarts-bruecke', 'kopplung.json');
+}
+function kopplungInfo() {
+  return { moeglich: true, an: !!kopplung, id: kopplung ? kopplung.id : '', name: kopplung ? kopplung.name : '', online: funkOnline, rechner: os.hostname() };
+}
+function kopplungMelden() {
+  const text = 'event: kopplung\ndata: ' + JSON.stringify(kopplungInfo()) + '\n\n';
+  for (const res of hoerer) res.write(text);
+}
+function funkOnlineSetzen(an) {
+  if (funkOnline === an) return;
+  funkOnline = an;
+  log(an ? 'Tablet-Kopplung: mit dem Server verbunden' : 'Tablet-Kopplung: keine Verbindung zum Server');
+  kopplungMelden();
+}
+function kopplungLaden() {
+  try {
+    const k = JSON.parse(fs.readFileSync(kopplungDatei(), 'utf8'));
+    if (k && HERKUNFT.has(k.server) && k.id && k.token) kopplung = { server: k.server, id: k.id, token: k.token, name: String(k.name || '') };
+  } catch (e) { /* nicht gekoppelt */ }
+  if (kopplung) funkVerbinden();
+}
+async function koppeln(k) {
+  /* Schon gekoppelt (anderes Konto, neu eingerichtet): die alte abmelden. */
+  if (kopplung) await entkoppeln(true);
+  fs.mkdirSync(path.dirname(kopplungDatei()), { recursive: true });
+  fs.writeFileSync(kopplungDatei(), JSON.stringify(k), { mode: 0o600 });
+  kopplung = k;
+  log('Tablet-Kopplung: eingerichtet');
+  kopplungMelden();
+  funkVerbinden();
+}
+async function entkoppeln(serverAuch) {
+  const k = kopplung;
+  if (!k) return;
+  kopplung = null; funkOnline = false; funkSchlange = []; funkAntworten = [];
+  clearTimeout(funkTimer); clearTimeout(funkSendeTimer); funkTimer = funkSendeTimer = null;
+  if (funkStromAbbruch) funkStromAbbruch.abort();
+  try { fs.unlinkSync(kopplungDatei()); } catch (e) { /* schon weg */ }
+  log('Tablet-Kopplung: getrennt');
+  kopplungMelden();
+  if (serverAuch) try { await fetch(k.server + '/api/autodarts/bruecke', { method: 'DELETE', headers: { Authorization: 'Bearer ' + k.token }, signal: AbortSignal.timeout(5000) }); } catch (e) { /* der Server raeumt es beim naechsten Mal */ }
+}
+function funkEreignis(typ, ev) {
+  if (!kopplung) return;
+  funkSchlange.push({ typ, ev, at: Date.now() });
+  if (funkSchlange.length > 200) funkSchlange.shift();
+  funkSenden();
+}
+/* Zu alte Ereignisse raus, dafuer eines, das ihre Zahl nennt. */
+export function funkAussieben(liste, jetzt) {
+  const alt = liste.filter((x) => jetzt - x.at > FUNK_ALT_MS);
+  if (!alt.length) return liste;
+  const darts = alt.reduce((n, x) => n + (x.typ === 'dart' ? 1 : x.typ === 'verpasst' ? x.ev.anzahl : 0), 0);
+  const rest = liste.filter((x) => jetzt - x.at <= FUNK_ALT_MS);
+  return darts ? [{ typ: 'verpasst', ev: { seq: alt[alt.length - 1].ev.seq, anzahl: darts }, at: jetzt }].concat(rest) : rest;
+}
+async function funkSenden() {
+  if (!kopplung || funkSendeTimer) return;
+  if (funkSendet) { funkNochmal = true; return; }
+  funkSendet = true; funkNochmal = false;
+  const k = kopplung;
+  funkSchlange = funkAussieben(funkSchlange, Date.now());
+  const paket = funkSchlange.slice(), antworten = funkAntworten.slice();
+  let ok = false;
+  try {
+    const r = await fetch(k.server + '/api/autodarts/bruecke', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k.token }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ lauf: LAUF, seq, jetzt: Date.now(), version: VERSION, zustand: { verbunden: zustand.verbunden, board: zustand.board, fehler: zustand.fehler },
+        ereignisse: paket.map((x) => Object.assign({}, x.ev, { typ: x.typ, zeit: x.at })), antworten })
+    });
+    const a = await r.json().catch(() => null);
+    ok = r.ok;
+    if (ok) { funkHoert = !!(a && a.hoert); funkGemeldet = Date.now(); }
+    if (r.status === 401 && kopplung === k) { log('Tablet-Kopplung: gilt nicht mehr'); await entkoppeln(false); }
+  } catch (e) { /* kein Netz */ }
+  funkSendet = false;
+  if (kopplung !== k) { if (kopplung) funkSenden(); return; }
+  if (ok) {
+    funkSchlange = funkSchlange.filter((x) => !paket.includes(x));
+    funkAntworten = funkAntworten.filter((x) => !antworten.includes(x));
+    if (funkNochmal || funkSchlange.length || funkAntworten.length) funkSenden();
+  } else {
+    funkSendeTimer = setTimeout(() => { funkSendeTimer = null; funkSenden(); }, 1500);
+  }
+}
+async function funkVerbinden() {
+  const k = kopplung;
+  if (!k) return;
+  const ab = new AbortController();
+  funkStromAbbruch = ab;
+  let wache = setTimeout(() => ab.abort(), 15000);
+  try {
+    const r = await fetch(k.server + '/api/autodarts/bruecke', { headers: { Authorization: 'Bearer ' + k.token, Accept: 'text/event-stream' }, signal: ab.signal });
+    if (r.status === 401) { if (kopplung === k) { log('Tablet-Kopplung: gilt nicht mehr'); await entkoppeln(false); } return; }
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const dec = new TextDecoder();
+    let rest = '';
+    for await (const stueck of r.body) {
+      /* Der Server meldet sich alle 5 s; Stille heisst: Verbindung tot. */
+      clearTimeout(wache); wache = setTimeout(() => ab.abort(), 20000);
+      rest += dec.decode(stueck, { stream: true });
+      let i;
+      while ((i = rest.indexOf('\n\n')) >= 0) {
+        const block = rest.slice(0, i); rest = rest.slice(i + 2);
+        const typ = (/^event: (.*)$/m.exec(block) || [])[1];
+        if (typ === 'bereit') { funkVersuch = 0; funkOnlineSetzen(true); funkSenden(); }
+        if (typ === 'wach') { funkHoert = true; funkSenden(); }
+        if (typ === 'getrennt') { if (kopplung === k) await entkoppeln(false); return; }
+        if (typ === 'befehl') {
+          let d = null;
+          try { d = JSON.parse((/^data: (.*)$/m.exec(block) || [])[1]); } catch (e) { continue; }
+          (DEMO ? Promise.resolve({ ok: true }) : steuern(d.befehl)).catch((e) => ({ ok: false, fehler: String(e.message || e) }))
+            .then((a) => { funkAntworten.push({ nr: d.nr, ok: a.ok, fehler: a.fehler }); funkSenden(); });
+        }
+      }
+    }
+  } catch (e) { /* unten neu */ } finally { clearTimeout(wache); }
+  if (kopplung !== k) return;
+  funkOnlineSetzen(false);
+  funkVersuch++;
+  funkTimer = setTimeout(funkVerbinden, Math.min(20000, 1000 * Math.pow(2, Math.min(5, funkVersuch - 1))));
+}
+setInterval(() => { if (kopplung && funkOnline && Date.now() - funkGemeldet >= (funkHoert ? 4500 : 40000)) funkSenden(); }, 2500).unref();
 
 /* ---------- Quelle: Board Manager abfragen ---------- */
 const verfolger = erstelleVerfolger(senden);
@@ -506,6 +677,7 @@ if (process.env.AD_BRUECKE_NICHT_STARTEN !== '1') {
     console.log('Autodarts-Brücke ' + VERSION + ' auf http://127.0.0.1:' + PORT + (DEMO ? ' (Demo)' : ', Quelle ' + QUELLE));
     if (IST_EXE && !DEMO) console.log('Dieses Fenster offen lassen, solange gespielt wird.');
     if (DEMO) demo(); else { abfragen(); setInterval(abfragen, TAKT); }
+    kopplungLaden();
     autostartBeimStart().catch(() => {});
   });
 }
