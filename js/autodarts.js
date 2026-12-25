@@ -15,6 +15,11 @@
  * Werden die Darts gezogen, bevor drei erkannt waren, fuellt die App die
  * Aufnahme mit Fehlwuerfen auf. Jedes Ereignis traegt eine Laufnummer der
  * Bruecke; doppelt Ankommendes (Neuverbindung) wird verworfen.
+ *
+ * Zweiter Weg seit 25.12.2026, als Option: am Tablet zaehlen, der PC an der
+ * Scheibe bleibt zu. Dort ist die Bruecke mit dem Konto gekoppelt und schickt
+ * dieselben Ereignisse an unseren Server; dieses Geraet hoert sie von dort
+ * (cfg.board, server/lib/autodarts-funk.mjs). Alles ab dem Strom ist gleich.
  */
 (function () {
   'use strict';
@@ -46,6 +51,19 @@
   var autostartFehler = '';
   var steuerBar = [];        // Befehle, die die Bruecke an Autodarts weiterreicht (ab 1.3.0)
   var steuerLaeuft = '';     // gerade gesendeter Befehl
+  var kopplung = null;       // Bruecke am selben PC: mit einem Konto gekoppelt? (ab 1.5.0)
+  var kopplungFehler = '', kopplungLaeuft = false;
+  var brueckeDa = true;      // ueber den Server: ist der PC an der Scheibe da?
+  var abgeloest = false;     // ein anderes Geraet zaehlt gerade
+  var lauf = '';             // Kennung des Bruecken-Starts (nur ueber den Server)
+  var boards = null;         // gekoppelte Scheiben des Kontos, null = noch nicht geholt
+  var boardsFehler = '', boardsLaeuft = false, boardsZeit = 0;
+  var funkVersuch = 0;
+  var nehmen = '';           // Einmal-Nummer: dieses Geraet uebernimmt das Zaehlen (nur nach einem Tipp)
+  var gehoert = 0;           // wann zuletzt etwas vom Server kam
+  var versatz = null;        // eigene Uhr minus Uhr des Servers
+  var handZeit = 0, handSig = '';   // wann die Aufnahme zuletzt ohne Autodarts weiterging
+  function zufall() { return Math.random().toString(36).slice(2, 12) + Date.now().toString(36); }
   /* Autodarts Desktop gibt es nur fuer Windows und Linux. Am iPad, iPhone
      oder Mac sucht die Einrichtung deshalb gar nicht erst nach der Bruecke
      (DRT-115), sie sagt nur, dass es den PC an der Scheibe braucht. */
@@ -57,8 +75,10 @@
   function laden() {
     try {
       var z = JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}');
-      return { frei: !!z.frei, an: !!z.an, geprueft: !!z.geprueft || !!z.an, adresse: typeof z.adresse === 'string' && z.adresse ? z.adresse : VORGABE };
-    } catch (e) { return { frei: false, an: false, geprueft: false, adresse: VORGABE }; }
+      return { frei: !!z.frei, an: !!z.an, geprueft: !!z.geprueft || (!!z.an && !z.board), adresse: typeof z.adresse === 'string' && z.adresse ? z.adresse : VORGABE,
+        board: z.board && /^ad_[0-9a-f]{18}$/.test(z.board.id) ? { id: z.board.id, name: String(z.board.name || '') } : null,
+        geraet: typeof z.geraet === 'string' ? z.geraet : '' };
+    } catch (e) { return { frei: false, an: false, geprueft: false, adresse: VORGABE, board: null, geraet: '' }; }
   }
   function speichern() {
     try { localStorage.setItem(SCHLUESSEL, JSON.stringify(cfg)); } catch (e) { /* privat */ }
@@ -126,32 +146,122 @@
   function aufhoeren() { trennen(); sperreAbgeben(); }
 
   /* ================= Verbindung ================= */
+  function basis() { return cfg.board ? '/api/autodarts/boards/' + cfg.board.id : cfg.adresse.replace(/\/+$/, ''); }
+  function stromAdresse() {
+    if (!cfg.board) return basis() + '/ereignisse';
+    /* Neu aufgebaut (nicht vom Browser selbst): sagen, was schon da war. */
+    return basis() + '/strom?geraet=' + cfg.geraet + (cfg.an ? '&zaehlt=1&nehmen=' + nehmen : '') + (lauf ? '&ab=' + lauf + '.' + letzteSeq : '');
+  }
+  /* Andere Quelle (lokale Bruecke, andere Scheibe): deren Laufnummern und
+     offene Aufnahmen haben mit den bisherigen nichts zu tun. */
+  function quelleSetzen(b) {
+    trennen();
+    cfg.board = b;
+    if (b && !cfg.geraet) cfg.geraet = zufall();
+    speichern();
+    letzteSeq = 0; lauf = ''; bindung = null; schlange = []; geparkt = []; geradeGeladen = false; verlauf = [];
+    board = { verbunden: false, board: '', fehler: '' }; steuerBar = []; brueckeVersion = ''; kopplung = null; autostart = null;
+    abgeloest = false; brueckeDa = true; funkVersuch = 0; nehmen = b ? zufall() : ''; versatz = null;
+  }
+  /* Jede Nachricht vom Server traegt seine Uhrzeit; die kleinste Differenz ist
+     die ohne Verzoegerung. */
+  function uhr(d) {
+    gehoert = Date.now();
+    if (d && typeof d.jetzt === 'number') { var v = gehoert - d.jetzt; if (versatz === null || v < versatz) versatz = v; }
+  }
+  function handSehen() {
+    var s = D ? (D.aufnahmeSchluessel() || '') + '#' + D.offeneAufnahme() : '';
+    if (s !== handSig) { handSig = s; handZeit = Date.now(); }
+  }
+  /* Kam ein Wurf mit Verspaetung, und der Spieler hat seitdem von Hand
+     weitergezaehlt, steht er schon da - sonst bekaeme ihn der Naechste. */
+  function ueberholt(d) {
+    if (!cfg.board || !cfg.an) return false;
+    uhr(d);
+    if (typeof d.wurf !== 'number' || versatz === null) return false;
+    var wurf = d.wurf + versatz;
+    handSehen();
+    if (Date.now() - wurf < 3000 || handZeit <= wurf) return false;
+    if (d.label) hinweis(d.label + ' kam verspätet an und ist nicht gebucht – bitte die Aufnahme prüfen.');
+    return true;
+  }
+  /* Ein eingeschlafenes iPad oder ein WLAN-Wechsel laesst den Strom "offen",
+     obwohl nichts mehr kommt: nach Stille neu verbinden. */
+  function wachen(ms) {
+    if (cfg.board && strom && !abgeloest && habeSperre && Date.now() - gehoert > ms) { funkVersuch = 0; verbinden(); }
+  }
+  setInterval(function () { wachen(13000); }, 2000);
+  function ruf(methode, pfad, body) {
+    var K = window.DartKonto;
+    if (!K || !K.ruf || !K.nutzer || !K.nutzer()) return Promise.reject(new Error('Dafür musst du angemeldet sein.'));
+    return K.ruf(methode, pfad, body);
+  }
+  function neuZeichnen() { if (einstAuf && window.__dart) window.__dart.render(); }
+  function boardsHolen(frisch) {
+    if (boardsLaeuft || (!frisch && Date.now() - boardsZeit < 10000)) return;
+    boardsLaeuft = true; boardsZeit = Date.now();
+    ruf('GET', '/api/autodarts/boards').then(function (d) {
+      boards = Array.isArray(d.boards) ? d.boards : []; boardsFehler = '';
+      /* Am PC getrennt oder anderes Konto: diese Scheibe gibt es hier nicht mehr. */
+      if (cfg.board && !boards.some(function (b) { return b.id === cfg.board.id; })) getrennt();
+    }).catch(function (e) { boardsFehler = e && e.message ? e.message : 'Keine Verbindung zum Server.'; })
+      .then(function () { boardsLaeuft = false; neuZeichnen(); });
+  }
+  function getrennt() {
+    var war = cfg.an;
+    cfg.an = false; quelleSetzen(null); sperreAbgeben(); zeichnen();
+    if (war) hinweis('Die Scheibe ist nicht mehr mit deinem Konto verbunden. Autodarts ist hier aus.');
+    if (window.__dart) window.__dart.render();
+  }
   /* Verbunden wird, wenn Autodarts an ist oder gerade eingerichtet wird. */
   function verbinden() {
     trennen();
     if (!brauchtVerbindung()) { sperreAbgeben(); zeichnen(); return; }
     if (!habeSperre) { sperreAnfordern(sichtbar()); zeichnen(); return; }
+    if (cfg.board && abgeloest) { zeichnen(); return; }
     try {
-      strom = new EventSource(cfg.adresse.replace(/\/+$/, '') + '/ereignisse');
+      strom = new EventSource(stromAdresse());
     } catch (e) { board.fehler = 'Adresse ungültig'; zeichnen(); return; }
-    strom.onopen = function () { verbunden = true; zeichnen(); };
+    gehoert = Date.now();
+    strom.onopen = function () { verbunden = true; gehoert = Date.now(); zeichnen(); };
+    strom.addEventListener('puls', function (e) { uhr(json(e)); });
     strom.onerror = function () {
       verbunden = false; zeichnen();
       /* EventSource versucht es selbst wieder; ist sie endgueltig zu, neu aufbauen. */
-      if (strom && strom.readyState === 2 && !neuTimer) neuTimer = setTimeout(function () { neuTimer = null; verbinden(); }, 3000);
+      if (strom && strom.readyState === 2 && !neuTimer) neuTimer = setTimeout(function () {
+        neuTimer = null; verbinden();
+        /* Der Server hat abgelehnt: gibt es die Scheibe im Konto noch? */
+        if (cfg.board) boardsHolen();
+      }, cfg.board ? Math.min(60000, 3000 * Math.pow(2, Math.min(5, funkVersuch++))) : 3000);
     };
     strom.addEventListener('hallo', function (e) {
       var d = json(e); if (!d) return;
       brueckeVersion = d.version || '';
       steuerBar = Array.isArray(d.steuern) ? d.steuern : [];
+      if (cfg.board) {
+        uhr(d); brueckeDa = !!d.bruecke; funkVersuch = 0;
+        /* Neuer Start der Bruecke: ihre Laufnummern beginnen von vorn. */
+        if (d.lauf && lauf && d.lauf !== lauf) { letzteSeq = 0; bindung = null; schlange = []; geparkt = []; }
+        if (d.lauf) lauf = d.lauf;
+        if (d.lauf && !letzteSeq && typeof d.seq === 'number') letzteSeq = d.seq;
+      }
+      kopplung = !cfg.board && d.kopplung && typeof d.kopplung === 'object' ? d.kopplung : null;
       autostart = d.autostart && typeof d.autostart === 'object' ? { moeglich: !!d.autostart.moeglich, an: !!d.autostart.an } : null;
       /* Die Bruecke wurde neu gestartet: ihre Laufnummern beginnen bei 0. */
-      if (typeof d.seq === 'number' && d.seq < letzteSeq) { letzteSeq = d.seq; if (geradeGeladen) { bindung = null; schlange = []; geparkt = []; } }
+      if (!cfg.board && typeof d.seq === 'number' && d.seq < letzteSeq) { letzteSeq = d.seq; if (geradeGeladen) { bindung = null; schlange = []; geparkt = []; } }
       /* Waehrend des Neuladens kam etwas an, das die Bruecke nicht nachliefert. */
       if (geradeGeladen && cfg.an && bindung && typeof d.seq === 'number' && d.seq > letzteSeq) { letzteSeq = d.seq; hinweis('Beim Neuladen kam etwas von Autodarts – bitte die Aufnahme prüfen.'); }
       geradeGeladen = false;
       board = { verbunden: !!d.verbunden, board: d.board || '', fehler: d.fehler || '' };
       zeichnen();
+    });
+    strom.addEventListener('kopplung', function (e) { var d = json(e); if (!d || cfg.board) return; kopplung = d; zeichnen(); });
+    /* Nur ueber den Server: */
+    strom.addEventListener('abgeloest', function () { abgeloest = true; trennen(); zeichnen(); });
+    strom.addEventListener('getrennt', function () { getrennt(); });
+    strom.addEventListener('verpasst', function (e) {
+      var d = json(e); if (!d || !neu(d)) return;
+      if (cfg.an) hinweis((d.anzahl === 1 ? 'Ein Dart kam' : d.anzahl + ' Darts kamen') + ' wegen der Verbindung nicht an – bitte von Hand eintragen.');
     });
     strom.addEventListener('status', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
@@ -163,7 +273,8 @@
       var d = json(e); if (!d || !neu(d)) return;
       verlauf.push(d.label); if (verlauf.length > 6) verlauf.shift();
       /* Beim Einrichten (noch aus): nur der Testwurf, gebucht wird nichts. */
-      if (!cfg.an) { if (!cfg.geprueft) { cfg.geprueft = true; speichern(); } zeichnen(); return; }
+      if (!cfg.an) { if (!cfg.geprueft && !cfg.board) { cfg.geprueft = true; speichern(); } zeichnen(); return; }
+      if (ueberholt(d)) return;
       schlange.push({ typ: 'dart', a: d.aufnahme, nr: d.nr, m: Number(d.m), n: Number(d.n), label: d.label, at: Date.now(),
         pos: typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: d.x, y: d.y } : null });
       abarbeiten();
@@ -171,6 +282,7 @@
     strom.addEventListener('ziehen', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
       if (!cfg.an) { verlauf.push('|'); if (verlauf.length > 6) verlauf.shift(); zeichnen(); return; }
+      if (ueberholt(d)) return;
       schlange.push({ typ: 'ziehen', a: d.aufnahme, at: Date.now() });
       verlauf.push('|'); if (verlauf.length > 6) verlauf.shift();
       abarbeiten();
@@ -178,12 +290,14 @@
     strom.addEventListener('entfernt', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
       if (!cfg.an) return;
+      if (ueberholt(d)) return;
       schlange.push({ typ: 'entfernt', a: d.aufnahme, nr: d.nr, label: d.label, at: Date.now() });
       abarbeiten();
     });
     strom.addEventListener('korrektur', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
       if (!cfg.an) return;
+      if (ueberholt(d)) return;
       schlange.push({ typ: 'korrektur', a: d.aufnahme, nr: d.nr, m: Number(d.m), n: Number(d.n), label: d.label, at: Date.now() });
       abarbeiten();
     });
@@ -285,7 +399,7 @@
      nicht mehr, welche Darts noch stecken. */
   var MERKEN = 'dart-autodarts-lauf', gemerkt = '', geradeGeladen = false;
   function merken() {
-    var t = JSON.stringify({ b: bindung, f: folge, s: schlange, g: geparkt, q: letzteSeq });
+    var t = JSON.stringify({ b: bindung, f: folge, s: schlange, g: geparkt, q: letzteSeq, l: lauf, o: cfg.board ? cfg.board.id : '' });
     if (t === gemerkt) return;
     gemerkt = t;
     try { sessionStorage.setItem(MERKEN, JSON.stringify({ at: Date.now(), d: t })); } catch (e) { /* voll oder gesperrt */ }
@@ -296,6 +410,8 @@
       if (!r || Date.now() - r.at > GEPARKT_MAX_MS) return;
       var d = JSON.parse(r.d), jetzt = Date.now();
       if (!d || ![d.f, d.s, d.g].every(Array.isArray) || typeof d.q !== 'number' || (d.b && (typeof d.b.schluessel !== 'string' || !Array.isArray(d.b.uebrig)))) return;
+      if ((d.o || '') !== (cfg.board ? cfg.board.id : '')) return;
+      lauf = typeof d.l === 'string' ? d.l : '';
       bindung = d.b || null; folge = d.f || []; geparkt = d.g || []; letzteSeq = d.q || 0;
       schlange = d.s || []; schlange.forEach(function (x) { x.at = jetzt; });
       if (bindung) bindung.kuerzerSeit = 0;
@@ -313,6 +429,12 @@
   function soll(b) { return b.basis + b.n; }   // so viele Darts muesste die App-Aufnahme haben
   function abarbeiten() {
     if (!D) return;
+    if (cfg.board) handSehen();
+    buchen();
+    /* Was Autodarts gebucht hat, ist keine Aenderung von Hand. */
+    if (cfg.board) handSig = (D.aufnahmeSchluessel() || '') + '#' + D.offeneAufnahme();
+  }
+  function buchen() {
     var jetzt = Date.now();
     var ui = D.ui();
     /* Session: hinter dem Dialog "Leg gewonnen" (mit Uhr) wartet schon ein
@@ -545,7 +667,7 @@
   setInterval(function () {
     if (zurueckOben() !== handStand) { handStand = !handStand; if (handStand && panelAuf) schliessen(); else zeichnen(); }
   }, 120);
-  setInterval(function () { if (schlange.length || geparkt.length || (bindung && bindung.uebrig.length)) abarbeiten(); abgleichen(); }, 120);
+  setInterval(function () { if (schlange.length || geparkt.length || (bindung && bindung.uebrig.length)) abarbeiten(); if (D && cfg.board) handSehen(); abgleichen(); }, 120);
 
   /* ================= Anzeige ================= */
   var chip = null, panel = null, hinweisBox = null, hinweisTimer = null;
@@ -580,11 +702,12 @@
       var b = e.target.closest('button[data-ad]'); if (!b) return;
       var was = b.getAttribute('data-ad');
       if (was === 'an') {
-        if (!cfg.an && !schritte().every(function (x) { return x.ok; })) return;
+        if (!cfg.an && !cfg.board && !schritte().every(function (x) { return x.ok; })) return;
         cfg.an = !cfg.an; speichern(); verbinden();
         if (window.__dart) window.__dart.render();
       }
       if (was === 'speichern') { var i = panel.querySelector('input'); cfg.adresse = (i.value || VORGABE).trim(); speichern(); verbinden(); }
+      if (was === 'nehmen') { uebernehmen(); return; }
       if (was === 'zu') { schliessen(); return; }
       if (b.getAttribute('data-befehl') === 'reset' && cfg.an) { zuruecksetzen(); return; }
       if (b.hasAttribute('data-befehl')) { steuern(b.getAttribute('data-befehl')); return; }
@@ -600,6 +723,11 @@
     hinweisTimer = setTimeout(function () { hinweisBox.hidden = true; }, 4500);
   }
   function lage() {
+    if (cfg.board && abgeloest) return { farbe: 'gelb', text: 'Ein anderes Gerät zählt', mehr: 'Diese Scheibe zählt gerade auf einem anderen Gerät mit. Hier übernehmen: Autodarts antippen.' };
+    if (cfg.board && habeSperre) {
+      if (!verbunden) return { farbe: 'rot', text: 'Keine Verbindung zum Server', mehr: 'Hat dieses Gerät Internet und bist du angemeldet?' };
+      if (!brueckeDa) return { farbe: 'rot', text: 'PC an der Scheibe nicht verbunden', mehr: 'Ist der PC an, im WLAN und nicht eingeschlafen? Beim Zuklappen muss Windows auf „Nichts unternehmen“ stehen, und die Brücke muss laufen.' };
+    }
     if (!verbunden && !habeSperre) return { farbe: 'gelb', text: 'Brücke in anderem Fenster', mehr: 'Ein anderes Fenster dieser App hält gerade die Verbindung zur Brücke. Dieses hier übernimmt, sobald es vorne ist.' };
     if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft das Fenster der Brücke? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
     if (!board.verbunden) return { farbe: 'gelb', text: 'Autodarts nicht verbunden', mehr: 'Autodarts Desktop starten und dort die Erkennung starten.' };
@@ -637,7 +765,7 @@
     /* Einstellungen › Autodarts zeigt die Schritte selbst: bei jeder
        Aenderung neu zeichnen lassen. */
     if (einstAuf && window.__dart && window.__dart.render) {
-      var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length, autostart && autostart.moeglich, autostart && autostart.an]);
+      var sig = JSON.stringify([cfg.an, lage().text, schritte().map(function (x) { return x.ok; }), verlauf.length, autostart && autostart.moeglich, autostart && autostart.an, kopplung, brueckeVersion]);
       if (sig !== einstStand && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) { einstStand = sig; window.__dart.render(); }
     }
     /* Im Spiel steht der Zustand auch ueber der Scheibe (X01, Grossanzeige,
@@ -660,16 +788,16 @@
     panel.innerHTML = '<h3>Autodarts an diesem Gerät</h3>' +
       '<p>' + (cfg.an ? 'Eingeschaltet: jedes Spiel an diesem Gerät zählt über die Kameras. Von Hand nur noch korrigieren.'
         : 'Die Kameras erkennen jeden Dart, die App bucht ihn. Erst wenn alles grün ist, lässt es sich einschalten.') + '</p>' +
-      '<ol class="ad-schritte">' + st.map(function (x) {
+      (cfg.board ? '<p><b>' + esc(cfg.board.name) + '</b>: ' + esc(l.text) + '.' + (l.mehr ? ' ' + esc(l.mehr) : '') + '</p><ol hidden>' : '<ol class="ad-schritte">') + st.map(function (x) {
         return '<li class="' + (x.ok ? 'ok' : '') + '"><i aria-hidden="true">' + (x.ok ? '✓' : '') + '</i><span><b>' + esc(x.text) + '</b>' + (x.ok ? '' : '<small>' + esc(x.mehr) + '</small>') + '</span></li>';
       }).join('') + '</ol>' +
       (verlauf.length ? '<p class="ad-klein">Zuletzt erkannt: <code>' + esc(verlauf.join(' ')) + '</code></p>' : '') +
       '<div class="ad-zeile">' +
         (cfg.an ? '<button type="button" data-ad="an">Ausschalten</button>'
-          : '<button type="button" data-ad="an" class="an"' + (fertig ? '' : ' disabled') + '>Einschalten</button>') +
+          : '<button type="button" data-ad="an" class="an"' + (fertig || cfg.board ? '' : ' disabled') + '>Einschalten</button>') +
         '<button type="button" data-ad="zu">Schließen</button></div>' + steuerKnoepfe() +
-      '<details class="ad-mehr"><summary>Adresse der Brücke</summary><input id="ad-adresse" value="' + esc(cfg.adresse) + '" spellcheck="false" autocomplete="off" aria-label="Adresse der Brücke">' +
-        '<div class="ad-zeile"><button type="button" data-ad="speichern">Verbinden</button></div><p class="ad-klein">Brücke ' + (brueckeVersion ? esc(brueckeVersion) : '–') + '</p></details>';
+      (cfg.board ? '' : '<details class="ad-mehr"><summary>Adresse der Brücke</summary><input id="ad-adresse" value="' + esc(cfg.adresse) + '" spellcheck="false" autocomplete="off" aria-label="Adresse der Brücke">' +
+        '<div class="ad-zeile"><button type="button" data-ad="speichern">Verbinden</button></div><p class="ad-klein">Brücke ' + (brueckeVersion ? esc(brueckeVersion) : '–') + '</p></details>');
   }
   /* Autodarts haengt (Kreis nicht gruen)? Aus der App neu starten oder
      kalibrieren, ohne an den PC (Julius 07.12.). Die Bruecke reicht nur
@@ -679,7 +807,7 @@
     if (steuerLaeuft || steuerBar.indexOf(befehl) < 0) { if (fertig) fertig(false); return; }
     steuerLaeuft = befehl; zeichnen();
     if (!leise) hinweis((STEUER_TEXT[befehl] || befehl) + ' – an Autodarts geschickt …');
-    fetch(cfg.adresse.replace(/\/+$/, '') + '/steuern?befehl=' + encodeURIComponent(befehl), { method: 'POST' })
+    fetch(basis() + '/steuern?befehl=' + encodeURIComponent(befehl), cfg.board ? { method: 'POST', headers: { 'X-Darts-App': '1' }, credentials: 'same-origin' } : { method: 'POST' })
       .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
       .then(function (d) {
         if (leise) return !!(d && d.ok);
@@ -691,6 +819,7 @@
       .then(function (ok) { steuerLaeuft = ''; zeichnen(); if (fertig) fertig(ok); });
   }
   function steuerKnoepfe() {
+    if (cfg.board && abgeloest) return '<div class="ad-zeile"><button type="button" data-ad="nehmen" class="an">Hier übernehmen</button></div>';
     if (!verbunden || !board.verbunden || !steuerBar.length) return '';
     var k = ['neustart', 'kalibrieren', 'reset'].filter(function (x) { return steuerBar.indexOf(x) >= 0; });
     if (!k.length) return '';
@@ -698,6 +827,7 @@
       return '<button type="button" data-ad="befehl" data-befehl="' + x + '"' + (steuerLaeuft ? ' disabled' : '') + '>' + esc(steuerLaeuft === x ? '…' : STEUER_TEXT[x]) + '</button>';
     }).join('') + '</div>';
   }
+  function uebernehmen() { abgeloest = false; nehmen = zufall(); verbinden(); }
   function oeffnen() {
     panelAuf = true;
     if (!strom) verbinden(); else zeichnen();
@@ -719,7 +849,9 @@
     /* Wird ein wartender Tab sichtbar, holt er sich die Verbindung. */
     document.addEventListener('visibilitychange', function () {
       if (sichtbar() && brauchtVerbindung() && !habeSperre) sperreAnfordern(true);
+      if (sichtbar()) wachen(6000);
     });
+    window.addEventListener('online', function () { wachen(6000); });
     /* Aus dem Zurueck-Speicher (bfcache) wiederhergestellt: neu verbinden. */
     window.addEventListener('pagehide', function () { aufhoeren(); });
     window.addEventListener('pageshow', function (e) { if (e.persisted) verbinden(); });
@@ -732,7 +864,8 @@
     /* Aus dem Startbild: ein schon eingerichtetes Geraet (Testwurf erkannt)
        gleich einschalten - sonst false, dann oeffnet app.js die Einrichtung. */
     einschalten: function () {
-      if (!cfg.geprueft) return false;
+      if (!cfg.geprueft && !cfg.board) return false;
+      abgeloest = false; nehmen = zufall();
       cfg.an = true; speichern(); verbinden();
       return true;
     },
@@ -747,7 +880,46 @@
        die Seite offen ist, Einschalten wenn alles gruen, Adresse. */
     status: function () {
       return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, lage: lage(), schritte: schritte(), adresse: cfg.adresse, version: brueckeVersion,
+        board: cfg.board ? { id: cfg.board.id, name: cfg.board.name } : null, abgeloest: abgeloest,
+        kopplung: kopplung, kopplungFehler: kopplungFehler, kopplungLaeuft: kopplungLaeuft,
+        boards: boards, boardsFehler: boardsFehler,
         pc: PC, autostart: verbunden ? autostart : null, autostartFehler: autostartFehler, verlauf: verlauf.slice(-6).filter(function (x) { return x !== '|'; }) };
+    },
+    boardsHolen: boardsHolen,
+    uebernehmen: uebernehmen,
+    /* Am Tablet: diese gekoppelte Scheibe zaehlt hier. */
+    boardWaehlen: function (id) {
+      var b = (boards || []).filter(function (x) { return x.id === id; })[0] || (cfg.board && cfg.board.id === id ? cfg.board : null);
+      if (!b) return;
+      quelleSetzen({ id: b.id, name: b.name });
+      cfg.an = true; speichern(); verbinden();
+    },
+    /* Zurueck zur Bruecke am selben PC. */
+    boardWeg: function () { cfg.an = false; quelleSetzen(null); if (PC) verbinden(); else { sperreAbgeben(); zeichnen(); } },
+    /* Kopplung ganz loesen, vom Tablet oder PC aus. */
+    boardLoeschen: function (id) {
+      ruf('DELETE', '/api/autodarts/boards/' + id).catch(function (e) { boardsFehler = e.message; }).then(function () { boardsHolen(true); });
+    },
+    /* Am PC an der Scheibe: die Bruecke mit dem angemeldeten Konto koppeln.
+       Danach zaehlt dieses Fenster nicht mehr selbst mit - einschalten
+       laesst es sich jederzeit wieder. */
+    koppeln: function (an, fertig) {
+      if (kopplungLaeuft || !kopplung) return;
+      kopplungLaeuft = true; kopplungFehler = '';
+      var ziel = cfg.adresse.replace(/\/+$/, '') + '/koppeln';
+      function anBruecke(d) {
+        return fetch(ziel, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+          .then(function (r) { return r.json(); }, function () { throw new Error('Die Brücke hat nicht geantwortet.'); })
+          .then(function (k) { if (k.fehler) throw new Error(k.fehler); kopplung = k; });
+      }
+      (an ? ruf('POST', '/api/autodarts/boards', { name: kopplung.rechner }).then(function (d) {
+        return anBruecke({ id: d.id, token: d.token, name: d.name }).then(function () {
+          if (cfg.an) { cfg.an = false; speichern(); verbinden(); }
+        }, function (e) { ruf('DELETE', '/api/autodarts/boards/' + d.id).catch(function () {}); throw e; });
+      }) : anBruecke({ weg: true }))
+        .catch(function (e) { kopplungFehler = e && e.message ? e.message : 'Hat nicht geklappt.'; })
+        .then(function () { kopplungLaeuft = false; boardsHolen(true); if (fertig) fertig(); });
+      if (fertig) fertig();
     },
     /* "Mit Windows starten" schaltet die Bruecke selbst (nur ihre EXE). */
     autostartSetzen: function (an, fertig) {
@@ -766,7 +938,8 @@
       einstAuf = !!auf; einstStand = '';
       /* Erst nach dem laufenden Zeichnen verbinden - sonst zeichnete die
          App mitten in sich selbst noch einmal (Kritik 29.11.). */
-      if (einstAuf && (PC || cfg.an)) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
+      if (einstAuf) boardsHolen(true);
+      if (einstAuf && (PC || cfg.an || cfg.board)) setTimeout(function () { if (einstAuf && !strom) verbinden(); }, 0);
       else if (!cfg.an && !panelAuf) aufhoeren();
     },
     einschaltenFertig: function () {

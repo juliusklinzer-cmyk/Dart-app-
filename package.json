@@ -11,6 +11,7 @@
     "test:wm": "node tests/wm.mjs",
     "test:teams": "node tests/teams.mjs",
     "test:autodarts": "node tests/autodarts.mjs",
+    "test:autodarts-tablet": "node tests/autodarts-tablet.mjs",
     "autodarts": "node tools/autodarts-bruecke/bruecke.mjs",
     "test:engine": "node tests/checkout-engine.mjs",
     "test:konto": "node tests/konto.mjs",

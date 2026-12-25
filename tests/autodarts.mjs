@@ -785,7 +785,7 @@ try {
     await ip.evaluate(() => { window.__dart.ui().einstBereich = 'autodarts'; window.__dart.setScreen('einst'); });
     await warte(600);
     const t = (await ip.locator('#screen-einst').innerText()).replace(/\s+/g, ' ');
-    check('iPad: Hinweis „Nur am PC an der Scheibe“, keine Verbindung zur Brücke', t.includes('Nur am PC an der Scheibe') && !(await ip.evaluate(() => window.DartAutodarts.zustand().verbunden)), t.slice(0, 300));
+    check('iPad: Hinweis „Erst am PC an der Scheibe einrichten“, keine Verbindung zur Brücke', t.includes('Erst am PC an der Scheibe einrichten') && !(await ip.evaluate(() => window.DartAutodarts.zustand().verbunden)), t.slice(0, 300));
     const href = await ip.locator('#screen-einst .ei-ad-download a.ei-knopf').getAttribute('href').catch(() => '');
     check('Download der Brücke: /download/autodarts-bruecke.exe', href === '/download/autodarts-bruecke.exe', href);
     check('Was du brauchst: Windows- oder Linux-PC, iPad allein reicht nicht', t.includes('Windows- oder Linux-PC') && t.includes('iPad oder Handy allein reichen nicht'));

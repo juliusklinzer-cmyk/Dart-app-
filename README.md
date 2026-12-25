@@ -1668,6 +1668,20 @@ in allen Spielbildern.
     Die Korrektur macht der Spieler mit ←.
   - Jedes offene Fenster bucht mit, auch ein verdecktes. Deshalb nur eins offen lassen.
   - Nach einer Neuverbindung liefert die Brücke über `Last-Event-ID` nach.
+- **Am Tablet zählen (Option, Brücke 1.5.0, seit 25.12.2026):** Der PC an der Scheibe darf zu
+  bleiben. Am PC koppelt Einstellungen › Autodarts › „Auf dem Tablet spielen“ die Brücke mit dem
+  Konto, am Tablet wählt „Hier zählen“ die Scheibe. Die Brücke schickt dieselben Ereignisse dann
+  zusätzlich an den Server (`POST /api/autodarts/bruecke`), der reicht sie per SSE weiter
+  (`server/lib/autodarts-funk.mjs`, `GET /api/autodarts/boards/:id/strom`). Ohne Kopplung
+  spricht die Brücke mit keinem Server, der lokale Weg ist unverändert.
+  - In der Datenbank steht nur die Kopplung (`autodarts_boards`, Schlüssel als Hash), kein Wurf.
+    Der Schlüssel liegt am PC in `kopplung.json` neben der EXE (Linux: `~/.config/autodarts-bruecke`).
+  - Es zählt ein Gerät je Scheibe; „Hier zählen“ bzw. „Hier übernehmen“ löst das andere ab.
+  - Nach einem Funkloch wird nachgeliefert, aber nichts, was älter als 45 s ist („verpasst“).
+    Hat der Spieler inzwischen von Hand weitergezählt, verwirft die App den Nachzügler mit Hinweis.
+  - Meldet sich die Brücke 17 s nicht (Laptop schläft), steht „PC an der Scheibe nicht verbunden“.
+  - Am Tablet bleibt der Bildschirm im Spiel an.
+  - Test: `npm run test:autodarts-tablet` (Board Manager nachgebaut, echte Brücke, echter Server).
 - **Bestands-Code:** Das Auslesen der beiden `/api/state`-Formate stammt aus
   [autodarts-dartcounter-bridge](https://github.com/nixuuu/autodarts-dartcounter-bridge)
   (MIT), Lizenz im Ordner.

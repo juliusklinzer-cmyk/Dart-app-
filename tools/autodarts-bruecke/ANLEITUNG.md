@@ -2,8 +2,9 @@
 
 Autodarts erkennt die Darts mit den drei Kameras. Die Brücke liest jeden erkannten
 Dart sofort aus und gibt ihn an die App im Browser weiter, die ihn wie einen Tipp
-bucht. Alles läuft auf demselben PC an der Scheibe. iPad oder Handy allein reichen
-nicht, die App läuft dafür im Browser auf diesem PC.
+bucht. Normalerweise läuft alles auf demselben PC an der Scheibe, die App im Browser auf
+diesem PC. Soll der PC zu bleiben, zählt stattdessen ein Tablet (siehe „Auf dem Tablet
+spielen“). Die Kameras und Autodarts brauchen in beiden Fällen den PC.
 
 ```
 Kameras ──USB──> Autodarts Desktop ──(127.0.0.1:3180)──> Brücke ──(127.0.0.1:3190)──> App im Browser
@@ -40,7 +41,7 @@ steckt. Daraus rechnet die App die Autodarts-Statistik (Heatmap, Abstand, Streuu
 Tendenz) und setzt im Dartvergleich die Darts an ihre echte Stelle. Zum Aktualisieren das
 Fenster der Brücke schließen, die neue `autodarts-bruecke.exe` aus der App laden und
 doppelklicken (läuft der Autostart, zieht sie die Kopie dafür gleich mit). Steht im
-Fenster 1.3.0, passt es. Erst 1.3.0 liest die Stelle so, wie Autodarts Desktop sie liefert
+Fenster 1.5.0, passt es (1.5.0 braucht es nur fürs Tablet). Erst 1.3.0 liest die Stelle so, wie Autodarts Desktop sie liefert
 (`coordsX`/`coordsY`), und kann Autodarts aus der App neu starten und kalibrieren. Ältere
 Brücken zählen weiter, nur ohne Stellen.
 
@@ -49,7 +50,7 @@ Brücken zählen weiter, nur ohne Stellen.
 1. Autodarts Desktop starten und dort die Erkennung starten.
 2. Startet die Brücke nicht mit Windows: Doppelklick auf **`autodarts-bruecke.exe`**.
    Im schwarzen Fenster steht dann:
-   - `Autodarts-Brücke 1.3.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
+   - `Autodarts-Brücke 1.5.0 auf http://127.0.0.1:3190, Quelle http://127.0.0.1:3180`
    - wenige Augenblicke später `Board Manager verbunden`
    - danach bei jedem Wurf eine Zeile wie `dart T20 (1. Dart)`
 
@@ -77,6 +78,26 @@ Brücken zählen weiter, nur ohne Stellen.
      warten. Sie werden gebucht, sobald der Dialog zu ist.
    - Lass nur **ein** Browserfenster mit der App offen. Jedes offene Fenster bucht
      mit, auch wenn Autodarts darüber liegt.
+
+## Auf dem Tablet spielen (ab Brücke 1.5.0)
+
+Der PC an der Scheibe erkennt nur noch die Darts, gezählt und angezeigt wird auf dem Tablet.
+Beide Geräte brauchen Internet und dasselbe Konto, das gleiche WLAN ist nicht nötig. Ohne diese
+Einrichtung bleibt alles wie oben beschrieben.
+
+1. Am PC in der App: Einstellungen › Autodarts › **„Auf dem Tablet spielen“ › Einrichten**.
+   Danach kann der Browser am PC zu. Autodarts Desktop und die Brücke müssen laufen, am besten
+   beide mit Windows starten.
+2. Am Tablet mit demselben Konto anmelden, Einstellungen › Autodarts, bei der Scheibe
+   **„Hier zählen“** tippen. Oben steht „Autodarts bereit“.
+3. Laptop zuklappen: vorher in Windows (Systemsteuerung › Energieoptionen › „Auswählen, was
+   beim Zuklappen des Computers geschehen soll“) **„Nichts unternehmen“** wählen, Energie sparen
+   auf „Nie“ stellen und das Netzteil anstecken. Schläft der Laptop, sind die Kameras aus.
+
+Es zählt immer nur ein Gerät. Tippt ein zweites „Hier zählen“, übernimmt es, und das erste
+zeigt „Ein anderes Gerät zählt“. War die Verbindung länger als 45 Sekunden weg, werden Darts von
+davor nicht mehr gebucht; das Tablet sagt, wie viele fehlen. Trennen geht am PC („Trennen“) oder
+am Tablet („Ausschalten“, dann „Entfernen“).
 
 ## Ohne Kameras ausprobieren
 
