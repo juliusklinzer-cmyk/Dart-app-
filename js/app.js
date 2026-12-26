@@ -26150,6 +26150,8 @@
           mitglied: kbKat === 'Mitgliedsbeiträge' ? kbMitglied : null
         };
         UI.kasseLaeuft = true;
+        var kbKnopf = el && el.tagName === 'BUTTON' ? el : null, kbAlt = kbKnopf ? kbKnopf.textContent : '';
+        if (kbKnopf) { kbKnopf.disabled = true; kbKnopf.textContent = 'Bucht …'; }
         (UI.kasseEdit ? window.DartSync.kasse.aendern(UI.kasseEdit.id, kbDaten) : window.DartSync.kasse.buchen(kbDaten)).then(function (d) {
           UI.kasseLaeuft = false;
           kasseDaten = d;
@@ -26160,6 +26162,7 @@
           render();
         }).catch(function (e) {
           UI.kasseLaeuft = false;
+          if (kbKnopf) { kbKnopf.disabled = false; kbKnopf.textContent = kbAlt; }
           if (kbMeld) kbMeld.textContent = 'Buchen hat nicht geklappt: ' + e.message;
         });
         break;

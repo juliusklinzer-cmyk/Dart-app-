@@ -46,12 +46,18 @@ export function kontoLoeschen(db, userId) {
 
     /* Selbst eingetragene Spiele ohne andere Konten: Grabstein. */
     const allein = db.prepare(
-      'SELECT g.id FROM games g WHERE g.deleted_at IS NULL AND g.recorded_by = ?' +
+      'SELECT g.id, g.payload FROM games g WHERE g.deleted_at IS NULL AND g.recorded_by = ?' +
         ' AND NOT EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.user_id IS NOT NULL AND p.user_id <> ?)'
     ).all(userId, userId);
     let grabsteine = 0;
     for (const g of allein) {
-      db.prepare('UPDATE games SET deleted_at = ?, seq = ? WHERE id = ?').run(jetzt, nextSeq(db), g.id);
+      /* Auch im Grabstein bleibt der Name nicht stehen (Haertetest 26.12.). */
+      let inhalt = g.payload;
+      try {
+        const pl = JSON.parse(g.payload);
+        if (pl && pl.namen && typeof pl.namen === 'object' && userId in pl.namen) { pl.namen[userId] = EHEMALIG; inhalt = JSON.stringify(pl); }
+      } catch (e) { /* kaputter Eintrag: lassen */ }
+      db.prepare('UPDATE games SET deleted_at = ?, seq = ?, payload = ? WHERE id = ?').run(jetzt, nextSeq(db), inhalt, g.id);
       grabsteine++;
     }
     /* Uebrige Spiele: den mitgereisten Namen ersetzen. Kein neuer Cursor

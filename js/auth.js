@@ -149,8 +149,12 @@
        Servers: sonst ueberschreibt dieses Geraet mit seinem alten Namen, was
        ein zweites Geraet inzwischen geaendert hat (Haertetest 26.12.). */
     var gleich = function (a, b) { return JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b); };
+    /* Das Finish-Profil wird lokal ergaenzt (Spielweise): den Serverstand
+       genauso ergaenzen, sonst gaelte es immer als geaendert. */
+    var ist = { finish: nutzer.finish ? JSON.parse(JSON.stringify(nutzer.finish)) : null, dbl: nutzer.dbl };
+    try { if (D.finishNachruesten) D.finishNachruesten(ist); } catch (e) { ist.finish = nutzer.finish; }
     var body = {};
-    Object.keys(soll).forEach(function (k) { if (soll[k] !== undefined && !gleich(soll[k], nutzer[k])) body[k] = soll[k]; });
+    Object.keys(soll).forEach(function (k) { if (soll[k] !== undefined && !gleich(soll[k], k === 'finish' ? ist.finish : nutzer[k])) body[k] = soll[k]; });
     if (!Object.keys(body).length) {
       if (p.voll || weg) delete p.vollWeg;
       profilOffenSetzen(false);
