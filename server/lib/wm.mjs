@@ -65,27 +65,47 @@ export function ergebnisGueltig(daten, runde, a, b) {
    des Tages eine eigene Anwurfzeit an diesem Tag, bestimmt sie Session und
    Platz; die Schaetzung in `termine` gilt nur noch, solange der Plan fehlt
    oder ein Platzhalter ist (alle Spiele mit derselben Zeit). Von Hand
-   gesetzte Termine in der Datenbank bleiben unberuehrt. */
+   gesetzte Termine in der Datenbank bleiben unberuehrt.
+   26.12.: In Runde 3 lagen Spiele laut Plan auch an anderen Tagen als
+   geschaetzt. Darum wird ueber alle Tage geordnet, zwischen denen der Plan
+   Spiele tauscht; Spiele ohne feste Spieler (noch kein Plan) behalten ihren Platz. */
 function ordneNachBzzoiro(daten, alle, zeilen) {
-  const jeTag = new Map();
-  alle.forEach((m) => {
-    if (m.runde === 'R1' || !m.tag || !m.s) return;
-    if (!jeTag.has(m.tag)) jeTag.set(m.tag, []);
-    jeTag.get(m.tag).push(m);
-  });
-  jeTag.forEach((liste, tag) => {
+  const kand = alle.filter((m) => m.runde !== 'R1' && m.tag && m.s);
+  const bzTag = (m) => (Number.isFinite(m.bzBeginn) ? new Date(m.bzBeginn + 3600e3).toISOString().slice(0, 10) : null);
+  /* Tage, zwischen denen der echte Plan Spiele tauscht, gehoeren zusammen
+     (26.12.: Runde 3 lag laut Bzzoiro an anderen Tagen als geschaetzt). */
+  const eltern = new Map();
+  const wurzel = (t) => { if (!eltern.has(t)) eltern.set(t, t); let w = t; while (eltern.get(w) !== w) w = eltern.get(w); eltern.set(t, w); return w; };
+  kand.forEach((m) => { const w = wurzel(m.tag), t = bzTag(m); if (t && t !== m.tag) eltern.set(wurzel(t), w); });
+  const gruppen = new Map();
+  kand.forEach((m) => { const w = wurzel(m.tag); if (!gruppen.has(w)) gruppen.set(w, []); gruppen.get(w).push(m); });
+  gruppen.forEach((liste) => {
     if (liste.some((m) => { const z = zeilen.get(m.id); return !!(z && (z.tag || z.session || z.nr != null || z.zeit)); })) return;
-    const zeiten = liste.map((m) => m.bzBeginn);
-    if (!zeiten.every((z) => Number.isFinite(z) && new Date(z + 3600e3).toISOString().slice(0, 10) === tag)) return;
-    if (new Set(zeiten).size !== zeiten.length) return;
-    const hatN = liste.some((m) => m.s === 'N'), hatA = liste.some((m) => m.s === 'A');
-    const sA = sessionBeginn(daten, tag, 'A');
-    const neu = liste.slice().sort((x, y) => x.bzBeginn - y.bzBeginn)
-      .map((m) => ({ m, s: hatA && (!hatN || (sA != null && m.bzBeginn >= sA - 90 * 60e3)) ? 'A' : 'N' }));
-    /* Nur uebernehmen, wenn die Sessions so voll sind wie geplant. */
-    for (const s of ['N', 'A']) if (neu.filter((x) => x.s === s).length !== liste.filter((m) => m.s === s).length) return;
-    const zaehler = { N: 0, A: 0 };
-    neu.forEach((x) => { x.m.s = x.s; x.m.planS = x.s; x.m.nr = ++zaehler[x.s]; });
+    const mit = liste.filter((m) => Number.isFinite(m.bzBeginn));
+    const ohne = liste.filter((m) => !Number.isFinite(m.bzBeginn));
+    if (!mit.length) return;
+    /* Ohne Zeit darf nur sein, wessen Spieler noch nicht feststehen; das Spiel behaelt seinen Platz. */
+    if (ohne.some((m) => m.a && m.b)) return;
+    if (new Set(mit.map((m) => m.bzBeginn)).size !== mit.length) return;
+    const tage = Array.from(new Set(liste.map((m) => m.tag)));
+    if (mit.some((m) => !tage.includes(bzTag(m)))) return;
+    const neu = [];
+    for (const tag of tage) {
+      const plan = liste.filter((m) => m.tag === tag);
+      const hatN = plan.some((m) => m.s === 'N'), hatA = plan.some((m) => m.s === 'A');
+      const sA = sessionBeginn(daten, tag, 'A');
+      const amTag = mit.filter((m) => bzTag(m) === tag).sort((x, y) => x.bzBeginn - y.bzBeginn)
+        .map((m) => ({ m, tag, s: hatA && (!hatN || (sA != null && m.bzBeginn >= sA - 90 * 60e3)) ? 'A' : 'N' }));
+      /* Nur uebernehmen, wenn die Sessions so voll sind wie geplant. */
+      for (const s of ['N', 'A']) {
+        const frei = plan.filter((m) => m.s === s && !ohne.includes(m)).map((m) => m.nr).sort((x, y) => x - y);
+        const hier = amTag.filter((x) => x.s === s);
+        if (hier.length !== frei.length) return;
+        hier.forEach((x, i) => { x.nr = frei[i]; });
+      }
+      neu.push(...amTag);
+    }
+    neu.forEach((x) => { x.m.tag = x.tag; x.m.planTag = x.tag; x.m.s = x.s; x.m.planS = x.s; x.m.nr = x.nr; x.m.bzFest = true; });
   });
 }
 
@@ -180,7 +200,8 @@ export function baueSpiele(daten, zeilen) {
         if (Number.isFinite(z) && z >= sess && z < sess + 12 * 3600e3) anwurf = z;
       } else if (m.bzBeginn != null && m.bzBeginn >= sess - 60 * 60e3 && m.bzBeginn < sess + 12 * 3600e3) {
         /* ohne offizielle Zeit: Bzzoiro-Plan, wenn er frueher liegt als die Schaetzung */
-        anwurf = Math.min(anwurf, m.bzBeginn);
+        /* nach dem echten Plan geordnet: dessen Zeit gilt (Runde 3 liegt 90 Min. auseinander) */
+        anwurf = m.bzFest ? m.bzBeginn : Math.min(anwurf, m.bzBeginn);
       }
     }
     if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
@@ -198,7 +219,7 @@ export function baueSpiele(daten, zeilen) {
       if (grob != null) { anwurf = grob; m.startGrob = true; }
     }
     m.start = anwurf;
-    delete m.planTag; delete m.planS; delete m.bzBeginn;
+    delete m.planTag; delete m.planS; delete m.bzBeginn; delete m.bzFest;
   });
   /* Frueher Start: Beginnt eine Session vor ihrem Plan (vorverlegt), sperrt
      sie ganz ab dem ersten Stand. Ein einzelnes Spiel mit Stand sperrt ab

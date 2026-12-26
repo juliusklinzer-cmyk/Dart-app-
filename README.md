@@ -2598,6 +2598,9 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
   Tages eine eigene Anwurfzeit an diesem Tag, bestimmt sie Session und Platz (`ordneNachBzzoiro` in
   `server/lib/wm.mjs`); bei Platzhaltern (alle dieselbe Zeit) oder einem von Hand gesetzten Termin bleibt die Schätzung.
   Anlass: Am 23.12. standen zwei Abendspiele in `termine` am Nachmittag, sperrten mittags und deckten alle Tipps auf.
+  Seit dem 26.12. ordnet der Server auch über Tage hinweg (in Runde 3 lagen sechs Spiele an einem anderen Tag als
+  geschätzt): Tage, zwischen denen der Plan Spiele tauscht, werden zusammen geordnet; Spiele der nächsten Runde ohne
+  feste Spieler behalten ihren Platz. Ein so geordnetes Spiel schließt zur Zeit im Plan, nicht mehr zur Schätzung.
 - **Termine ab Runde 2 (19.12.):** Spiele späterer Runden bekommen Tag, Session und Platz aus `termine` in
   `js/wm-daten.js` (Quelle: Spielplan der PDC/Sky, ab dem 22.12. darts1.de). Seit dem 20.12. stehen alle Spiele bis
   zum Finale drin, ab Runde 3 in der Reihenfolge des Turnierbaums (ab dem 23.12. laut Quelle noch änderbar). Ein von Hand in der

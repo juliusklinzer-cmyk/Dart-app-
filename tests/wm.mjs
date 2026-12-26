@@ -145,6 +145,24 @@ async function main() {
       const spH = W.baueSpiele(d, zH);
       gleich([f(spH, dreh[0].id).s, f(spH, dreh[0].id).nr, f(spH, dreh[1].id).s + f(spH, dreh[1].id).nr], ['A', 4, f(sp, dreh[1].id).s + f(sp, dreh[1].id).nr], 'von Hand gesetzter Termin am Tag: der Bzzoiro-Plan ordnet nichts um');
     }
+    /* 26.12.: Runde 3 lag laut Plan auch an anderen Tagen als geschaetzt; Spiele der
+       naechsten Runde ohne Plan behalten ihren Platz. */
+    {
+      const plan = { 'r3-06': '27T13:45', 'r3-02': '27T15:15', 'r3-04': '27T16:45', 'r3-08': '27T20:15', 'r3-03': '27T21:45', 'r3-01': '27T23:15',
+        'r3-13': '28T13:45', 'r3-07': '28T15:15', 'r3-10': '28T16:45', 'r3-11': '28T20:15', 'r3-05': '28T21:45', 'r3-09': '28T23:15',
+        'r3-14': '29T13:45', 'r3-16': '29T15:15', 'r3-12': '29T16:45', 'r3-15': '29T20:15' };
+      const zl = (p) => new Map(Object.entries(p).map(([id, z]) => [id, { bz_beginn: Date.parse('2026-12-' + z + ':00+01:00') }]));
+      const sp3 = W.baueSpiele(d, zl(plan)), f = (liste, id) => liste.find((m) => m.id === id);
+      const platz = (liste, id) => { const x = f(liste, id); return x.tag.slice(8) + x.s + x.nr; };
+      gleich(Object.keys(plan).map((id) => platz(sp3, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '28A3', '29N1', '29N2', '29N3', '29A1'], 'Runde 3: der Plan ordnet auch ueber Tage hinweg');
+      gleich([platz(sp3, 'r4-01'), platz(sp3, 'r4-02')], ['29A2', '29A3'], 'Spiele ohne Plan (naechste Runde) behalten ihren Platz');
+      const s8 = f(sp3, 'r3-08');
+      ok(s8.start === Date.parse('2026-12-27T20:15:00+01:00') && !W.tippOffen(d, s8, Date.parse('2026-12-27T20:30:00+01:00')), 'laut Schaetzung am 28., laut Plan am 27. abends: schliesst zum Anwurf am 27.');
+      ok(f(sp3, 'r3-01').start === Date.parse('2026-12-27T23:15:00+01:00'), 'nach dem Plan geordnet: Tipp-Schluss ist die Zeit im Plan');
+      const halb = Object.assign({}, plan); delete halb['r3-05'];
+      const spH3 = W.baueSpiele(d, zl(halb));
+      gleich(Object.keys(plan).map((id) => platz(spH3, id)), Object.keys(plan).map((id) => platz(sp, id)), 'fehlt im Plan ein Spiel, das den Tag wechselt: nichts wird umgeordnet');
+    }
     /* Julius 19.12.: alles bis zum Finale tippbar, auch ohne feste Spieler. */
     const frueh = Date.parse('2026-12-20T12:00:00+01:00');
     /* Seit 20.12. haben alle Spiele einen Termin; die Regeln fuer Spiele ohne Termin bleiben
