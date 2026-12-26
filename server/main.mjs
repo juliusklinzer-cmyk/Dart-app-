@@ -295,6 +295,13 @@ const server = http.createServer(function (req, res) {
     return res.end();
   }
 
+  /* Kurze Adresse zum Abtippen am PC an der Scheibe (Einrichter der
+     Autodarts-Bruecke): die Datei kommt sofort. */
+  if (/^\/scheibe\/?$/i.test(url.pathname)) {
+    res.writeHead(302, { Location: '/download/autodarts-bruecke.exe', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+
   /* Manifest je Team (DRT-135): /manifest.webmanifest?team=<kennung> mit dem
      hochgeladenen Logo als Icon; ohne Logo das feste Okki-Icon. Die App setzt
      den Link, sobald sie das Team kennt. */

@@ -57,6 +57,8 @@
   var abgeloest = false;     // ein anderes Geraet zaehlt gerade
   var lauf = '';             // Kennung des Bruecken-Starts (nur ueber den Server)
   var boards = null;         // gekoppelte Scheiben des Kontos, null = noch nicht geholt
+  var code = null;           // { text, bis } sechsstelliger Code fuer den Einrichter am PC (ab 1.6.0)
+  var codeFehler = '', codeLaeuft = false, codeTimer = null;
   var boardsFehler = '', boardsLaeuft = false, boardsZeit = 0;
   var funkVersuch = 0;
   var nehmen = '';           // Einmal-Nummer: dieses Geraet uebernimmt das Zaehlen (nur nach einem Tipp)
@@ -206,6 +208,25 @@
       if (cfg.board && !boards.some(function (b) { return b.id === cfg.board.id; })) getrennt();
     }).catch(function (e) { boardsFehler = e && e.message ? e.message : 'Keine Verbindung zum Server.'; })
       .then(function () { boardsLaeuft = false; neuZeichnen(); });
+  }
+  /* Scheibe per Code verbinden: dieses Geraet zeigt ihn, am PC tippt man ihn
+     in den Einrichter der Bruecke. Danach zaehlt gleich dieses Geraet. */
+  function codeFragen() {
+    clearTimeout(codeTimer); codeTimer = null;
+    if (!code) return;
+    if (!einstAuf) { code = null; return; }
+    if (Date.now() > code.bis) { code = null; codeFehler = 'Der Code ist abgelaufen. Hol dir einen neuen.'; neuZeichnen(); return; }
+    var mein = code;
+    ruf('GET', '/api/autodarts/code').then(function (d) {
+      if (code !== mein) return;
+      if (d.board) {
+        code = null; codeFehler = '';
+        boards = (boards || []).filter(function (b) { return b.id !== d.board.id; }).concat([{ id: d.board.id, name: d.board.name, da: true }]);
+        window.DartAutodarts.boardWaehlen(d.board.id);
+        boardsHolen(true); neuZeichnen();
+      } else if (!d.offen) { code = null; codeFehler = 'Der Code gilt nicht mehr. Hol dir einen neuen.'; neuZeichnen(); }
+    }).catch(function () { /* Funkloch: gleich noch einmal */ })
+      .then(function () { if (code === mein) codeTimer = setTimeout(codeFragen, 2000); });
   }
   function getrennt() {
     var war = cfg.an;
@@ -729,7 +750,7 @@
       if (!brueckeDa) return { farbe: 'rot', text: 'PC an der Scheibe nicht verbunden', mehr: 'Ist der PC an, im WLAN und nicht eingeschlafen? Beim Zuklappen muss Windows auf „Nichts unternehmen“ stehen, und die Brücke muss laufen.' };
     }
     if (!verbunden && !habeSperre) return { farbe: 'gelb', text: 'Brücke in anderem Fenster', mehr: 'Ein anderes Fenster dieser App hält gerade die Verbindung zur Brücke. Dieses hier übernimmt, sobald es vorne ist.' };
-    if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft das Fenster der Brücke? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
+    if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft die Brücke (autodarts-bruecke.exe)? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
     if (!board.verbunden) return { farbe: 'gelb', text: 'Autodarts nicht verbunden', mehr: 'Autodarts Desktop starten und dort die Erkennung starten.' };
     var b = (board.board || '').toLowerCase();
     if (/takeout/.test(b)) return { farbe: 'gelb', text: 'Pfeile ziehen' };
@@ -742,7 +763,7 @@
   function schritte() {
     var b = (board.board || '').toLowerCase();
     return [
-      { ok: verbunden, text: 'Brücke läuft', mehr: 'Autodarts-Brücke herunterladen und doppelklicken. Das schwarze Fenster offen lassen.' },
+      { ok: verbunden, text: 'Brücke läuft', mehr: 'Autodarts-Brücke herunterladen und doppelklicken.' },
       { ok: verbunden && board.verbunden, text: 'Autodarts Desktop verbunden', mehr: 'Autodarts Desktop starten.' },
       { ok: verbunden && board.verbunden && /throw|takeout/.test(b), text: 'Erkennung läuft und ist kalibriert', mehr: 'In Autodarts kalibrieren (alle drei Rahmen grün) und die Erkennung starten.' },
       { ok: cfg.geprueft, text: 'Testwurf erkannt', mehr: 'Einen Dart werfen. Er wird beim Einrichten nicht gebucht.' }
@@ -882,7 +903,7 @@
       return { an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, lage: lage(), schritte: schritte(), adresse: cfg.adresse, version: brueckeVersion,
         board: cfg.board ? { id: cfg.board.id, name: cfg.board.name } : null, abgeloest: abgeloest,
         kopplung: kopplung, kopplungFehler: kopplungFehler, kopplungLaeuft: kopplungLaeuft,
-        boards: boards, boardsFehler: boardsFehler,
+        boards: boards, boardsFehler: boardsFehler, code: code ? code.text : '', codeFehler: codeFehler, codeLaeuft: codeLaeuft,
         pc: PC, autostart: verbunden ? autostart : null, autostartFehler: autostartFehler, verlauf: verlauf.slice(-6).filter(function (x) { return x !== '|'; }) };
     },
     boardsHolen: boardsHolen,
@@ -894,6 +915,16 @@
       quelleSetzen({ id: b.id, name: b.name });
       cfg.an = true; speichern(); verbinden();
     },
+    codeHolen: function () {
+      if (codeLaeuft) return;
+      codeLaeuft = true; codeFehler = ''; code = null; neuZeichnen();
+      ruf('POST', '/api/autodarts/code').then(function (d) {
+        code = { text: String(d.code), bis: Date.now() + d.sekunden * 1000 };
+        codeTimer = setTimeout(codeFragen, 2000);
+      }).catch(function (e) { codeFehler = e && e.message ? e.message : 'Keine Verbindung zum Server.'; })
+        .then(function () { codeLaeuft = false; neuZeichnen(); });
+    },
+    codeWeg: function () { code = null; codeFehler = ''; clearTimeout(codeTimer); neuZeichnen(); },
     /* Zurueck zur Bruecke am selben PC. */
     boardWeg: function () { cfg.an = false; quelleSetzen(null); if (PC) verbinden(); else { sperreAbgeben(); zeichnen(); } },
     /* Kopplung ganz loesen, vom Tablet oder PC aus. */

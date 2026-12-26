@@ -1609,12 +1609,12 @@ unverändert.
 solange keine Brücke 1.2.0 verbunden ist, den Kasten „Autodarts-Brücke“ mit dem Knopf
 „Brücke herunterladen (Windows)“ (`/download/autodarts-bruecke.exe`), vier kurzen Schritten
 (doppelklicken, Windows-Warnung „Trotzdem ausführen“, „Mit Windows starten?“ mit J, Zugriff
-zulassen) und für Linux `autodarts-bruecke.mjs` zum Start mit Node. „Was du brauchst“ sagt, dass
+zulassen; seit 1.6.0 führt der Einrichter) und für Linux `autodarts-bruecke.mjs` zum Start mit Node. „Was du brauchst“ sagt, dass
 ein Windows- oder Linux-PC an der Scheibe nötig ist. Am iPad, iPhone oder Mac sucht die
 Einrichtung nicht nach der Brücke und zeigt gelb „Nur am PC an der Scheibe“ (DRT-115).
-- **Mit Windows starten:** Die EXE fragt beim ersten Start im Fenster einmal nach. Ja: sie kopiert
+- **Mit Windows starten:** Seit 1.6.0 beim ersten Doppelklick von selbst an (vorher Nachfrage im Fenster). Sie kopiert
   sich nach `%LOCALAPPDATA%\Programs\Autodarts-Bruecke` und trägt sich unter
-  `HKCU\…\CurrentVersion\Run` ein (ohne Adminrechte, startet minimiert). Umschalten auch in
+  `HKCU\…\CurrentVersion\Run` ein (ohne Adminrechte, ohne Fenster). Umschalten auch in
   Einstellungen › Autodarts (Zeile „Mit Windows starten“, erscheint nur mit der EXE) und auf
   `http://127.0.0.1:3190/`. Schnittstelle: `GET /autostart` → `{ moeglich, an }`,
   `POST /autostart?an=1|0` nur mit erlaubter Herkunft. Eine von Hand gestartete neuere EXE zieht
@@ -1624,6 +1624,25 @@ Einrichtung nicht nach der Brücke und zeigt gelb „Nur am PC an der Scheibe“
   postject). Läuft als eigene Stufe in `deploy/Dockerfile`; der Server liefert den Ordner
   `download/` als Download aus, der Service Worker lässt ihn aus. Die EXE ist nicht signiert,
   deshalb die Windows-Warnung beim ersten Start.
+
+**Einrichter (Brücke 1.6.0, seit 26.12.2026, v319):** Die EXE läuft ohne Fenster (Subsystem im
+PE-Kopf, `ohneKonsole` in `baue-exe.mjs`) und öffnet beim Doppelklick `http://127.0.0.1:3190/`.
+Die Seite hakt Autodarts und Kameras von selbst ab und fragt per Dropdown, wo gezählt wird und was
+nach dem Hochfahren von selbst startet. Kurze Adresse zum Laden: `/scheibe`.
+- **Tablet per Code:** Das Tablet holt einen Code (`POST /api/autodarts/code`, zehn Minuten, einmal
+  gültig, nur im Arbeitsspeicher), der Einrichter löst ihn ein (`POST /api/autodarts/verbinden`, ohne
+  Anmeldung, je Adresse 10 und insgesamt 300 Fehlversuche in zehn Minuten). Das Tablet fragt
+  `GET /api/autodarts/code` alle 2 s und zählt danach gleich selbst. Die App am PC braucht es nicht.
+- **„Alles“ von selbst starten** (`start.json` neben der EXE): Nach dem Anmelden wartet die Brücke
+  20 s auf Autodarts, startet es sonst über seinen Eintrag im Startmenü, öffnet beim Zählen am
+  Bildschirm die App im Vollbild (Chrome `--kiosk`, sonst Edge `--app --start-fullscreen`; Edge mit
+  `--kiosk` würde die Anmeldung löschen) und stößt eine gestoppte Erkennung einmal an. Die
+  Windows-Anmeldung selbst bleibt außen vor.
+- **Zugeklappt weiterlaufen:** drei `powercfg`-Werte nur für Netzbetrieb, alte Werte in
+  `energie.json`, „Zurückstellen“ holt sie zurück.
+- **Update:** Eine neuere EXE beendet die laufende ältere und übernimmt.
+- Die Schreib-Schnittstellen `/verbinden`, `/energie`, `/start`, `/app`, `/beenden` nimmt die Brücke
+  nur von ihrer eigenen Seite an.
 
 **Einrichten (seit 26.11., seit 29.11. für alle):** Im Startbild ist Autodarts eine Eingabe neben Standard und Gemischt (siehe Spielmodi); früher nur freigeschaltet (`?autodarts=an`) stand im Startbild bei den
 Einstellungen „Autodarts › Einrichten“. Die Karte prüft vier Schritte: Brücke läuft,
