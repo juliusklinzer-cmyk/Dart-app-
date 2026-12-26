@@ -11309,7 +11309,7 @@ html[data-hell="1"] #screen-einst { --s-sel: inset 0 0 0 1.5px #151011; }
   .ei-nav { position: static; }
 }
 @media (max-width: 699px) {
-  #screen-einst .ei-handytitel { flex: 1; text-align: center; padding-right: 74px; }
+  #screen-einst .ei-handytitel { flex: 1; min-width: 0; text-align: center; padding-right: 74px; }
   .ei-rahmen { display: block; padding: 0; }
   .ei-nav-liste { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 16px 2px; }
   .ei-nav-liste::-webkit-scrollbar { display: none; }
@@ -13171,6 +13171,11 @@ body.gesperrt .konto-recht { margin-top: 4px; }
   #screen-bulloff.lz.bo-viele .bo-karte .bo-tag { font-size: 10px; letter-spacing: 0.08em; grid-column: 2; line-height: 1.1; }
   #screen-bulloff.lz.bo-viele .bo-fuss { flex-direction: row; align-items: center; }
   #screen-bulloff.lz.bo-viele .bo-fuss .btn.start { min-height: 44px; }
+}
+
+/* Falt-Handy zugeklappt (280 px): der Titel der Einstellungen ragte hinaus (Haertetest 26.12.). */
+@media (max-width: 340px) {
+  #screen-einst .ei-handytitel { padding-right: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* Reiter "WM" (Darts-WM 2026/27 mit Tippspiel), Entwurf 13.12.2026:
@@ -17936,7 +17941,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (t && t.closest && (t.closest('.wm-tz-pop') || t.closest('.wm-tz-wahl'))) return;
     W.tzAuf = null; zeichnen();
   }, true);
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && W.tzAuf) { W.tzAuf = null; zeichnen(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && W.tzAuf) { W.tzAuf = null; zeichnen(); } else if (ev.key === 'Escape' && W.erkl) { W.erkl = 0; schreib(K_ERKL, '1'); zeichnen(); } });
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }
@@ -20484,13 +20489,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* Das Kuerzel im Avatar: selbst gewaehlt (bis drei Zeichen) oder aus dem Namen. */
   function kuerzelVon(p) {
-    var k = p && typeof p.kuerzel === 'string' ? p.kuerzel.trim().slice(0, 3) : '';
+    var k = p && typeof p.kuerzel === 'string' ? zeichenVorn(p.kuerzel.trim(), 3) : '';
     return k || initials(p ? p.name : '');
+  }
+  /* Die ersten n sichtbaren Zeichen: ein Emoji (auch ein zusammengesetztes
+     wie eine Familie) zaehlt als eines und wird nie zerschnitten. */
+  function zeichenVorn(text, n) {
+    var teile;
+    try { teile = Array.from(new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(String(text)), function (x) { return x.segment; }); }
+    catch (e) { teile = Array.from(String(text)); }
+    return teile.slice(0, n).join('');
   }
   function initials(name) {
     var parts = String(name).trim().split(/\s+/);
     if (!parts[0]) return '?';
-    return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+    return (parts.length > 1 ? zeichenVorn(parts[0], 1) + zeichenVorn(parts[1], 1) : zeichenVorn(parts[0], 2)).toUpperCase();
   }
   /* Feste, gut unterscheidbare Farbtöne – dieselbe Farbe für Avatar,
      Diagramm und Legende, damit ein Spieler überall gleich aussieht. */
@@ -20844,12 +20857,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* Buergerlicher Name als ein String gespeichert, im Formular getrennt:
-     das letzte Wort ist der Nachname. */
+     das letzte Wort ist der Nachname, ein Namenszusatz davor ("von Stein",
+     "van der Voort") gehoert dazu. */
+  var NAMENSZUSATZ = /^(von|van|vom|zu|zum|zur|de|del|der|den|di|da|la|le|ten|ter)$/i;
   function vollSplit(voll) {
     var t = String(voll || '').trim().split(/\s+/).filter(Boolean);
     if (!t.length) return { vor: '', nach: '' };
-    var nach = t.length > 1 ? t.pop() : '';
-    return { vor: t.join(' '), nach: nach };
+    if (t.length < 2) return { vor: t[0], nach: '' };
+    var ab = t.length - 1;
+    while (ab > 1 && NAMENSZUSATZ.test(t[ab - 1])) ab--;
+    return { vor: t.slice(0, ab).join(' '), nach: t.slice(ab).join(' ') };
   }
   function vollAusTeilen(vor, nach) {
     return (String(vor || '').trim() + ' ' + String(nach || '').trim())
@@ -28749,7 +28766,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     var fertig = function () {
       p.name = name;
-      p.kuerzel = (d.kuerzel || '').replace(/[\u0000-\u001f<>"'&]/g, '').trim().slice(0, 3) || null;
+      p.kuerzel = (d.kuerzel || '').replace(/[\u0000-\u001f<>"'&]/g, '').trim() || null;
+      /* Hoechstens drei Zeichen und drei Code-Einheiten (so prueft der Server), ohne ein Emoji zu zerschneiden. */
+      if (p.kuerzel) {
+        var kz = zeichenVorn(p.kuerzel, 3);
+        for (var kzN = 2; kz.length > 3 && kzN >= 0; kzN--) kz = zeichenVorn(kz, kzN);
+        p.kuerzel = kz || null;
+      }
       var vollVorher = p.voll;
       p.voll = vollAusTeilen(d.vor, d.nach) || null;
       if (!p.voll && vollVorher) p.vollWeg = 1; else if (p.voll) delete p.vollWeg;
@@ -38646,7 +38669,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
             var teile = String(ganz).trim().split(/\s+/);
             var nachTeile = [teile.pop()];
             /* Namenszusaetze gehoeren zum Nachnamen: "Vincent von Frankenberg". */
-            while (teile.length > 1 && /^(von|van|vom|zu|zum|zur|de|del|der|den|di|da|la|le|ten|ter)$/i.test(teile[teile.length - 1])) {
+            while (teile.length > 1 && NAMENSZUSATZ.test(teile[teile.length - 1])) {
               nachTeile.unshift(teile.pop());
             }
             nach = nachTeile.join(' ');
@@ -45568,6 +45591,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       case 'kasse-buchen': {
         if (!(window.DartSync && window.DartSync.kasse)) break;
+        /* Doppeltipp: solange die Buchung unterwegs ist, keine zweite. */
+        if (UI.kasseLaeuft) break;
         var kbCent = centAus(($('kasse-betrag') || {}).value);
         var kbText = String(($('kasse-text') || {}).value || '').trim();
         var kbMeld = $('kasse-meldung');
@@ -45581,7 +45606,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           betrag: kbCent * (kbAus ? -1 : 1), text: kbText, kategorie: kbKat, datum: kbDatum,
           mitglied: kbKat === 'Mitgliedsbeiträge' ? kbMitglied : null
         };
+        UI.kasseLaeuft = true;
         (UI.kasseEdit ? window.DartSync.kasse.aendern(UI.kasseEdit.id, kbDaten) : window.DartSync.kasse.buchen(kbDaten)).then(function (d) {
+          UI.kasseLaeuft = false;
           kasseDaten = d;
           UI.kasseArt = 'ein'; UI.kasseKategorie = null; UI.kasseEdit = null; UI.kasseForm = false; UI.kasseZeile = null;
           if ($('kasse-betrag')) $('kasse-betrag').value = '';
@@ -45589,6 +45616,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
           render();
         }).catch(function (e) {
+          UI.kasseLaeuft = false;
           if (kbMeld) kbMeld.textContent = 'Buchen hat nicht geklappt: ' + e.message;
         });
         break;

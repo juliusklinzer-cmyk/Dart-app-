@@ -11306,7 +11306,7 @@ html[data-hell="1"] #screen-einst { --s-sel: inset 0 0 0 1.5px #151011; }
   .ei-nav { position: static; }
 }
 @media (max-width: 699px) {
-  #screen-einst .ei-handytitel { flex: 1; text-align: center; padding-right: 74px; }
+  #screen-einst .ei-handytitel { flex: 1; min-width: 0; text-align: center; padding-right: 74px; }
   .ei-rahmen { display: block; padding: 0; }
   .ei-nav-liste { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 16px 2px; }
   .ei-nav-liste::-webkit-scrollbar { display: none; }
@@ -13168,4 +13168,9 @@ body.gesperrt .konto-recht { margin-top: 4px; }
   #screen-bulloff.lz.bo-viele .bo-karte .bo-tag { font-size: 10px; letter-spacing: 0.08em; grid-column: 2; line-height: 1.1; }
   #screen-bulloff.lz.bo-viele .bo-fuss { flex-direction: row; align-items: center; }
   #screen-bulloff.lz.bo-viele .bo-fuss .btn.start { min-height: 44px; }
+}
+
+/* Falt-Handy zugeklappt (280 px): der Titel der Einstellungen ragte hinaus (Haertetest 26.12.). */
+@media (max-width: 340px) {
+  #screen-einst .ei-handytitel { padding-right: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

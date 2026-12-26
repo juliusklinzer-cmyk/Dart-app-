@@ -1032,13 +1032,21 @@
 
   /* Das Kuerzel im Avatar: selbst gewaehlt (bis drei Zeichen) oder aus dem Namen. */
   function kuerzelVon(p) {
-    var k = p && typeof p.kuerzel === 'string' ? p.kuerzel.trim().slice(0, 3) : '';
+    var k = p && typeof p.kuerzel === 'string' ? zeichenVorn(p.kuerzel.trim(), 3) : '';
     return k || initials(p ? p.name : '');
+  }
+  /* Die ersten n sichtbaren Zeichen: ein Emoji (auch ein zusammengesetztes
+     wie eine Familie) zaehlt als eines und wird nie zerschnitten. */
+  function zeichenVorn(text, n) {
+    var teile;
+    try { teile = Array.from(new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(String(text)), function (x) { return x.segment; }); }
+    catch (e) { teile = Array.from(String(text)); }
+    return teile.slice(0, n).join('');
   }
   function initials(name) {
     var parts = String(name).trim().split(/\s+/);
     if (!parts[0]) return '?';
-    return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+    return (parts.length > 1 ? zeichenVorn(parts[0], 1) + zeichenVorn(parts[1], 1) : zeichenVorn(parts[0], 2)).toUpperCase();
   }
   /* Feste, gut unterscheidbare Farbtöne – dieselbe Farbe für Avatar,
      Diagramm und Legende, damit ein Spieler überall gleich aussieht. */
@@ -1392,12 +1400,16 @@
   }
 
   /* Buergerlicher Name als ein String gespeichert, im Formular getrennt:
-     das letzte Wort ist der Nachname. */
+     das letzte Wort ist der Nachname, ein Namenszusatz davor ("von Stein",
+     "van der Voort") gehoert dazu. */
+  var NAMENSZUSATZ = /^(von|van|vom|zu|zum|zur|de|del|der|den|di|da|la|le|ten|ter)$/i;
   function vollSplit(voll) {
     var t = String(voll || '').trim().split(/\s+/).filter(Boolean);
     if (!t.length) return { vor: '', nach: '' };
-    var nach = t.length > 1 ? t.pop() : '';
-    return { vor: t.join(' '), nach: nach };
+    if (t.length < 2) return { vor: t[0], nach: '' };
+    var ab = t.length - 1;
+    while (ab > 1 && NAMENSZUSATZ.test(t[ab - 1])) ab--;
+    return { vor: t.slice(0, ab).join(' '), nach: t.slice(ab).join(' ') };
   }
   function vollAusTeilen(vor, nach) {
     return (String(vor || '').trim() + ' ' + String(nach || '').trim())
@@ -9297,7 +9309,13 @@
     }
     var fertig = function () {
       p.name = name;
-      p.kuerzel = (d.kuerzel || '').replace(/[\u0000-\u001f<>"'&]/g, '').trim().slice(0, 3) || null;
+      p.kuerzel = (d.kuerzel || '').replace(/[\u0000-\u001f<>"'&]/g, '').trim() || null;
+      /* Hoechstens drei Zeichen und drei Code-Einheiten (so prueft der Server), ohne ein Emoji zu zerschneiden. */
+      if (p.kuerzel) {
+        var kz = zeichenVorn(p.kuerzel, 3);
+        for (var kzN = 2; kz.length > 3 && kzN >= 0; kzN--) kz = zeichenVorn(kz, kzN);
+        p.kuerzel = kz || null;
+      }
       var vollVorher = p.voll;
       p.voll = vollAusTeilen(d.vor, d.nach) || null;
       if (!p.voll && vollVorher) p.vollWeg = 1; else if (p.voll) delete p.vollWeg;
@@ -19194,7 +19212,7 @@
             var teile = String(ganz).trim().split(/\s+/);
             var nachTeile = [teile.pop()];
             /* Namenszusaetze gehoeren zum Nachnamen: "Vincent von Frankenberg". */
-            while (teile.length > 1 && /^(von|van|vom|zu|zum|zur|de|del|der|den|di|da|la|le|ten|ter)$/i.test(teile[teile.length - 1])) {
+            while (teile.length > 1 && NAMENSZUSATZ.test(teile[teile.length - 1])) {
               nachTeile.unshift(teile.pop());
             }
             nach = nachTeile.join(' ');
@@ -26116,6 +26134,8 @@
       }
       case 'kasse-buchen': {
         if (!(window.DartSync && window.DartSync.kasse)) break;
+        /* Doppeltipp: solange die Buchung unterwegs ist, keine zweite. */
+        if (UI.kasseLaeuft) break;
         var kbCent = centAus(($('kasse-betrag') || {}).value);
         var kbText = String(($('kasse-text') || {}).value || '').trim();
         var kbMeld = $('kasse-meldung');
@@ -26129,7 +26149,9 @@
           betrag: kbCent * (kbAus ? -1 : 1), text: kbText, kategorie: kbKat, datum: kbDatum,
           mitglied: kbKat === 'Mitgliedsbeiträge' ? kbMitglied : null
         };
+        UI.kasseLaeuft = true;
         (UI.kasseEdit ? window.DartSync.kasse.aendern(UI.kasseEdit.id, kbDaten) : window.DartSync.kasse.buchen(kbDaten)).then(function (d) {
+          UI.kasseLaeuft = false;
           kasseDaten = d;
           UI.kasseArt = 'ein'; UI.kasseKategorie = null; UI.kasseEdit = null; UI.kasseForm = false; UI.kasseZeile = null;
           if ($('kasse-betrag')) $('kasse-betrag').value = '';
@@ -26137,6 +26159,7 @@
           if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
           render();
         }).catch(function (e) {
+          UI.kasseLaeuft = false;
           if (kbMeld) kbMeld.textContent = 'Buchen hat nicht geklappt: ' + e.message;
         });
         break;

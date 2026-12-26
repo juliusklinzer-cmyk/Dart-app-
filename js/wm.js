@@ -50,7 +50,7 @@
     if (t && t.closest && (t.closest('.wm-tz-pop') || t.closest('.wm-tz-wahl'))) return;
     W.tzAuf = null; zeichnen();
   }, true);
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && W.tzAuf) { W.tzAuf = null; zeichnen(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && W.tzAuf) { W.tzAuf = null; zeichnen(); } else if (ev.key === 'Escape' && W.erkl) { W.erkl = 0; schreib(K_ERKL, '1'); zeichnen(); } });
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* voll/privat */ } }

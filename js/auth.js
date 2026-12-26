@@ -86,8 +86,14 @@
   function profilGeaendert(id) {
     if (!nutzer || id !== nutzer.id) return;
     profilOffenSetzen(true);
-    sichereProfil().catch(function () {
+    sichereProfil().catch(function (e) {
       /* Kein Netz: bleibt offen und geht beim nächsten Abgleich raus. */
+      /* Von einem anderen Geraet abgemeldet: sagen, statt still zu scheitern.
+         Die Aenderung bleibt hier stehen und geht nach dem Anmelden raus. */
+      if (e && e.status === 401 && D && D.ui && !D.ui().overlay) {
+        D.ui().overlay = { type: 'hinweis', titel: 'Nicht mehr angemeldet', text: 'Dieses Gerät wurde abgemeldet. Deine Änderung ist hier gespeichert und wird übertragen, sobald du dich neu anmeldest (Seite neu laden).' };
+        D.render();
+      }
     });
   }
 
@@ -118,7 +124,18 @@
     });
   }
 
+  /* Immer nur ein PATCH zur Zeit: der naechste vergleicht erst gegen die
+     Antwort des vorigen, sonst ginge "hin und gleich zurueck" verloren. */
+  var profilLauf = null;
   function sichereProfil() {
+    var warte = profilLauf ? profilLauf.catch(function () {}) : Promise.resolve();
+    var lauf = warte.then(sichereProfilJetzt);
+    profilLauf = lauf;
+    var fertig = function () { if (profilLauf === lauf) profilLauf = null; };
+    lauf.then(fertig, fertig);
+    return lauf;
+  }
+  function sichereProfilJetzt() {
     if (!nutzer) return Promise.resolve();
     var p = D.profile(nutzer.id);
     if (!p) return Promise.resolve();
@@ -126,8 +143,20 @@
        bewusst geleert wurde): ein Geraet mit altem Stand wuerde sonst einen
        inzwischen von einem Kollegen nachgetragenen Namen loeschen. */
     var weg = !!p.vollWeg;
-    return ruf('PATCH', '/api/me', { name: p.name, avatar: p.avatar, hue: p.hue, dbl: p.dbl || null, voll: p.voll || (weg ? '' : undefined), finish: p.finish || null,
-      kuerzel: p.kuerzel || null, wurfhand: p.wurfhand || null }).then(function (daten) {
+    var soll = { name: p.name, avatar: p.avatar, hue: p.hue, dbl: p.dbl || null, voll: p.voll || (weg ? '' : undefined), finish: p.finish || null,
+      kuerzel: p.kuerzel || null, wurfhand: p.wurfhand || null };
+    /* Nur schicken, was hier anders ist als der zuletzt bekannte Stand des
+       Servers: sonst ueberschreibt dieses Geraet mit seinem alten Namen, was
+       ein zweites Geraet inzwischen geaendert hat (Haertetest 26.12.). */
+    var gleich = function (a, b) { return JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b); };
+    var body = {};
+    Object.keys(soll).forEach(function (k) { if (soll[k] !== undefined && !gleich(soll[k], nutzer[k])) body[k] = soll[k]; });
+    if (!Object.keys(body).length) {
+      if (p.voll || weg) delete p.vollWeg;
+      profilOffenSetzen(false);
+      return Promise.resolve();
+    }
+    return ruf('PATCH', '/api/me', body).then(function (daten) {
       nutzer = daten.nutzer;
       if (weg && !p.voll) delete p.vollWeg;
       if (p.voll) delete p.vollWeg;
@@ -189,6 +218,12 @@
         // Eigenes Profil mit noch nicht hochgeladener Änderung: der lokale
         // Stand ist der neuere und darf nicht plattgemacht werden.
         if (profilOffen && nutzer && r.id === nutzer.id) return;
+        /* Der Kader ist der frische Serverstand: auch der Vergleichsstand fuer
+           sichereProfil() zieht mit, sonst ginge ein Zurueckaendern nie hoch. */
+        if (nutzer && r.id === nutzer.id) {
+          ['name', 'avatar', 'hue', 'dbl', 'finish', 'kuerzel', 'wurfhand'].forEach(function (k) { if (r[k] !== undefined) nutzer[k] = r[k]; });
+          if (r.voll !== undefined) nutzer.voll = r.voll || null;
+        }
         p.name = r.name;
         p.avatar = sauberesBild(r.avatar);
         if (typeof r.hue === 'number' && r.hue >= 0) p.hue = r.hue;
@@ -458,7 +493,7 @@
   function feld(id, label, typ, hinweis, auto) {
     return '<label class="konto-feld"><span>' + esc(label) + '</span>' +
       '<input id="' + id + '" type="' + typ + '" autocapitalize="none" autocorrect="off" spellcheck="false"' +
-      (auto ? ' autocomplete="' + auto + '"' : '') +
+      (auto ? ' autocomplete="' + auto + '"' : '') + (id === 'konto-name' ? ' maxlength="30"' : '') +
       (hinweis ? ' placeholder="' + esc(hinweis) + '"' : '') + '></label>';
   }
 
@@ -664,7 +699,14 @@
   function fehlerZeigen(e) {
     setzeMeldung(e && e.message ? e.message : 'Keine Verbindung zum Server.', 'fehler');
     beschaeftigt = false;
+    neuZeichnenMitFeldern();
+  }
+  /* Das Formular wird neu gebaut: was schon eingetippt war, bleibt stehen. */
+  function neuZeichnenMitFeldern() {
+    var alt = {}, box = document.getElementById('konto-inhalt');
+    if (box) box.querySelectorAll('input[id]').forEach(function (i) { if (i.type !== 'hidden') alt[i.id] = i.value; });
     neuZeichnen(true);
+    Object.keys(alt).forEach(function (id) { var i = document.getElementById(id); if (i && i.type !== 'hidden' && !i.value) i.value = alt[id]; });
   }
 
   function aktion(name, el) {
@@ -693,7 +735,7 @@
       }
       case 'konto-passwort-setzen': {
         var pn1 = wert('konto-pass-neu'), pn2 = wert('konto-pass-neu2');
-        if (pn1 !== pn2) { setzeMeldung('Die beiden Passwörter sind nicht gleich.', 'fehler'); neuZeichnen(true); break; }
+        if (pn1 !== pn2) { setzeMeldung('Die beiden Passwörter sind nicht gleich.', 'fehler'); neuZeichnenMitFeldern(); break; }
         beschaeftigt = true; setzeMeldung('Setze das Passwort …', 'ok'); render();
         ruf('POST', '/api/passwort-neu', { token: reset ? reset.token : '', passwort: pn1, geraet: geraetName() })
           .then(function (daten) {
@@ -1052,6 +1094,14 @@
     if (!D) return;
     einladungLesen();
     resetLesen();
+    /* Enter bzw. „Los“ auf der Handy-Tastatur sendet das Formular ab. */
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.isComposing) return;
+      var box = document.getElementById('konto-inhalt'), z = ev.target;
+      if (!box || !z || z.tagName !== 'INPUT' || !box.contains(z)) return;
+      var knopf = (z.closest('.konto-karte') || box).querySelector('button.primary[data-action]');
+      if (knopf && !knopf.disabled) { ev.preventDefault(); knopf.click(); }
+    });
 
     ruf('GET', '/api/me').then(function (daten) {
       anmelden();

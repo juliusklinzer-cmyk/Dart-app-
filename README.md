@@ -2454,6 +2454,11 @@ alles nach.
 eben nur auf diesem Gerät. Ohne Server – Datei per Doppelklick, Einzeldatei-Bündel,
 GitHub Pages – ist der Reiter gar nicht erst da.
 
+- **Härtetest 26.12. (v321):** Enter bzw. „Los“ sendet die Konto-Formulare ab, nach einer Fehlermeldung bleiben die
+  Eingaben stehen. Das Profil schickt per `PATCH /api/me` nur Felder, die vom letzten Serverstand abweichen (ein PATCH
+  zur Zeit), damit ein zweites Gerät keine fremde Änderung überschreibt. Wird ein Gerät von einem anderen abgemeldet,
+  sagt das nächste Speichern „Nicht mehr angemeldet“. Initialen und Kürzel zerschneiden kein Emoji, im vollen Namen
+  gehört ein Zusatz („von“, „van der“) zum Nachnamen, die Kasse bucht bei Doppeltipp nur einmal.
 - **Registrieren** geht mit einem Einladungscode, den du in die Gruppe schickst –
   oder über einen **Einladungs-Link** aus dem Gast-Dialog (QR-Code oder Teilen),
   dann ist der Code schon eingetragen. Keine Bestätigungsmail, kein fremder
