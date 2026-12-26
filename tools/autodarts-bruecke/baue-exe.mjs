@@ -61,6 +61,16 @@ export function signaturEntfernen(buf) {
   return off + groesse >= buf.length - 8 ? buf.subarray(0, off) : buf;
 }
 
+/* ---------- 3. Ohne schwarzes Fenster ----------
+   Subsystem im PE-Kopf von Konsole (3) auf Windows (2): die EXE startet
+   unsichtbar, bedient wird sie ueber ihre Seite http://127.0.0.1:3190/. */
+export function ohneKonsole(buf) {
+  const stelle = buf.readUInt32LE(0x3c) + 24 + 68;
+  if (buf.readUInt16LE(stelle) !== 3) throw new Error('unerwartetes Subsystem ' + buf.readUInt16LE(stelle));
+  buf.writeUInt16LE(2, stelle);
+  return buf;
+}
+
 async function laden(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
@@ -97,7 +107,7 @@ async function main() {
   const basis = await nodeBinary();
   const ziel = path.join(AUS, ZIEL === 'linux' ? 'autodarts-bruecke-linux' : 'autodarts-bruecke.exe');
   let roh = fs.readFileSync(basis);
-  if (ZIEL !== 'linux') roh = signaturEntfernen(roh);
+  if (ZIEL !== 'linux') roh = ohneKonsole(signaturEntfernen(roh));
   fs.writeFileSync(ziel, roh);
   fs.chmodSync(ziel, 0o755);
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';

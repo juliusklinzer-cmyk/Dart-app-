@@ -10,6 +10,7 @@
  */
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -98,7 +99,23 @@ console.log('\nBrücke als EXE (baue-exe.mjs)');
   try { new vm.Script(cjs); } catch (e) { syntaxOk = String(e); }
   check('bruecke.mjs lässt sich in CommonJS umschreiben (SEA startet nur CommonJS)', syntaxOk === true && /require\('node:http'\)/.test(cjs) && !/^\s*(import|export)\s/m.test(cjs), String(syntaxOk));
   check('die EXE weiß, dass sie eine EXE ist (Autostart möglich)', /^const IST_EXE = true;/m.test(cjs));
-  check('Autostart-Befehl startet die Kopie minimiert', B.autostartBefehl('C:\\X\\autodarts-bruecke.exe') === 'cmd.exe /c start "Autodarts-Bruecke" /min "C:\\X\\autodarts-bruecke.exe" --autostart');
+  check('Autostart-Befehl startet die Kopie direkt', B.autostartBefehl('C:\\X Y\\autodarts-bruecke.exe') === '"C:\\X Y\\autodarts-bruecke.exe" --autostart');
+  /* Einrichter (1.6.0): was er unter Windows liest und startet. */
+  const pc = (ac, dc) => 'GUID des Energieschemas: 381b4222-f694-41f0-9685-ff5bb260df2e  (Ausbalanciert)\n  Minimal mögliche Einstellung: 0x00000000\n  Maximal mögliche Einstellung: 0xffffffff\n  Index der aktuellen Wechselstromeinstellung: 0x' + ac + '\n  Index der aktuellen Gleichstromeinstellung: 0x' + dc + '\n';
+  check('Energiewert am Netz aus der übersetzten Ausgabe', B.energieWert(pc('00000708', '00000001')) === 1800 && B.energieWert(pc('00000000', '00000001')) === 0 && B.energieWert('Fehler') === null);
+  check('alte Brücke: der Prozess am Port wird aus netstat gelesen, nicht ihre Verbindungen', B.portInhaber('  Proto  Lokale Adresse  Remoteadresse  Status  PID\r\n  TCP    127.0.0.1:3190  127.0.0.1:50123  HERGESTELLT  77\r\n  TCP    127.0.0.1:31900  0.0.0.0:0  ABHÖREN  5\r\n  TCP    127.0.0.1:3190  0.0.0.0:0  ABHÖREN  4321\r\n', 3190) === 4321 && B.portInhaber('', 3190) === 0);
+  check('Versionen vergleichen', B.neuer('1.6.0', '1.5.0') && B.neuer('1.10.0', '1.9.9') && !B.neuer('1.6.0', '1.6.0') && !B.neuer('1.5.0', '1.6.0'));
+  const wo = { ProgramFiles: 'C:/P', 'ProgramFiles(x86)': 'C:/X', LOCALAPPDATA: 'C:/L' };
+  const chrome = B.vollbildAufruf(wo, (p) => /chrome\.exe$/.test(p) && p.startsWith('C:/L')), edge = B.vollbildAufruf(wo, (p) => /msedge\.exe$/.test(p) && p.startsWith('C:/X'));
+  check('Vollbild: Chrome als Kiosk, Edge nie (verlöre die Anmeldung)', chrome[1][0] === '--kiosk' && !edge[1].join().includes('kiosk') && edge[1].includes('--start-fullscreen') && B.vollbildAufruf(wo, () => false) === null);
+  const sm = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-start-'));
+  fs.mkdirSync(path.join(sm, 'Autodarts'));
+  fs.writeFileSync(path.join(sm, 'Autodarts', 'Uninstall Autodarts.lnk'), '');
+  const leer = B.startmenueSuchen(sm);
+  fs.writeFileSync(path.join(sm, 'Autodarts', 'Autodarts Desktop.lnk'), '');
+  check('Autodarts im Startmenü gefunden, der Deinstallierer nicht', leer === '' && B.startmenueSuchen(sm).endsWith('Autodarts Desktop.lnk'));
+  fs.rmSync(sm, { recursive: true });
+  check('Erkennung läuft: nur bei Throw/Takeout', B.erkennungLaeuft({ verbunden: true, board: 'Throw' }) && !B.erkennungLaeuft({ verbunden: true, board: 'Stopped' }) && !B.erkennungLaeuft({ verbunden: false, board: 'Throw' }));
   /* Kleinste PE-Datei mit Signatur am Ende: Eintrag weg, Zertifikat abgeschnitten. */
   const pe = Buffer.alloc(0x200 + 16); pe.writeUInt32LE(0x80, 0x3c); pe.write('PE\0\0', 0x80, 'latin1'); pe.writeUInt16LE(0x20b, 0x80 + 24);
   const eintrag = 0x80 + 24 + 112 + 32; pe.writeUInt32LE(0x200, eintrag); pe.writeUInt32LE(16, eintrag + 4);
@@ -785,8 +802,17 @@ try {
     await ip.evaluate(() => { window.__dart.ui().einstBereich = 'autodarts'; window.__dart.setScreen('einst'); });
     await warte(600);
     const t = (await ip.locator('#screen-einst').innerText()).replace(/\s+/g, ' ');
-    check('iPad: Hinweis „Erst am PC an der Scheibe einrichten“, keine Verbindung zur Brücke', t.includes('Erst am PC an der Scheibe einrichten') && !(await ip.evaluate(() => window.DartAutodarts.zustand().verbunden)), t.slice(0, 300));
-    const href = await ip.locator('#screen-einst .ei-ad-download a.ei-knopf').getAttribute('href').catch(() => '');
+    check('iPad: „Scheibe verbinden“ statt der PC-Schritte, keine Verbindung zur Brücke', t.includes('Scheibe verbinden') && !t.includes('Adresse der Brücke') && !(await ip.evaluate(() => window.DartAutodarts.zustand().verbunden)), t.slice(0, 300));
+    check('iPad: kein Download, die EXE gehört auf den PC', await ip.locator('#screen-einst .ei-ad-download').count() === 0);
+    const win = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
+    const wp = await win.newPage();
+    await wp.goto(HERKUNFT + '/index.html');
+    await wp.waitForFunction(() => window.__dart && window.__dart.state() && window.DartAutodarts);
+    await wp.evaluate(() => { localStorage.setItem('dart-autodarts-v1', JSON.stringify({ an: false, geprueft: false, adresse: 'http://127.0.0.1:1' })); });
+    await wp.reload(); await wp.waitForFunction(() => window.__dart && window.__dart.state() && window.DartAutodarts);
+    await wp.evaluate(() => { window.__dart.ui().einstBereich = 'autodarts'; window.__dart.setScreen('einst'); });
+    await warte(600);
+    const href = await wp.locator('#screen-einst .ei-ad-download a.ei-knopf').getAttribute('href').catch(() => '');
     check('Download der Brücke: /download/autodarts-bruecke.exe', href === '/download/autodarts-bruecke.exe', href);
     check('Was du brauchst: Windows- oder Linux-PC, iPad allein reicht nicht', t.includes('Windows- oder Linux-PC') && t.includes('iPad oder Handy allein reichen nicht'));
     await ipad.close();

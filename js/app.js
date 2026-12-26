@@ -8635,18 +8635,17 @@
     var vt = String(st.version || '').split('.').map(Number);
     var brueckeAlt = st.verbunden && st.version && (vt[0] || 0) * 1000 + (vt[1] || 0) < 1003;
     var download = st.verbunden && st.autostart && !brueckeAlt ? '' : brueckeAlt ?
-      '<div class="ei-ad-download"><b>Neue Brücke 1.3.0</b>' +
+      '<div class="ei-ad-download"><b>Neue Brücke</b>' +
         '<p>Hier läuft noch Brücke ' + esc(st.version) + '. Die neue setzt jeden Treffer an die echte Stelle auf der Scheibe und kann Autodarts aus der App neu starten und kalibrieren.</p>' +
         '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Neue Brücke herunterladen</a>' +
-        '<ol><li>Das schwarze Fenster der alten Brücke schließen (oder unten in der Taskleiste rechts klicken › Fenster schließen).</li>' +
-          '<li>Die neue Datei doppelklicken. Mit Windows starten bleibt an, sie ersetzt die alte von selbst.</li></ol>' +
+        '<ol><li>Die neue Datei doppelklicken. Sie beendet die alte von selbst.</li></ol>' +
       '</div>' :
       '<div class="ei-ad-download"><b>Autodarts-Brücke</b>' +
         '<p>Nötig auf dem PC mit Autodarts Desktop. Ein Programm, nichts zu installieren.</p>' +
         '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Brücke herunterladen (Windows)</a>' +
         '<ol><li>Die Datei doppelklicken.</li>' +
           '<li>Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
-          '<li>Im schwarzen Fenster die Frage „Mit Windows starten?“ mit J beantworten. Dann startet die Brücke ab jetzt von selbst.</li>' +
+          '<li>Es öffnet sich der Einrichter im Browser. Er zeigt Schritt für Schritt, was noch fehlt.</li>' +
           '<li>Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk: Zulassen.</li></ol>' +
         '<p class="ei-klein">Linux: <a href="' + esc(dl('autodarts-bruecke.mjs')) + '" download>autodarts-bruecke.mjs</a> laden und mit Node.js starten: <code>node autodarts-bruecke.mjs</code></p>' +
       '</div>';
@@ -8655,11 +8654,11 @@
     var ichDa = !!(window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer());
     var kop = st.kopplung;
     var tabletZeile = !st.verbunden || st.board ? '' : !kop
-      ? eiZeile('Auf dem Tablet spielen', 'Geht mit der neuen Brücke 1.5.0. Fenster der alten schließen, die neue laden und doppelklicken.',
+      ? eiZeile('Auf dem Tablet spielen', 'Geht mit der neuen Brücke. Laden und doppelklicken, sie ersetzt die alte.',
           '<a class="ei-knopf" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Herunterladen</a>')
       : eiZeile('Auf dem Tablet spielen', st.kopplungFehler || (kop.an
           ? (kop.online ? 'Verbunden. Am Tablet mit demselben Konto anmelden, dann Einstellungen › Autodarts und dort „Hier zählen“. ' : 'Eingerichtet, gerade keine Verbindung zum Server. ') +
-            'Zum Zuklappen: in Windows „Beim Zuklappen: Nichts unternehmen“ und Energie sparen „Nie“ einstellen, Laptop am Strom lassen.'
+            'Damit der Laptop zugeklappt weiterläuft, öffne dort http://127.0.0.1:3190 und schalte es ein.'
           : ichDa ? 'Der PC kann zu bleiben, gezählt wird auf dem Tablet. Beide Geräte brauchen Internet und dasselbe Konto.' : 'Dafür musst du angemeldet sein.'),
           '<button type="button" class="ei-knopf" data-action="ei-ad-koppeln"' + (st.kopplungLaeuft || (!kop.an && !ichDa) ? ' disabled' : '') + '>' + (kop.an ? 'Trennen' : 'Einrichten') + '</button>');
     var andere = (st.boards || []).filter(function (b) { return !(kop && kop.an && kop.id === b.id); });
@@ -8672,15 +8671,25 @@
         (hier ? (st.abgeloest ? '<button type="button" class="ei-knopf ei-voll" data-action="ei-ad-nehmen">Hier übernehmen</button>' : '') + '<button type="button" class="ei-knopf" data-action="ei-ad-board-weg">Ausschalten</button>'
           : '<button type="button" class="ei-knopf ei-voll" data-action="ei-ad-board" data-id="' + esc(b.id) + '">Hier zählen</button>' + (st.pc && st.board ? '<button type="button" class="ei-knopf" data-action="ei-ad-board-weg">Wieder dieser PC</button>' : '') + '<button type="button" class="ei-knopf" data-action="ei-ad-board-loeschen" data-id="' + esc(b.id) + '" aria-label="Kopplung mit ' + esc(b.name) + ' entfernen">Entfernen</button>'));
     }).join('') + '</div>';
-    var nichtPc = st.pc || st.an || andere.length ? '' :
-      '<div class="ei-ad-lage gelb"><i aria-hidden="true"></i><span class="ei-zt"><b>Erst am PC an der Scheibe einrichten</b>' +
-        '<small>Autodarts läuft auf einem Windows- oder Linux-PC. Öffne die App dort, richte es ein und tippe bei „Auf dem Tablet spielen“ auf „Einrichten“. Danach kannst du hier mit demselben Konto zählen.</small></span></div>';
+    /* Am Tablet: die Scheibe per Code verbinden (Einrichter der Bruecke, ab 1.6.0).
+       Mit schon verbundener Scheibe nur eine Zeile fuer die naechste. */
+    var adresseKurz = (/^https?:$/.test(location.protocol) ? location.host : 'darts.wirtschaftln.de') + '/scheibe';
+    var codeKnopf = '<button type="button" class="ei-knopf' + (andere.length ? '' : ' ei-voll') + '" data-action="ei-ad-code"' + (st.codeLaeuft || !ichDa ? ' disabled' : '') + '>Scheibe verbinden</button>';
+    var codeKasten = st.pc && st.verbunden && !st.board ? '' : st.code
+      ? '<div class="ei-ad-code"><b>Code für den PC an der Scheibe</b><output aria-label="Code ' + esc(st.code.split('').join(' ')) + '">' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</output>' +
+          '<ol><li>Am PC im Browser <strong>' + esc(adresseKurz) + '</strong> öffnen und die geladene Datei doppelklicken. Warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
+          '<li>Dort den Schritten folgen, bei „Wo willst du zählen?“ das Tablet wählen und den Code eingeben.</li></ol>' +
+          '<p>Der Code gilt eine halbe Stunde. Ist er eingegeben, geht es hier von selbst weiter.</p><button type="button" class="ei-knopf" data-action="ei-ad-code-weg">Abbrechen</button></div>'
+      : st.pc && !andere.length ? eiZeile('Die Kameras hängen an einem anderen PC?', st.codeFehler || (ichDa ? 'Dann zählt dieses Gerät mit, der andere PC bleibt zu.' : 'Dafür musst du angemeldet sein.'), codeKnopf.replace(' ei-voll', ''))
+      : andere.length ? eiZeile('Weitere Scheibe', st.codeFehler || 'Einen anderen PC mit deinem Konto verbinden.', codeKnopf)
+      : '<div class="ei-ad-code"><b>Hier zählen, der PC bleibt zu</b><p>Die Kameras und Autodarts laufen auf einem Windows-PC an der Scheibe, gezählt wird auf diesem Gerät. Beide brauchen Internet.</p>' +
+          (st.codeFehler ? '<p class="ei-fehler" role="alert">' + esc(st.codeFehler) + '</p>' : '') + (ichDa ? '' : '<p>Dafür musst du angemeldet sein.</p>') + codeKnopf + '</div>';
     var au = st.autostart;
     var autostartZeile = au && au.moeglich
-      ? eiZeile('Mit Windows starten', st.autostartFehler || (au.an ? 'Die Brücke startet nach dem Anmelden von selbst, klein unten in der Taskleiste.' : 'Sonst die Brücke vor jedem Spielabend von Hand starten.'),
+      ? eiZeile('Mit Windows starten', st.autostartFehler || (au.an ? 'Die Brücke startet nach dem Anmelden von selbst, unsichtbar im Hintergrund.' : 'Sonst die Brücke vor jedem Spielabend von Hand starten.'),
           '<button type="button" class="ei-haken' + (au.an ? ' active' : '') + '" data-action="ei-ad-autostart" aria-pressed="' + au.an + '"><i aria-hidden="true"></i>' + (au.an ? 'an' : 'aus') + '</button>')
       : st.verbunden && !au && /Windows/.test(navigator.userAgent || '')
-        ? eiZeile('Mit Windows starten', 'Geht mit der neuen Brücke. Fenster der alten schließen und die neue herunterladen.', '')
+        ? eiZeile('Mit Windows starten', 'Geht mit der neuen Brücke. Laden und doppelklicken, sie ersetzt die alte.', '')
         : '';
     /* Autodarts haengt? Neu starten oder kalibrieren ueber die Bruecke
        (ab 1.3.0), ohne an den Board Manager (Julius 07.12.). */
@@ -8705,12 +8714,17 @@
           esc(st.lage.mehr || (st.an ? 'Jedes Spiel auf diesem Gerät zählt über die Kameras.' : 'Hier ausgeschaltet.')) + '</small></span><span class="ei-ad-schritt">' + (st.an ? 'an' : 'aus') + '</span></div>' : '') +
           (st.boardsFehler ? '<p class="ei-klein">' + esc(st.boardsFehler) + '</p>' : '') +
           (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + boardsHtml + steuerZeile + '</div></div>';
+        '<div class="ei-ad-rechts">' + boardsHtml + codeKasten + steuerZeile + '</div></div>';
+    }
+    /* Tablet ohne Scheibe: Bruecke, Schritte und Adresse gibt es hier nicht. */
+    if (!st.pc && !st.an) {
+      return einstKopf('Autodarts', 'Der PC an der Scheibe erkennt die Darts, dieses Gerät zählt.') +
+        '<div class="ei-ad"><div class="ei-ad-links">' + codeKasten + (st.boardsFehler && ichDa ? '<p class="ei-klein">' + esc(st.boardsFehler) + '</p>' : '') + '</div><div class="ei-ad-rechts">' + info + '</div></div>';
     }
     return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
       '<div class="ei-ad">' +
-        '<div class="ei-ad-links">' + nichtPc + (nichtPc ? '' : status) + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + download + info + anZeile + tabletZeile + boardsHtml + steuerZeile + autostartZeile + adresse + '</div>' +
+        '<div class="ei-ad-links">' + status + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
+        '<div class="ei-ad-rechts">' + download + info + anZeile + tabletZeile + boardsHtml + codeKasten + steuerZeile + autostartZeile + adresse + '</div>' +
       '</div>';
   }
 
@@ -25616,6 +25630,8 @@
         break;
       }
       case 'ei-ad-board': window.DartAutodarts.boardWaehlen(el.getAttribute('data-id')); render(); break;
+      case 'ei-ad-code': window.DartAutodarts.codeHolen(); break;
+      case 'ei-ad-code-weg': window.DartAutodarts.codeWeg(); break;
       case 'ei-ad-board-weg': window.DartAutodarts.boardWeg(); render(); break;
       case 'ei-ad-board-loeschen': window.DartAutodarts.boardLoeschen(el.getAttribute('data-id')); break;
       case 'ei-ad-nehmen': window.DartAutodarts.uebernehmen(); render(); break;

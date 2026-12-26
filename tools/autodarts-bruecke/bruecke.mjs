@@ -42,6 +42,13 @@
  * dieselben Ereignisse zusaetzlich an unseren Server, und ein Tablet im selben
  * Konto zaehlt mit (server/lib/autodarts-funk.mjs). Ohne Kopplung spricht die
  * Bruecke mit keinem Server; der Weg ueber 127.0.0.1 bleibt immer derselbe.
+ *
+ * Seit 1.6.0: der Einrichter. http://127.0.0.1:3190/ fuehrt Schritt fuer Schritt
+ * durch die Einrichtung (Autodarts da? Kameras? Laptop zugeklappt? Tablet per
+ * Code verbinden), die App muss am PC nicht mehr offen sein. Die EXE laeuft
+ * ohne Fenster und oeffnet diese Seite beim Doppelklick. GET /einrichtung,
+ * POST /verbinden, /energie?an=1|0, /start?wo=pc|tablet&auto=alles|bruecke|nichts, /app,
+ * /beenden - nur von dieser Seite selbst.
  */
 import http from 'node:http';
 import readline from 'node:readline';
@@ -49,9 +56,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 /* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
    Windows beim Anmelden starten kann. */
 const IST_EXE = false;
@@ -72,8 +79,11 @@ const AUTOSTART_LAUF = !!arg('autostart', false);   // von Windows beim Anmelden
 /* Wer die Ereignisse lesen darf: unsere Seite und lokale Entwicklung. */
 const HERKUNFT = new Set(String(arg('herkunft', 'https://darts.wirtschaftln.de,http://localhost:8080,http://127.0.0.1:8080,http://localhost:3002,http://127.0.0.1:3002'))
   .split(',').map((s) => s.trim()).filter(Boolean));
-/* Die eigene Seite (http://127.0.0.1:PORT/) darf den Autostart umschalten. */
-HERKUNFT.add('http://127.0.0.1:' + PORT); HERKUNFT.add('http://localhost:' + PORT);
+/* Der erste Eintrag ist unser Server: dorthin geht der Code vom Tablet. */
+const SERVER = [...HERKUNFT][0];
+/* Die eigene Seite (http://127.0.0.1:PORT/), der Einrichter. */
+const EIGENE = new Set(['http://127.0.0.1:' + PORT, 'http://localhost:' + PORT]);
+for (const h of EIGENE) HERKUNFT.add(h);
 
 const log = (...a) => { if (!LEISE) console.log(new Date().toLocaleTimeString('de-DE'), ...a); };
 
@@ -239,8 +249,8 @@ export function erstelleVerfolger(senden) {
    Eintrag unter HKCU\...\Run, also nur fuer dieses Windows-Konto und ohne
    Administratorrechte. Gestartet wird eine Kopie in
    %LOCALAPPDATA%\Programs\Autodarts-Bruecke, damit es nicht bricht, wenn die
-   heruntergeladene Datei geloescht oder verschoben wird. Das Fenster startet
-   minimiert in der Taskleiste. */
+   heruntergeladene Datei geloescht oder verschoben wird. Die EXE hat kein
+   Fenster (baue-exe.mjs), beim Anmelden ist also nichts zu sehen. */
 const AUTOSTART_MOEGLICH = IST_EXE && process.platform === 'win32';
 const RUN_SCHLUESSEL = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const RUN_NAME = 'Autodarts-Bruecke';
@@ -253,7 +263,7 @@ function reg(args) {
   return new Promise((fertig) => execFile('reg.exe', args, { windowsHide: true }, (e, aus) => fertig({ ok: !e, aus: String(aus || '') })));
 }
 export function autostartBefehl(datei) {
-  return 'cmd.exe /c start "Autodarts-Bruecke" /min "' + datei + '" --autostart';
+  return '"' + datei + '" --autostart';
 }
 let autostartAn = false;
 async function autostartLesen() {
@@ -262,17 +272,21 @@ async function autostartLesen() {
 }
 /* Kopie im Programmordner auf diese Fassung bringen (beim Einschalten und
    wenn eine neuere EXE von Hand gestartet wird). */
-function kopieAktualisieren() {
+async function kopieAktualisieren() {
   if (istInstallierte()) return;
   fs.mkdirSync(installOrdner(), { recursive: true });
-  fs.copyFileSync(process.execPath, installDatei());
+  /* Eben erst beendet, gibt Windows die alte Datei etwas spaeter frei. */
+  for (let i = 0; ; i++) {
+    try { fs.copyFileSync(process.execPath, installDatei()); return; } catch (e) { if (i >= 5) throw e; }
+    await new Promise((f) => setTimeout(f, 500));
+  }
 }
 async function autostartSetzen(an) {
   if (!AUTOSTART_MOEGLICH) throw new Error('Geht nur mit autodarts-bruecke.exe unter Windows.');
   if (!an) {
     await reg(['delete', RUN_SCHLUESSEL, '/v', RUN_NAME, '/f']);
   } else {
-    try { kopieAktualisieren(); } catch (e) {
+    try { await kopieAktualisieren(); } catch (e) {
       throw new Error('Konnte die Brücke nicht nach ' + installOrdner() + ' kopieren (' + (e.code || e.message) + ').');
     }
     const r = await reg(['add', RUN_SCHLUESSEL, '/v', RUN_NAME, '/t', 'REG_SZ', '/d', autostartBefehl(installDatei()), '/f']);
@@ -283,6 +297,232 @@ async function autostartSetzen(an) {
   return autostartAn;
 }
 function autostartInfo() { return { moeglich: AUTOSTART_MOEGLICH, an: autostartAn }; }
+
+/* ---------- Laptop zugeklappt weiterlaufen lassen (nur die EXE, ab 1.6.0) ----------
+   Drei Werte im aktiven Energiesparplan, nur fuer Netzbetrieb: Zuklappen macht
+   nichts, kein Energiesparen, kein Ruhezustand. Die alten Werte liegen in
+   energie.json, "Ausschalten" stellt sie zurueck. Nur auf Knopfdruck. */
+export const ENERGIE_WERTE = [['zuklappen', 'SUB_BUTTONS', 'LIDACTION'], ['schlafen', 'SUB_SLEEP', 'STANDBYIDLE'], ['ruhezustand', 'SUB_SLEEP', 'HIBERNATEIDLE']];
+let energieAn = false;
+function energieDatei() { return path.join(installOrdner(), 'energie.json'); }
+function powercfg(args) {
+  return new Promise((fertig) => execFile('powercfg.exe', args, { windowsHide: true }, (e, aus) => fertig({ ok: !e, aus: String(aus || '') })));
+}
+/* Die Ausgabe ist uebersetzt; die letzten zwei Hexzahlen sind in jeder Sprache
+   der Wert am Netz und der im Akkubetrieb. */
+export function energieWert(ausgabe) {
+  const hex = String(ausgabe).match(/0x[0-9a-f]{8}\b/gi) || [];
+  return hex.length < 2 ? null : parseInt(hex[hex.length - 2], 16);
+}
+async function energieLesen() {
+  const w = {};
+  if (AUTOSTART_MOEGLICH) for (const [name, gruppe, wert] of ENERGIE_WERTE) w[name] = energieWert((await powercfg(['/qh', 'SCHEME_CURRENT', gruppe, wert])).aus);
+  energieAn = w.zuklappen === 0 && w.schlafen === 0 && !w.ruhezustand;
+  return w;
+}
+async function energieSetzen(an) {
+  if (!AUTOSTART_MOEGLICH) throw new Error('Geht nur mit autodarts-bruecke.exe unter Windows.');
+  const jetzt = await energieLesen();
+  let ziel = { zuklappen: 0, schlafen: 0, ruhezustand: 0 };
+  if (an) {
+    if (energieAn) return;
+    if (!fs.existsSync(energieDatei())) { fs.mkdirSync(installOrdner(), { recursive: true }); fs.writeFileSync(energieDatei(), JSON.stringify(jetzt)); }
+  } else {
+    try { ziel = JSON.parse(fs.readFileSync(energieDatei(), 'utf8')); } catch (e) { ziel = { zuklappen: 1, schlafen: 1800, ruhezustand: null }; }
+  }
+  for (const [name, gruppe, wert] of ENERGIE_WERTE) {
+    if (Number.isInteger(ziel[name])) await powercfg(['/setacvalueindex', 'SCHEME_CURRENT', gruppe, wert, String(ziel[name])]);
+  }
+  await powercfg(['/setactive', 'SCHEME_CURRENT']);
+  await energieLesen();
+  if (an && !energieAn) {
+    /* Nur zum Teil uebernommen: alles zurueck, nichts Halbes stehen lassen. */
+    for (const [name, gruppe, wert] of ENERGIE_WERTE) if (Number.isInteger(jetzt[name])) await powercfg(['/setacvalueindex', 'SCHEME_CURRENT', gruppe, wert, String(jetzt[name])]);
+    await powercfg(['/setactive', 'SCHEME_CURRENT']);
+    try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
+    throw new Error('Windows hat die Einstellung nicht übernommen. Von Hand: Systemsteuerung › Energieoptionen › „Auswählen, was beim Zuklappen des Computers geschehen soll“ › „Nichts unternehmen“, dazu Energie sparen „Nie“.');
+  }
+  if (!an) try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
+  log(energieAn ? 'Zugeklappt weiterlaufen: an' : 'Zugeklappt weiterlaufen: aus');
+}
+
+/* ---------- Alles automatisch starten (nur die EXE, ab 1.6.0) ----------
+   Wie am Dart-PC im Buero: nach dem Anmelden startet Windows die Bruecke, und
+   die holt den Rest nach - Autodarts Desktop, falls es nicht schon laeuft, die
+   Erkennung, und wenn an diesem Bildschirm gezaehlt wird die App im Vollbild.
+   Die Wahl liegt in start.json; ohne sie bleibt alles, wie es war. */
+let start = { wo: '', alles: false };
+/* Gekoppelt heisst: das Tablet zaehlt, egal was vorher gewaehlt war. */
+function woGezaehlt() { return kopplung ? 'tablet' : start.wo; }
+function startDatei() { return path.join(installOrdner(), 'start.json'); }
+function startLaden() {
+  try {
+    const d = JSON.parse(fs.readFileSync(startDatei(), 'utf8'));
+    start = { wo: d.wo === 'pc' || d.wo === 'tablet' ? d.wo : '', alles: d.alles === true };
+  } catch (e) { /* noch nichts gewaehlt */ }
+}
+async function startSetzen(wo, auto) {
+  const neu = { wo: wo === 'pc' || wo === 'tablet' ? wo : start.wo, alles: auto ? auto === 'alles' : start.alles };
+  if (auto && autostartAn !== (auto !== 'nichts')) await autostartSetzen(auto !== 'nichts');
+  if (AUTOSTART_MOEGLICH) { fs.mkdirSync(installOrdner(), { recursive: true }); fs.writeFileSync(startDatei(), JSON.stringify(neu)); }
+  start = neu;
+}
+/* Autodarts ueber seinen Eintrag im Startmenue: so braucht es keinen festen
+   Installationspfad. */
+export function startmenueSuchen(ordner, tiefe = 0) {
+  let liste = [];
+  try { liste = fs.readdirSync(ordner, { withFileTypes: true }); } catch (e) { return ''; }
+  for (const d of liste) {
+    if (d.isFile() && /autodarts.*\.lnk$/i.test(d.name) && !/uninstall|deinstall|br(ü|ue)cke/i.test(d.name)) return path.join(ordner, d.name);
+  }
+  for (const d of liste) {
+    const treffer = d.isDirectory() && tiefe < 3 ? startmenueSuchen(path.join(ordner, d.name), tiefe + 1) : '';
+    if (treffer) return treffer;
+  }
+  return '';
+}
+let verknuepfung = { zeit: 0, pfad: '' };
+function autodartsVerknuepfung() {
+  if (Date.now() - verknuepfung.zeit < 15000) return verknuepfung.pfad;
+  const teil = ['Microsoft', 'Windows', 'Start Menu', 'Programs'];
+  const pfad = [process.env.APPDATA, process.env.ProgramData].filter(Boolean).map((o) => startmenueSuchen(path.join(o, ...teil))).find(Boolean) || '';
+  verknuepfung = { zeit: Date.now(), pfad };
+  return pfad;
+}
+/* Chrome zuerst, sonst Edge. Edge nie mit --kiosk: der leert beim Schliessen
+   den Speicher der Seite, Anmeldung und Spiele waeren weg. */
+export function vollbildAufruf(env, gibtEs) {
+  const orte = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean);
+  const url = SERVER + '/index.html';
+  for (const o of orte) { const p = path.join(o, 'Google', 'Chrome', 'Application', 'chrome.exe'); if (gibtEs(p)) return [p, ['--kiosk', url]]; }
+  for (const o of orte) { const p = path.join(o, 'Microsoft', 'Edge', 'Application', 'msedge.exe'); if (gibtEs(p)) return [p, ['--app=' + url, '--start-fullscreen']]; }
+  return null;
+}
+function appOeffnen(vollbild) {
+  const a = AUTOSTART_MOEGLICH ? vollbildAufruf(process.env, fs.existsSync) : null;
+  if (!a) throw new Error('Weder Chrome noch Edge gefunden. Öffne ' + SERVER + '/index.html von Hand.');
+  /* Beim Einrichten ein normales Fenster im selben Browser: dort gilt danach
+     auch die Anmeldung und die Erlaubnis fuers lokale Netzwerk. */
+  const p = spawn(a[0], vollbild ? a[1] : ['--new-window', SERVER + '/index.html'], { detached: true, stdio: 'ignore' });
+  p.on('error', (e) => log('App öffnen:', e.message));
+  p.unref();
+}
+async function allesStarten() {
+  if (!start.alles) return;
+  const bis = async (ok, ms) => { const ende = Date.now() + ms; while (!ok() && Date.now() < ende) await warten(500); return ok(); };
+  /* Startet Autodarts schon selbst mit Windows, ist es bis dahin da. */
+  if (!await bis(() => zustand.verbunden, 20000)) {
+    const v = autodartsVerknuepfung();
+    if (v) { log('Starte Autodarts'); execFile('cmd.exe', ['/c', 'start', '', '/min', v], { windowsHide: true }, () => {}); } else log('Autodarts nicht im Startmenü gefunden');
+  }
+  const da = await bis(() => zustand.verbunden, 90000);
+  /* Oeffnet sie schon jemand anderes (eigener Autostart), kein zweites Fenster. */
+  if (woGezaehlt() === 'pc' && !await bis(() => hoerer.size > 0, 12000)) { try { appOeffnen(true); } catch (e) { log(e.message); } }
+  /* Laeuft die Erkennung nach dem Hochfahren nicht von selbst an: einmal anstossen. */
+  if (da && !await bis(() => erkennungLaeuft(zustand), 15000) && /stopp/i.test(zustand.board)) await steuern('start');
+}
+
+/* ---------- Tablet per Code verbinden (ab 1.6.0) ---------- */
+async function codeEinloesen(code) {
+  let r;
+  try {
+    r = await fetch(SERVER + '/api/autodarts/verbinden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: os.hostname() }), signal: AbortSignal.timeout(10000) });
+  } catch (e) { throw new Error('Keine Antwort vom Server. Hat dieser PC Internet? Geht es gleich noch einmal nicht, am Tablet einen neuen Code holen.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.id || !d.token) throw new Error(d.fehler || 'Der Server hat abgelehnt (' + r.status + ').');
+  try { await koppeln({ server: SERVER, id: d.id, token: d.token, name: String(d.name || '').slice(0, 40) }); } catch (e) {
+    /* Nicht gespeichert: die Kopplung am Server wieder weg. */
+    await fetch(SERVER + '/api/autodarts/bruecke', { method: 'DELETE', headers: { Authorization: 'Bearer ' + d.token }, signal: AbortSignal.timeout(5000) }).catch(() => {});
+    throw new Error('Konnte die Verbindung nicht speichern (' + (e.code || e.message) + '). Am Tablet einen neuen Code holen.');
+  }
+}
+export function erkennungLaeuft(z) { return !!z.verbunden && /throw|takeout|^demo$/i.test(z.board || ''); }
+function einrichtungInfo() {
+  return { version: VERSION, autodarts: zustand.verbunden, erkennung: erkennungLaeuft(zustand), board: zustand.board, darts: zustand.darts, app: [...hoerer].some((r) => r.appZaehlt),
+    start: { moeglich: AUTOSTART_MOEGLICH, autodartsGefunden: AUTOSTART_MOEGLICH && !!autodartsVerknuepfung(), wo: woGezaehlt(), auto: !autostartAn ? 'nichts' : start.alles ? 'alles' : 'bruecke' },
+    autostart: autostartInfo(), energie: { moeglich: AUTOSTART_MOEGLICH, an: energieAn }, kopplung: kopplungInfo() };
+}
+/* Die Seite des Einrichters: ohne Netz, alles in einer Antwort. */
+function einrichterSeite() {
+  const schritt = (id, titel, text, mehr) => '<li id="' + id + '"><i></i><div><b>' + titel + '</b><p>' + text + '</p>' + mehr + '</div></li>';
+  return '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autodarts einrichten</title><style>' +
+    'body{margin:0;background:#0f1012;color:#f2f2f2;font:17px/1.5 system-ui,"Segoe UI",sans-serif}main{max-width:640px;margin:0 auto;padding:32px 20px 48px}h1{font-size:30px;line-height:1.2;margin:0 0 6px}' +
+    '#lage{margin:0 0 24px;color:#b5b8bd}ol{list-style:none;margin:0;padding:0}li{display:flex;gap:16px;padding:18px 0;border-top:1px solid #2b2d31}li>div{flex:1;min-width:0}' +
+    'li>i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;box-shadow:inset 0 0 0 2px #4a4d53;color:#b5b8bd}' +
+    'li.jetzt>i{box-shadow:inset 0 0 0 2px #ffc14d;color:#ffc14d}li.ok>i{background:#4cc98a;color:#0f1012;box-shadow:none}li p{margin:2px 0 0;color:#b5b8bd}' +
+    'button,.knopf{display:inline-block;box-sizing:border-box;font:inherit;font-weight:600;min-height:44px;padding:9px 18px;margin:12px 8px 0 0;border:0;border-radius:10px;background:#2b2d31;color:#fff;text-decoration:none;cursor:pointer}' +
+    '.voll{background:#fff;color:#111}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #ffc14d;outline-offset:2px}' +
+    'input{box-sizing:border-box;width:190px;font:600 26px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;padding:10px 12px;margin:12px 8px 0 0;border:0;border-radius:10px;background:#1c1e21;color:#fff;box-shadow:inset 0 0 0 2px #4a4d53}' +
+    'select{display:block;box-sizing:border-box;width:100%;max-width:340px;font:inherit;font-weight:600;min-height:48px;padding:10px 12px;margin:12px 0 0;border:0;border-radius:10px;background:#2b2d31;color:#fff}select:disabled{opacity:.5}' +
+    '.fehler{color:#ff8f8f}.fehler:empty{display:none}footer{margin-top:8px;padding-top:18px;border-top:1px solid #2b2d31;color:#b5b8bd;font-size:15px}footer a{color:inherit}[hidden]{display:none!important}</style>' +
+    '<main><h1>Autodarts einrichten</h1><p id="lage" role="status">Einen Moment …</p><ol>' +
+    schritt('s1', 'Autodarts läuft', 'Autodarts Desktop installieren und öffnen. Ist es schon auf dem PC, einfach starten.', '<a class="knopf" id="laden" href="https://autodarts.com/downloads" target="_blank" rel="noopener">Autodarts herunterladen</a>') +
+    schritt('s2', 'Kameras erkennen die Darts', 'In Autodarts anmelden, das Board anlegen, die drei Kameras zuordnen, „Calibrate“ drücken und die Erkennung starten.', '') +
+    schritt('s3', '<label for="wo">Wo willst du zählen?</label>', '<span id="s3text"></span>', '<select id="wo"><option value="" disabled hidden>Bitte wählen</option><option value="pc">Auf diesem Bildschirm</option><option value="tablet">Auf dem Tablet</option></select><p class="fehler" id="f3" role="alert"></p>') +
+    schritt('s4', 'Tablet verbinden', '<span id="s4text"></span>', '<form id="codeform"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Code vom Tablet"><button class="voll">Verbinden</button></form><button type="button" id="trennen" hidden>Trennen</button><p class="fehler" id="f4" role="alert"></p>') +
+    schritt('s5', 'App auf diesem Bildschirm', 'Einmal öffnen, anmelden, dann Einstellungen › Autodarts und „Einschalten“. Fragt der Browser nach dem lokalen Netzwerk: Zulassen.', '<button type="button" id="app">App öffnen</button><p class="fehler" id="f5" role="alert"></p>') +
+    schritt('s6', 'Zugeklappt weiterlaufen', 'Freiwillig, nur für Laptops: Er bleibt am Netzteil wach, auch mit geschlossenem Deckel. Lass das Netzteil stecken.', '<button type="button" id="energie">Einschalten</button><p class="fehler" id="f6" role="alert"></p>') +
+    schritt('s7', '<label for="auto">Was soll nach dem Hochfahren von selbst starten?</label>', '<span id="s7text"></span>', '<select id="auto"><option value="alles">Alles</option><option value="bruecke">Nur die Brücke</option><option value="nichts">Nichts, ich starte selbst</option></select><p class="fehler" id="f7" role="alert"></p>') +
+    '</ol><footer>' +
+    '<button type="button" id="ende">Brücke beenden</button><p>Autodarts-Brücke ' + VERSION + ' · <a href="/status">Status für die Fehlersuche</a></p></footer></main><script>' + '(' + einrichterSkript.toString() + ')()' + '</script></html>';
+}
+/* Laeuft im Browser, nicht hier. */
+function einrichterSkript() {
+  const $ = (id) => document.getElementById(id);
+  let weg = false, d = null, laeuft = false;
+  function setze(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+  function zeigen() {
+    const wo = d.start.wo;
+    const ok = { s1: d.autodarts, s2: d.erkennung, s3: !!wo, s4: d.kopplung.an, s5: d.app, s6: d.energie.an, s7: d.start.auto === 'alles' };
+    $('s4').hidden = wo !== 'tablet';
+    $('s5').hidden = wo !== 'pc';
+    $('s6').hidden = !d.energie.moeglich || (wo !== 'tablet' && !d.energie.an);
+    $('s7').hidden = !wo || !d.start.moeglich;
+    let nr = 0, jetzt = '';
+    for (const id of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) {
+      if ($(id).hidden) continue;
+      nr++;
+      /* Die letzten zwei sind freiwillig: sie halten den Ablauf nicht auf. */
+      if (!ok[id] && !jetzt && id < 's6') jetzt = id;
+      $(id).className = ok[id] ? 'ok' : jetzt === id ? 'jetzt' : '';
+      setze2($(id).firstChild, ok[id] ? '✓' : String(nr));
+    }
+    $('laden').hidden = d.autodarts;
+    /* Eine eben getroffene Wahl nicht ueberschreiben, solange sie unterwegs ist. */
+    if (!laeuft) { $('wo').value = wo; $('auto').value = d.start.auto; $('wo').disabled = d.kopplung.an; }
+    setze('s3text', d.kopplung.an ? 'Zum Wechseln erst unten das Tablet trennen.' : 'Das kannst du hier jederzeit ändern.');
+    setze('s7text', (wo === 'pc' ? 'Bei „Alles“ starten Autodarts, die Brücke und die App im Vollbild (Alt+F4 schließt sie).' : 'Bei „Alles“ starten Autodarts und die Brücke.') +
+      ' Du musst dich nur noch bei Windows anmelden.' + (d.start.autodartsGefunden ? '' : ' Autodarts steht nicht im Startmenü: schalte dort zusätzlich „Start with Windows“ ein.'));
+    $('energie').textContent = d.energie.an ? 'Zurückstellen' : 'Einschalten';
+    $('codeform').hidden = d.kopplung.an; $('trennen').hidden = !d.kopplung.an;
+    setze('s4text', d.kopplung.an ? (d.kopplung.online ? 'Verbunden. Gezählt wird auf dem Tablet.' : 'Verbunden, gerade ohne Verbindung zum Server.') : 'Am Tablet in der App Einstellungen › Autodarts öffnen, „Scheibe verbinden“ tippen und den Code hier eingeben.');
+    setze('lage', jetzt === 's1' ? 'Zuerst Autodarts starten.' : jetzt === 's2' ? 'Autodarts läuft. Jetzt die Kameras.' : jetzt === 's3' ? 'Die Kameras sind bereit. Wo wird gezählt?' : jetzt === 's4' ? 'Jetzt das Tablet verbinden.' : jetzt === 's5' ? 'Jetzt die App auf diesem Bildschirm öffnen.' : wo === 'pc' ? 'Alles fertig. Du kannst diese Seite schließen und spielen.' : 'Alles fertig. Du kannst diese Seite schließen und am Tablet spielen.');
+  }
+  function setze2(el, t) { if (el.textContent !== t) el.textContent = t; }
+  async function holen() {
+    if (weg) return;
+    try { d = await (await fetch('/einrichtung')).json(); zeigen(); } catch (e) { setze('lage', 'Die Brücke läuft nicht mehr. Starte autodarts-bruecke.exe noch einmal.'); }
+  }
+  async function tun(knopf, pfad, body, feld) {
+    knopf.disabled = true; laeuft = true; $(feld).textContent = '';
+    try {
+      const r = await fetch(pfad, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+      const a = await r.json();
+      if (a.fehler) $(feld).textContent = a.fehler;
+      else if (pfad === '/verbinden') $('code').value = '';
+    } catch (e) { $(feld).textContent = 'Die Brücke hat nicht geantwortet.'; }
+    knopf.disabled = false; laeuft = false;
+    await holen();
+  }
+  $('energie').onclick = (e) => tun(e.currentTarget, '/energie?an=' + (d && d.energie.an ? 0 : 1), null, 'f6');
+  $('wo').onchange = (e) => tun(e.currentTarget, '/start?wo=' + e.currentTarget.value, null, 'f3');
+  $('auto').onchange = (e) => tun(e.currentTarget, '/start?auto=' + e.currentTarget.value, null, 'f7');
+  $('app').onclick = (e) => tun(e.currentTarget, '/app', null, 'f5');
+  $('trennen').onclick = (e) => tun(e.currentTarget, '/koppeln', { weg: true }, 'f4');
+  $('codeform').onsubmit = (e) => { e.preventDefault(); tun(e.currentTarget.querySelector('button'), '/verbinden', { code: $('code').value }, 'f4'); };
+  $('ende').onclick = async () => { weg = true; try { await fetch('/beenden', { method: 'POST' }); } catch (e) { /* ist zu */ } setze('lage', 'Die Brücke ist beendet. Zum Starten autodarts-bruecke.exe doppelklicken.'); };
+  holen(); setInterval(holen, 1500);
+}
 
 /* ---------- Ereignis-Server ---------- */
 const hoerer = new Set();
@@ -308,8 +548,6 @@ function statusSetzen(neu) {
     if (neu.fehler) log('Board Manager:', neu.fehler); else if (neu.verbunden) log('Board Manager verbunden, Zustand', zustand.board || '?');
   }
 }
-
-function htmlEsc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 function cors(req, res) {
   const o = req.headers.origin;
@@ -340,8 +578,35 @@ const server = http.createServer((req, res) => {
        (die App verwirft per Laufnummer, was sie schon hat). */
     const seit = Number(req.headers['last-event-id']);
     if (seit > 0) for (const p of puffer) if (p.seq > seit) res.write(p.text);
+    /* Die App sagt dazu, ob Autodarts bei ihr eingeschaltet ist. */
+    res.appZaehlt = new URL(req.url, 'http://x').searchParams.get('an') === '1';
     hoerer.add(res);
     req.on('close', () => hoerer.delete(res));
+    return;
+  }
+  if (pfad === '/einrichtung' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(einrichtungInfo()));
+    return;
+  }
+  if (pfad === '/verbinden' || pfad === '/energie' || pfad === '/start' || pfad === '/app' || pfad === '/beenden') {
+    if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+    /* Nur der Einrichter selbst, auch nicht die App. */
+    if (!EIGENE.has(req.headers.origin)) { res.writeHead(403); res.end('Herkunft nicht erlaubt'); return; }
+    const fertig = (e) => { res.writeHead(e ? 400 : 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(Object.assign(einrichtungInfo(), e ? { fehler: String(e.message || e) } : {}))); };
+    if (pfad === '/beenden') { req.resume(); fertig(); log('Beendet'); setTimeout(() => process.exit(0), 200); return; }
+    if (pfad === '/app') { req.resume(); try { appOeffnen(false); fertig(); } catch (e) { fertig(e); } return; }
+    if (pfad === '/start') { req.resume(); const q = new URL(req.url, 'http://x').searchParams; startSetzen(q.get('wo'), ['alles', 'bruecke', 'nichts'].find((x) => x === q.get('auto')) || '').then(() => fertig(), fertig); return; }
+    if (pfad === '/energie') { req.resume(); energieSetzen(new URL(req.url, 'http://x').searchParams.get('an') === '1').then(() => fertig(), fertig); return; }
+    let roh = '';
+    req.setEncoding('utf8');
+    req.on('data', (c) => { roh += c; if (roh.length > 1000) req.destroy(); });
+    req.on('end', () => {
+      let code = '';
+      try { code = String(JSON.parse(roh).code || '').replace(/\D/g, ''); } catch (e) { /* unten */ }
+      if (code.length !== 6) { fertig(new Error('Der Code hat sechs Ziffern.')); return; }
+      codeEinloesen(code).then(() => fertig(), fertig);
+    });
     return;
   }
   if (pfad === '/autostart') {
@@ -354,7 +619,6 @@ const server = http.createServer((req, res) => {
     req.resume();
     autostartSetzen(q.get('an') === '1')
       .then(() => {
-        if (q.get('zurueck') === '1') { res.writeHead(303, { Location: '/' }); res.end(); return; }
         json(200, autostartInfo());
       })
       .catch((e) => json(400, Object.assign(autostartInfo(), { fehler: String(e.message || e) })));
@@ -397,16 +661,10 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pfad === '/') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end('<!doctype html><meta charset="utf-8"><title>Autodarts-Brücke</title><body style="font:16px system-ui;background:#111;color:#eee;padding:20px">' +
-      '<h1>Autodarts-Brücke ' + VERSION + '</h1><p>Läuft. Die App verbindet sich mit <code>http://127.0.0.1:' + PORT + '/ereignisse</code>.</p>' +
-      '<p>Autodarts: ' + (zustand.verbunden ? 'verbunden' : 'nicht verbunden' + (zustand.fehler ? ' (' + htmlEsc(zustand.fehler) + ')' : '')) + '</p>' +
-      (AUTOSTART_MOEGLICH
-        ? '<form method="post" action="/autostart?an=' + (autostartAn ? '0' : '1') + '&amp;zurueck=1"><p>Mit Windows starten: <b>' + (autostartAn ? 'an' : 'aus') + '</b> ' +
-          '<button style="font:inherit;padding:8px 14px;min-height:44px">' + (autostartAn ? 'Ausschalten' : 'Einschalten') + '</button></p></form>'
-        : '') +
-      '<p>Tablet-Kopplung: ' + (kopplung ? (funkOnline ? 'verbunden' : 'keine Verbindung zum Server') : 'aus') + '</p>' +
-      '<p><a style="color:#f66" href="/status">Status als JSON</a></p></body>');
+    energieLesen().catch(() => {});
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" });
+    res.end(einrichterSeite());
     return;
   }
   res.writeHead(404); res.end();
@@ -633,51 +891,90 @@ function demo() {
   });
 }
 
-/* ---------- EXE: Fenster, Fehler, einmal nach dem Autostart fragen ---------- */
-function endeMitFehler(text) {
-  console.error(text);
-  /* Per Doppelklick gestartet: das Fenster nicht einfach verschwinden lassen. */
-  if (IST_EXE && !AUTOSTART_LAUF && process.stdin.isTTY) {
-    console.error('Enter drücken zum Schließen.');
-    process.stdin.resume();
-    process.stdin.once('data', () => process.exit(1));
-  } else process.exit(1);
+/* ---------- EXE: ohne Fenster, deshalb Seite und Meldung (ab 1.6.0) ---------- */
+const EIGENE_SEITE = 'http://127.0.0.1:' + PORT + '/';
+const warten = (ms) => new Promise((f) => setTimeout(f, ms));
+function seiteOeffnen() {
+  return new Promise((f) => execFile('cmd.exe', ['/c', 'start', '', EIGENE_SEITE], { windowsHide: true }, () => f()));
 }
+async function endeMitFehler(text) {
+  console.error(text);
+  /* Per Doppelklick gestartet: ohne Fenster saehe man sonst gar nichts. */
+  if (AUTOSTART_MOEGLICH && !AUTOSTART_LAUF) await new Promise((f) => execFile('powershell.exe', ['-NoProfile', '-Command',
+    "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show($env:AD_TEXT, 'Autodarts')"], { windowsHide: true, env: Object.assign({}, process.env, { AD_TEXT: text }) }, () => f()));
+  process.exit(1);
+}
+export function neuer(a, b) {
+  const z = (v) => String(v || '').split('.').reduce((n, x) => n * 1000 + (parseInt(x, 10) || 0), 0);
+  return z(a) > z(b);
+}
+/* Wer horcht auf dem Port? Das Wort fuer "LISTENING" ist uebersetzt, die leere
+   Gegenstelle 0.0.0.0:0 nicht. */
+export function portInhaber(ausgabe, port) {
+  for (const zeile of String(ausgabe).split(/\r?\n/)) {
+    const t = zeile.trim().split(/\s+/);
+    if (t[0] === 'TCP' && t[1] === '127.0.0.1:' + port && t[2] === '0.0.0.0:0' && /^\d+$/.test(t[t.length - 1])) return Number(t[t.length - 1]);
+  }
+  return 0;
+}
+/* Der Port ist belegt. Laeuft dort schon unsere Bruecke, genuegt ihre Seite;
+   eine aeltere macht der neuen Platz (so geht ein Update per Doppelklick). */
+async function platzNehmen() {
+  let alt = null;
+  try { alt = await (await fetch(EIGENE_SEITE + 'status', { signal: AbortSignal.timeout(3000) })).json(); } catch (e) { /* jemand anderes */ }
+  if (!alt || !alt.version || !alt.quelle) return endeMitFehler('Port ' + PORT + ' ist von einem anderen Programm belegt. Starte den PC neu und versuche es noch einmal.');
+  if (!AUTOSTART_MOEGLICH) return endeMitFehler('Die Brücke läuft schon (Version ' + alt.version + ', ' + EIGENE_SEITE + '). Für eine neue Fassung die alte erst beenden.');
+  if (AUTOSTART_LAUF) process.exit(0);
+  if (!neuer(VERSION, alt.version)) { await seiteOeffnen(); process.exit(0); }
+  await fetch(EIGENE_SEITE + 'beenden', { method: 'POST', headers: { Origin: EIGENE_SEITE.slice(0, -1) }, signal: AbortSignal.timeout(3000) }).catch(() => {});
+  await warten(800);
+  /* Vor 1.6.0 kannte die Bruecke kein Beenden: genau den Prozess schliessen,
+     der den Port haelt. Dass es unsere Bruecke ist, hat /status gezeigt. */
+  if (!neuer(alt.version, '1.5.999')) {
+    const pid = portInhaber(await new Promise((f) => execFile('netstat.exe', ['-ano', '-p', 'TCP'], { windowsHide: true }, (e, aus) => f(String(aus || '')))), PORT);
+    if (pid && pid !== process.pid) await new Promise((f) => execFile('taskkill.exe', ['/F', '/PID', String(pid)], { windowsHide: true }, () => f()));
+  }
+  for (let i = 0; i < 10; i++) {
+    await warten(400);
+    if (await horchen()) return gestartet();
+  }
+  return endeMitFehler('Es läuft noch eine ältere Brücke (Version ' + alt.version + '). Schließ ihr Fenster und starte diese Datei noch einmal.');
+}
+/* Beim ersten Doppelklick schaltet sich der Start mit Windows selbst ein.
+   Wer ihn ausschaltet (oder frueher "Nein" gesagt hat), wird nicht uebergangen. */
 function gefragtDatei() { return path.join(installOrdner(), 'autostart-gefragt'); }
 async function autostartBeimStart() {
   await autostartLesen();
-  if (!AUTOSTART_MOEGLICH || DEMO) return;
-  if (autostartAn) {
-    /* Neuere EXE von Hand gestartet: die Kopie fuer den Autostart mitziehen. */
-    try { kopieAktualisieren(); } catch (e) { /* gesperrt: die alte Kopie bleibt */ }
-    if (!AUTOSTART_LAUF) console.log('Startet mit Windows (ändern: in der App unter Einstellungen › Autodarts).');
-    return;
+  if (!AUTOSTART_MOEGLICH || DEMO || AUTOSTART_LAUF) return;
+  if (autostartAn || !fs.existsSync(gefragtDatei())) {
+    /* Schon an: Kopie und Eintrag auf diese Fassung bringen. */
+    await autostartSetzen(true);
+    fs.writeFileSync(gefragtDatei(), new Date().toISOString());
   }
-  if (AUTOSTART_LAUF || !process.stdin.isTTY || fs.existsSync(gefragtDatei())) return;
-  console.log('\nSoll die Brücke ab jetzt mit Windows starten? Dann musst du sie nie wieder von Hand öffnen.');
-  console.log('J und Enter = ja, N und Enter = nein');
-  const rl = readline.createInterface({ input: process.stdin });
-  rl.once('line', async (zeile) => {
-    rl.close();
-    try { fs.mkdirSync(installOrdner(), { recursive: true }); fs.writeFileSync(gefragtDatei(), new Date().toISOString()); } catch (e) { /* dann eben noch einmal fragen */ }
-    if (/^\s*n/i.test(zeile)) { console.log('Gut, die Brücke startet nur von Hand. Ändern kannst du das in der App unter Einstellungen › Autodarts.'); return; }
-    try { await autostartSetzen(true); console.log('Erledigt: Die Brücke startet ab jetzt mit Windows, klein unten in der Taskleiste.'); } catch (e) { console.log(e.message); }
+}
+/* true = der Port gehoert uns, false = belegt */
+function horchen() {
+  return new Promise((f, fehler) => {
+    const nein = (e) => { server.off('listening', ja); if (e.code === 'EADDRINUSE') f(false); else fehler(e); };
+    const ja = () => { server.off('error', nein); f(true); };
+    server.once('error', nein); server.once('listening', ja);
+    server.listen(PORT, '127.0.0.1');
   });
+}
+function gestartet() {
+  server.on('error', (e) => log('Fehler:', e.message));
+  console.log('Autodarts-Brücke ' + VERSION + ' auf http://127.0.0.1:' + PORT + (DEMO ? ' (Demo)' : ', Quelle ' + QUELLE));
+  if (!AUTOSTART_MOEGLICH) console.log('Einrichten: ' + EIGENE_SEITE + ' im Browser öffnen. Dieses Fenster offen lassen, solange gespielt wird.');
+  if (DEMO) demo(); else { abfragen(); setInterval(abfragen, TAKT); }
+  kopplungLaden();
+  if (AUTOSTART_MOEGLICH) startLaden();
+  if (AUTOSTART_LAUF) allesStarten().catch((e) => log('Automatisch starten:', e.message));
+  autostartBeimStart().catch((e) => log('Mit Windows starten:', e.message));
+  if (AUTOSTART_MOEGLICH && !AUTOSTART_LAUF) seiteOeffnen();
 }
 
 /* Tests importieren nur die Funktionen (AD_BRUECKE_NICHT_STARTEN=1). */
 if (process.env.AD_BRUECKE_NICHT_STARTEN !== '1') {
   if (IST_EXE) process.title = 'Autodarts-Brücke';
-  server.on('error', (e) => {
-    if (e.code !== 'EADDRINUSE') return endeMitFehler(String(e));
-    endeMitFehler('Port ' + PORT + ' ist belegt - die Brücke läuft schon' + (AUTOSTART_MOEGLICH ? ' (vielleicht per Autostart, klein unten in der Taskleiste)' : '') + '.\n' +
-      'Für eine neue Fassung das alte Fenster schließen und diese Datei noch einmal starten.');
-  });
-  server.listen(PORT, '127.0.0.1', () => {
-    console.log('Autodarts-Brücke ' + VERSION + ' auf http://127.0.0.1:' + PORT + (DEMO ? ' (Demo)' : ', Quelle ' + QUELLE));
-    if (IST_EXE && !DEMO) console.log('Dieses Fenster offen lassen, solange gespielt wird.');
-    if (DEMO) demo(); else { abfragen(); setInterval(abfragen, TAKT); }
-    kopplungLaden();
-    autostartBeimStart().catch(() => {});
-  });
+  horchen().then((frei) => (frei ? gestartet() : platzNehmen())).catch((e) => endeMitFehler(String(e.message || e)));
 }
