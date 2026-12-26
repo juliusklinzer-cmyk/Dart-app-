@@ -157,7 +157,7 @@ const ERLAUBT = new Set(['index.html', 'webseite.html', 'manifest.webmanifest', 
 const NUR_ANGEMELDET = new Set(['liga.html', 'css/liga.css', 'js/liga.js', 'js/liga-gesamt-daten.js'].map((p) => path.join(APP_DIR, p)));
 // 'modell': CV-Modelle fuer die Kamera-Erkennung -- laedt nur das iPhone
 // als Linse, deshalb nimmt der Service Worker sie ausdruecklich nicht mit.
-// 'download': die Autodarts-Bruecke (autodarts-bruecke.exe/.mjs), gebaut im
+// 'download': die Autodarts-Bruecke (okki-autodarts-setup.exe, autodarts-bruecke.exe/.mjs), gebaut im
 // Docker-Image (deploy/Dockerfile, tools/autodarts-bruecke/baue-exe.mjs).
 const ERLAUBTE_ORDNER = new Set(['css', 'js', 'icons', 'fonts', 'modell', 'download']);
 
@@ -298,7 +298,7 @@ const server = http.createServer(function (req, res) {
   /* Kurze Adresse zum Abtippen am PC an der Scheibe (Einrichter der
      Autodarts-Bruecke): die Datei kommt sofort. */
   if (/^\/scheibe\/?$/i.test(url.pathname)) {
-    res.writeHead(302, { Location: '/download/autodarts-bruecke.exe', 'Cache-Control': 'no-store' });
+    res.writeHead(302, { Location: '/download/okki-autodarts-setup.exe', 'Cache-Control': 'no-store' });
     return res.end();
   }
 

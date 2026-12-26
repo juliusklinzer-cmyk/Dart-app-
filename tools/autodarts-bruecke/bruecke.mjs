@@ -49,6 +49,14 @@
  * ohne Fenster und oeffnet diese Seite beim Doppelklick. GET /einrichtung,
  * POST /verbinden, /energie?an=1|0, /start?wo=pc|tablet&auto=alles|bruecke|nichts, /app,
  * /beenden - nur von dieser Seite selbst.
+ *
+ * Seit 1.7.0: Installationsprogramm (setup.nsi, okki-autodarts-setup.exe). Es
+ * fragt alles in seinem Fenster ab und ruft dafuer diese EXE kurz auf:
+ *   --einrichten --wo pc|tablet --auto alles|bruecke|nichts --zugeklappt 1|0
+ *   --code 123456      Tablet verbinden (die Bruecke laeuft schon)
+ *   --entfernen        alles zuruecknehmen, vor dem Deinstallieren
+ *   --app-fenster      die App oeffnen (Symbol auf dem Desktop)
+ * Mit --ergebnis DATEI steht das Ergebnis dort als INI.
  */
 import http from 'node:http';
 import readline from 'node:readline';
@@ -58,7 +66,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 /* baue-exe.mjs setzt das auf true. Nur die EXE kennt einen festen Pfad, den
    Windows beim Anmelden starten kann. */
 const IST_EXE = false;
@@ -76,6 +84,7 @@ const TAKT = Math.max(40, Number(arg('takt', 80)) || 80);
 const DEMO = !!arg('demo', false);
 const LEISE = !!arg('leise', false);
 const AUTOSTART_LAUF = !!arg('autostart', false);   // von Windows beim Anmelden gestartet
+const STILL = AUTOSTART_LAUF || !!arg('still', false);   // keine Seite, keine Meldung (auch vom Installer)
 /* Wer die Ereignisse lesen darf: unsere Seite und lokale Entwicklung. */
 const HERKUNFT = new Set(String(arg('herkunft', 'https://darts.wirtschaftln.de,http://localhost:8080,http://127.0.0.1:8080,http://localhost:3002,http://127.0.0.1:3002'))
   .split(',').map((s) => s.trim()).filter(Boolean));
@@ -398,12 +407,12 @@ export function vollbildAufruf(env, gibtEs) {
   for (const o of orte) { const p = path.join(o, 'Microsoft', 'Edge', 'Application', 'msedge.exe'); if (gibtEs(p)) return [p, ['--app=' + url, '--start-fullscreen']]; }
   return null;
 }
-function appOeffnen(vollbild) {
+function appOeffnen(art) {
   const a = AUTOSTART_MOEGLICH ? vollbildAufruf(process.env, fs.existsSync) : null;
   if (!a) throw new Error('Weder Chrome noch Edge gefunden. Öffne ' + SERVER + '/index.html von Hand.');
   /* Beim Einrichten ein normales Fenster im selben Browser: dort gilt danach
      auch die Anmeldung und die Erlaubnis fuers lokale Netzwerk. */
-  const p = spawn(a[0], vollbild ? a[1] : ['--new-window', SERVER + '/index.html'], { detached: true, stdio: 'ignore' });
+  const p = spawn(a[0], art === 'vollbild' ? a[1] : art === 'fenster' ? ['--app=' + SERVER + '/index.html'] : ['--new-window', SERVER + '/index.html'], { detached: true, stdio: 'ignore' });
   p.on('error', (e) => log('App öffnen:', e.message));
   p.unref();
 }
@@ -417,7 +426,7 @@ async function allesStarten() {
   }
   const da = await bis(() => zustand.verbunden, 90000);
   /* Oeffnet sie schon jemand anderes (eigener Autostart), kein zweites Fenster. */
-  if (woGezaehlt() === 'pc' && !await bis(() => hoerer.size > 0, 12000)) { try { appOeffnen(true); } catch (e) { log(e.message); } }
+  if (woGezaehlt() === 'pc' && !await bis(() => hoerer.size > 0, 12000)) { try { appOeffnen('vollbild'); } catch (e) { log(e.message); } }
   /* Laeuft die Erkennung nach dem Hochfahren nicht von selbst an: einmal anstossen. */
   if (da && !await bis(() => erkennungLaeuft(zustand), 15000) && /stopp/i.test(zustand.board)) await steuern('start');
 }
@@ -501,7 +510,7 @@ function einrichterSkript() {
   function setze2(el, t) { if (el.textContent !== t) el.textContent = t; }
   async function holen() {
     if (weg) return;
-    try { d = await (await fetch('/einrichtung')).json(); zeigen(); } catch (e) { setze('lage', 'Die Brücke läuft nicht mehr. Starte autodarts-bruecke.exe noch einmal.'); }
+    try { d = await (await fetch('/einrichtung')).json(); zeigen(); } catch (e) { setze('lage', 'Die Brücke läuft nicht mehr. Starte sie im Startmenü unter Okki Liga.'); }
   }
   async function tun(knopf, pfad, body, feld) {
     knopf.disabled = true; laeuft = true; $(feld).textContent = '';
@@ -520,7 +529,7 @@ function einrichterSkript() {
   $('app').onclick = (e) => tun(e.currentTarget, '/app', null, 'f5');
   $('trennen').onclick = (e) => tun(e.currentTarget, '/koppeln', { weg: true }, 'f4');
   $('codeform').onsubmit = (e) => { e.preventDefault(); tun(e.currentTarget.querySelector('button'), '/verbinden', { code: $('code').value }, 'f4'); };
-  $('ende').onclick = async () => { weg = true; try { await fetch('/beenden', { method: 'POST' }); } catch (e) { /* ist zu */ } setze('lage', 'Die Brücke ist beendet. Zum Starten autodarts-bruecke.exe doppelklicken.'); };
+  $('ende').onclick = async () => { weg = true; try { await fetch('/beenden', { method: 'POST' }); } catch (e) { /* ist zu */ } setze('lage', 'Die Brücke ist beendet. Zum Starten: Startmenü › Okki Liga.'); };
   holen(); setInterval(holen, 1500);
 }
 
@@ -595,7 +604,7 @@ const server = http.createServer((req, res) => {
     if (!EIGENE.has(req.headers.origin)) { res.writeHead(403); res.end('Herkunft nicht erlaubt'); return; }
     const fertig = (e) => { res.writeHead(e ? 400 : 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(Object.assign(einrichtungInfo(), e ? { fehler: String(e.message || e) } : {}))); };
     if (pfad === '/beenden') { req.resume(); fertig(); log('Beendet'); setTimeout(() => process.exit(0), 200); return; }
-    if (pfad === '/app') { req.resume(); try { appOeffnen(false); fertig(); } catch (e) { fertig(e); } return; }
+    if (pfad === '/app') { req.resume(); try { appOeffnen('tab'); fertig(); } catch (e) { fertig(e); } return; }
     if (pfad === '/start') { req.resume(); const q = new URL(req.url, 'http://x').searchParams; startSetzen(q.get('wo'), ['alles', 'bruecke', 'nichts'].find((x) => x === q.get('auto')) || '').then(() => fertig(), fertig); return; }
     if (pfad === '/energie') { req.resume(); energieSetzen(new URL(req.url, 'http://x').searchParams.get('an') === '1').then(() => fertig(), fertig); return; }
     let roh = '';
@@ -900,7 +909,7 @@ function seiteOeffnen() {
 async function endeMitFehler(text) {
   console.error(text);
   /* Per Doppelklick gestartet: ohne Fenster saehe man sonst gar nichts. */
-  if (AUTOSTART_MOEGLICH && !AUTOSTART_LAUF) await new Promise((f) => execFile('powershell.exe', ['-NoProfile', '-Command',
+  if (AUTOSTART_MOEGLICH && !STILL) await new Promise((f) => execFile('powershell.exe', ['-NoProfile', '-Command',
     "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show($env:AD_TEXT, 'Autodarts')"], { windowsHide: true, env: Object.assign({}, process.env, { AD_TEXT: text }) }, () => f()));
   process.exit(1);
 }
@@ -924,28 +933,88 @@ async function platzNehmen() {
   try { alt = await (await fetch(EIGENE_SEITE + 'status', { signal: AbortSignal.timeout(3000) })).json(); } catch (e) { /* jemand anderes */ }
   if (!alt || !alt.version || !alt.quelle) return endeMitFehler('Port ' + PORT + ' ist von einem anderen Programm belegt. Starte den PC neu und versuche es noch einmal.');
   if (!AUTOSTART_MOEGLICH) return endeMitFehler('Die Brücke läuft schon (Version ' + alt.version + ', ' + EIGENE_SEITE + '). Für eine neue Fassung die alte erst beenden.');
-  if (AUTOSTART_LAUF) process.exit(0);
+  if (STILL) process.exit(0);
   if (!neuer(VERSION, alt.version)) { await seiteOeffnen(); process.exit(0); }
-  await fetch(EIGENE_SEITE + 'beenden', { method: 'POST', headers: { Origin: EIGENE_SEITE.slice(0, -1) }, signal: AbortSignal.timeout(3000) }).catch(() => {});
-  await warten(800);
-  /* Vor 1.6.0 kannte die Bruecke kein Beenden: genau den Prozess schliessen,
-     der den Port haelt. Dass es unsere Bruecke ist, hat /status gezeigt. */
-  if (!neuer(alt.version, '1.5.999')) {
-    const pid = portInhaber(await new Promise((f) => execFile('netstat.exe', ['-ano', '-p', 'TCP'], { windowsHide: true }, (e, aus) => f(String(aus || '')))), PORT);
-    if (pid && pid !== process.pid) await new Promise((f) => execFile('taskkill.exe', ['/F', '/PID', String(pid)], { windowsHide: true }, () => f()));
-  }
+  await alteBeenden(alt.version);
   for (let i = 0; i < 10; i++) {
     await warten(400);
     if (await horchen()) return gestartet();
   }
   return endeMitFehler('Es läuft noch eine ältere Brücke (Version ' + alt.version + '). Schließ ihr Fenster und starte diese Datei noch einmal.');
 }
+async function alteBeenden(version) {
+  await fetch(EIGENE_SEITE + 'beenden', { method: 'POST', headers: { Origin: EIGENE_SEITE.slice(0, -1) }, signal: AbortSignal.timeout(3000) }).catch(() => {});
+  await warten(800);
+  /* Vor 1.6.0 kannte die Bruecke kein Beenden: genau den Prozess schliessen,
+     der den Port haelt. Dass es unsere Bruecke ist, hat /status gezeigt. */
+  if (!neuer(version, '1.5.999')) {
+    const pid = portInhaber(await new Promise((f) => execFile('netstat.exe', ['-ano', '-p', 'TCP'], { windowsHide: true }, (e, aus) => f(String(aus || '')))), PORT);
+    if (pid && pid !== process.pid) await new Promise((f) => execFile('taskkill.exe', ['/F', '/PID', String(pid)], { windowsHide: true }, () => f()));
+  }
+}
+
+/* ---------- Aufrufe des Installationsprogramms (ab 1.7.0) ---------- */
+async function laufende() {
+  try { const s = await (await fetch(EIGENE_SEITE + 'status', { signal: AbortSignal.timeout(2000) })).json(); return s && s.version && s.quelle ? s : null; } catch (e) { return null; }
+}
+async function anhalten() {
+  for (let i = 0; i < 6; i++) { const l = await laufende(); if (!l) return; await alteBeenden(l.version); }
+  throw new Error('Es läuft noch eine Brücke. Starte den PC neu und installiere noch einmal.');
+}
+/* UTF-16 mit BOM: so liest das Installationsprogramm auch Umlaute. */
+export function alsIni(werte) {
+  return Buffer.from('\ufeff[ergebnis]\r\n' + Object.entries(werte).map(([k, v]) => k + '=' + String(v).replace(/[\r\n]+/g, ' ')).join('\r\n') + '\r\n', 'utf16le');
+}
+function ergebnis(werte) {
+  const datei = arg('ergebnis', '');
+  if (typeof datei === 'string' && datei) fs.writeFileSync(datei, alsIni(werte));
+}
+async function kopplungWeg() {
+  try { kopplung = JSON.parse(fs.readFileSync(kopplungDatei(), 'utf8')); } catch (e) { return; }
+  await entkoppeln(HERKUNFT.has(kopplung.server));
+}
+async function einrichten() {
+  const hinweise = [];
+  await anhalten();
+  await kopieAktualisieren();
+  await autostartLesen(); startLaden();
+  /* Bewusst der Bildschirm gewaehlt: ein frueher verbundenes Tablet zaehlt nicht mehr. */
+  if (arg('wo', '') === 'pc') await kopplungWeg();
+  const auto = ['alles', 'bruecke', 'nichts'].find((x) => x === arg('auto', '')) || 'bruecke';
+  await startSetzen(String(arg('wo', '')), auto);
+  await autostartSetzen(auto !== 'nichts');   // auch der Eintrag einer aelteren Fassung wird neu geschrieben
+  fs.writeFileSync(gefragtDatei(), new Date().toISOString());
+  try {
+    if (String(arg('zugeklappt', '')) === '1') await energieSetzen(true); else if (fs.existsSync(energieDatei())) await energieSetzen(false);
+  } catch (e) { hinweise.push(e.message); }
+  spawn(installDatei(), ['--still'], { detached: true, stdio: 'ignore', cwd: installOrdner() }).unref();
+  let da = null;
+  for (let i = 0; i < 40 && !da; i++) { await warten(500); da = await laufende(); }
+  if (!da) throw new Error('Die Brücke ist eingerichtet, startet aber nicht. Starte den PC neu.');
+  ergebnis({ ok: 1, autodarts: autodartsVerknuepfung() ? 1 : 0, gekoppelt: fs.existsSync(kopplungDatei()) ? 1 : 0, hinweis: hinweise.join(' ') });
+}
+async function codeSenden() {
+  const r = await fetch(EIGENE_SEITE + 'verbinden', { method: 'POST', headers: { Origin: EIGENE_SEITE.slice(0, -1), 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(arg('code', '')) }), signal: AbortSignal.timeout(15000) })
+    .catch(() => { throw new Error('Die Brücke antwortet nicht.'); });
+  const d = await r.json();
+  if (d.fehler) throw new Error(d.fehler);
+  ergebnis({ ok: 1 });
+}
+async function entfernen() {
+  await anhalten();
+  await kopplungWeg();
+  if (fs.existsSync(energieDatei())) await energieSetzen(false).catch(() => {});
+  await autostartSetzen(false);
+  ergebnis({ ok: 1 });
+}
+const AUFRUFE = { einrichten, code: codeSenden, entfernen, 'app-fenster': async () => { appOeffnen('fenster'); await warten(300); } };
+
 /* Beim ersten Doppelklick schaltet sich der Start mit Windows selbst ein.
    Wer ihn ausschaltet (oder frueher "Nein" gesagt hat), wird nicht uebergangen. */
 function gefragtDatei() { return path.join(installOrdner(), 'autostart-gefragt'); }
 async function autostartBeimStart() {
   await autostartLesen();
-  if (!AUTOSTART_MOEGLICH || DEMO || AUTOSTART_LAUF) return;
+  if (!AUTOSTART_MOEGLICH || DEMO || STILL) return;
   if (autostartAn || !fs.existsSync(gefragtDatei())) {
     /* Schon an: Kopie und Eintrag auf diese Fassung bringen. */
     await autostartSetzen(true);
@@ -970,11 +1039,18 @@ function gestartet() {
   if (AUTOSTART_MOEGLICH) startLaden();
   if (AUTOSTART_LAUF) allesStarten().catch((e) => log('Automatisch starten:', e.message));
   autostartBeimStart().catch((e) => log('Mit Windows starten:', e.message));
-  if (AUTOSTART_MOEGLICH && !AUTOSTART_LAUF) seiteOeffnen();
+  if (AUTOSTART_MOEGLICH && !STILL) seiteOeffnen();
 }
 
 /* Tests importieren nur die Funktionen (AD_BRUECKE_NICHT_STARTEN=1). */
 if (process.env.AD_BRUECKE_NICHT_STARTEN !== '1') {
   if (IST_EXE) process.title = 'Autodarts-Brücke';
-  horchen().then((frei) => (frei ? gestartet() : platzNehmen())).catch((e) => endeMitFehler(String(e.message || e)));
+  const aufruf = Object.keys(AUFRUFE).find((x) => arg(x, false) !== false);
+  if (aufruf) {
+    AUFRUFE[aufruf]().then(() => process.exit(0), (e) => {
+      const text = String(e.message || e);
+      try { ergebnis({ ok: 0, fehler: text }); } catch (x) { /* dann eben nur der Rueckgabewert */ }
+      if (aufruf === 'app-fenster') endeMitFehler(text); else { console.error(text); process.exit(1); }
+    });
+  } else horchen().then((frei) => (frei ? gestartet() : platzNehmen())).catch((e) => endeMitFehler(String(e.message || e)));
 }

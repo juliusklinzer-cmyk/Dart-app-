@@ -265,7 +265,7 @@ try {
   check('iPad zeigt sechs Ziffern und die Adresse für den PC', /^\d{3} \d{3}$/.test(code) && (await text(pad.page)).includes('/scheibe'), code);
   if (process.env.BILDER) await pad.page.screenshot({ path: path.join(process.env.BILDER, 'ipad-code.png') });
   const kurz = await fetch(BASIS + '/scheibe', { redirect: 'manual' });
-  check('/scheibe führt zum Download der EXE', kurz.status === 302 && kurz.headers.get('location') === '/download/autodarts-bruecke.exe');
+  check('/scheibe führt zum Installationsprogramm', kurz.status === 302 && kurz.headers.get('location') === '/download/okki-autodarts-setup.exe');
   /* Die App am PC zaehlt gerade selbst: nach dem Code muss sie aufhoeren. */
   const app = await geraet({}, cookies);
   await app.page.addInitScript((a) => { if (!localStorage.getItem('dart-autodarts-v1')) localStorage.setItem('dart-autodarts-v1', JSON.stringify({ an: true, geprueft: true, adresse: a })); }, EIN);

@@ -7,7 +7,7 @@
 
 ## Wartet auf Julius
 
-- [ ] DRT-162 Autodarts-Einrichter und Tablet am echten Board prüfen (nach dem Deploy, Brücke 1.6.0): `darts.wirtschaftln.de/scheibe` am PC laden und doppelklicken. Beendet sie die alte Brücke von selbst? Tablet per Code verbinden, ein Leg werfen, „Zugeklappt weiterlaufen“ einschalten, Deckel zu, noch ein Leg. „Alles“ wählen und neu hochfahren: Kommen Autodarts, Erkennung (und am Bildschirm die App im Vollbild) von selbst? Am Büro-PC läuft das schon über `dart-start.cmd`, dort bei „Nur die Brücke“ lassen, sonst öffnet sich die App doppelt · von:Claude · am:2026-12-26
+- [ ] DRT-162 Installationsprogramm und Tablet am echten Board prüfen (nach dem Deploy, Brücke 1.7.0): `darts.wirtschaftln.de/scheibe` am PC laden, „Installieren“. Ersetzt es die alte Brücke von selbst? Mit Tablet per Code ein Leg werfen, Deckel zu, noch ein Leg. „Alles“ wählen und neu hochfahren: Kommen Autodarts, Erkennung und am Bildschirm die App im Vollbild? Am Büro-PC startet die App schon über `dart-start.cmd`, dort „Nur die Verbindung zur App“ wählen · von:Claude · am:2026-12-26
 
 - [ ] DRT-160 Nach v315 am 34-Zoll-Schirm so wie am 22.12. (gleiches Fenster, gleiche Skalierung) ein 501 zu dritt starten und schauen, ob Rahmen und Zahlen jetzt sauber stehen; wenn nicht, bitte ein Bildschirmfoto und die Fenstergröße schicken. Am iPad einmal Finisher zu viert (hoch und quer): Punkte-Kreise da, Finish-Weg lesbar? · von:Claude · am:2026-12-23
 

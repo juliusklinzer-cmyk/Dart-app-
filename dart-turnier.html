@@ -28103,15 +28103,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var download = st.verbunden && st.autostart && !brueckeAlt ? '' : brueckeAlt ?
       '<div class="ei-ad-download"><b>Neue Brücke</b>' +
         '<p>Hier läuft noch Brücke ' + esc(st.version) + '. Die neue setzt jeden Treffer an die echte Stelle auf der Scheibe und kann Autodarts aus der App neu starten und kalibrieren.</p>' +
-        '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Neue Brücke herunterladen</a>' +
-        '<ol><li>Die neue Datei doppelklicken. Sie beendet die alte von selbst.</li></ol>' +
+        '<a class="ei-knopf ei-voll" href="' + esc(dl('okki-autodarts-setup.exe')) + '" download="okki-autodarts-setup.exe">Neue Version herunterladen</a>' +
+        '<ol><li>Die Datei doppelklicken und auf „Installieren“ drücken. Die alte wird ersetzt.</li></ol>' +
       '</div>' :
-      '<div class="ei-ad-download"><b>Autodarts-Brücke</b>' +
-        '<p>Nötig auf dem PC mit Autodarts Desktop. Ein Programm, nichts zu installieren.</p>' +
-        '<a class="ei-knopf ei-voll" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Brücke herunterladen (Windows)</a>' +
+      '<div class="ei-ad-download"><b>Installationsprogramm</b>' +
+        '<p>Für den PC, an dem die Kameras hängen. Du wählst aus, was du möchtest, den Rest richtet es ein.</p>' +
+        '<a class="ei-knopf ei-voll" href="' + esc(dl('okki-autodarts-setup.exe')) + '" download="okki-autodarts-setup.exe">Für Windows herunterladen</a>' +
         '<ol><li>Die Datei doppelklicken.</li>' +
           '<li>Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
-          '<li>Es öffnet sich der Einrichter im Browser. Er zeigt Schritt für Schritt, was noch fehlt.</li>' +
+          '<li>Auswählen, was du möchtest, und „Installieren“ drücken.</li>' +
           '<li>Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk: Zulassen.</li></ol>' +
         '<p class="ei-klein">Linux: <a href="' + esc(dl('autodarts-bruecke.mjs')) + '" download>autodarts-bruecke.mjs</a> laden und mit Node.js starten: <code>node autodarts-bruecke.mjs</code></p>' +
       '</div>';
@@ -28120,11 +28120,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var ichDa = !!(window.DartKonto && window.DartKonto.nutzer && window.DartKonto.nutzer());
     var kop = st.kopplung;
     var tabletZeile = !st.verbunden || st.board ? '' : !kop
-      ? eiZeile('Auf dem Tablet spielen', 'Geht mit der neuen Brücke. Laden und doppelklicken, sie ersetzt die alte.',
-          '<a class="ei-knopf" href="' + esc(dl('autodarts-bruecke.exe')) + '" download="autodarts-bruecke.exe">Herunterladen</a>')
+      ? eiZeile('Auf dem Tablet spielen', 'Geht mit der neuen Version. Laden, doppelklicken, installieren.',
+          '<a class="ei-knopf" href="' + esc(dl('okki-autodarts-setup.exe')) + '" download="okki-autodarts-setup.exe">Herunterladen</a>')
       : eiZeile('Auf dem Tablet spielen', st.kopplungFehler || (kop.an
           ? (kop.online ? 'Verbunden. Am Tablet mit demselben Konto anmelden, dann Einstellungen › Autodarts und dort „Hier zählen“. ' : 'Eingerichtet, gerade keine Verbindung zum Server. ') +
-            'Damit der Laptop zugeklappt weiterläuft, öffne dort http://127.0.0.1:3190 und schalte es ein.'
+            'Damit der Laptop zugeklappt weiterläuft, starte das Installationsprogramm noch einmal und setz das Häkchen.'
           : ichDa ? 'Der PC kann zu bleiben, gezählt wird auf dem Tablet. Beide Geräte brauchen Internet und dasselbe Konto.' : 'Dafür musst du angemeldet sein.'),
           '<button type="button" class="ei-knopf" data-action="ei-ad-koppeln"' + (st.kopplungLaeuft || (!kop.an && !ichDa) ? ' disabled' : '') + '>' + (kop.an ? 'Trennen' : 'Einrichten') + '</button>');
     var andere = (st.boards || []).filter(function (b) { return !(kop && kop.an && kop.id === b.id); });
@@ -28144,7 +28144,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var codeKasten = st.pc && st.verbunden && !st.board ? '' : st.code
       ? '<div class="ei-ad-code"><b>Code für den PC an der Scheibe</b><output aria-label="Code ' + esc(st.code.split('').join(' ')) + '">' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</output>' +
           '<ol><li>Am PC im Browser <strong>' + esc(adresseKurz) + '</strong> öffnen und die geladene Datei doppelklicken. Warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
-          '<li>Dort den Schritten folgen, bei „Wo willst du zählen?“ das Tablet wählen und den Code eingeben.</li></ol>' +
+          '<li>Bei „Wo willst du zählen?“ das Tablet wählen, „Installieren“ drücken und den Code eingeben.</li></ol>' +
           '<p>Der Code gilt eine halbe Stunde. Ist er eingegeben, geht es hier von selbst weiter.</p><button type="button" class="ei-knopf" data-action="ei-ad-code-weg">Abbrechen</button></div>'
       : st.pc && !andere.length ? eiZeile('Die Kameras hängen an einem anderen PC?', st.codeFehler || (ichDa ? 'Dann zählt dieses Gerät mit, der andere PC bleibt zu.' : 'Dafür musst du angemeldet sein.'), codeKnopf.replace(' ei-voll', ''))
       : andere.length ? eiZeile('Weitere Scheibe', st.codeFehler || 'Einen anderen PC mit deinem Konto verbinden.', codeKnopf)
@@ -28155,7 +28155,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       ? eiZeile('Mit Windows starten', st.autostartFehler || (au.an ? 'Die Brücke startet nach dem Anmelden von selbst, unsichtbar im Hintergrund.' : 'Sonst die Brücke vor jedem Spielabend von Hand starten.'),
           '<button type="button" class="ei-haken' + (au.an ? ' active' : '') + '" data-action="ei-ad-autostart" aria-pressed="' + au.an + '"><i aria-hidden="true"></i>' + (au.an ? 'an' : 'aus') + '</button>')
       : st.verbunden && !au && /Windows/.test(navigator.userAgent || '')
-        ? eiZeile('Mit Windows starten', 'Geht mit der neuen Brücke. Laden und doppelklicken, sie ersetzt die alte.', '')
+        ? eiZeile('Mit Windows starten', 'Geht mit der neuen Version. Laden, doppelklicken, installieren.', '')
         : '';
     /* Autodarts haengt? Neu starten oder kalibrieren ueber die Bruecke
        (ab 1.3.0), ohne an den Board Manager (Julius 07.12.). */

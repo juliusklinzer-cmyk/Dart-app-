@@ -1625,6 +1625,19 @@ Einrichtung nicht nach der Brücke und zeigt gelb „Nur am PC an der Scheibe“
   `download/` als Download aus, der Service Worker lässt ihn aus. Die EXE ist nicht signiert,
   deshalb die Windows-Warnung beim ersten Start.
 
+**Installationsprogramm (Brücke 1.7.0, seit 26.12.2026, v320):** `/scheibe` lädt
+`okki-autodarts-setup.exe`, ein normales Windows-Installationsfenster (`setup.nsi`, NSIS, gebaut von
+`baue-exe.mjs`, ohne Adminrechte). Es fragt, wo gezählt wird, was von selbst startet, ob ein Symbol
+auf den Desktop soll und ob der Laptop zugeklappt weiterläuft; nach „Installieren“ nimmt es noch den
+Code vom Tablet an und nennt, was von Hand bleibt. Autodarts selbst installiert es nicht mit, dafür
+gibt es keine feste Download-Adresse, nur einen Knopf zur Seite des Herstellers.
+- Das Fenster fragt nur, eingerichtet wird in `bruecke.mjs`: `--einrichten --wo --auto --zugeklappt`,
+  `--code`, `--entfernen`, `--app-fenster`, Ergebnis als INI (`--ergebnis`).
+- Noch einmal starten ändert die Wahl oder bringt eine neue Version; „Auf diesem Bildschirm“ löst
+  dabei eine frühere Tablet-Verbindung. Deinstallieren über Windows › Apps nimmt Autostart,
+  Energie-Einstellungen, Kopplung und Symbole zurück.
+- Im Startmenü-Eintrag steht bewusst kein „Autodarts“, sonst fände die Brücke sich selbst.
+
 **Einrichter (Brücke 1.6.0, seit 26.12.2026, v319):** Die EXE läuft ohne Fenster (Subsystem im
 PE-Kopf, `ohneKonsole` in `baue-exe.mjs`) und öffnet beim Doppelklick `http://127.0.0.1:3190/`.
 Die Seite hakt Autodarts und Kameras von selbst ab und fragt per Dropdown, wo gezählt wird und was
