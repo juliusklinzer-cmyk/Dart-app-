@@ -1629,9 +1629,9 @@ Einrichtung nicht nach der Brücke und zeigt gelb „Nur am PC an der Scheibe“
 PE-Kopf, `ohneKonsole` in `baue-exe.mjs`) und öffnet beim Doppelklick `http://127.0.0.1:3190/`.
 Die Seite hakt Autodarts und Kameras von selbst ab und fragt per Dropdown, wo gezählt wird und was
 nach dem Hochfahren von selbst startet. Kurze Adresse zum Laden: `/scheibe`.
-- **Tablet per Code:** Das Tablet holt einen Code (`POST /api/autodarts/code`, zehn Minuten, einmal
+- **Tablet per Code:** Das Tablet holt einen Code (`POST /api/autodarts/code`, halbe Stunde, einmal
   gültig, nur im Arbeitsspeicher), der Einrichter löst ihn ein (`POST /api/autodarts/verbinden`, ohne
-  Anmeldung, je Adresse 10 und insgesamt 300 Fehlversuche in zehn Minuten). Das Tablet fragt
+  Anmeldung, je Adresse 10 und insgesamt 300 Versuche in zehn Minuten). Das Tablet fragt
   `GET /api/autodarts/code` alle 2 s und zählt danach gleich selbst. Die App am PC braucht es nicht.
 - **„Alles“ von selbst starten** (`start.json` neben der EXE): Nach dem Anmelden wartet die Brücke
   20 s auf Autodarts, startet es sonst über seinen Eintrag im Startmenü, öffnet beim Zählen am

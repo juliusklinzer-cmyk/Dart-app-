@@ -266,6 +266,12 @@ try {
   if (process.env.BILDER) await pad.page.screenshot({ path: path.join(process.env.BILDER, 'ipad-code.png') });
   const kurz = await fetch(BASIS + '/scheibe', { redirect: 'manual' });
   check('/scheibe führt zum Download der EXE', kurz.status === 302 && kurz.headers.get('location') === '/download/autodarts-bruecke.exe');
+  /* Die App am PC zaehlt gerade selbst: nach dem Code muss sie aufhoeren. */
+  const app = await geraet({}, cookies);
+  await app.page.addInitScript((a) => { if (!localStorage.getItem('dart-autodarts-v1')) localStorage.setItem('dart-autodarts-v1', JSON.stringify({ an: true, geprueft: true, adresse: a })); }, EIN);
+  await app.ctx.route('**/index.html', async (route) => { const r = await route.fetch(); const h = { ...r.headers() }; h['content-security-policy'] = h['content-security-policy'].replace('http://127.0.0.1:3190', EIN); await route.fulfill({ response: r, headers: h }); });
+  await lade(app.page);
+  check('App am PC zählt selbst, der Einrichter weiß es', await bis(async () => (await (await fetch(EIN + '/einrichtung')).json()).app === true), await lage(app.page));
   const lap = await geraet({ viewport: { width: 1000, height: 1100 } });
   await lap.page.goto(EIN + '/');
   await lap.page.waitForFunction(() => /Wo wird gezählt/.test(document.getElementById('lage').textContent));
@@ -279,15 +285,25 @@ try {
   await lap.page.fill('#code', code); await lap.page.click('#codeform button');
   check('richtiger Code: Einrichter fertig', await bis(async () => /Alles fertig/.test(await lap.page.innerText('#lage'))), await lap.page.innerText('#lage'));
   check('iPad zählt danach ohne weiteren Tipp', await bis(async () => (await lage(pad.page)) === 'Autodarts bereit'), await lage(pad.page));
+  check('App am PC hört auf zu zählen', await bis(() => app.page.evaluate(() => !window.DartAutodarts.an())));
+  await app.ctx.close();
   await spiel(pad.page);
   await wirf('T20');
   check('der erste Dart kommt an', (await wuerfe(pad.page)) === '3x20', await wuerfe(pad.page));
   await ziehe();
   const nochmal = await fetch(BASIS + '/api/autodarts/verbinden', { method: 'POST', body: JSON.stringify({ code }) });
   check('ein Code gilt nur einmal', nochmal.status === 404, String(nochmal.status));
-  let gesperrt = 0;
-  for (let i = 0; i < 12 && gesperrt !== 429; i++) gesperrt = (await fetch(BASIS + '/api/autodarts/verbinden', { method: 'POST', body: '{"code":"1"}' })).status;
-  check('Durchprobieren wird gebremst', gesperrt === 429, String(gesperrt));
+  const zwei = await pad.page.evaluate(async () => {
+    const K = window.DartKonto, a = await K.ruf('POST', '/api/autodarts/code'), b = await K.ruf('POST', '/api/autodarts/code');
+    return [(await K.ruf('GET', '/api/autodarts/code?nr=' + a.nr)).offen, (await K.ruf('GET', '/api/autodarts/code?nr=' + b.nr)).offen, (await K.ruf('GET', '/api/autodarts/code')).offen];
+  });
+  check('zwei Geräte holen einen Code: nur der neuere gilt', zwei.join() === 'false,true,false', zwei.join());
+  /* Rumpf zurueckhalten und dann alles auf einmal: die Grenze haelt trotzdem. */
+  const raten = await Promise.all(Array.from({ length: 40 }, () => new Promise((ok) => {
+    const r = http.request(BASIS + '/api/autodarts/verbinden', { method: 'POST', agent: false }, (a) => { a.resume(); ok(a.statusCode); });
+    r.on('error', () => ok(0)); r.write('{"code":'); setTimeout(() => r.end('"1"}'), 500);
+  })));
+  check('Durchprobieren wird gebremst, auch gleichzeitig', raten.filter((x) => x === 404).length <= 10 && raten.includes(429), raten.join());
   check('ohne Anmeldung kein Code', (await fetch(BASIS + '/api/autodarts/code', { method: 'POST', headers: { 'X-Darts-App': '1' } })).status === 401);
 
   console.log('\nEinrichter unter Windows (Antworten nachgestellt)');

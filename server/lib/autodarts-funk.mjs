@@ -22,7 +22,7 @@
  * Zwei Wege zur Kopplung: die App im Browser am PC holt den Schluessel selbst
  * (POST boards), oder das Tablet zeigt einen sechsstelligen Code (POST code),
  * den man am PC in den Einrichter der Bruecke tippt (POST verbinden, ohne
- * Anmeldung). Der Code gilt zehn Minuten und genau einmal.
+ * Anmeldung). Der Code gilt eine halbe Stunde und genau einmal.
  *
  * Es zaehlt immer nur EIN Geraet je Board: uebernimmt ein zweites (nehmen=…),
  * bekommt das erste "abgeloest" und hoert auf.
@@ -38,7 +38,8 @@ const ALT_MS = 45e3;
 const PUFFER_MAX = 100;
 const HOERER_MAX = 6;
 const BOARDS_MAX = 5;
-const CODE_MS = 600e3;
+const CODE_MS = 1800e3;
+const CODE_NACH_MS = 3600e3;   // eingeloest: so lange erfaehrt es ein eingeschlafenes Tablet noch
 const BEFEHLE = ['neustart', 'kalibrieren', 'reset'];
 const TYPEN = new Set(['dart', 'korrektur', 'entfernt', 'ziehen', 'unbekannt', 'verpasst', 'status']);
 
@@ -69,7 +70,7 @@ export function ereignisPruefen(e) {
 export function autodartsRouten({ db, config, verlangeNutzer, pruefeHerkunft }) {
   const funk = new Map();   // boardId -> Zustand im Arbeitsspeicher
 
-  const codes = new Map();  // Konto -> { code, bis, board }
+  const codes = new Map();  // Konto -> { nr, code, bis, board }
 
   function stand(id) {
     let f = funk.get(id);
@@ -175,15 +176,18 @@ export function autodartsRouten({ db, config, verlangeNutzer, pruefeHerkunft }) 
     limit.zaehle('autodarts-code:' + u.id, 20, 600e3);
     codesAufraeumen();
     let code;
-    do { code = String(randomInt(0, 1e6)).padStart(6, '0'); } while ([...codes.values()].some((c) => c.code === code));
-    codes.set(u.id, { code, bis: Date.now() + CODE_MS, board: null });
-    sendJson(res, 200, { code, sekunden: CODE_MS / 1000 });
+    do { code = String(randomInt(0, 1e6)).padStart(6, '0'); } while ([...codes.values()].some((c) => !c.board && c.code === code));
+    const nr = randomBytes(6).toString('hex');
+    codes.set(u.id, { nr, code, bis: Date.now() + CODE_MS, board: null });
+    sendJson(res, 200, { nr, code, sekunden: CODE_MS / 1000 });
   }
-  /* Das Tablet fragt nach, solange es den Code zeigt. */
-  function codeStand(req, res) {
+  /* Das Tablet fragt nach, solange es den Code zeigt. Holte inzwischen ein
+     anderes Geraet des Kontos einen, gilt dieser (nr) nicht mehr. */
+  function codeStand(req, res, url) {
     const u = verlangeNutzer(req);
     codesAufraeumen();
-    const c = codes.get(u.id);
+    let c = codes.get(u.id);
+    if (c && c.nr !== url.searchParams.get('nr')) c = null;
     sendJson(res, 200, { offen: !!c && !c.board, sekunden: c ? Math.ceil((c.bis - Date.now()) / 1000) : 0, board: c ? c.board : null });
   }
   /* Vom Einrichter am PC, ohne Anmeldung: wer den Code kennt, haengt seine
@@ -196,15 +200,22 @@ export function autodartsRouten({ db, config, verlangeNutzer, pruefeHerkunft }) 
       if (warte) throw new HttpFehler(429, 'Zu viele Versuche. Bitte ' + Math.ceil(warte / 60) + ' Minuten warten.');
     }
     const body = await leseJson(req, MAX_BODY_KLEIN);
+    /* Erst jetzt, in einem Zug: waehrend der Rumpf ankam, koennen andere
+       Versuche gezaehlt worden sein. */
+    for (const [k, n] of grenzen) {
+      if (limit.pruefe(k, n, 600e3)) throw new HttpFehler(429, 'Zu viele Versuche. Bitte ein paar Minuten warten.');
+      limit.zaehle(k, n, 600e3);
+    }
     const code = String(body.code == null ? '' : body.code).replace(/\D/g, '');
     codesAufraeumen();
     const treffer = code.length === 6 && [...codes].find(([, c]) => !c.board && c.code === code);
     if (!treffer || !db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'aktiv'").get(treffer[0])) {
-      for (const [k, n] of grenzen) limit.zaehle(k, n, 600e3);
       throw new HttpFehler(404, 'Dieser Code gilt nicht (mehr). Am Tablet einen neuen holen.');
     }
     const neu = erstellen(treffer[0], body.name);
+    limit.loesche(grenzen[0][0]);
     treffer[1].board = { id: neu.id, name: neu.name };
+    treffer[1].bis = Date.now() + CODE_NACH_MS;
     sendJson(res, 200, neu);
   }
   function loeschen(req, res, id) {
@@ -342,7 +353,7 @@ export function autodartsRouten({ db, config, verlangeNutzer, pruefeHerkunft }) 
   return [
     ['GET', /^\/api\/autodarts\/boards$/, liste],
     ['POST', /^\/api\/autodarts\/boards$/, anlegen],
-    ['GET', /^\/api\/autodarts\/code$/, codeStand],
+    ['GET', /^\/api\/autodarts\/code$/, (req, res, url) => codeStand(req, res, url)],
     ['POST', /^\/api\/autodarts\/code$/, codeAnlegen],
     ['POST', /^\/api\/autodarts\/verbinden$/, codeEinloesen],
     ['DELETE', new RegExp('^/api/autodarts/boards/' + ID + '$'), loeschen],

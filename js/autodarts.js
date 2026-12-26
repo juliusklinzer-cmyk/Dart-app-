@@ -57,7 +57,7 @@
   var abgeloest = false;     // ein anderes Geraet zaehlt gerade
   var lauf = '';             // Kennung des Bruecken-Starts (nur ueber den Server)
   var boards = null;         // gekoppelte Scheiben des Kontos, null = noch nicht geholt
-  var code = null;           // { text, bis } sechsstelliger Code fuer den Einrichter am PC (ab 1.6.0)
+  var code = null;           // { nr, text } sechsstelliger Code fuer den Einrichter am PC (ab 1.6.0)
   var codeFehler = '', codeLaeuft = false, codeTimer = null;
   var boardsFehler = '', boardsLaeuft = false, boardsZeit = 0;
   var funkVersuch = 0;
@@ -150,7 +150,7 @@
   /* ================= Verbindung ================= */
   function basis() { return cfg.board ? '/api/autodarts/boards/' + cfg.board.id : cfg.adresse.replace(/\/+$/, ''); }
   function stromAdresse() {
-    if (!cfg.board) return basis() + '/ereignisse';
+    if (!cfg.board) return basis() + '/ereignisse' + (cfg.an ? '?an=1' : '');
     /* Neu aufgebaut (nicht vom Browser selbst): sagen, was schon da war. */
     return basis() + '/strom?geraet=' + cfg.geraet + (cfg.an ? '&zaehlt=1&nehmen=' + nehmen : '') + (lauf ? '&ab=' + lauf + '.' + letzteSeq : '');
   }
@@ -215,16 +215,15 @@
     clearTimeout(codeTimer); codeTimer = null;
     if (!code) return;
     if (!einstAuf) { code = null; return; }
-    if (Date.now() > code.bis) { code = null; codeFehler = 'Der Code ist abgelaufen. Hol dir einen neuen.'; neuZeichnen(); return; }
     var mein = code;
-    ruf('GET', '/api/autodarts/code').then(function (d) {
+    ruf('GET', '/api/autodarts/code?nr=' + code.nr).then(function (d) {
       if (code !== mein) return;
       if (d.board) {
         code = null; codeFehler = '';
         boards = (boards || []).filter(function (b) { return b.id !== d.board.id; }).concat([{ id: d.board.id, name: d.board.name, da: true }]);
         window.DartAutodarts.boardWaehlen(d.board.id);
         boardsHolen(true); neuZeichnen();
-      } else if (!d.offen) { code = null; codeFehler = 'Der Code gilt nicht mehr. Hol dir einen neuen.'; neuZeichnen(); }
+      } else if (!d.offen) { code = null; codeFehler = 'Der Code gilt nicht mehr. Hol dir einen neuen.'; boardsHolen(true); neuZeichnen(); }
     }).catch(function () { /* Funkloch: gleich noch einmal */ })
       .then(function () { if (code === mein) codeTimer = setTimeout(codeFragen, 2000); });
   }
@@ -276,7 +275,14 @@
       board = { verbunden: !!d.verbunden, board: d.board || '', fehler: d.fehler || '' };
       zeichnen();
     });
-    strom.addEventListener('kopplung', function (e) { var d = json(e); if (!d || cfg.board) return; kopplung = d; zeichnen(); });
+    strom.addEventListener('kopplung', function (e) { var d = json(e); if (!d || cfg.board) return;
+      /* Eben per Code ans Tablet gekoppelt: hier nicht mehr mitzaehlen, sonst
+         buchten beide. Von Hand laesst es sich wieder einschalten. */
+      var eben = d.an && kopplung && !kopplung.an && cfg.an && !kopplungLaeuft;
+      kopplung = d;
+      if (eben) { cfg.an = false; speichern(); hinweis('Gezählt wird jetzt auf dem Tablet. Autodarts ist hier aus.'); verbinden(); if (window.__dart) window.__dart.render(); return; }
+      zeichnen();
+    });
     /* Nur ueber den Server: */
     strom.addEventListener('abgeloest', function () { abgeloest = true; trennen(); zeichnen(); });
     strom.addEventListener('getrennt', function () { getrennt(); });
@@ -919,7 +925,7 @@
       if (codeLaeuft) return;
       codeLaeuft = true; codeFehler = ''; code = null; neuZeichnen();
       ruf('POST', '/api/autodarts/code').then(function (d) {
-        code = { text: String(d.code), bis: Date.now() + d.sekunden * 1000 };
+        code = { nr: String(d.nr), text: String(d.code) };
         codeTimer = setTimeout(codeFragen, 2000);
       }).catch(function (e) { codeFehler = e && e.message ? e.message : 'Keine Verbindung zum Server.'; })
         .then(function () { codeLaeuft = false; neuZeichnen(); });

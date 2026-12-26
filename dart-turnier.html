@@ -28141,11 +28141,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
        Mit schon verbundener Scheibe nur eine Zeile fuer die naechste. */
     var adresseKurz = (/^https?:$/.test(location.protocol) ? location.host : 'darts.wirtschaftln.de') + '/scheibe';
     var codeKnopf = '<button type="button" class="ei-knopf' + (andere.length ? '' : ' ei-voll') + '" data-action="ei-ad-code"' + (st.codeLaeuft || !ichDa ? ' disabled' : '') + '>Scheibe verbinden</button>';
-    var codeKasten = st.pc ? '' : st.code
+    var codeKasten = st.pc && st.verbunden && !st.board ? '' : st.code
       ? '<div class="ei-ad-code"><b>Code für den PC an der Scheibe</b><output aria-label="Code ' + esc(st.code.split('').join(' ')) + '">' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</output>' +
           '<ol><li>Am PC im Browser <strong>' + esc(adresseKurz) + '</strong> öffnen und die geladene Datei doppelklicken. Warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“.</li>' +
           '<li>Dort den Schritten folgen, bei „Wo willst du zählen?“ das Tablet wählen und den Code eingeben.</li></ol>' +
-          '<p>Der Code gilt zehn Minuten. Danach geht es hier von selbst weiter.</p><button type="button" class="ei-knopf" data-action="ei-ad-code-weg">Abbrechen</button></div>'
+          '<p>Der Code gilt eine halbe Stunde. Ist er eingegeben, geht es hier von selbst weiter.</p><button type="button" class="ei-knopf" data-action="ei-ad-code-weg">Abbrechen</button></div>'
+      : st.pc && !andere.length ? eiZeile('Die Kameras hängen an einem anderen PC?', st.codeFehler || (ichDa ? 'Dann zählt dieses Gerät mit, der andere PC bleibt zu.' : 'Dafür musst du angemeldet sein.'), codeKnopf.replace(' ei-voll', ''))
       : andere.length ? eiZeile('Weitere Scheibe', st.codeFehler || 'Einen anderen PC mit deinem Konto verbinden.', codeKnopf)
       : '<div class="ei-ad-code"><b>Hier zählen, der PC bleibt zu</b><p>Die Kameras und Autodarts laufen auf einem Windows-PC an der Scheibe, gezählt wird auf diesem Gerät. Beide brauchen Internet.</p>' +
           (st.codeFehler ? '<p class="ei-fehler" role="alert">' + esc(st.codeFehler) + '</p>' : '') + (ichDa ? '' : '<p>Dafür musst du angemeldet sein.</p>') + codeKnopf + '</div>';
@@ -28189,7 +28190,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return einstKopf('Autodarts', 'Einmal einrichten, dann zählen die Kameras. Gilt für dieses Gerät.') +
       '<div class="ei-ad">' +
         '<div class="ei-ad-links">' + status + liste + (st.verlauf && st.verlauf.length ? '<p class="ei-klein">Zuletzt erkannt: ' + esc(st.verlauf.join(' ')) + '</p>' : '') + '</div>' +
-        '<div class="ei-ad-rechts">' + download + info + anZeile + tabletZeile + boardsHtml + steuerZeile + autostartZeile + adresse + '</div>' +
+        '<div class="ei-ad-rechts">' + download + info + anZeile + tabletZeile + boardsHtml + codeKasten + steuerZeile + autostartZeile + adresse + '</div>' +
       '</div>';
   }
 

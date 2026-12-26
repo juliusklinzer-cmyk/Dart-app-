@@ -335,7 +335,13 @@ async function energieSetzen(an) {
   }
   await powercfg(['/setactive', 'SCHEME_CURRENT']);
   await energieLesen();
-  if (an && !energieAn) throw new Error('Windows hat die Einstellung nicht übernommen. Von Hand: Systemsteuerung › Energieoptionen › „Auswählen, was beim Zuklappen des Computers geschehen soll“ › „Nichts unternehmen“, dazu Energie sparen „Nie“.');
+  if (an && !energieAn) {
+    /* Nur zum Teil uebernommen: alles zurueck, nichts Halbes stehen lassen. */
+    for (const [name, gruppe, wert] of ENERGIE_WERTE) if (Number.isInteger(jetzt[name])) await powercfg(['/setacvalueindex', 'SCHEME_CURRENT', gruppe, wert, String(jetzt[name])]);
+    await powercfg(['/setactive', 'SCHEME_CURRENT']);
+    try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
+    throw new Error('Windows hat die Einstellung nicht übernommen. Von Hand: Systemsteuerung › Energieoptionen › „Auswählen, was beim Zuklappen des Computers geschehen soll“ › „Nichts unternehmen“, dazu Energie sparen „Nie“.');
+  }
   if (!an) try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
   log(energieAn ? 'Zugeklappt weiterlaufen: an' : 'Zugeklappt weiterlaufen: aus');
 }
@@ -410,7 +416,8 @@ async function allesStarten() {
     if (v) { log('Starte Autodarts'); execFile('cmd.exe', ['/c', 'start', '', '/min', v], { windowsHide: true }, () => {}); } else log('Autodarts nicht im Startmenü gefunden');
   }
   const da = await bis(() => zustand.verbunden, 90000);
-  if (woGezaehlt() === 'pc') { try { appOeffnen(true); } catch (e) { log(e.message); } }
+  /* Oeffnet sie schon jemand anderes (eigener Autostart), kein zweites Fenster. */
+  if (woGezaehlt() === 'pc' && !await bis(() => hoerer.size > 0, 12000)) { try { appOeffnen(true); } catch (e) { log(e.message); } }
   /* Laeuft die Erkennung nach dem Hochfahren nicht von selbst an: einmal anstossen. */
   if (da && !await bis(() => erkennungLaeuft(zustand), 15000) && /stopp/i.test(zustand.board)) await steuern('start');
 }
@@ -420,14 +427,18 @@ async function codeEinloesen(code) {
   let r;
   try {
     r = await fetch(SERVER + '/api/autodarts/verbinden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: os.hostname() }), signal: AbortSignal.timeout(10000) });
-  } catch (e) { throw new Error('Keine Verbindung zum Server. Hat dieser PC Internet?'); }
+  } catch (e) { throw new Error('Keine Antwort vom Server. Hat dieser PC Internet? Geht es gleich noch einmal nicht, am Tablet einen neuen Code holen.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.id || !d.token) throw new Error(d.fehler || 'Der Server hat abgelehnt (' + r.status + ').');
-  await koppeln({ server: SERVER, id: d.id, token: d.token, name: String(d.name || '').slice(0, 40) });
+  try { await koppeln({ server: SERVER, id: d.id, token: d.token, name: String(d.name || '').slice(0, 40) }); } catch (e) {
+    /* Nicht gespeichert: die Kopplung am Server wieder weg. */
+    await fetch(SERVER + '/api/autodarts/bruecke', { method: 'DELETE', headers: { Authorization: 'Bearer ' + d.token }, signal: AbortSignal.timeout(5000) }).catch(() => {});
+    throw new Error('Konnte die Verbindung nicht speichern (' + (e.code || e.message) + '). Am Tablet einen neuen Code holen.');
+  }
 }
 export function erkennungLaeuft(z) { return !!z.verbunden && /throw|takeout|^demo$/i.test(z.board || ''); }
 function einrichtungInfo() {
-  return { version: VERSION, autodarts: zustand.verbunden, erkennung: erkennungLaeuft(zustand), board: zustand.board, darts: zustand.darts, app: hoerer.size > 0,
+  return { version: VERSION, autodarts: zustand.verbunden, erkennung: erkennungLaeuft(zustand), board: zustand.board, darts: zustand.darts, app: [...hoerer].some((r) => r.appZaehlt),
     start: { moeglich: AUTOSTART_MOEGLICH, autodartsGefunden: AUTOSTART_MOEGLICH && !!autodartsVerknuepfung(), wo: woGezaehlt(), auto: !autostartAn ? 'nichts' : start.alles ? 'alles' : 'bruecke' },
     autostart: autostartInfo(), energie: { moeglich: AUTOSTART_MOEGLICH, an: energieAn }, kopplung: kopplungInfo() };
 }
@@ -465,7 +476,7 @@ function einrichterSkript() {
     const ok = { s1: d.autodarts, s2: d.erkennung, s3: !!wo, s4: d.kopplung.an, s5: d.app, s6: d.energie.an, s7: d.start.auto === 'alles' };
     $('s4').hidden = wo !== 'tablet';
     $('s5').hidden = wo !== 'pc';
-    $('s6').hidden = wo !== 'tablet' || !d.energie.moeglich;
+    $('s6').hidden = !d.energie.moeglich || (wo !== 'tablet' && !d.energie.an);
     $('s7').hidden = !wo || !d.start.moeglich;
     let nr = 0, jetzt = '';
     for (const id of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) {
@@ -480,7 +491,7 @@ function einrichterSkript() {
     /* Eine eben getroffene Wahl nicht ueberschreiben, solange sie unterwegs ist. */
     if (!laeuft) { $('wo').value = wo; $('auto').value = d.start.auto; $('wo').disabled = d.kopplung.an; }
     setze('s3text', d.kopplung.an ? 'Zum Wechseln erst unten das Tablet trennen.' : 'Das kannst du hier jederzeit ändern.');
-    setze('s7text', (wo === 'pc' ? 'Bei „Alles“ starten Autodarts, die Brücke und die App im Vollbild (Alt+F4 schließt sie).' : 'Bei „Alles“ starten Autodarts und die Brücke unsichtbar im Hintergrund.') +
+    setze('s7text', (wo === 'pc' ? 'Bei „Alles“ starten Autodarts, die Brücke und die App im Vollbild (Alt+F4 schließt sie).' : 'Bei „Alles“ starten Autodarts und die Brücke.') +
       ' Du musst dich nur noch bei Windows anmelden.' + (d.start.autodartsGefunden ? '' : ' Autodarts steht nicht im Startmenü: schalte dort zusätzlich „Start with Windows“ ein.'));
     $('energie').textContent = d.energie.an ? 'Zurückstellen' : 'Einschalten';
     $('codeform').hidden = d.kopplung.an; $('trennen').hidden = !d.kopplung.an;
@@ -567,6 +578,8 @@ const server = http.createServer((req, res) => {
        (die App verwirft per Laufnummer, was sie schon hat). */
     const seit = Number(req.headers['last-event-id']);
     if (seit > 0) for (const p of puffer) if (p.seq > seit) res.write(p.text);
+    /* Die App sagt dazu, ob Autodarts bei ihr eingeschaltet ist. */
+    res.appZaehlt = new URL(req.url, 'http://x').searchParams.get('an') === '1';
     hoerer.add(res);
     req.on('close', () => hoerer.delete(res));
     return;
