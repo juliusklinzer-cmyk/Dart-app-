@@ -10,6 +10,10 @@
  *   node tools/autodarts-bruecke/baue-exe.mjs --aus download  anderer Ordner
  *   node tools/autodarts-bruecke/baue-exe.mjs --ziel linux    Linux-Datei (zum Pruefen)
  *
+ * Dazu das Installationsprogramm okki-autodarts-setup.exe (setup.nsi, braucht
+ * makensis, Debian/Ubuntu: apt install nsis). Fehlt makensis, faellt es weg;
+ * mit --setup ist das ein Fehler.
+ *
  * Im Docker-Image (deploy/Dockerfile) laeuft das in einer eigenen Stufe; der
  * Server liefert das Ergebnis unter /download/autodarts-bruecke.exe aus.
  */
@@ -95,6 +99,18 @@ async function nodeBinary() {
   return datei;
 }
 
+function setupBauen(exe) {
+  const version = (fs.readFileSync(path.join(HIER, 'bruecke.mjs'), 'utf8').match(/^const VERSION = '([\d.]+)';/m) || [])[1];
+  const aus = path.join(AUS, 'okki-autodarts-setup.exe');
+  try {
+    execFileSync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', '-DVERSION=' + version, '-DEXE=' + exe, '-DHIER=' + HIER, '-DAUS=' + aus, path.join(HIER, 'setup.nsi')], { stdio: 'inherit' });
+    console.log('Fertig: ' + aus + ' (' + (fs.statSync(aus).size / 1048576).toFixed(1) + ' MB)');
+  } catch (e) {
+    if (e.code === 'ENOENT' && !process.argv.includes('--setup')) { console.log('makensis fehlt: ohne Installationsprogramm.'); return; }
+    throw e.code === 'ENOENT' ? new Error('makensis fehlt (apt install nsis).') : e;
+  }
+}
+
 async function main() {
   const quelle = fs.readFileSync(path.join(HIER, 'bruecke.mjs'), 'utf8');
   const cjs = path.join(ARBEIT, 'bruecke.cjs');
@@ -115,6 +131,7 @@ async function main() {
     { stdio: 'inherit', shell: process.platform === 'win32' });
   fs.copyFileSync(path.join(HIER, 'LICENSE-autodarts-dartcounter-bridge.txt'), path.join(AUS, 'LICENSE-autodarts-dartcounter-bridge.txt'));
   fs.copyFileSync(path.join(HIER, 'bruecke.mjs'), path.join(AUS, 'autodarts-bruecke.mjs'));
+  if (ZIEL !== 'linux') setupBauen(ziel);
   const mb = (fs.statSync(ziel).size / 1048576).toFixed(1);
   console.log('Fertig: ' + ziel + ' (' + mb + ' MB, Node ' + process.version + ')');
 }

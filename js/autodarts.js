@@ -756,7 +756,7 @@
       if (!brueckeDa) return { farbe: 'rot', text: 'PC an der Scheibe nicht verbunden', mehr: 'Ist der PC an, im WLAN und nicht eingeschlafen? Beim Zuklappen muss Windows auf „Nichts unternehmen“ stehen, und die Brücke muss laufen.' };
     }
     if (!verbunden && !habeSperre) return { farbe: 'gelb', text: 'Brücke in anderem Fenster', mehr: 'Ein anderes Fenster dieser App hält gerade die Verbindung zur Brücke. Dieses hier übernimmt, sobald es vorne ist.' };
-    if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft die Brücke (autodarts-bruecke.exe)? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
+    if (!verbunden) return { farbe: 'rot', text: 'Brücke nicht erreichbar', mehr: 'Läuft die Brücke (Startmenü › Okki Liga)? Hat der Browser den Zugriff auf dieses Gerät erlaubt (Schloss links in der Adresszeile › Website-Einstellungen)?' };
     if (!board.verbunden) return { farbe: 'gelb', text: 'Autodarts nicht verbunden', mehr: 'Autodarts Desktop starten und dort die Erkennung starten.' };
     var b = (board.board || '').toLowerCase();
     if (/takeout/.test(b)) return { farbe: 'gelb', text: 'Pfeile ziehen' };
@@ -769,7 +769,7 @@
   function schritte() {
     var b = (board.board || '').toLowerCase();
     return [
-      { ok: verbunden, text: 'Brücke läuft', mehr: 'Autodarts-Brücke herunterladen und doppelklicken.' },
+      { ok: verbunden, text: 'Brücke läuft', mehr: 'Installationsprogramm herunterladen und ausführen.' },
       { ok: verbunden && board.verbunden, text: 'Autodarts Desktop verbunden', mehr: 'Autodarts Desktop starten.' },
       { ok: verbunden && board.verbunden && /throw|takeout/.test(b), text: 'Erkennung läuft und ist kalibriert', mehr: 'In Autodarts kalibrieren (alle drei Rahmen grün) und die Erkennung starten.' },
       { ok: cfg.geprueft, text: 'Testwurf erkannt', mehr: 'Einen Dart werfen. Er wird beim Einrichten nicht gebucht.' }

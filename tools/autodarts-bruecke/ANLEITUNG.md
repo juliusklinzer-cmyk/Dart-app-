@@ -15,29 +15,28 @@ Ein Mac geht nicht: Autodarts Desktop gibt es nur für Windows und Linux.
 ## Einmal einrichten
 
 1. Am PC an der Scheibe im Browser **`darts.wirtschaftln.de/scheibe`** öffnen. Es lädt
-   `autodarts-bruecke.exe`. Datei doppelklicken, Node.js braucht es nicht.
+   `okki-autodarts-setup.exe`. Datei doppelklicken.
    - Warnt Windows („Der Computer wurde durch Windows geschützt“), wähle
      „Weitere Informationen“ › „Trotzdem ausführen“. Die Datei ist nicht signiert.
-2. Im Browser öffnet sich der **Einrichter** (`http://127.0.0.1:3190`). Er hakt von selbst ab, was
-   erledigt ist, und zeigt, was noch fehlt:
-   - **Autodarts läuft:** Fehlt es, führt der Knopf zur Download-Seite von Autodarts.
-   - **Kameras erkennen die Darts:** in Autodarts anmelden, Board anlegen, die drei Kameras
-     zuordnen, „Calibrate“ drücken, Erkennung starten. Steck jede Kamera an einen eigenen
-     USB-Port, nicht alle an einen Hub.
+2. Im Fenster auswählen, was du möchtest, und **„Installieren“** drücken:
    - **Wo willst du zählen?** Auf diesem Bildschirm oder auf dem Tablet.
-   - **Tablet verbinden** (nur Tablet): am Tablet Einstellungen › Autodarts › „Scheibe verbinden“
-     tippen und den sechsstelligen Code hier eingeben. Das Tablet zählt danach sofort.
-   - **App auf diesem Bildschirm** (nur Bildschirm): einmal öffnen, anmelden, Einstellungen ›
-     Autodarts › „Einschalten“. Fragt der Browser nach dem lokalen Netzwerk: Zulassen.
-   - **Zugeklappt weiterlaufen** (nur Tablet, freiwillig): Der Laptop bleibt am Netzteil wach.
-     „Zurückstellen“ holt die alten Energie-Einstellungen wieder.
-   - **Was soll nach dem Hochfahren von selbst starten?**
-     - „Alles“: Autodarts, die Brücke, die Erkennung und, wenn am Bildschirm gezählt wird, die App
-       im Vollbild (Alt+F4 schließt sie).
-     - „Nur die Brücke“ (Voreinstellung) oder „Nichts“.
+   - **Was soll nach dem Hochfahren von selbst starten?** Alles (Autodarts, die Erkennung und, wenn
+     am Bildschirm gezählt wird, die App im Vollbild, Alt+F4 schließt sie), nur die Verbindung zur
+     App oder nichts.
+   - **Symbol „Okki Liga“** auf den Desktop.
+   - **Laptop soll zugeklappt weiterlaufen:** Netzteil anstecken, Deckel zu. Er schläft am Netzteil
+     dann nicht mehr ein.
+3. Beim Tablet: am Tablet Einstellungen › Autodarts › „Scheibe verbinden“ tippen und den Code
+   im Fenster eingeben.
+4. Einmalig von Hand: Autodarts Desktop installieren und anmelden, das Board anlegen, die drei
+   Kameras zuordnen, „Calibrate“ drücken und die Erkennung starten. Steck jede Kamera an einen
+   eigenen USB-Port, nicht alle an einen Hub. Zählst du am Bildschirm, dazu in der Okki-App
+   anmelden und Einstellungen › Autodarts › „Einschalten“ tippen (Zugriff aufs lokale Netzwerk:
+   Zulassen).
 
-Die Brücke hat kein Fenster. Den Einrichter öffnest du jederzeit wieder mit einem Doppelklick auf
-die Datei oder über `http://127.0.0.1:3190`; dort lässt sie sich auch beenden.
+Etwas ändern: das Programm noch einmal starten, es zeigt die letzte Wahl. Oder Startmenü ›
+Okki Liga › „Kameras und Tablet einrichten“: Die Seite (`http://127.0.0.1:3190`) zeigt live, was
+noch fehlt. Weg damit: Windows-Einstellungen › Apps › „Okki Liga Autodarts“ › Deinstallieren.
 
 **Was nicht automatisch geht:** die Windows-Anmeldung (soll der PC ohne Passwort hochfahren, stellst
 du das in Windows selbst ein), Autodarts installieren und anmelden, die Kameras zuordnen.
@@ -49,18 +48,19 @@ stellst du dort selbst ein. Für Entwickler: `bruecke.mjs` geht mit `node brueck
 
 ## Auf eine neue Version bringen
 
-Neue `autodarts-bruecke.exe` laden und doppelklicken. Sie beendet die alte, übernimmt Kopplung und
-Autostart und zeigt ihre Version unten im Einrichter. Meldet sie, dass noch eine ältere läuft,
-schließ deren Fenster (bis 1.5.0 schwarz, unten in der Taskleiste) und starte sie noch einmal.
+Das Installationsprogramm neu laden und noch einmal „Installieren“ drücken. Es beendet die alte
+Brücke und behält die Verbindung zum Tablet. Meldet es, dass noch eine Brücke läuft, schließ deren
+Fenster (bis 1.5.0 schwarz, unten in der Taskleiste).
 Ältere Brücken zählen weiter; Trefferstellen gibt es ab 1.3.0, das Tablet ab 1.5.0, den Einrichter
-ab 1.6.0.
+ab 1.6.0, das Installationsprogramm ab 1.7.0.
 
 ## Jedes Mal
 
 Hast du „Alles“ gewählt, genügt es, den PC hochzufahren. Sonst:
 
 1. Autodarts Desktop starten und dort die Erkennung starten.
-2. Startet die Brücke nicht mit Windows: Doppelklick auf **`autodarts-bruecke.exe`**.
+2. Startet die Brücke nicht mit Windows: Startmenü › Okki Liga ›
+   „Kameras und Tablet einrichten“.
 3. In **Chrome oder Edge** die App öffnen und wie immer anmelden.
 4. Einstellungen › **Autodarts** (oder im Startbild bei „Eingabe“ Autodarts wählen)
    zeigt vier Schritte (Brücke läuft, Autodarts verbunden, Erkennung läuft
@@ -92,12 +92,12 @@ Beide Geräte brauchen Internet und dasselbe Konto, das gleiche WLAN ist nicht n
 Einrichtung bleibt alles wie oben beschrieben.
 
 1. Am Tablet anmelden, Einstellungen › Autodarts › **„Scheibe verbinden“**.
-2. Den Code am PC im Einrichter eingeben (siehe „Einmal einrichten“). Das Tablet zählt sofort.
+2. Den Code am PC im Installationsprogramm eingeben (siehe „Einmal einrichten“). Das Tablet zählt sofort.
 
 Ist die App am PC schon offen und angemeldet, geht es auch dort: Einstellungen › Autodarts ›
 „Auf dem Tablet spielen“ › Einrichten, danach am Tablet „Hier zählen“.
 
-Zum Zuklappen im Einrichter „Zugeklappt weiterlaufen“ einschalten und das Netzteil stecken lassen.
+Zum Zuklappen im Installationsprogramm das Häkchen setzen und das Netzteil stecken lassen.
 Schläft der Laptop, sind die Kameras aus.
 
 Es zählt immer nur ein Gerät. Tippt ein zweites „Hier zählen“, übernimmt es, und das erste
@@ -124,7 +124,7 @@ In der App erscheinen die Darts genauso wie später von den Kameras.
 
 | Anzeige | Bedeutung | Was tun |
 |---|---|---|
-| rot „Brücke nicht erreichbar“ | die Brücke läuft nicht | `autodarts-bruecke.exe` starten |
+| rot „Brücke nicht erreichbar“ | die Brücke läuft nicht | Startmenü › Okki Liga › „Kameras und Tablet einrichten“ |
 | gelb „Autodarts nicht verbunden“ | Autodarts Desktop läuft nicht | Autodarts starten |
 | gelb „Erkennung gestoppt“ | die Erkennung ist aus | in Autodarts die Erkennung starten |
 | gelb „Pfeile ziehen“ | Autodarts wartet auf das Ziehen | Darts ziehen |

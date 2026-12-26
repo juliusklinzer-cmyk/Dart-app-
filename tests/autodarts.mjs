@@ -104,6 +104,7 @@ console.log('\nBrücke als EXE (baue-exe.mjs)');
   const pc = (ac, dc) => 'GUID des Energieschemas: 381b4222-f694-41f0-9685-ff5bb260df2e  (Ausbalanciert)\n  Minimal mögliche Einstellung: 0x00000000\n  Maximal mögliche Einstellung: 0xffffffff\n  Index der aktuellen Wechselstromeinstellung: 0x' + ac + '\n  Index der aktuellen Gleichstromeinstellung: 0x' + dc + '\n';
   check('Energiewert am Netz aus der übersetzten Ausgabe', B.energieWert(pc('00000708', '00000001')) === 1800 && B.energieWert(pc('00000000', '00000001')) === 0 && B.energieWert('Fehler') === null);
   check('alte Brücke: der Prozess am Port wird aus netstat gelesen, nicht ihre Verbindungen', B.portInhaber('  Proto  Lokale Adresse  Remoteadresse  Status  PID\r\n  TCP    127.0.0.1:3190  127.0.0.1:50123  HERGESTELLT  77\r\n  TCP    127.0.0.1:31900  0.0.0.0:0  ABHÖREN  5\r\n  TCP    127.0.0.1:3190  0.0.0.0:0  ABHÖREN  4321\r\n', 3190) === 4321 && B.portInhaber('', 3190) === 0);
+  check('Ergebnis fürs Installationsprogramm: UTF-16 mit BOM, Fehler einzeilig', B.alsIni({ ok: 0, fehler: 'Läuft\nnoch' }).equals(Buffer.from('\ufeff[ergebnis]\r\nok=0\r\nfehler=Läuft noch\r\n', 'utf16le')));
   check('Versionen vergleichen', B.neuer('1.6.0', '1.5.0') && B.neuer('1.10.0', '1.9.9') && !B.neuer('1.6.0', '1.6.0') && !B.neuer('1.5.0', '1.6.0'));
   const wo = { ProgramFiles: 'C:/P', 'ProgramFiles(x86)': 'C:/X', LOCALAPPDATA: 'C:/L' };
   const chrome = B.vollbildAufruf(wo, (p) => /chrome\.exe$/.test(p) && p.startsWith('C:/L')), edge = B.vollbildAufruf(wo, (p) => /msedge\.exe$/.test(p) && p.startsWith('C:/X'));
@@ -813,7 +814,7 @@ try {
     await wp.evaluate(() => { window.__dart.ui().einstBereich = 'autodarts'; window.__dart.setScreen('einst'); });
     await warte(600);
     const href = await wp.locator('#screen-einst .ei-ad-download a.ei-knopf').getAttribute('href').catch(() => '');
-    check('Download der Brücke: /download/autodarts-bruecke.exe', href === '/download/autodarts-bruecke.exe', href);
+    check('Download am Windows-PC: das Installationsprogramm', href === '/download/okki-autodarts-setup.exe', href);
     check('Was du brauchst: Windows- oder Linux-PC, iPad allein reicht nicht', t.includes('Windows- oder Linux-PC') && t.includes('iPad oder Handy allein reichen nicht'));
     await ipad.close();
   }
