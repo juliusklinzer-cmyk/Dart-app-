@@ -1633,6 +1633,9 @@ Code vom Tablet an und nennt, was von Hand bleibt. Autodarts selbst installiert 
 gibt es keine feste Download-Adresse, nur einen Knopf zur Seite des Herstellers.
 - Das Fenster fragt nur, eingerichtet wird in `bruecke.mjs`: `--einrichten --wo --auto --zugeklappt`,
   `--code`, `--entfernen`, `--app-fenster`, Ergebnis als INI (`--ergebnis`).
+- Vorgewählt ist beim nächsten Mal, was wirklich gilt (`kopplung.json`, `start.json`, `energie.json`,
+  Autostart-Eintrag), auch nach einer älteren Brücke. Das Symbol startet die Brücke mit, wenn sie
+  nicht läuft.
 - Noch einmal starten ändert die Wahl oder bringt eine neue Version; „Auf diesem Bildschirm“ löst
   dabei eine frühere Tablet-Verbindung. Deinstallieren über Windows › Apps nimmt Autostart,
   Energie-Einstellungen, Kopplung und Symbole zurück.

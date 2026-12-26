@@ -286,7 +286,7 @@ async function kopieAktualisieren() {
   fs.mkdirSync(installOrdner(), { recursive: true });
   /* Eben erst beendet, gibt Windows die alte Datei etwas spaeter frei. */
   for (let i = 0; ; i++) {
-    try { fs.copyFileSync(process.execPath, installDatei()); return; } catch (e) { if (i >= 5) throw e; }
+    try { fs.copyFileSync(process.execPath, installDatei()); return; } catch (e) { if (i >= 20) throw e; }
     await new Promise((f) => setTimeout(f, 500));
   }
 }
@@ -351,6 +351,8 @@ async function energieSetzen(an) {
     try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
     throw new Error('Windows hat die Einstellung nicht übernommen. Von Hand: Systemsteuerung › Energieoptionen › „Auswählen, was beim Zuklappen des Computers geschehen soll“ › „Nichts unternehmen“, dazu Energie sparen „Nie“.');
   }
+  /* Nicht zurueckgestellt: die alten Werte behalten, sonst sind sie verloren. */
+  if (!an && energieAn && ziel.zuklappen) throw new Error('Windows hat die Energie-Einstellungen nicht zurückgestellt.');
   if (!an) try { fs.unlinkSync(energieDatei()); } catch (e) { /* gab keine */ }
   log(energieAn ? 'Zugeklappt weiterlaufen: an' : 'Zugeklappt weiterlaufen: aus');
 }
@@ -412,7 +414,7 @@ function appOeffnen(art) {
   if (!a) throw new Error('Weder Chrome noch Edge gefunden. Öffne ' + SERVER + '/index.html von Hand.');
   /* Beim Einrichten ein normales Fenster im selben Browser: dort gilt danach
      auch die Anmeldung und die Erlaubnis fuers lokale Netzwerk. */
-  const p = spawn(a[0], art === 'vollbild' ? a[1] : art === 'fenster' ? ['--app=' + SERVER + '/index.html'] : ['--new-window', SERVER + '/index.html'], { detached: true, stdio: 'ignore' });
+  const p = spawn(a[0], art === 'vollbild' ? a[1] : art === 'fenster' ? ['--app=' + SERVER + '/index.html'] : ['--new-window', SERVER + '/index.html'], { detached: true, stdio: 'ignore', cwd: os.homedir() });
   p.on('error', (e) => log('App öffnen:', e.message));
   p.unref();
 }
@@ -973,10 +975,34 @@ async function kopplungWeg() {
   try { kopplung = JSON.parse(fs.readFileSync(kopplungDatei(), 'utf8')); } catch (e) { return; }
   await entkoppeln(HERKUNFT.has(kopplung.server));
 }
+function brueckeStarten() {
+  const p = spawn(installDatei(), ['--still'], { detached: true, stdio: 'ignore', cwd: os.homedir() });
+  p.on('error', () => { /* zeigt sich daran, dass sie nicht antwortet */ });
+  p.unref();
+}
+async function brueckeDa() {
+  for (let i = 0; i < 40; i++) { await warten(500); if (await laufende()) return true; }
+  return false;
+}
+/* Unsere Bruecke ist aus: haelt den Port trotzdem jemand, ist es ein fremdes Programm. */
+async function portPruefen() {
+  for (let i = 0; i < 8; i++) {
+    if (await horchen()) return new Promise((f) => server.close(() => f()));
+    await warten(400);
+  }
+  throw new Error('Port ' + PORT + ' ist von einem anderen Programm belegt. Starte den PC neu und versuche es noch einmal.');
+}
 async function einrichten() {
   const hinweise = [];
+  const lief = await laufende();
   await anhalten();
-  await kopieAktualisieren();
+  try {
+    await portPruefen();
+    await kopieAktualisieren();
+  } catch (e) {
+    if (lief && fs.existsSync(installDatei())) brueckeStarten();   // nicht ohne Bruecke stehen lassen
+    throw e.code ? new Error('Die Datei in ' + installOrdner() + ' lässt sich nicht ersetzen (' + e.code + '). Schließ offene Autodarts-Meldungen und versuche es noch einmal.') : e;
+  }
   await autostartLesen(); startLaden();
   /* Bewusst der Bildschirm gewaehlt: ein frueher verbundenes Tablet zaehlt nicht mehr. */
   if (arg('wo', '') === 'pc') await kopplungWeg();
@@ -987,10 +1013,8 @@ async function einrichten() {
   try {
     if (String(arg('zugeklappt', '')) === '1') await energieSetzen(true); else if (fs.existsSync(energieDatei())) await energieSetzen(false);
   } catch (e) { hinweise.push(e.message); }
-  spawn(installDatei(), ['--still'], { detached: true, stdio: 'ignore', cwd: installOrdner() }).unref();
-  let da = null;
-  for (let i = 0; i < 40 && !da; i++) { await warten(500); da = await laufende(); }
-  if (!da) throw new Error('Die Brücke ist eingerichtet, startet aber nicht. Starte den PC neu.');
+  brueckeStarten();
+  if (!await brueckeDa()) throw new Error('Die Brücke ist eingerichtet, startet aber nicht. Starte den PC neu.');
   ergebnis({ ok: 1, autodarts: autodartsVerknuepfung() ? 1 : 0, gekoppelt: fs.existsSync(kopplungDatei()) ? 1 : 0, hinweis: hinweise.join(' ') });
 }
 async function codeSenden() {
@@ -1001,13 +1025,21 @@ async function codeSenden() {
   ergebnis({ ok: 1 });
 }
 async function entfernen() {
-  await anhalten();
-  await kopplungWeg();
-  if (fs.existsSync(energieDatei())) await energieSetzen(false).catch(() => {});
-  await autostartSetzen(false);
+  /* Jeder Schritt fuer sich: scheitert einer, laufen die anderen trotzdem. */
+  const fehler = [];
+  for (const schritt of [async () => { if (fs.existsSync(energieDatei())) await energieSetzen(false); }, () => autostartSetzen(false), anhalten, kopplungWeg]) {
+    try { await schritt(); } catch (e) { fehler.push(String(e.message || e)); }
+  }
+  if (fehler.length) throw new Error(fehler.join(' '));
   ergebnis({ ok: 1 });
 }
-const AUFRUFE = { einrichten, code: codeSenden, entfernen, 'app-fenster': async () => { appOeffnen('fenster'); await warten(300); } };
+/* Das Symbol: laeuft die Bruecke nicht (Start "Nichts" oder beendet), erst sie. */
+async function appFenster() {
+  if (!await laufende()) { brueckeStarten(); await brueckeDa(); }
+  appOeffnen('fenster');
+  await warten(300);
+}
+const AUFRUFE = { einrichten, code: codeSenden, entfernen, 'app-fenster': appFenster };
 
 /* Beim ersten Doppelklick schaltet sich der Start mit Windows selbst ein.
    Wer ihn ausschaltet (oder frueher "Nein" gesagt hat), wird nicht uebergangen. */

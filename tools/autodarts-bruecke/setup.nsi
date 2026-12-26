@@ -7,6 +7,8 @@ Unicode true
 !include MUI2.nsh
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!include StrFunc.nsh
+${StrStr}
 
 Name "Okki Liga Autodarts"
 OutFile "${AUS}"
@@ -36,6 +38,7 @@ Var DesktopFeld
 Var DeckelFeld
 Var DeckelText
 Var CodeFeld
+Var CodeText
 Var SeiteFeld
 Var Wo          ; pc | tablet
 Var Auto        ; alles | bruecke | nichts
@@ -62,21 +65,40 @@ Function .onInit
   InitPluginsDir
   StrCpy $Ini "$PLUGINSDIR\ergebnis.ini"
   ; Beim zweiten Mal steht da, was zuletzt gewaehlt war.
-  ReadRegStr $Wo HKCU "${REG}" "Wo"
-  ReadRegStr $Auto HKCU "${REG}" "Auto"
+  ; Gelesen wird, was wirklich gilt (auch von einer aelteren Bruecke oder
+  ; inzwischen in der App geaendert), sonst trennte ein Update das Tablet.
+  StrCpy $Wo "pc"
+  StrCpy $Auto "alles"
+  StrCpy $Deckel "0"
   ReadRegStr $Symbol HKCU "${REG}" "Desktop"
-  ReadRegStr $Deckel HKCU "${REG}" "Deckel"
-  ${If} $Wo == ""
-    StrCpy $Wo "pc"
-  ${EndIf}
-  ${If} $Auto == ""
-    StrCpy $Auto "alles"
-  ${EndIf}
   ${If} $Symbol == ""
     StrCpy $Symbol "1"
   ${EndIf}
-  ${If} $Deckel == ""
-    StrCpy $Deckel "0"
+  ${If} ${FileExists} "$INSTDIR\autodarts-bruecke.exe"
+    StrCpy $0 ""
+    ClearErrors
+    FileOpen $1 "$INSTDIR\start.json" r
+    ${IfNot} ${Errors}
+      FileRead $1 $0
+      FileClose $1
+    ${EndIf}
+    ${StrStr} $2 $0 '"wo":"tablet"'
+    ${If} $2 != ""
+      StrCpy $Wo "tablet"
+    ${EndIf}
+    ${StrStr} $2 $0 '"alles":true'
+    ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Autodarts-Bruecke"
+    ${If} $3 == ""
+      StrCpy $Auto "nichts"
+    ${ElseIf} $2 == ""
+      StrCpy $Auto "bruecke"
+    ${EndIf}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\kopplung.json"
+    StrCpy $Wo "tablet"
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\energie.json"
+    StrCpy $Deckel "1"
   ${EndIf}
 FunctionEnd
 
@@ -158,6 +180,18 @@ Section "-Alles"
   DetailPrint "Dateien vorbereiten …"
   SetOutPath "$PLUGINSDIR"
   File "/oname=autodarts-bruecke.exe" "${EXE}"
+  ; Zuerst, damit auch eine abgebrochene Installation wieder wegkann.
+  SetOutPath "$INSTDIR"
+  File "/oname=okki.ico" "${HIER}/okki.ico"
+  WriteUninstaller "$INSTDIR\deinstallieren.exe"
+  WriteRegStr HKCU "${UNREG}" "DisplayName" "Okki Liga Autodarts"
+  WriteRegStr HKCU "${UNREG}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNREG}" "Publisher" "Okki Liga"
+  WriteRegStr HKCU "${UNREG}" "DisplayIcon" "$INSTDIR\okki.ico"
+  WriteRegStr HKCU "${UNREG}" "UninstallString" '"$INSTDIR\deinstallieren.exe"'
+  WriteRegDWORD HKCU "${UNREG}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNREG}" "NoRepair" 1
+  SetOutPath "$PLUGINSDIR"
   DetailPrint "Einrichten, das dauert bis zu einer halben Minute …"
   nochmal:
   Delete "$Ini"
@@ -183,7 +217,6 @@ Section "-Alles"
 
   DetailPrint "Symbole anlegen …"
   SetOutPath "$INSTDIR"
-  File "/oname=okki.ico" "${HIER}/okki.ico"
   File "/oname=LIZENZ-autodarts-dartcounter-bridge.txt" "${HIER}/LICENSE-autodarts-dartcounter-bridge.txt"
   ; Im Namen kein "Autodarts": darueber findet die Bruecke das Programm selbst.
   CreateDirectory "$SMPROGRAMS\Okki Liga"
@@ -194,25 +227,13 @@ Section "-Alles"
   ${Else}
     Delete "$DESKTOP\Okki Liga.lnk"
   ${EndIf}
-  WriteUninstaller "$INSTDIR\deinstallieren.exe"
-  WriteRegStr HKCU "${REG}" "Wo" "$Wo"
-  WriteRegStr HKCU "${REG}" "Auto" "$Auto"
   WriteRegStr HKCU "${REG}" "Desktop" "$Symbol"
-  WriteRegStr HKCU "${REG}" "Deckel" "$Deckel"
-  WriteRegStr HKCU "${UNREG}" "DisplayName" "Okki Liga Autodarts"
-  WriteRegStr HKCU "${UNREG}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNREG}" "Publisher" "Okki Liga"
-  WriteRegStr HKCU "${UNREG}" "DisplayIcon" "$INSTDIR\okki.ico"
-  WriteRegStr HKCU "${UNREG}" "UninstallString" '"$INSTDIR\deinstallieren.exe"'
-  WriteRegDWORD HKCU "${UNREG}" "NoModify" 1
-  WriteRegDWORD HKCU "${UNREG}" "NoRepair" 1
   DetailPrint "Fertig."
 SectionEnd
 
 ; ---------- Tablet verbinden ----------
 Function CodeZeigen
   ${If} $Wo != "tablet"
-  ${OrIf} $Verbunden == "1"
     Abort
   ${EndIf}
   !insertmacro MUI_HEADER_TEXT "Tablet verbinden" "Einmal den Code eingeben, dann zählt das Tablet."
@@ -225,8 +246,12 @@ Function CodeZeigen
   CreateFont $1 "Segoe UI" 16 700
   SendMessage $CodeFeld ${WM_SETFONT} $1 1
   ${NSD_SetTextLimit} $CodeFeld 7
-  ${NSD_CreateLabel} 0 76u 100% 24u "Kein Tablet zur Hand? Lass das Feld leer. Das geht später im Startmenü unter Okki Liga › „Kameras und Tablet einrichten“."
-  Pop $0
+  ${If} $Verbunden == "1"
+    ${NSD_CreateLabel} 0 76u 100% 24u "Schon verbunden, lass das Feld einfach leer. Einen neuen Code brauchst du nur, wenn das Tablet nicht zählt oder ein anderes Konto zählen soll."
+  ${Else}
+    ${NSD_CreateLabel} 0 76u 100% 24u "Kein Tablet zur Hand? Lass das Feld leer. Das geht später im Startmenü unter Okki Liga › „Kameras und Tablet einrichten“."
+  ${EndIf}
+  Pop $CodeText
   GetDlgItem $0 $HWNDPARENT 3
   EnableWindow $0 0
   ${NSD_SetFocus} $CodeFeld
@@ -257,6 +282,9 @@ Function CodeSenden
     MessageBox MB_OK|MB_ICONEXCLAMATION "Der Code hat sechs Ziffern."
     Abort
   ${EndIf}
+  ; Ohne Internet dauert das bis zu 15 Sekunden: zeigen, dass etwas passiert.
+  ${NSD_SetText} $CodeText "Verbinde …"
+  System::Call 'user32::UpdateWindow(p $CodeText)'
   Delete "$Ini"
   ExecWait '"$PLUGINSDIR\autodarts-bruecke.exe" --code $1 --ergebnis "$Ini"' $2
   ReadINIStr $3 "$Ini" "ergebnis" "ok"
@@ -265,6 +293,7 @@ Function CodeSenden
     ${If} $4 == ""
       StrCpy $4 "Unbekannter Fehler ($2)."
     ${EndIf}
+    ${NSD_SetText} $CodeText "Noch nicht verbunden. Ohne Code weiter: Feld leer lassen."
     MessageBox MB_OK|MB_ICONEXCLAMATION "$4"
     Abort
   ${EndIf}
@@ -337,8 +366,25 @@ FunctionEnd
 Section "Uninstall"
   DetailPrint "Einstellungen zurücknehmen …"
   InitPluginsDir
-  CopyFiles /SILENT "$INSTDIR\autodarts-bruecke.exe" "$PLUGINSDIR"
-  ExecWait '"$PLUGINSDIR\autodarts-bruecke.exe" --entfernen'
+  ; Klappt das Zuruecknehmen nicht, bleibt alles stehen: sonst waeren die alten
+  ; Energie-Einstellungen verloren. "Ignorieren" entfernt trotzdem.
+  nochmal:
+  StrCpy $1 "1"
+  ${If} ${FileExists} "$INSTDIR\autodarts-bruecke.exe"
+    CopyFiles /SILENT "$INSTDIR\autodarts-bruecke.exe" "$PLUGINSDIR"
+    Delete "$PLUGINSDIR\ergebnis.ini"
+    ExecWait '"$PLUGINSDIR\autodarts-bruecke.exe" --entfernen --ergebnis "$PLUGINSDIR\ergebnis.ini"'
+    ReadINIStr $1 "$PLUGINSDIR\ergebnis.ini" "ergebnis" "ok"
+    ReadINIStr $2 "$PLUGINSDIR\ergebnis.ini" "ergebnis" "fehler"
+  ${ElseIf} ${FileExists} "$INSTDIR\energie.json"
+    StrCpy $1 "0"
+    StrCpy $2 "Die Programmdatei fehlt. Installiere noch einmal und deinstalliere dann."
+  ${EndIf}
+  ${If} $1 != "1"
+    MessageBox MB_ABORTRETRYIGNORE|MB_ICONEXCLAMATION "Nicht alles ließ sich zurücknehmen.$\r$\n$\r$\n$2$\r$\n$\r$\n„Ignorieren“ entfernt das Programm trotzdem." /SD IDABORT IDRETRY nochmal IDIGNORE weiter
+    Abort "Nicht deinstalliert."
+  ${EndIf}
+  weiter:
   Delete "$DESKTOP\Okki Liga.lnk"
   RMDir /r "$SMPROGRAMS\Okki Liga"
   Delete "$INSTDIR\autodarts-bruecke.exe"
