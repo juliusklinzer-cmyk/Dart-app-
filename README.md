@@ -1435,7 +1435,7 @@ Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
 | 120 | Shanghai: der Drache. Getippt jede 120, mit bekannten Darts (Autodarts, Einzel-Darts) nur mit Single, Double und Triple 20 in einer Aufnahme |
 | 140 und jede höhere ohne eigenen Effekt | das Publikum jubelt |
 | 170 als Finish | Big Fish: ein Marlin |
-| 180 | Ansager und Publikum mit 180-Schildern (im Kaiwen auch) |
+| 180 | Ansager (dieselbe Stimme H wie der Score-Ansager) und Publikum mit 180-Schildern (im Kaiwen auch) |
 
 - Mit 3 oder 26 **ausgemacht** kommt nichts. Ein Effekt nimmt keine Klicks an; geht ein Dialog
   auf, wird etwas zurückgenommen oder das Spiel verlassen, ist er sofort vorbei.
