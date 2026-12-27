@@ -67,8 +67,6 @@
      bedeutet - nicht bei Winkeln oder Anzeigetexten. */
   var MAX_CHECKOUT = 170;
   var MAX_VISIT = 180;
-  /* Die Aufnahme, die den Loewen ruft (1860: SECHZIG!). */
-  var FEIER_60 = 60;
   /* Was der Spielberichtsbogen als Highlight abfragt: Finishes ab 100,
      gewonnene 501er-Legs bis 21 Darts (und jeder 180er). */
   var HIGHFINISH_AB = 100;
@@ -136,7 +134,7 @@
     return !!(n && n.nurWm);
   }
   if (window.DartWM) window.DartWM.init({ tonAn: tonAn });
-  /* Feiern (60, 180): sonst die Einstellung des Geraets. Im Ligaspiel
+  /* Feiern (Wurf-Effekte): sonst die Einstellung des Geraets. Im Ligaspiel
      eigens je Spiel und im Standard aus (Julius 29.11.: lenkt ab) - an
      nur, wenn es am Game Day oder im Zahnrad eingeschaltet ist. */
   function feiernAn() {
@@ -1938,7 +1936,7 @@
     var vgl = verlaufNeu(alt, neu);
     var gebucht = vgl.neu.length > 0 || vgl.verloren.length > 0;
 
-    /* Der andere hat eine 180 oder 60 geworfen: auch hier feiern -- die
+    /* Der andere hat etwas Besonderes geworfen: auch hier feiern -- die
        Feier gehoert zum Spiel, nicht zum Geraet, das eintippt. Jede neue
        Aufnahme zaehlt (auch das 60er-Checkout am Leg- oder Matchende), bei
        mehreren gewinnt die hoechste. */
@@ -1952,11 +1950,11 @@
       vgl.neu.forEach(function (e) {
         if (schonDa[e.key]) { schonDa[e.key]--; return; }
         var v = e.v;
-        if (!v || v.b || (v.s !== MAX_VISIT && v.s !== FEIER_60)) return;
+        if (!v || v.b || !effektFuer(v.s, v.c, v.k)) return;
         if (!beste || v.s > beste.s) beste = v;
       });
-      if (beste && beste.s === MAX_VISIT) feiere180(beste.p);
-      else if (beste) feiere60(beste.p);
+      if (beste) feiere(beste.s, beste.c, beste.k);
+      else if (vgl.verloren.length) feierAbbrechen(true);   // drueben zurueckgenommen
     }
 
     S.game = neu;
@@ -2416,122 +2414,71 @@
     return sum(leg.visits, function (v) { return v.p === pid ? v.d : 0; });
   }
 
-  /* ================= Die 180er-Feier ================= */
+  /* ================= Wurf-Effekte ================= */
   /*
-   * Eine 180 ist das Höchste, was drei Darts hergeben, und passiert an einem
-   * Abend selten. Also wird sie gefeiert: Konfetti, Blitze, Laserstrahlen,
-   * blinkender Name – knapp fünf Sekunden, dann ist wieder Ruhe.
+   * Besondere Aufnahmen bekommen ein Vollbild-Motiv: 60 der Loewe, 180 die
+   * Halle, 67, 69, 111, 120 und so weiter (Liste in README, "Wurf-Effekte").
+   * Wie sie aussehen, steht in js/effekte.js, hier nur, wann sie kommen.
    *
    * Zwei Regeln, die das Ganze harmlos halten:
    * - Die Feier nimmt keine Klicks an. Wer sofort weiterschreiben will, tippt
    *   einfach durch sie hindurch; niemand muss auf das Ende warten.
    * - Sie liegt ausserhalb der Screens, render() fasst sie also nicht an.
    */
-  var FEIER_MS = 2500;
-  /* Die Sechzig ist kurz: ein Puls („SECH-ZIG", bum-bum), dann wieder weg –
-     sie kommt ja auch deutlich öfter als die 180. Genau so lang wie ihre
-     Animation (1,2 s): kuerzer abgeraeumt wirkte der Loewe abgehackt und
-     klein (Julius, 10.10.2026). Die Feier liegt ohne Klickfang ueber dem
-     Bild, das Tastenfeld bleibt die ganze Zeit bedienbar. */
-  var SECHZIG_MS = 1500;   // Schlag 0,25 s + zwei Pulse je 0,5 s + Ausblenden
-
-  /* Feier anwerfen. Kein display-Umschalten und kein Klassen-Neustart-Trick:
-     die Kinder werden je Feier frisch eingesetzt und starten ihre Animationen
-     von selbst – das ist der einzige Neustart, den auch Safari immer mitmacht
-     (display none→block auf der Blur-Ebene ließ dort Folge-Feiern ausfallen). */
-  function feierAnwerfen(box) {
-    box.classList.add('an');
-  }
-  var feierTimer = null;
-  var KONFETTI_FARBEN = ['#e5484d', '#46aad7', '#ffc14d', '#f2eeee', '#3fbf7f', '#e763c8', '#ff8a3d'];
-
-  function feiere180(pid) {
-    var box = $('feier');
-    if (!box || !feiernAn()) return;
-    var ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    var teile = '';
-    if (!ruhig) {
-      // Konfetti: jeder Schnipsel bekommt eigene Bahn, Tempo und Drehung –
-      // gleichmässig fallende Rechtecke sähen nach Bildschirmschoner aus.
-      for (var i = 0; i < 70; i++) {
-        teile += '<i style="left:' + (Math.random() * 100).toFixed(2) + '%;' +
-          'background:' + KONFETTI_FARBEN[i % KONFETTI_FARBEN.length] + ';' +
-          '--fall:' + (1.7 + Math.random() * 2.1).toFixed(2) + 's;' +
-          '--verz:' + (Math.random() * 1.4).toFixed(2) + 's;' +
-          '--drift:' + (Math.random() * 160 - 80).toFixed(0) + 'px;' +
-          '--dreh:' + (Math.random() * 1080 - 540).toFixed(0) + 'deg;' +
-          'width:' + (5 + Math.random() * 7).toFixed(0) + 'px;' +
-          'height:' + (9 + Math.random() * 12).toFixed(0) + 'px"></i>';
-      }
+  /* Welcher Effekt gehoert zu dieser Aufnahme (0 = keiner)? 120 ist
+     "Shanghai": sind die Darts bekannt (Autodarts, Einzel-Darts), muessen
+     wirklich Single, Double und Triple 20 stecken; getippt zaehlt jede. */
+  function effektFuer(score, checkout, k) {
+    if (!window.Effekte) return 0;
+    if (score === 120 && k && k.length) {
+      var felder = k.map(function (d) { return d.n === 20 ? d.m : 0; }).sort().join('');
+      if (felder !== '123') return 0;
     }
-    var strahlen = '';
-    if (!ruhig) for (var s = 0; s < 8; s++) strahlen += '<i style="--dreh:' + (s * 22.5) + 'deg"></i>';
-
-    box.innerHTML =
-      '<div class="feier-blitz"></div>' +
-      '<div class="feier-strahlen">' + strahlen + '</div>' +
-      '<div class="feier-konfetti">' + teile + '</div>' +
-      '<div class="feier-mitte">' +
-        '<div class="feier-zahl">180</div>' +
-        '<div class="feier-name">' + esc(spielName(pid)) + '</div>' +
-        '<div class="feier-gruss">Gratuliere!</div>' +
-      '</div>';
-
-    box.classList.remove('sechzig');   // eine laufende Sechzig tritt zurück
-    feierAnwerfen(box);
-    if (feierTimer) clearTimeout(feierTimer);
-    feierTimer = setTimeout(function () {
-      box.classList.remove('an');
-      box.innerHTML = '';
-      feierTimer = null;
-    }, ruhig ? 2000 : FEIER_MS);
+    return window.Effekte.welche(score, !!checkout);
   }
-
-  /*
-   * Die Sechzig: jede geworfene 60 ruft den Löwen auf den Bildschirm – das
-   * 1860-Wappen vor blauen Strahlen, darunter „SECHZIG!". Sie läuft in jedem
-   * Modus; fällt sie mit einem Dialog zusammen (60er-Checkout und Leg-Ende),
-   * liegt der Dialog darüber – die Feier hat dafür eine eigene, niedrigere
-   * Ebene (siehe .feier-sechzig im CSS).
-   */
-  function feiere60(pid) {
-    var box = $('feier');
-    if (!box || !feiernAn()) return;
-    var ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var strahlen = '';
-    if (!ruhig) for (var s = 0; s < 8; s++) strahlen += '<i style="--dreh:' + (s * 22.5) + 'deg"></i>';
-
-    /* Eigene Ebene unterhalb der Dialoge: checkt jemand mit genau 60 aus,
-       stehen Leg-Dialog und Feier gleichzeitig im Bild – der Dialog gewinnt,
-       der Löwe leuchtet dahinter. Die 180 bleibt auf der obersten Ebene. */
-    box.classList.add('sechzig');
-    box.innerHTML =
-      '<div class="feier-blitz"></div>' +
-      '<div class="feier-strahlen">' + strahlen + '</div>' +
-      '<div class="feier-mitte">' +
-        '<div class="feier-logo"></div>' +
-        '<div class="feier-name">SECHZIG!</div>' +
-        '<div class="feier-gruss">' + esc(spielName(pid)) + '</div>' +
-      '</div>';
-
-    feierAnwerfen(box);
-    if (feierTimer) clearTimeout(feierTimer);
-    feierTimer = setTimeout(function () {
-      box.classList.remove('an', 'sechzig');
-      box.innerHTML = '';
-      feierTimer = null;
-    }, ruhig ? 900 : SECHZIG_MS);
+  /* Ab dieser Zahl laeuft ein Finish ueber dem Leg-Dialog zu Ende; darunter
+     bricht der Dialog die Feier ab, wie immer. */
+  var FEIER_FINISH_AB = 110;
+  function feiere(score, checkout, k) {
+    var z = feiernAn() ? effektFuer(score, checkout, k) : 0;
+    if (!z) return;
+    window.Effekte.ton = tonAn();
+    window.Effekte.buehne = $('screen-' + S.screen);
+    window.Effekte.zeige(score, !!checkout, !!checkout && score >= FEIER_FINISH_AB);
   }
   /* Geht ein Dialog auf (Checkout-Frage, Leg-Ende, Hinweis), ist die Feier
-     vorbei: sie laege sonst mit Blur und Konfetti ueber der Frage, die
-     gerade beantwortet werden soll. */
-  function feierAbbrechen() {
-    if (feierTimer) { clearTimeout(feierTimer); feierTimer = null; }
-    var box = $('feier');
-    if (!box || !box.classList.contains('an')) return;
-    box.classList.remove('an', 'sechzig');
-    box.innerHTML = '';
+     vorbei: sie laege sonst mit Konfetti ueber der Frage, die gerade
+     beantwortet werden soll. Ausnahme: ein hohes Finish. */
+  function feierAbbrechen(auchFinish) {
+    if (!window.Effekte || !window.Effekte.laeuft() || (window.Effekte.davor() && !auchFinish)) return;
+    window.Effekte.aus();
+  }
+  /* On Fire: ab 9 Darts im Leg brennt die Karte, solange der Schnitt im Leg
+     ueber 80 liegt. Aus den Aufnahmen gerechnet, damit es beim
+     Zuruecknehmen stimmt. */
+  var FEUER_DARTS = 9, FEUER_SCHNITT = 80;
+  function istOnFire(leg, pid) {
+    if (!leg || !feiernAn()) return false;
+    var w = grossLegWerte(leg, pid);
+    return w.darts >= FEUER_DARTS && w.avg > FEUER_SCHNITT;
+  }
+  function feuerZeichnen(m, leg, pids, karten) {
+    if (!window.Feuer) return;
+    var nr = m.legs.indexOf(leg);
+    window.Feuer.karten(pids.map(function (pid, i) {
+      return { id: (m.id || '') + '|' + nr + '|' + pid, k: karten[i], an: istOnFire(leg, pid) };
+    }).filter(function (e) { return !!e.k; }));
+  }
+  /* Bust im Zahlenfeld: ein Stempel auf der Karte des Werfers. In der
+     Tastatur-Ansicht nicht (Julius 27.12.), mit Autodarts steht dort schon
+     gross "Bust". Steht im UI-Zustand, weil jede Eingabe neu zeichnet. */
+  var STEMPEL_MS = 1800;
+  function stempelZeichnen(leg, pids, karten, fern) {
+    var b = UI.bustStempel, alter = b ? Date.now() - b.seit : 0;
+    if (!b) return;
+    if (fern || b.leg !== leg || leg.visits.length !== b.n || alter < 0 || alter >= STEMPEL_MS) { UI.bustStempel = null; return; }
+    var k = karten[pids.indexOf(b.pid)];
+    if (k) { window.Effekte.ton = tonAn(); window.Effekte.bust(k, b.da ? Math.max(1, alter) : 0); b.da = true; }
   }
 
   /* Aufnahme abschließen und Leg-/Matchstand fortschreiben.
@@ -2549,21 +2496,20 @@
     /* Punkte-Eingabe: das Doppel, das zugemacht hat (1..20, 25 = Bull) -
        erfragt oder aus Rest und Dartzahl eindeutig (checkoutBuchen). */
     if (isCheckout && dd && !visit.k) visit.dd = dd;
+    /* Im Ligaspiel (auch im Uebungsspiel und in der Probe) wird im Standard
+       nicht gefeiert - der Schreiber ist Schiedsrichter, ein Vollbild-Loewe
+       lenkt ab. Am Game Day oder im Zahnrad laesst es sich je Spiel
+       einschalten (Julius 29.11.); das entscheidet feiernAn. */
+    var schonGefeiert = UI.schonGefeiert; UI.schonGefeiert = false;
+    if (!schonGefeiert && !isBust) feiere(score, isCheckout, visit.k);   // Autodarts: beim dritten Dart gefeiert
+    /* Nach dem Effekt: ruft der die Zahl selbst, schweigt der Ansager. */
     if (!isCheckout) aufnahmeAnsagen(score, isBust);   // schweigt, wenn beim dritten Dart schon angesagt
     leg.visits.push(visit);
     /* Zeitstempel fuer die Drehrad-Animation der letzten Aufnahme (renderGame). */
     UI.aufnahmeZeit = Date.now();
 
-    /* Im Ligaspiel (auch im Uebungsspiel und in der Probe) wird im Standard
-       nicht gefeiert - der Schreiber ist Schiedsrichter, ein Vollbild-Loewe
-       lenkt ab. Am Game Day oder im Zahnrad laesst es sich je Spiel
-       einschalten (Julius 29.11.); das entscheidet feiernAn. */
-    // Höher geht es mit drei Darts nicht.
-    var schonGefeiert = UI.schonGefeiert; UI.schonGefeiert = false;
-    if (schonGefeiert) { /* Autodarts: beim dritten Dart gefeiert */ }
-    else if (!isBust && score === MAX_VISIT) feiere180(pid);
-    // Die 60 gehört dem Löwen – bei jeder geworfenen 60 (siehe feiere60).
-    else if (!isBust && score === FEIER_60) feiere60(pid);
+    if (wieBust(visit)) feierAbbrechen(true);
+    UI.bustStempel = wieBust(visit) && window.Effekte && feiernAn() && !autodartsAn() ? { leg: leg, pid: pid, n: leg.visits.length, seit: Date.now() } : null;
 
     UI.input = ''; UI.darts = []; UI.mult = 1; UI.error = ''; UI.warnung = null;
     /* "Punkte" von Hand gilt nur fuer diese Aufnahme, danach entscheidet
@@ -2887,8 +2833,7 @@
     if (after === 0) { commitVisit(total, thrown, true, false, UI.darts); return true; }
     if (thrown === 3) {
       if (autodartsAn()) {
-        if (total === MAX_VISIT) feiere180(pid);
-        else if (total === FEIER_60) feiere60(pid);
+        feiere(total, false, UI.darts);
         aufnahmeAnsagen(total, false);
         save(); render(); return true;
       }
@@ -2993,6 +2938,7 @@
   }
   function undo() {
     klick();
+    feierAbbrechen(true);
     UI.error = '';   // ein alter Hinweis (z. B. zum Moduswechsel) ist mit der Ruecknahme erledigt
     if (UI.overlay && (UI.overlay.type === 'checkout-darts' || UI.overlay.type === 'checkout-doppel')) { UI.overlay = null; UI.input = ''; render(); return; }
     if (UI.darts.length) {
@@ -4738,6 +4684,9 @@
     if (nurWmKonto() && S.screen !== 'wm' && S.screen !== 'einst' && S.screen !== 'profile') S.screen = 'wm';
     if (S.screen === 'wm' && !window.DartWM) S.screen = 'setup';
     show(S.screen);
+    /* Ein hohes Finish laeuft auch ueber der Siegerseite zu Ende. */
+    if (S.screen !== 'game' && S.screen !== 'kaiwen') feierAbbrechen();
+    if (S.screen !== 'game' && window.Feuer) window.Feuer.karten([]);
     if (S.screen !== 'einst' && !UI.profilAusEinst && (UI.einstVorher || UI.einstAusAutodarts)) einstVerlassen();
     /* Finish-Tabelle aus den Einstellungen, aber anders als ueber "Fertig"
        verlassen: dann gilt der Rueckweg nicht mehr. */
@@ -5378,7 +5327,7 @@
     });
     var dartmode = $('setting-dartmode');
     if (dartmode) dartmode.classList.toggle('hidden', eingabe !== 1);
-    /* Ton: zwei Haken. Feiern (180 und SECHZIG!) gibt es nur im X01 und Kaiwen. */
+    /* Ton: zwei Haken. Feiern (Wurf-Effekte) gibt es nur im X01 und Kaiwen. */
     document.querySelectorAll('#settings-ton [data-action="schalter"]').forEach(function (b) {
       var an = S.settings[b.getAttribute('data-key')] !== 0;
       b.classList.toggle('active', an);
@@ -6268,7 +6217,7 @@
       abschnitt('TON UND EINGABE') +
       eiZeile('Klänge', 'Treffer, Bust und Ansagen', schalter('ton')) +
       (ansagerDa() ? eiZeile('Ansager', 'Sagt mit Autodarts die Punkte an, dazu „Game on“', schalter('ansager')) : '') +
-      eiZeile('Feiern', 'Animation bei 180, High Finish und Sieg', schalter('feiern')) +
+      eiZeile('Feiern', 'Effekte bei besonderen Würfen wie 60, 69 und 180', schalter('feiern')) +
       eiZeile('Eingabe', 'Gilt für dieses Gerät, im Spiel auch über das Menü', eiSeg(werte, eingabe, 'eingabe')) +
       (eingabe === 1 ? eiZeile('Einzel-Darts ab Rest', 'Ab hier wird bei Gemischt Dart für Dart getippt', '<div class="ei-seg" data-setting="dartModeFrom">' + [100, 140, 170, 180].map(function (v) {
         var an = S.settings.dartModeFrom === v;
@@ -6575,7 +6524,7 @@
         [seg('finish', !lg.finish, 'ohne', 'ohne'), seg('finish', !!lg.finish, 'mit', 'mit')]) +
       zeile('Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.',
         [seg('live', !lg.ohneNamen, 'namen', 'mit Namen'), seg('live', !!lg.ohneNamen, 'anonym', 'ohne Namen')]) +
-      zeile('Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alle Spaß dran haben.',
+      zeile('Wurf-Effekte (60, 69, 180 und mehr)', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alle Spaß dran haben.',
         [seg('feiern', lg.feiern !== true, 'aus', 'aus'), seg('feiern', lg.feiern === true, 'an', 'an')]) +
       '<div class="la-einst-wege">' +
         (laVorzeitigMoeglich(lg) ? '<button type="button" class="la-knopf rand" data-action="reset">' + laSvg('fahne', 18) + 'Vorzeitig beenden</button>' : '') +
@@ -8963,7 +8912,7 @@
     return einstKopf('Spiel', 'Finish-Weg und was an diesem Gerät für neue Spiele voreingestellt ist.') +
       finish +
       '<div class="ei-abschnitt"><b class="ei-ab-titel">Vorgaben für dieses Gerät</b><span class="ei-unter">Dieselben Werte wie in Spiel starten - hier gesammelt.</span>' +
-        eiZeile('Ton', 'Klänge bei jedem Treffer, Feiern bei 60 und 180', '<span class="ei-haken-zeile">' + schalter('ton', 'Klänge') + schalter('feiern', 'Feiern') + (ansagerDa() ? schalter('ansager', 'Ansager') : '') + '</span>', 'ei-zeile-breit') +
+        eiZeile('Ton', 'Klänge bei jedem Treffer, Effekte bei besonderen Würfen', '<span class="ei-haken-zeile">' + schalter('ton', 'Klänge') + schalter('feiern', 'Feiern') + (ansagerDa() ? schalter('ansager', 'Ansager') : '') + '</span>', 'ei-zeile-breit') +
         eiZeile('Eingabe', 'Gilt im X01; Autodarts für jede Spielart', eiSeg(eingWerte, eingabe, 'eingabe'), 'ei-zeile-breit') +
         (eingabe === 1 ? eiZeile('Einzel-Darts ab Rest', 'Ab hier Dart für Dart statt der ganzen Aufnahme', '<div class="ei-seg" data-setting="dartModeFrom">' + [100, 140, 170, 180].map(function (v) {
           var an = S.settings.dartModeFrom === v;
@@ -16766,7 +16715,7 @@
           werte.push([qSt.legs[pid], 'Legs']);
         } else if (schnell) werte.push([dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']);
         else werte.push([legsWon(m, pid), 'Legs']);
-        werte.push([schnitt, 'Leg-Schnitt']);
+        werte.push([schnitt, 'Leg-Schnitt', ' lz-schnitt']);
         /* DRT-169: am Desktop keine Statistik in der Karte - nur der Stand
            in Legs und Saetzen, wenn ueber mehrere Legs gespielt wird. Die
            Kacheln stehen unter der Zahl: beim Werfer Wurf oder Vorgabe, zu
@@ -16788,7 +16737,7 @@
         }
         return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
           '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
-          '<div class="lz-k-werte">' + werte.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' +
+          '<div class="lz-k-werte">' + werte.map(function (w) { return '<div class="lz-wert' + (w[2] || '') + '"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' +
           '<span class="lz-rest">' + rest + '</span>' +
           /* Ohne Scheibe: in der Karte des Werfers Summe und Pfeile, in
              jeder Karte darunter die letzten Aufnahmen (die juengste
@@ -16886,6 +16835,10 @@
       /* Das Popup der Feld-Korrektur bekommt den Fokus (nicht eine Taste: Enter soll nichts ausloesen). */
       if (adPop) { var popBox = box.querySelector('.lz-adk-pop .lz-eingabe'); if (popBox && popBox.focus && !popBox.contains(document.activeElement)) { try { popBox.focus({ preventScroll: true }); } catch (e) {} } }
       lzFlugStarten(box, flugVorher);
+      if (window.Effekte && feiernAn()) window.Effekte.bereit();
+      var kartenJetzt = box.querySelectorAll('.lz-karte');
+      stempelZeichnen(leg, sichtbar, kartenJetzt, fern);
+      feuerZeichnen(m, leg, sichtbar, kartenJetzt);
     }
 
     $('scoreboard').classList.toggle('liga-namen', spielerName === ligaName);
@@ -17180,6 +17133,8 @@
     var html = grossHtml();
     if (html !== grossKennung) { grossKennung = html; grossBox.innerHTML = html; }
     grossSkalieren();
+    var gm = currentMatch();
+    feuerZeichnen(gm, activeLeg(gm), gm.p, grossBox.querySelectorAll('.g-spieler'));
   }
   /* Grossanzeige mit Tastatur: Loeschen nimmt den letzten Pfeil der
      laufenden Aufnahme zurueck (falsch erkannt), K oeffnet das Korrigieren
@@ -17278,7 +17233,7 @@
         '<div class="g-mitte"><span class="g-rest">' + rest + '</span>' +
           '<div class="g-kacheln" role="group" aria-label="Aktuelle Aufnahme">' + kacheln.join('') + '</div></div>' +
         '<div class="g-verlauf" aria-label="Letzte Aufnahmen, die jüngste zuerst">' + verlauf + '</div>' +
-        (solo ? '' : '<div class="g-avg"><span>Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') +
+        (solo ? '' : '<div class="g-avg"><span class="g-leg">Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') +
         '</section>';
     };
     var treffer = active && !m.done ? UI.darts : [];
@@ -17649,7 +17604,7 @@
     var mitte = document.createElement('div');
     mitte.className = 'gm2-mitte';
     mitte.innerHTML = '<div class="gm2-spalte"><span class="gm2-t">Spieler</span>' + zeilen + '</div>' +
-      '<div class="gm2-spalte"><span class="gm2-t">Spiel</span>' + schalter('ton', 'Klänge', 'Töne bei Treffern und Eingabe') + schalter('feiern', 'Feiern', '180, Highfinish und Sieg groß zeigen') + '</div>';
+      '<div class="gm2-spalte"><span class="gm2-t">Spiel</span>' + schalter('ton', 'Klänge', 'Töne bei Treffern und Eingabe') + schalter('feiern', 'Feiern', 'Effekte bei 60, 69, 180 und mehr') + '</div>';
     var kopf = karte.querySelector('.game-menu-kopf');
     if (kopf && kopf.nextSibling) karte.insertBefore(mitte, kopf.nextSibling); else karte.appendChild(mitte);
   }
@@ -18927,8 +18882,8 @@
     v.visits.push(vis);
     v.offen = [];
     UI.aufnahmeZeit = Date.now();
-    if (!isBust && score === MAX_VISIT) feiere180(st.werfer);
-    else if (!isBust && score === FEIER_60) feiere60(st.werfer);
+    /* Im Kaiwen nur 60 und 180: niedrige Reste wirft hier jeder staendig. */
+    if (!isBust && (score === 60 || score === MAX_VISIT)) feiere(score, isCheckout, k);
     var fertig = isCheckout || v.visits.length >= 3;
     if (fertig) {
       neuerKaiwenVersuch(g, Math.max(KAIWEN_MIN, v.zahl + (isCheckout ? 10 : -1)));
@@ -19015,6 +18970,7 @@
   /* Undo: erst ein offener Dart, dann die letzte Aufnahme - auch ueber
      das Ende eines Versuchs hinweg (der leere neue Versuch geht mit weg). */
   function undoKaiwen(g) {
+    feierAbbrechen(true);
     klick();
     UI.error = '';
     if (UI.overlay && UI.overlay.type === 'checkout-darts') { UI.overlay = null; UI.input = ''; render(); return null; }
@@ -24347,7 +24303,7 @@
           opt('live', 'Namen im Live-Ticker', 'Ohne Namen zeigt der Ticker nur H1, G1 und die Stände.', [['namen', 'mit Namen'], ['anonym', 'ohne Namen']], d.ohneNamen ? 'anonym' : 'namen') +
           opt('legs', 'Legs je Einzel', 'Liga 5 spielt Best of 3.', [['3', 'Best of 3'], ['5', 'Best of 5']], String(d.bestOf === 5 ? 5 : 3)) +
           opt('finish', 'Finish-Anzeigen', 'Ohne ist ligakonform. Mit zeigt Finishwege und fragt beim Checkout nach dem Doppel.', [['ohne', 'ohne'], ['mit', 'mit']], d.finish ? 'mit' : 'ohne') +
-          opt('feiern', 'Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alte Bekannte zu Gast sind, die Spaß dran haben.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
+          opt('feiern', 'Wurf-Effekte (60, 69, 180 und mehr)', 'Im Ligaspiel meist aus, weil es ablenkt. An, wenn alte Bekannte zu Gast sind, die Spaß dran haben.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
         '</div>' +
         '<div class="gd-vorab-unten">' + (online ? '<button type="button" class="gd-klein-link" data-action="gd-zuschauer">Ich schaue nur zu</button>' : '<span></span>') +
           '<button type="button" class="gd-bereit" data-action="gd-vorab-weiter">' + (d.zwei && online ? 'WEITER ZUR SCHEIBE' : 'WEITER') + '</button></div>' +
@@ -24368,7 +24324,7 @@
       opt('live', 'Live für Zuschauer', 'Ohne Namen zeigt nur H1, G1 und die Stände.', [['namen', 'mit Namen'], ['anonym', 'ohne Namen']], d.ohneNamen ? 'anonym' : 'namen') +
       opt('legs', 'Legs je Einzel', 'Liga 5 spielt Best of 3.', [['3', 'Best of 3'], ['5', 'Best of 5']], String(d.bestOf === 5 ? 5 : 3)) +
       opt('mit', 'Mitschreiben', 'Nur Ergebnisse, wenn der Gegner mit eigenem System zählt. Ohne Ausbullen und Würfe, Zuschauer sehen nur die Ergebnisse.', [['app', 'in der App'], ['erg', 'nur Ergebnisse']], d.nurErgebnis ? 'erg' : 'app') +
-      opt('feiern', 'Feiern bei 60 und 180', 'Im Ligaspiel meist aus, weil es ablenkt.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
+      opt('feiern', 'Wurf-Effekte (60, 69, 180 und mehr)', 'Im Ligaspiel meist aus, weil es ablenkt.', [['aus', 'aus'], ['an', 'an']], d.feiern === true ? 'an' : 'aus') +
       '<div class="gd-ein-unten">' +
         (t.platz ? '<button type="button" class="gd-klein-link" data-action="tag-verlassen">Dieses iPad von der Scheibe abmelden</button>' : '<span></span>') +
         (t.bereit ? '<button type="button" class="gd-klein-link" data-action="tag-zu" data-spiel="1">Einwerfen: freies Spiel</button>' : '') +
@@ -28150,6 +28106,7 @@
     if (!(num === 25 || (num >= 0 && num <= 20 && num % 1 === 0)) || !(mult >= 1 && mult <= 3)) return false;
     if (num === 25 && mult > 2) mult = 2;
     if (num === 0) mult = 1;
+    feierAbbrechen(true);   // die 180 war keine; der neue Stand feiert selbst
     var bildVor = dartsBild(UI.darts);
     var rest = UI.darts.splice(nr - 1);
     rest[0] = { m: mult, n: num, v: mult * num };   // die alte Position passt nicht mehr
