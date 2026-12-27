@@ -10573,57 +10573,64 @@ button.lz-pf { cursor: pointer; }
    hergibt. Die drei Pfeile und die Summe stehen in der Karte des Werfers,
    die Lage von Autodarts ist ein Knopf im Kopf (Menue: lz-dlg-adl). */
 #lz-spiel.lz-adk { gap: 12px; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
-#lz-spiel.lz-adk .lz-haupt { display: flex; }
-/* Buehne (Julius 27.12., dritte Runde): die Karte am Wurf steht oben ueber
-   die ganze Breite, damit Rest und Treffer so gross wie moeglich sind (der
-   Bildschirm haengt ueber der Scheibe). Die Wartenden stehen als Leiste
-   darunter, wer als Naechster wirft links (order aus adkOrdnen in
-   js/app.js). Beim Wechsel gleiten die Karten an ihren neuen Platz
-   (adkWechselStarten). Uebertragbar: .lz-karten[data-akt] und lz-n2..4. */
+#lz-spiel.lz-adk .lz-haupt { display: flex; gap: 16px; }
+/* DRT-169 (Julius 27.12.): jeder Spieler hat seinen festen Platz, nichts
+   wird umsortiert. Wer am Wurf ist, bekommt mehr Platz (--adk-spuren aus
+   js/app.js) und den hellen Rahmen; beim Wechsel gleiten die Karten auf
+   die neue Aufteilung (adkWechselStarten). Allein und zu dritt steht
+   rechts die Scheibe (lz-adk-mit-brett), zu zweit zwei Boxen nebeneinander,
+   ab vier links die Liste und rechts die Buehne des Werfers (lz-adk-liste).
+   Statistik steht hier keine, nur der Stand in Legs. */
 #lz-spiel.lz-adk .lz-karten {
-  flex: 1 1 auto; display: grid; gap: 12px;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 3.5fr) minmax(0, 1fr);
+  flex: 1 1 0; display: grid; gap: 12px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--adk-spuren, minmax(0, 1fr));
 }
-#lz-spiel.lz-adk.lz-n1 .lz-karten { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-#lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-columns: minmax(0, 1fr); }
-#lz-spiel.lz-adk.lz-n3 .lz-karten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#lz-spiel.lz-adk .lz-karte.aktiv { grid-column: 1 / -1; grid-row: 1; }
+#lz-spiel.lz-adk.lz-n1 .lz-karten { grid-template-rows: minmax(0, 1fr) auto; }
+#lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-columns: var(--adk-spuren, repeat(2, minmax(0, 1fr))); grid-template-rows: minmax(0, 1fr); }
+#lz-spiel.lz-adk.lz-adk-liste .lz-karten { flex: 0 0 clamp(250px, 31%, 640px); gap: 10px; }
 #lz-spiel.lz-adk .lz-karte { transform-origin: 0 0; }
+/* Die Scheibe so gross, wie die halbe Breite hergibt; darueber mittig das eine Autodarts-Feld. */
+#lz-spiel.lz-adk .lz-adk-brett { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#lz-spiel.lz-adk .lz-adk-brett .lz-ad-scheibe { flex: 1 1 auto; width: 100%; min-height: 0; }
+#lz-spiel.lz-adk .lz-adk-brett .lz-ad-scheibe .g-scheibe { position: absolute; inset: 0; width: 100%; height: 100%; }
 @media (orientation: portrait) {
-  #lz-spiel.lz-adk .lz-karten { grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr); }
+  #lz-spiel.lz-adk .lz-haupt { flex-direction: column; }
+  #lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--adk-spuren, repeat(2, minmax(0, 1fr))); }
+  #lz-spiel.lz-adk.lz-adk-mit-brett .lz-karten { flex: 1.5 1 0; }
+  #lz-spiel.lz-adk.lz-adk-liste .lz-karten { flex: 0 0 40%; }
 }
-/* Die Karte: Name und Werte, der Rest, (am Wurf: Summe und drei Kacheln,)
-   die letzten Aufnahmen. Alle Groessen haengen an der Karte (cqh/cqw). */
+/* Die Karte: Name (und Stand in Legs), der Rest, darunter die drei
+   Kacheln, die letzten Aufnahmen. Alle Groessen haengen an der Karte (cqh/cqw). */
 #lz-spiel.lz-adk .lz-karte {
   container-type: size; container-name: adk; min-width: 0; min-height: 0;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: "name werte" "rest rest" "auf auf";
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "name werte" "rest rest" "wurf wurf" "auf auf";
   padding: 14px 22px 12px; border-radius: 24px; box-shadow: inset 0 0 0 1.5px var(--t-linie);
 }
-#lz-spiel.lz-adk .lz-karte.aktiv { box-shadow: var(--t-schein); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "name werte" "rest rest" "wurf wurf" "auf auf"; }
+#lz-spiel.lz-adk .lz-karte.aktiv { box-shadow: var(--t-schein); }
 #lz-spiel.lz-adk .lz-k-name { flex-direction: row; align-items: baseline; gap: 12px; align-self: start; min-width: 0; }
-#lz-spiel.lz-adk .lz-k-name b { font-size: clamp(22px, min(10cqh, 9cqw), 72px); line-height: 1.05; }
+#lz-spiel.lz-adk .lz-k-name b { font-size: clamp(22px, min(9cqh, 10cqw), 84px); line-height: 1.05; }
 #lz-spiel.lz-adk .lz-k-name span { font-family: var(--font-cond); font-weight: 600; font-size: clamp(16px, min(4.5cqh, 4cqw), 30px); }
 #lz-spiel.lz-adk .lz-k-werte { display: flex; gap: clamp(8px, 3cqw, 32px); text-align: right; align-self: start; justify-self: end; }
 #lz-spiel.lz-adk .lz-wert { display: flex; flex-direction: column; }
-#lz-spiel.lz-adk .lz-wert b { font-size: clamp(18px, min(8.5cqh, 6.5cqw), 64px); line-height: 0.95; }
-#lz-spiel.lz-adk .lz-wert span { font-size: clamp(9px, min(2.6cqh, 2.2cqw), 16px); letter-spacing: 1px; white-space: nowrap; }
+#lz-spiel.lz-adk .lz-wert b { font-size: clamp(18px, min(8cqh, 7cqw), 64px); line-height: 0.95; }
+#lz-spiel.lz-adk .lz-wert span { font-size: clamp(9px, min(2.4cqh, 2.4cqw), 16px); letter-spacing: 1px; white-space: nowrap; }
 /* Erst der Wert fuer Browser ohne Container-Einheiten (aeltere iPads). */
-#lz-spiel.lz-adk .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(50cqh, 50cqw); line-height: 0.95; align-self: center; justify-self: center; text-align: center; }
-#lz-spiel.lz-adk .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(33cqh, 50cqw); }
+#lz-spiel.lz-adk .lz-rest { font-size: clamp(56px, 22vh, 260px); font-size: min(47cqh, 60cqw); line-height: 0.9; align-self: center; justify-self: center; text-align: center; }
 /* Die Aufnahme des Werfers: die Summe, darunter die drei Kacheln. */
-#lz-spiel.lz-adk .lz-k-wurf { grid-area: wurf; min-width: 0; min-height: 0; height: 34cqh; display: grid; grid-template-rows: minmax(0, 12fr) minmax(0, 21fr); gap: 1.2cqh; padding-bottom: 1.2cqh; }
+#lz-spiel.lz-adk .lz-k-wurf { grid-area: wurf; min-width: 0; min-height: 0; height: 30cqh; display: grid; grid-template-rows: minmax(0, 9fr) minmax(0, 21fr); gap: 1cqh; padding-bottom: 1.2cqh; }
+#lz-spiel.lz-adk .lz-k-wurf.wartet { opacity: 0.5; }
 #lz-spiel.lz-adk .lz-k-aufn, #lz-spiel.lz-adk .lz-ad-halt {
   position: static; transform: none; min-width: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none;
   display: flex; align-items: baseline; justify-content: center; gap: clamp(10px, 2.5cqw, 24px); white-space: nowrap;
 }
-#lz-spiel.lz-adk .lz-k-aufn b, #lz-spiel.lz-adk .lz-ad-halt b { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, min(10.6cqh, 15cqw), 170px); line-height: 1; color: var(--t-text); font-variant-numeric: tabular-nums; }
+#lz-spiel.lz-adk .lz-k-aufn b, #lz-spiel.lz-adk .lz-ad-halt b { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, min(8cqh, 11cqw), 150px); line-height: 1; color: var(--t-text); font-variant-numeric: tabular-nums; }
 #lz-spiel.lz-adk .lz-ad-halt.bust b { color: var(--t-rot); text-transform: uppercase; }
-#lz-spiel.lz-adk .lz-k-aufn span, #lz-spiel.lz-adk .lz-ad-halt span { font-size: clamp(12px, min(3.2cqh, 3cqw), 26px); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+#lz-spiel.lz-adk .lz-k-aufn span, #lz-spiel.lz-adk .lz-ad-halt span { font-size: clamp(12px, min(2.8cqh, 3.4cqw), 26px); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
 #lz-spiel.lz-adk .lz-ad-halt { align-items: center; }
 #lz-spiel.lz-adk .lz-ad-halt span { color: var(--t-gelb); }
-#lz-spiel.lz-adk .lz-ad-halt .lz-text { min-height: calc(44px / var(--t-flach, 1)); padding: 0 16px; border-radius: 10px; background: var(--t-bg); text-decoration: none; font-size: clamp(15px, min(3.4cqh, 3.2cqw), 24px); }
+#lz-spiel.lz-adk .lz-ad-halt .lz-text { min-height: calc(44px / var(--t-flach, 1)); padding: 0 16px; border-radius: 10px; background: var(--t-bg); text-decoration: none; font-size: clamp(15px, min(3cqh, 3.4cqw), 24px); }
 /* Bust kommt fett: springt kurz auf und ruettelt, die Karte blitzt rot. */
 @keyframes adk-bust {
   0% { transform: scale(0.5); opacity: 0; }
@@ -10636,60 +10643,71 @@ button.lz-pf { cursor: pointer; }
 }
 @keyframes adk-bust-karte { 0% { box-shadow: inset 0 0 0 4px var(--t-rot), 0 0 48px rgba(229, 72, 77, 0.45); } 100% { box-shadow: inset 0 0 0 1.5px var(--t-rot), 0 0 0 rgba(229, 72, 77, 0); } }
 #lz-spiel.lz-adk .lz-ad-halt.bust.frisch b { display: inline-block; transform-origin: 50% 60%; animation: adk-bust 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--adk-bust-verz, 0ms) both; }
-#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust) { box-shadow: inset 0 0 0 1.5px var(--t-rot); }
-#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch) { animation: adk-bust-karte 700ms ease-out var(--adk-bust-verz, 0ms) both; }
+#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust), #lz-spiel.lz-adk .lz-buehne:has(.lz-ad-halt.bust) { box-shadow: inset 0 0 0 1.5px var(--t-rot); }
+#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch), #lz-spiel.lz-adk .lz-buehne:has(.lz-ad-halt.bust.frisch) { animation: adk-bust-karte 700ms ease-out var(--adk-bust-verz, 0ms) both; }
 @media (prefers-reduced-motion: reduce) {
-  #lz-spiel.lz-adk .lz-ad-halt.bust.frisch b, #lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch) { animation: none; }
+  #lz-spiel.lz-adk .lz-ad-halt.bust.frisch b, #lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch), #lz-spiel.lz-adk .lz-buehne:has(.lz-ad-halt.bust.frisch) { animation: none; }
 }
 #lz-spiel.lz-adk .lz-k-pfeile { gap: clamp(8px, 1.8cqw, 18px); min-height: 0; }
 #lz-spiel.lz-adk .lz-k-pfeile .lz-pf { min-height: calc(44px / var(--t-flach, 1)); height: 100%; padding: 2px 4px; border-radius: clamp(12px, 2.4cqh, 20px); background: var(--t-bg); gap: 0.4cqh; }
-#lz-spiel.lz-adk .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(13cqh, 10cqw), 120px); }
-#lz-spiel.lz-adk .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(2.6cqh, 2.2cqw), 17px); letter-spacing: 1px; }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(12cqh, 12cqw), 150px); }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(2.2cqh, 2.6cqw), 18px); letter-spacing: 1px; }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf.alt b { color: var(--t-leise); }
 /* Die Vorgabe aus dem Finish-Weg in unserem Blau, wie die Finish-Felder sonst (.lz-feld). */
 #lz-spiel.lz-adk .lz-pf.vorgabe { background: var(--lz-blau-fl); box-shadow: inset 0 0 0 1.5px rgba(70, 170, 215, 0.35); }
 #lz-spiel.lz-adk .lz-pf.vorgabe b, #lz-spiel.lz-adk .lz-pf.vorgabe span { color: var(--t-blau); }
 #lz-spiel.lz-adk .lz-pf.vorgabe.jetzt { background: var(--lz-ok-fl); box-shadow: inset 0 0 0 2px var(--t-blau); }
 /* Die letzten Aufnahmen in jeder Karte: die juengste gross, die aelteren laufen nach rechts aus. */
 #lz-spiel.lz-adk .lz-auf { justify-content: flex-start; align-items: baseline; margin: 0; min-height: calc(44px / var(--t-flach, 1)); gap: clamp(6px, 1.6cqw, 16px); }
-#lz-spiel.lz-adk .lz-neu { font-size: clamp(28px, min(15cqh, 10cqw), 72px); min-height: calc(44px / var(--t-flach, 1)); padding: 0 4px 0 0; }
+#lz-spiel.lz-adk .lz-neu { font-size: clamp(28px, min(7cqh, 8cqw), 72px); min-height: calc(44px / var(--t-flach, 1)); padding: 0 4px 0 0; }
 #lz-spiel.lz-adk button.lz-neu { min-width: calc(44px / var(--t-flach, 1)); text-align: left; }
-#lz-spiel.lz-adk .lz-alt { flex: 1 1 0; font-size: clamp(18px, min(9cqh, 6cqw), 44px); gap: clamp(8px, 2.2cqw, 20px); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
+#lz-spiel.lz-adk .lz-alt { flex: 1 1 0; font-size: clamp(18px, min(4.4cqh, 5cqw), 44px); gap: clamp(8px, 2.2cqw, 20px); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
 #lz-spiel.lz-adk .lz-alt.fliegt { -webkit-mask-image: none; mask-image: none; }
-#lz-spiel.lz-adk .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(9cqh, 7cqw), 72px); }
-#lz-spiel.lz-adk .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(5.6cqh, 4.4cqw), 44px); }
-/* Die Karte am Wurf im Querformat: der Rest links so gross, wie die Karte
-   hergibt, Summe und Kacheln rechts daneben. */
-@media (orientation: landscape) {
+/* Flache Karte am Wurf (zu dritt neben der Scheibe): der Rest links, Summe und Kacheln rechts daneben. */
+@container adk (min-aspect-ratio: 3/2) {
   #lz-spiel.lz-adk .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
-  #lz-spiel.lz-adk .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 26vh, 300px); font-size: min(74cqh, 30cqw); line-height: 0.9; }
-  #lz-spiel.lz-adk .lz-k-wurf { align-self: center; height: 72cqh; padding: 0; gap: 2cqh; }
-  #lz-spiel.lz-adk .lz-k-aufn b, #lz-spiel.lz-adk .lz-ad-halt b { font-size: clamp(28px, min(22cqh, 9cqw), 220px); }
-  #lz-spiel.lz-adk .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(27cqh, 9.6cqw), 240px); }
-  #lz-spiel.lz-adk .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(3.6cqh, 2.4cqw), 24px); }
-  #lz-spiel.lz-adk .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(12cqh, 7cqw), 96px); }
-  #lz-spiel.lz-adk .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(7.5cqh, 4.4cqw), 60px); }
-  #lz-spiel.lz-adk.lz-n1 .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 26vh, 300px); font-size: min(62cqh, 27cqw); }
-  #lz-spiel.lz-adk.lz-n1 .lz-k-wurf { height: 62cqh; }
-  /* Die Wartenden in der Leiste: Name, Werte und letzte Aufnahme links, der Rest gross rechts. */
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name rest" "werte rest" "auf rest"; padding: 10px 18px 8px; }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-rest { grid-area: rest; font-size: clamp(48px, 12vh, 160px); font-size: min(88cqh, 36cqw); align-self: center; justify-self: end; }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-name { grid-area: name; }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-name b { font-size: clamp(20px, min(24cqh, 9cqw), 56px); }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-werte { grid-area: werte; justify-self: start; text-align: left; align-self: center; gap: clamp(8px, 4cqw, 24px); }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-wert b { font-size: clamp(16px, min(17cqh, 6cqw), 40px); }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-auf { grid-area: auf; min-height: 0; }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-neu { font-size: clamp(20px, min(24cqh, 8cqw), 56px); min-height: 0; }
-  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-alt { font-size: clamp(15px, min(15cqh, 5cqw), 36px); }
 }
-/* Allein: die Werte der Session als eine Zeile unter der Karte. */
-#lz-spiel.lz-adk .lz-session { padding: 6px 22px 0; gap: 6px; }
-#lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 16px; }
-#lz-spiel.lz-adk .lz-ses-wert b { font-size: clamp(28px, 4.4vh, 56px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 20vh, 260px); font-size: min(60cqh, 27cqw); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-wurf { align-self: center; height: 64cqh; padding: 0; gap: 2cqh; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-aufn b, #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt b { font-size: clamp(26px, min(17cqh, 7cqw), 150px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-aufn span, #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt span { font-size: clamp(11px, min(5cqh, 2.1cqw), 24px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt { gap: clamp(6px, 1.4cqw, 16px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt .lz-text { padding: 0 10px; font-size: clamp(14px, min(5cqh, 2.2cqw), 22px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(24cqh, 8.4cqw), 200px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(4cqh, 2cqw), 20px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(13cqh, 6cqw), 72px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(8cqh, 4cqw), 44px); }
+/* Die Wartenden zu dritt und die Zeilen der Liste (ab vier): Name und letzte Aufnahme links, der Rest gross rechts. */
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv), #lz-spiel.lz-adk.lz-adk-liste .lz-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name rest" "werte rest" "auf rest"; padding: 10px 18px 8px; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-rest, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-rest { grid-area: rest; font-size: clamp(40px, 10vh, 140px); font-size: min(84cqh, 34cqw); align-self: center; justify-self: end; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-k-name b, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-k-name b { font-size: clamp(20px, min(30cqh, 10cqw), 64px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-k-werte, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-k-werte { grid-area: werte; justify-self: start; text-align: left; align-self: center; gap: clamp(8px, 4cqw, 24px); flex-direction: row; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-wert, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-wert { flex-direction: row; align-items: baseline; gap: 6px; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-wert b, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-wert b { font-size: clamp(16px, min(17cqh, 6cqw), 40px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-auf, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-auf { grid-area: auf; min-height: 0; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-neu, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-neu { font-size: clamp(20px, min(24cqh, 8cqw), 56px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-alt, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-alt { font-size: clamp(15px, min(15cqh, 5cqw), 36px); }
+#lz-spiel.lz-adk.lz-adk-liste .lz-karte.aktiv { background: var(--t-fl); }
+/* Ab vier: die Buehne des Werfers - Name, der Rest riesig, die Summe, die drei Kacheln. */
+#lz-spiel.lz-adk .lz-buehne {
+  flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; container-name: adkb;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 16px 28px 18px; border-radius: 28px; background: var(--t-fl); box-shadow: var(--t-schein); color: var(--t-text);
+}
+#lz-spiel.lz-adk .lz-b-name { min-width: 0; }
+#lz-spiel.lz-adk .lz-b-name b { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, min(11cqh, 9cqw), 120px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lz-spiel.lz-adk .lz-b-rest { font-family: var(--font-cond); font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(80px, 30vh, 420px); font-size: min(52cqh, 58cqw); line-height: 0.86; align-self: center; justify-self: center; text-align: center; }
+#lz-spiel.lz-adk .lz-buehne .lz-k-wurf { grid-area: auto; height: 33cqh; padding: 0; }
+/* Allein: die Werte der Session als eine kleine Zeile unter der Karte. */
+#lz-spiel.lz-adk .lz-session { padding: 4px 22px 0; gap: 4px; }
+#lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 14px; }
+#lz-spiel.lz-adk .lz-ses-wert b { font-size: clamp(22px, 3.4vh, 40px); }
 @media (orientation: portrait) {
   #lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Die Lage von Autodarts als Knopf im Kopf. */
-.lz-spiel button.lz-ad-lage {
+button.lz-ad-lage {
   flex: none; margin: 0; border: 0; cursor: pointer; box-shadow: none; white-space: nowrap;
   min-height: calc(44px / var(--t-flach, 1)); padding: 0 18px; border-radius: 999px; color: var(--t-text); font-size: 17px;
 }
@@ -10716,6 +10734,8 @@ button.lz-pf.geworfen { color: var(--t-text); }
 @media (max-height: 640px) { #lz-spiel .lz-adk-pop .lz-pfeile .lz-pf { min-height: 60px; } #lz-spiel .lz-adk-pop .lz-pf b { font-size: 34px; } }
 /* Ein Autodarts-Feld reicht (Julius 27.12.): in der Karten-Ansicht steht die Lage im Kopf, der schwebende Chip bleibt nur, wenn er etwas verlangt. */
 body:has(#screen-game.active #lz-spiel.lz-adk) .ad-chip:not(.hand) { display: none !important; }
+/* DRT-169: das gilt in jeder Spielart - steht das Feld im Spielbild (als Knopf zum Menue), ist der schwebende Chip weg. */
+body:has(.screen.active button.lz-ad-lage) .ad-chip:not(.hand) { display: none !important; }
 /* Beim Ausbullen stand das Feld ueber der Ueberschrift (Julius 27.12.): dort braucht es keines. */
 body:has(#screen-bulloff.active) .ad-chip:not(.hand) { display: none !important; }
 /* Menue zur Lage von Autodarts. */
@@ -13412,3 +13432,186 @@ html[data-hell="1"] #screen-bulloff.lz.bo-auto .bo-a-ziehen { color: #ffffff; }
   #screen-bulloff.lz.bo-auto .bo-a .bo-tag { font-size: 11px; letter-spacing: 1px; }
   #screen-bulloff.lz.bo-auto .bo-a-ziehen { min-height: 44px; }
 }
+
+
+/* ================= DRT-169: Spielansichten mit Autodarts am Desktop (Julius 27.12.) =================
+   Gilt fuer 700 bis 2399 px Breite und mehr als 520 px Hoehe (adDeskFenster
+   in js/app.js setzt .ad-desk). Grundsaetze: vom Oche lesbar, keine
+   Statistik, EIN Autodarts-Feld (button.lz-ad-lage, mittig ueber der
+   Scheibe bzw. im Kopf), Kacheln in der Box des Spielers, feste Plaetze. */
+button.lz-ad-lage.ck-ad-lage, button.lz-ad-lage.rw2-ad-lage { align-self: center; min-height: 44px; font-family: var(--font-body); }
+
+/* ---- Cricket ---- */
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-lage { align-self: center; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-ad-lage { flex: none; }
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-kopf { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 14px; text-align: center; }
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-kopf .ck-kt { font-size: clamp(13px, 2vh, 20px); }
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-kopf small { margin: 0; font-size: clamp(11px, 1.6vh, 15px); }
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-pfeile { width: min(100%, 760px); align-self: center; }
+#screen-cricket.active .cr-grid.ck.ad-desk .ck-ad-pfeile .ck-slot { font-size: clamp(24px, 5vh, 52px); min-height: clamp(60px, 9vh, 96px); border: 0; cursor: pointer; font-family: 'Anton', var(--font-cond); font-weight: 400; color: var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ad-desk .cr-card .pname { font-size: clamp(19px, 3.6vh, 34px); }
+@media (orientation: landscape) {
+  /* Allein und zu dritt: die Tafel nur so breit wie noetig, die Scheibe bekommt den Rest. */
+  #screen-cricket.active .cr-grid.ck.ad-desk[data-n="1"] .ck-tafel { flex: 0 0 auto; width: clamp(280px, 24vw, 480px); }
+  #screen-cricket.active .cr-grid.ck.ad-desk[data-n="3"] .ck-tafel { flex: 0 0 auto; width: clamp(480px, 42vw, 820px); }
+  #screen-cricket.active .cr-grid.ck.ad-desk[data-n="1"] .ck-rechts.ad, #screen-cricket.active .cr-grid.ck.ad-desk[data-n="3"] .ck-rechts.ad { flex: 1 1 0; width: auto; min-width: 0; }
+}
+@media (orientation: portrait) {
+  #screen-cricket.active .cr-grid.ck.ad-desk .ck-rechts.ad .ck-ad-kopf { display: none; }
+}
+/* Ab vier: keine Scheibe - Titel und Autodarts-Feld als Zeile oben, alle
+   Spieler als feste Spalten, die Aufnahme im Kopf-Feld des Werfers. */
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett { flex-direction: column-reverse; gap: clamp(6px, 1vh, 12px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-tafel { flex: 1 1 auto; min-height: 0; grid-template-columns: clamp(52px, 6.4vw, 82px) repeat(var(--spalten, 4), minmax(0, 1fr)); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-rechts.ad { flex: none; width: auto; max-height: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px 0 clamp(56px, 6.8vw, 90px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-rechts.ad .ck-ad-kopf { display: flex; justify-content: flex-start; text-align: left; min-width: 0; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card { padding: 10px clamp(8px, 1vw, 16px) 8px; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-unten { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 0.8vw, 14px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-unten:has(.ck-k-auf) { justify-content: space-between; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card .ck-pts-gross { margin: 0; flex: none; font-size: clamp(40px, 10vh, 84px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf { flex: 1 1 0; min-width: 0; max-width: 62%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(3px, 0.4vw, 8px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot { border: 0; border-radius: clamp(8px, 1.2vh, 12px); background: var(--t-bg); min-height: clamp(44px, 8vh, 80px); font-size: clamp(16px, min(2.1vw, 5vh), 44px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot.dran { box-shadow: inset 0 0 0 1.5px var(--t-text); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card.vorher .ck-k-auf { opacity: 0.6; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card.vorher .ck-k-auf .ck-slot { background: transparent; box-shadow: inset 0 0 0 1px var(--t-linie); }
+
+/* ---- Round the World ---- */
+#screen-rtw.rw2.rw3.active .game-body { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+#screen-rtw.rw2.rw3.active .rtw-rechts { position: relative; }
+#screen-rtw.rw2.rw3.active .rtw-kopf { position: absolute; top: 0; right: 0; z-index: 2; }
+#screen-rtw.rw2.rw3.active .rw2-rekord { display: none; }
+#screen-rtw.rw2.rw3.active #rtw-pad { gap: 6px; }
+#screen-rtw.rw2.rw3.active .rw2-ad-lage { align-self: center; }
+#screen-rtw.rw2.rw3.active .rw3-liste { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--rw3-spuren, repeat(var(--n, 2), minmax(0, 1fr))); gap: clamp(8px, 1.4vh, 14px); }
+#screen-rtw.rw2.rw3.active .rw3-karte {
+  container-type: size; min-width: 0; min-height: 0; display: grid; column-gap: clamp(12px, 1.6vw, 24px);
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name" "ziel" "pfeile";
+  padding: clamp(10px, 1.6vh, 18px) clamp(14px, 1.6vw, 26px); border-radius: clamp(16px, 2.6vh, 26px);
+  box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise);
+}
+#screen-rtw.rw2.rw3.active .rw3-karte.act { background: var(--t-fl); box-shadow: var(--t-schein); color: var(--t-text); }
+#screen-rtw.rw2.rw3.active .rw3-name { grid-area: name; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#screen-rtw.rw2.rw3.active .rw3-name b { display: flex; align-items: center; gap: 0.3em; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(24px, min(11cqh, 9cqw), 72px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#screen-rtw.rw2.rw3.active .rw3-name b i { flex: none; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--sp); }
+#screen-rtw.rw2.rw3.active .rw3-name small { font-family: var(--font-cond); font-weight: 600; font-size: clamp(13px, min(4.4cqh, 3.6cqw), 26px); letter-spacing: 0.04em; text-transform: uppercase; color: var(--t-leise); white-space: nowrap; }
+#screen-rtw.rw2.rw3.active .rw3-name small em { font-style: normal; font-weight: 700; color: inherit; }
+#screen-rtw.rw2.rw3.active .rw3-karte.act .rw3-name small em { color: var(--t-text); }
+#screen-rtw.rw2.rw3.active .rw3-ziel { grid-area: ziel; align-self: center; justify-self: center; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(60px, 20vh, 300px); font-size: min(56cqh, 60cqw); line-height: 0.95; }
+#screen-rtw.rw2.rw3.active .rw3-ziel.bull { color: var(--t-gelb); font-size: min(40cqh, 34cqw); }
+#screen-rtw.rw2.rw3.active .rw3-karte.fin .rw3-ziel { color: var(--t-gruen); }
+#screen-rtw.rw2.rw3.active .rw3-pfeile { grid-area: pfeile; gap: clamp(6px, 1.6cqw, 16px); }
+#screen-rtw.rw2.rw3.active .rw3-pfeile .rw2-pfeil { border: 0; cursor: pointer; background: var(--t-bg); min-height: max(44px, 17cqh); padding: 4px; border-radius: clamp(12px, 3cqh, 20px); font: inherit; color: inherit; }
+#screen-rtw.rw2.rw3.active .rw3-pfeile .rw2-pfeil b { font-size: clamp(24px, min(9cqh, 9cqw), 110px); }
+#screen-rtw.rw2.rw3.active .rw3-pfeile .rw2-pfeil small { font-size: clamp(9px, min(2.2cqh, 2.4cqw), 16px); }
+#screen-rtw.rw2.rw3.active .rw3-pfeile .rw2-pfeil.dran { box-shadow: inset 0 0 0 1.5px var(--t-text); }
+/* Ab drei: Zeilen - Name links, die Zahl rechts; beim Werfer die Kacheln in der Mitte darunter. */
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "name ziel"; align-items: center; }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "name ziel" "pfeile ziel"; }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-name b { font-size: clamp(22px, min(30cqh, 9cqw), 64px); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-name small { font-size: clamp(12px, min(13cqh, 3.4cqw), 24px); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act .rw3-name { align-self: start; }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act .rw3-name b { font-size: clamp(22px, min(20cqh, 9cqw), 64px); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act .rw3-name small { font-size: clamp(12px, min(8cqh, 3.4cqw), 24px); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-ziel { font-size: clamp(48px, 12vh, 200px); font-size: min(92cqh, 34cqw); min-width: 1.6ch; text-align: right; justify-self: end; }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-ziel.bull { font-size: min(60cqh, 24cqw); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-pfeile .rw2-pfeil { min-height: max(44px, 40cqh); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-pfeile .rw2-pfeil b { font-size: clamp(22px, min(22cqh, 7cqw), 90px); }
+#screen-rtw.rw2.rw3.active .rw3-viele .rw3-pfeile .rw2-pfeil small { font-size: clamp(9px, min(5cqh, 2cqw), 15px); margin-top: 2px; }
+#screen-rtw.rw2.rw3.active .rw3-sehr { gap: 6px; }
+#screen-rtw.rw2.rw3.active .rw3-sehr .rw3-karte { padding-top: 4px; padding-bottom: 4px; }
+/* Die Punkte der Spieler auf der Scheibe. */
+.rw3-marke circle { stroke: rgba(11, 9, 10, 0.9); stroke-width: 2; }
+.rw3-marke.act circle { stroke: #ffffff; stroke-width: 3; }
+.rw3-marke text { font-family: var(--font-cond); font-weight: 700; font-size: 13px; fill: #0b090a; pointer-events: none; }
+@media (orientation: portrait) {
+  #screen-rtw.rw2.rw3.active .game-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  #screen-rtw.rw2.rw3.active #rtw-pad { max-height: none; }
+}
+
+/* ---- Finisher ---- */
+#screen-finisher.fn2.fn3.active:not(.fern) .game-body { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); }
+#screen-finisher.fn2.fn3.active:not(.fern) .fin-rechts { position: relative; }
+#screen-finisher.fn2.fn3.active:not(.fern) .fin-kopf { position: absolute; top: 0; right: 0; z-index: 2; }
+#screen-finisher.fn2.fn3.active #fin-pad { justify-content: flex-start; gap: 6px; }
+#screen-finisher.fn2.fn3.active .rw2-ad-lage { align-self: center; flex: none; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--fn3-spuren, repeat(var(--n, 2), minmax(0, 1fr))); gap: clamp(8px, 1.4vh, 14px); }
+#screen-finisher.fn2.fn3.active #fin-board .pcard.fn3-karte {
+  container-type: size; min-width: 0; min-height: 0; margin: 0; opacity: 1; overflow: hidden;
+  display: grid; column-gap: clamp(12px, 2cqw, 28px); align-items: center;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "name name" "rest wurf";
+  padding: clamp(10px, 1.6vh, 18px) clamp(14px, 1.6vw, 26px); border-radius: clamp(16px, 2.6vh, 26px);
+  background: none; border: 0; box-shadow: inset 0 0 0 1.5px var(--t-linie); color: var(--t-leise);
+}
+#screen-finisher.fn2.fn3.active #fin-board .pcard.fn3-karte.active { background: var(--t-fl); box-shadow: var(--t-schein); color: var(--t-text); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-name { grid-area: name; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-name b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, min(20cqh, 8cqw), 68px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#screen-finisher.fn2.fn3.active #fin-board .fin-pillen { flex: none; gap: clamp(5px, 1cqw, 10px); }
+#screen-finisher.fn2.fn3.active #fin-board .fin-pille { width: clamp(14px, min(7cqh, 3cqw), 26px); height: clamp(14px, min(7cqh, 3cqw), 26px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-zahl { grid-area: rest; justify-self: center; align-self: center; display: block; padding: 0; margin: 0; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-zahl .rest { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(54px, 16vh, 260px); font-size: min(58cqh, 26cqw); line-height: 0.95; color: inherit; text-shadow: none; opacity: 1; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-zahl .rest svg { width: 0.8em; height: 0.8em; color: var(--t-gruen); }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder { grid-area: wurf; align-self: center; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.4cqw, 16px); height: min(52cqh, 26cqw); min-height: 44px; flex-wrap: nowrap; }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk, #screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.leer {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 44px; height: 100%; padding: 2px 4px;
+  border-radius: clamp(12px, 5cqh, 20px); border: 0; background: var(--t-bg); box-shadow: none; color: var(--t-text);
+  font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(22px, min(22cqh, 7.4cqw), 130px); line-height: 1; white-space: nowrap; cursor: pointer;
+}
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.leer { color: var(--t-leise); cursor: default; }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.tipp { background: rgba(70, 170, 215, 0.10); box-shadow: inset 0 0 0 1.5px rgba(70, 170, 215, 0.35); color: var(--t-blau); }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.tipp.jetzt { background: rgba(70, 170, 215, 0.16); box-shadow: inset 0 0 0 2px var(--t-blau); }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.stellen { box-shadow: inset 0 0 0 1.5px rgba(70, 170, 215, 0.35); border: 0; }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.gut { color: var(--t-gruen); }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.anders { color: var(--t-text); }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk-auf { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, min(5cqh, 1.8cqw), 20px); color: var(--t-leise); margin-top: 0.2em; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-zt { color: var(--t-text); }
+/* Zu dritt: wer wartet, hat den Namen links und den Rest gross rechts. */
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "name rest"; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6cqh; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-name b { font-size: clamp(22px, min(30cqh, 8cqw), 64px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-zahl { justify-self: end; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-zahl .rest { font-size: min(84cqh, 30cqw); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fn3-zahl .rest { font-size: min(62cqh, 26cqw); }
+/* Allein: die Karte hoch - Name, der Rest riesig, darunter die Kacheln. */
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .pcard.fn3-karte { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name" "rest" "wurf"; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .fn3-name b { font-size: clamp(24px, min(10cqh, 10cqw), 84px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .fn3-zahl .rest { font-size: min(50cqh, 56cqw); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .pfelder.fn3-felder { height: 22cqh; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .pfelder.fn3-felder .fk { font-size: clamp(26px, min(11cqh, 11cqw), 150px); }
+/* Ab vier: keine Scheibe, die Karten in zwei Spalten ueber die ganze Breite, das Autodarts-Feld im Kopf. */
+#screen-finisher.fn2.fn3.fn3-ohne-brett.active:not(.fern) .game-body { grid-template-columns: minmax(0, 1fr); position: relative; }
+#screen-finisher.fn2.fn3.fn3-ohne-brett.active:not(.fern) .fin-rechts { position: absolute; top: clamp(10px, 2.4vh, 26px); right: clamp(12px, 2.4vw, 32px); width: 44px; height: 44px; }
+#screen-finisher.fn2.fn3.fn3-ohne-brett.active #fin-pad { display: none; }
+#screen-finisher.fn2.fn3.fn3-ohne-brett.active #fin-board .rw2-kopf { justify-content: space-between; padding-right: 60px; }
+#screen-finisher.fn2.fn3.fn3-ohne-brett.active #fin-board .fn3-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+/* Solange die neue Zahl gewuerfelt wird, bleibt sie im Spielbild verdeckt. */
+#screen-finisher.fn2.fn3.fin-rollt.active #fin-board .fn3-zahl .rest, #screen-finisher.fn2.fn3.fin-rollt.active #fin-board .pfelder, #screen-finisher.fn3.fin-rollt .fn3-zt { opacity: 0; }
+@media (orientation: portrait) {
+  #screen-finisher.fn2.fn3.active:not(.fern) .game-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
+  #screen-finisher.fn2.fn3.fn3-ohne-brett.active:not(.fern) .game-body { grid-template-rows: minmax(0, 1fr); }
+  #screen-finisher.fn2.fn3.fn3-ohne-brett.active #fin-board .fn3-liste { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Kaiwen ---- */
+#screen-kaiwen.kw2.kw4.active .rw2-ad-lage { align-self: center; flex: none; }
+#screen-kaiwen.kw2.kw4.active:not(.fern) #kw-pad-darts button.rw2-pfeil { border: 0; font: inherit; cursor: pointer; min-height: 64px; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) .kw-body { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 0.62fr); }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) .kw-rechts { padding-top: 0; }
+/* Alle neun Darts des Versuchs bleiben im Bild: die drei Gruppen teilen sich die Breite. */
+#screen-kaiwen.kw2.kw4.active #kw-ziel .kw3-links .kw-darts { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2cqw, 24px); justify-items: center; }
+#screen-kaiwen.kw2.kw4.active #kw-ziel .kw3-links .kw-gruppe { min-width: 0; max-width: 100%; }
+#screen-kaiwen.kw2.kw4.active #kw-ziel .kw3-links .kw-gruppe-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen-kaiwen.kw2.kw4.active #kw-ziel .kw3-kopf .kw-info { overflow-wrap: normal; word-break: normal; font-size: clamp(13px, 2vh, 22px); }
+/* Die Kaesten des Wegs fuellen sich mit den Wuerfen (Tipp = von Hand korrigieren). */
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.geworfen { background: var(--t-bg); border-color: transparent; border-style: solid; opacity: 1; cursor: pointer; font-family: inherit; color: inherit; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-ziel .kw3-wz.geworfen b { color: var(--t-text); font-family: 'Anton', var(--font-cond); font-weight: 400; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-ziel .kw3-zeile em { font-style: normal; font-family: var(--font-cond); font-weight: 700; font-size: 1em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-text); margin-right: auto; }
+/* Rechts schmal: kleinere Schrift, kleinere Kacheln. */
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat { font-size: 0.8em; }
+#screen-kaiwen.kw2.kw4.active:not(.fern) #kw-pad-darts button.lz-ad-lage { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: 22px; background: var(--t-fl); box-shadow: none; color: var(--t-text); font-family: var(--font-body); font-weight: 700; font-size: 16px; letter-spacing: 0; text-transform: none; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) .kw-kopf .kw-sub { display: none; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) .kw-rekord .kw-rek-zahl { font-size: clamp(24px, 4vh, 50px); }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat .kw3-stat { padding: clamp(12px, 1.8vh, 24px); gap: clamp(6px, 1.4vh, 18px); }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat .kw3-wert b { font-size: clamp(22px, 3.4vh, 44px); }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat .kw3-wert small { font-size: clamp(11px, 1.4vh, 16px); }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat .kw3-titel, #screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-stat .kw3-wt { font-size: clamp(11px, 1.5vh, 16px); letter-spacing: 0.08em; }
+#screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-ziel .kw3-zeile em.vorher { color: var(--t-leise); }

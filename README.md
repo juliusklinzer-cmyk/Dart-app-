@@ -177,6 +177,11 @@ als Block unter der Tafel (Spalten 20 … 15 und Bull, Reihen Single/Double/Trip
 darunter ← und OK). **Mit Autodarts** stehen die Punkte groß in den Karten, rechts die
 Scheibe (nur die noch offenen Cricket-Felder in Farbe) mit den Darts der Aufnahme, drei
 Felder „Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten).
+**Am Desktop mit Autodarts (seit v329)** steht über der Scheibe mittig „Cricket · Runde n“ und
+das eine Autodarts-Feld, darunter nur die drei Kacheln (Tipp = von Hand korrigieren); allein
+und zu dritt ist die Tafel schmal und die Scheibe größer, ab vier Spielern entfällt die Scheibe,
+alle Spieler stehen als feste Spalten da (nichts rückt weiter) und die Aufnahme steht im
+Kopf-Feld des Werfers neben seinen Punkten (siehe „Spielansichten mit Autodarts am Desktop“).
 Abweichungen vom Entwurf: Die rote Taste heißt **Miss** statt „Bust“ (im Cricket gibt es
 kein Bust, sie bucht einen Fehlwurf); das Menü bleibt vorerst „Spiel verlassen /
 Weiterspielen“ (Austragen und Nachmelden mitten im Spiel stehen im Backlog).
@@ -211,6 +216,11 @@ Spielart. Rechts „Ziel · Pfeil n von 3“ und „Boost an“. Hochkant steht 
 den Spielern, die Stationen als schmale Leiste darüber. **Mit Autodarts** rechts statt der
 Tasten die Scheibe (nur die Zahl, die dran ist, in Farbe) mit den Darts der Aufnahme,
 „Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten).
+**Am Desktop mit Autodarts (seit v329)** steht je Spieler nur der Name, klein die Treffer je
+Runde und groß die Zahl, die dran ist; beim Werfer darunter die drei Kacheln. Station, Darts,
+Treffer und der untere Statistikbereich entfallen dort. Die Scheibe rechts ist deutlich größer,
+und auf ihr steht je Spieler ein Punkt in seiner Farbe (mit Anfangsbuchstabe) auf dem Feld, auf
+dem er steht.
 
 Auch hier wird vorher der Anwerfer ausgeworfen. Die Eingabe zeigt immer nur die Zahl,
 die gerade dran ist: groß und hell umrandet die Zahl selbst, im Boost darunter Double
@@ -1219,8 +1229,10 @@ alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
   der **Stellwurf** da („5 · auf 16“). Dann Double · Triple · Miss · Bust, 1 bis 20,
   Löschen · Bull · OK. Am Handy entfallen die drei Pfeile, Weg und Stellwurf stehen als
   Tasten in der Karte.
-- **Autodarts:** ab vier Spielern unter 2400 px Breite nur die Spielerkarten, ohne Scheibe (siehe
-  „X01 mit Autodarts ohne Scheibe“ im Abschnitt Autodarts-Anschluss). Am Handy und ab
+- **Autodarts:** am Desktop (700 bis 2399 px Breite) die Karten-Ansicht für den Blick vom Oche:
+  allein und zu dritt mit Scheibe rechts, zu zweit zwei Boxen ohne Scheibe, ab vier links die
+  Spielerliste und rechts die Bühne des Werfers (siehe „Spielansichten mit Autodarts am
+  Desktop“ im Abschnitt Autodarts-Anschluss). Am Handy und ab
   2400 px statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem nächsten
   Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile; „Aufnahme korrigieren“
   zeigt für diese Aufnahme das Einzel-Darts-Feld.
@@ -1498,7 +1510,8 @@ drei Spalten.
 **Autodarts in Finisher und Kaiwen (seit 30.11.):** Wie in Cricket und Round the World steht
 rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei
 Pfeile und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten). Hunter zeigt die
-Scheibe ohnehin.
+Scheibe ohnehin. Am Desktop (seit v329) stehen die Würfe in den drei Kacheln des Spielers,
+unter der Scheibe steht nichts mehr (siehe „Spielansichten mit Autodarts am Desktop“).
 
 **Kaiwen mit Autodarts (seit 07.12., 43 Zoll):** In der Karte steht groß und mittig die Zahl,
 die noch zu werfen ist; sie zählt mit jedem Dart herunter (einen eigenen „Rest“ gibt es dort
@@ -1558,7 +1571,9 @@ Ziehen, mit „Weiter“ (im Spielbild und in der Großanzeige) oder spätestens
 der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. 180 und 60 werden schon
 beim dritten Dart gefeiert. Ein Finish bucht weiter sofort.
 
-**Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.):** Unter der Scheibe stehen
+**Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.; am Desktop seit v329 über
+das Autodarts-Feld und das Drei-Punkte-Menü, siehe „Spielansichten mit Autodarts am
+Desktop“):** Am Handy und ab 2400 px stehen unter der Scheibe
 in X01, Cricket, Round the World, Finisher und Kaiwen „Aufnahme korrigieren“ und „Autodarts
 zurücksetzen“; Hunter zeigt die Tasten immer und hat nur das Zurücksetzen, die Großanzeige hat
 beides oben rechts. Beim Korrigieren führt „Zurück zu Autodarts“ über den Tasten zur Scheibe; wo
@@ -1576,18 +1591,37 @@ zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`s
 `dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
 Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
 
-**X01 mit Autodarts ohne Scheibe (seit 27.12., v323):** Nur ab vier Spielern (seit v328, Julius
-27.12.): bis drei Spieler bleibt die gewohnte Ansicht mit Scheibe wie im Liga-Betrieb, dort ist
-genug Platz (`ADK_AB` in `adKartenPasst`). Auf normalen Bildschirmen (ab 700 px
-Breite und über 520 px Höhe, unter 2400 px Breite) zeigt das X01-Spielbild mit Autodarts keine
-Trefferscheibe mehr, damit Name und Rest aus der Entfernung lesbar sind. Die Spielerkarten
-füllen das Bild und bleiben in der Reihenfolge der Spieler stehen: zu viert im Raster 2 × 2,
-zu dritt und zu zweit nebeneinander (hochkant untereinander), allein eine Karte mit den
-Session-Werten darunter; ab fünf Spielern wie bisher vier Karten. **Die Karte am Wurf steht
-als Bühne oben über die ganze Breite** (Julius 27.12., dritte Runde: Rest und Treffer so groß
-wie möglich, der Bildschirm hängt über der Scheibe), die Wartenden stehen als Leiste darunter,
-wer als Nächster wirft links (`adkOrdnen`). Beim Spielerwechsel gleitet jede Karte von ihrem
-alten Platz an den neuen
+**Spielansichten mit Autodarts am Desktop (seit 27.12., v329, DRT-169):** Gilt für Spiele mit
+Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
+`adDeskFenster` in `js/app.js`). 34 Zoll (ab 2400 px), Handy, Spiele ohne Autodarts,
+Ausbullen und Hunter bleiben, wie sie waren. Grundsätze: alles vom Oche lesbar, die Zahl, auf
+die geworfen wird, so groß wie möglich; keine Statistik (höchstens eine kleine Zeile unter dem
+Namen); **genau ein Autodarts-Feld** – mit Scheibe mittig darüber, ohne Scheibe im Kopf –,
+der schwebende Chip ist ausgeblendet; ein Tipp auf das Feld öffnet das Menü (Zurücksetzen,
+Kalibrieren, Erkennung neu starten, Aufnahme korrigieren). Die drei Kacheln „Pfeil 1–3“ liegen
+in der Box des Spielers, zeigen den Finish-Weg als blaue Vorgabe und füllen sich mit den
+Würfen; unter der Scheibe steht nichts mehr (Ausnahme Cricket: die drei Kacheln). Die Links
+„Autodarts zurücksetzen“ und „Aufnahme korrigieren“ unter der Scheibe sind weg:
+Zurücksetzen steht im Menü hinter dem Autodarts-Feld, „Aufnahme korrigieren“ zusätzlich als
+Eintrag im Drei-Punkte-Menü des Spiels. Ein Tipp auf eine Kachel korrigiert: im X01 als Popup
+für genau diesen Pfeil, in den anderen Spielarten holt er für die Aufnahme die Tasten.
+**Jeder Spieler hat einen festen Platz**, nichts wird umsortiert; wer am Wurf ist, ist größer
+und hell umrandet.
+Je Spielart: **X01** allein links die Karte mit dem großen Rest und den Kacheln, rechts die
+große Scheibe; zu zweit keine Scheibe, zwei Boxen nebeneinander (beim Wartenden gedimmt die
+letzte Aufnahme); zu dritt drei Karten untereinander auf der halben Breite, rechts die Scheibe;
+ab vier keine Scheibe, links die Liste (Name, Rest), rechts die Bühne des Werfers mit Name,
+Rest, Summe und Kacheln. **Cricket** siehe dort; **Round the World** siehe dort. **Finisher**:
+je Spieler Name, Punkte-Kreise, Rest und beim Werfer die drei Kacheln; bis drei Spieler mit
+Scheibe, ab vier ohne (zwei Spalten). Solange die neue Zahl gewürfelt wird, bleibt sie im
+Spielbild verdeckt. **Kaiwen** (ab 1000 px Breite drei Spalten): die neun Darts des Versuchs
+bleiben ganz im Bild, die Kästen des Wegs füllen sich mit den Würfen, die Statistik rechts ist
+schmal.
+
+**X01 mit Autodarts, Karten-Ansicht (seit 27.12., v323; Aufteilung seit v329 wie oben):**
+Technisch ist es die Klasse `lz-adk` (`adKartenPasst`, `ADK_AB` = 1). Die Aufteilung der
+Plätze kommt aus `--adk-spuren`. Beim Spielerwechsel gleitet jede Karte von ihrer
+alten Größe in die neue
 (`adkWechselStarten`, 560 ms, läuft über ein Neuzeichnen hinweg weiter und beginnt nur beim
 Wechsel; aus bei „Bewegung reduzieren“). Beim Ausbullen ist das schwebende Autodarts-Feld
 ausgeblendet, weil es über der Überschrift stand; die Lage steht dort im Fuß (siehe „Ausbullen mit Autodarts“). In der Bühne stehen der Rest, die Summe der Aufnahme und
@@ -1600,7 +1634,7 @@ Tastenfeld als Popup „Pfeil 2 korrigieren“ über den Karten; die Wahl dort (
 ersetzt genau ihn (`dartKorrigieren`, Bust und Finish werden neu gerechnet) und schließt es.
 Esc, „Schließen“ oder ein Tipp daneben brechen ab. Wird währenddessen gezogen, wartet das
 Ziehen, bis die Wahl getroffen ist. ⌫ im Popup nimmt wie bisher den letzten Pfeil.
-**Lage:** Oben rechts steht „Autodarts bereit“ (sonst der Zustand) als Knopf, Taste A; das
+**Lage:** „Autodarts bereit“ (sonst der Zustand) steht als Knopf mittig über der Scheibe, ohne Scheibe oben rechts im Kopf, Taste A; das
 Menü bietet „Autodarts zurücksetzen“, je nach Brücke „Kalibrieren“ und „Erkennung neu starten“
 sowie „Aufnahme korrigieren“. Solange es offen ist, bucht Autodarts nichts, die Darts warten.
 Der schwebende Autodarts-Chip ist in dieser Ansicht ausgeblendet, solange er nichts verlangt.
