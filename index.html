@@ -18,6 +18,7 @@
      geloescht und neu hinzugefuegt werden; iOS liest das nur beim Hinzufuegen. -->
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/wm.css">
+<link rel="stylesheet" href="css/effekte.css">
 </head>
 <body>
 
@@ -316,7 +317,7 @@
     </div>
 
     <!-- Ton: Klaenge (Einschlag, Tastenton, Klopfen) und die Feiern
-         (180 und SECHZIG!, nur im X01 und Kaiwen) als Haken. -->
+         (Wurf-Effekte, nur im X01 und Kaiwen) als Haken. -->
     <div class="einst ton zusatz" id="settings-ton">
     <div class="setting">
       <label>Ton</label>
@@ -1372,7 +1373,7 @@
   <div class="overlay-card" id="overlay-card"></div>
 </div>
 
-<!-- Die 180er-Feier. Liegt bewusst ausserhalb der Screens: render() zeichnet
+<!-- Die Wurf-Effekte (js/effekte.js). Liegt bewusst ausserhalb der Screens: render() zeichnet
      sie nicht mit, und sie laeuft ueber allem ab. Sie nimmt nie Klicks an
      (pointer-events: none) - wer weiterschreiben will, soll nicht warten. -->
 <div id="feier" class="feier" aria-hidden="true"></div>
@@ -1384,6 +1385,9 @@
 <script src="js/liga-sdm.js"></script>
 <script src="js/liga-daten.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/klang.js"></script>
+<script src="js/effekte.js"></script>
+<script src="js/feuer.js"></script>
 <script src="js/checkout-engine.js"></script>
 <script src="js/checkout.js"></script>
 <!-- Optionale Online-Schicht. Sie läuft VOR app.js, damit die Anmeldeschranke

@@ -712,10 +712,10 @@ Künstlernamen). Jedes Einzel trägt seine Scheibe (S1/S2); je zwei Einzel laufe
 Gewinner wirft Leg 1 an, danach wechselt der Anwurf. Im Übungs-Ligaspiel gegen
 Bots wirft der eigene Spieler ohne Ausbullen an. Die Übersicht zeigt den **Team-Stand** – groß die **Punkte
 als Summe der gewonnenen Einzel** (jedes gewonnene Einzel = 1 Punkt, egal ob 2:0 oder 2:1), darunter Einzel und Legs – und die **Highlights** für den Bogen
-(180er, High-Finishes ab 100, Shortlegs bis 21 Darts). Die 60er- und
-180er-Feiern sind im Ligaspiel (auch im Übungsspiel und in der Probe) im Standard aus –
+(180er, High-Finishes ab 100, Shortlegs bis 21 Darts). Die
+Wurf-Effekte sind im Ligaspiel (auch im Übungsspiel und in der Probe) im Standard aus –
 mitten im Einzel lenkt der Löwe ab. Sind alte Bekannte zu Gast, lassen sie sich je Spiel
-einschalten (Julius 29.11.): auf der Vorab-Seite des Game Day („Feiern bei 60 und 180“,
+einschalten (Julius 29.11.): auf der Vorab-Seite des Game Day („Wurf-Effekte (60, 69, 180 und mehr)“,
 reist als Einstellung zum anderen iPad), in den Game-Day-Einstellungen und mitten im Spiel
 im Zahnrad der Übersicht (`lg.feiern`, `feiernAn`).
 
@@ -1352,7 +1352,7 @@ bleiben lokal. War das Tablet zwischendurch dunkel, wacht der Ton von selbst
 wieder auf. Im Online-Spiel geht außerdem **jeder einzelne Dart** der
 Einzel-Dart-Eingabe sofort an die anderen Geräte: Rest und Kacheln laufen dort
 live mit, und wer als Nächster tippt, tippt auf derselben Aufnahme weiter. Eine
-**180 oder 60 des anderen wird auf allen Geräten gefeiert**, nicht nur auf dem,
+**besondere Aufnahme des anderen (siehe „Wurf-Effekte“) wird auf allen Geräten gefeiert**, nicht nur auf dem,
 das eintippt – auch wenn zwischen zwei Abfragen mehrere Aufnahmen lagen, beim
 60er-Checkout und am Matchende. Geklopft wird **einmal je gebuchter Aufnahme**;
 ein einzelner Dart des anderen gibt nur den leisen Einschlag. Die Einzeldarts
@@ -1376,8 +1376,8 @@ kommt sein Stand zurück und das Spiel läuft weiter, statt die Rücknahme zu
 stehen – ein „bitte nochmal eintragen" kommt nur, wenn die eigene Eingabe
 wirklich fehlt.
 
-**Ton & Feiern** lassen sich im Setup abschalten (Klänge und die Feiern für
-180 und SECHZIG!, Standard: beides an). Der Ton startet
+**Ton & Feiern** lassen sich im Setup abschalten (Klänge und die
+Wurf-Effekte, Standard: beides an). Der Ton startet
 nach der ersten Berührung (iOS gibt Audio erst nach einer Geste frei);
 Browser ohne AAC bekommen einen synthetischen Ersatzschlag.
 
@@ -1419,11 +1419,37 @@ bullen weiter von Hand aus. Im Code: `bullAuto…`, `bullDart`, `bullOffen` in `
 (Stand nur in `UI.bullAuto`, kein Datenmodell), das Abfangen in `buchen()` in
 `js/autodarts.js` (`bullA`), Tests in `tests/autodarts.mjs`.
 
-**Die Sechzig:** Wirft jemand genau **60**, kommt der Löwe – das 1860-Wappen vor
-blauen Strahlen, darunter „SECHZIG!". In jedem Eingabemodus; fällt die Feier mit
-einem Dialog zusammen (60er-Checkout), bleibt der Dialog obenauf. Keine Feier legt
-einen Blur über das Bild; der Löwe pulsiert zweimal je eine halbe Sekunde (1,5 Sekunden, kürzer als
-die 180er), und jeder Dialog, der aufgeht, bricht sie sofort ab.
+**Wurf-Effekte (Julius 27.12., v330, DRT-170):** Besondere Aufnahmen bekommen ein Motiv im
+Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
+
+| Aufnahme | Effekt |
+|---|---|
+| 3 | eine Tomate und Buhrufe |
+| 26 | ein Heuballen weht unten durch, sonst nichts |
+| 60 | der Löwe pulsiert, Stadionlärm, blau-weißes Konfetti vom Bildschirmrand (im Kaiwen auch) |
+| 67 | zwei Hände außen, „Six Seven“, ohne Ton |
+| 69 | ein Meme-Gesicht kommt jedes Mal anders herein, „Hehe“ |
+| 110 / 112 | Rahmen blinkt blau und rot, US-Polizei bzw. US-Feuerwehr |
+| 111 | drei Gläser stoßen an |
+| 120 | Shanghai: der Drache. Getippt jede 120, mit bekannten Darts (Autodarts, Einzel-Darts) nur mit Single, Double und Triple 20 in einer Aufnahme |
+| 140 und jede höhere ohne eigenen Effekt | das Publikum jubelt |
+| 170 als Finish | Big Fish: ein Marlin |
+| 180 | Ansager und Publikum mit 180-Schildern (im Kaiwen auch) |
+
+- Mit 3 oder 26 **ausgemacht** kommt nichts. Ein Effekt nimmt keine Klicks an; geht ein Dialog
+  auf, wird etwas zurückgenommen oder das Spiel verlassen, ist er sofort vorbei.
+- Ein **Finish ab 110** läuft über dem Leg-Dialog bzw. der Siegerseite zu Ende. Der erste Tipp
+  oder Tastendruck beendet dann nur den Effekt.
+- **On Fire:** Ab 9 Darts im Leg brennt der Rand der Spielerkarte (auch in der Großanzeige),
+  solange der Leg-Schnitt über 80 liegt, und die Zahl glüht. Der Rand entzündet sich sichtbar,
+  nach einem großen Effekt erst danach. Dunkel Feuer, hell ein elektrisch blauer Rahmen.
+- **Bust-Stempel:** nur beim Zahlenfeld, auf der Karte des Werfers. Eine eingegebene 0 zählt auch.
+  In der Tastatur-Ansicht und mit Autodarts gibt es ihn nicht.
+- Im hellen Design ist der Schleier dahinter weiß. „Bewegung reduzieren“ kürzt alles auf ein
+  ruhiges Bild. Schalter wie bisher „Feiern“ (Gerät) bzw. je Ligaspiel (`feiernAn`).
+- `feiere` und `effektFuer` in `js/app.js` entscheiden, wann; `js/effekte.js` zeigt. Alle Töne sind
+  erzeugt, keine Originalaufnahmen. Ruft ein Effekt die Zahl selbst aus, sagt
+  `Effekte.spricht(zahl)` das anderen Ansagen.
 
 **Finish-Vorschlag:** Über der Eingabe steht immer der sinnvollste Weg zum Double-Out
 für den aktuellen Rest – und zwar passend zu den *noch verfügbaren* Darts der
@@ -1568,8 +1594,8 @@ der von vorher) und „Pfeile ziehen“ bleiben stehen, bis Autodarts das Ziehen
 lässt sie sich korrigieren (Dart zurück, „Aufnahme korrigieren“); stellt Autodarts selbst einen
 Dart um (`korrektur`), stellt die App ihn mit um und rechnet Bust/Finish neu. Gebucht wird beim
 Ziehen, mit „Weiter“ (im Spielbild und in der Großanzeige) oder spätestens mit dem ersten Dart
-der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. 180 und 60 werden schon
-beim dritten Dart gefeiert. Ein Finish bucht weiter sofort.
+der nächsten Aufnahme. Weitere Darts nach einem Bust zählen nicht. Wurf-Effekte kommen schon
+beim dritten Dart. Ein Finish bucht weiter sofort.
 
 **Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.; am Desktop seit v329 über
 das Autodarts-Feld und das Drei-Punkte-Menü, siehe „Spielansichten mit Autodarts am
@@ -2843,7 +2869,10 @@ verlassen“).
 | `js/qr.js` | *optional:* QR-Code für den Einladungs-Link (qrcode-generator, MIT) |
 | `js/sync.js` | *optional:* Warteschlange, Hoch- und Runterladen von Spielen |
 | `server/lib/mail.mjs`, `server/lib/push.mjs`, `server/lib/mitteilungen.mjs`, `server/lib/liga.mjs` | Mails über Brevo (eigener SMTP-Client), Web Push (VAPID, aes128gcm), die Mitteilungszentrale (elf Themen, je Konto Push/Mail/aus) und die Liga-Daten im Server |
-| `js/sound.js` | Töne und Feiern (180, Checkout, Pomp) über die Web Audio API, ohne Dateien |
+| `js/sound.js` | Töne (Pomp, Klopfen, Tasten) über die Web Audio API, ohne Dateien; `DartSound.mit(fn)` gibt den gemeinsamen Audio-Kontext weiter |
+| `js/effekte.js`, `css/effekte.css` | Wurf-Effekte im Vollbild und der Bust-Stempel (Bilder `icons/effekt-*.webp`) |
+| `js/feuer.js` | „On Fire“: brennender Kartenrand (WebGL) |
+| `js/klang.js` | Aufnahmen der Wurf-Effekte als MP3 in Base64 |
 | `js/kamera.js` | *optional:* Kamera-Kopplung – iPhone als Linse, iPad bucht (SSE) |
 | `js/linse-cv.js` | *optional:* die Erkennung selbst – Kalibrierung, Differenzbild, Wertung |
 | `webseite.html`, `js/webseite.js`, `css/webseite.css` | die öffentliche Seite unter `/` – Tabelle, Spielplan, Live-Ticker, ohne Anmeldung |

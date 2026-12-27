@@ -22,7 +22,7 @@ const base64 = (p) => fs.readFileSync(path.join(ROOT, p)).toString('base64');
  */
 const einbetten = (p, typ) => 'data:' + typ + ';base64,' + base64(p);
 
-const css = read('css/styles.css')
+const css = (read('css/styles.css') + '\n' + read('css/effekte.css'))
   .replace(/url\('\.\.\/fonts\/([^']+)'\)/g,
     (_, datei) => "url('" + einbetten('fonts/' + datei, 'font/woff2') + "')")
   // Das Logo steht als Hintergrundbild genau einmal im CSS – deshalb landet
@@ -43,7 +43,9 @@ const workerSrc = read('js/checkout-worker.js').replace(/^importScripts\([^\n]*\
 const quelltext = (t) => JSON.stringify(t).replace(/<\//g, '<\\/');
 /* Die Ligadaten kommen von fremder Seite: ein "</script>" in einem Namen
    wuerde das Inline-Skript im Buendel beenden. */
-const js = [read('js/liga-sdm.js').replace(/<\//g, '<\\/'), read('js/liga-daten.js'), read('js/sound.js'), engineSrc,
+const js = [read('js/liga-sdm.js').replace(/<\//g, '<\\/'), read('js/liga-daten.js'), read('js/sound.js'),
+  /* Wurf-Effekte: die Bilder stecken schon im CSS, nichts vorab laden. */
+  read('js/klang.js'), read('js/effekte.js').replace("ORDNER = 'icons/'", "ORDNER = ''"), read('js/feuer.js'), engineSrc,
   'window.__CHECKOUT_ENGINE_SRC = ' + quelltext(engineSrc) + ';\nwindow.__CHECKOUT_WORKER_SRC = ' + quelltext(workerSrc) + ';',
   read('js/checkout.js'),
   /* Reiter "WM": ohne Server nur der Spielplan aus js/wm-daten.js; das Logo

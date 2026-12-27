@@ -292,5 +292,8 @@
   function pompBald() { nachAufwachen(spielePomp); }
   function klickBald() { nachAufwachen(spieleKlick); }
   function tippBald() { nachAufwachen(spieleTipp); }
-  window.DartSound = { rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
+  /* Andere Toene auf demselben Kontext (Wurf-Effekte, js/effekte.js): fn(ctx)
+     laeuft, sobald der Kontext wach ist. */
+  function mit(fn) { nachAufwachen(function () { fn(ctx); }); }
+  window.DartSound = { mit: mit, rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
 })();
