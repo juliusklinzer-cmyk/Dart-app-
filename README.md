@@ -1420,7 +1420,7 @@ bullen weiter von Hand aus. Im Code: `bullAuto…`, `bullDart`, `bullOffen` in `
 (Stand nur in `UI.bullAuto`, kein Datenmodell), das Abfangen in `buchen()` in
 `js/autodarts.js` (`bullA`), Tests in `tests/autodarts.mjs`.
 
-**Wurf-Effekte (Julius 27.12., v331, DRT-170):** Besondere Aufnahmen bekommen ein Motiv im
+**Wurf-Effekte (Julius 27.12., v331, DRT-171):** Besondere Aufnahmen bekommen ein Motiv im
 Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
 
 | Aufnahme | Effekt |
