@@ -10620,7 +10620,7 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk .lz-rest { font-size: clamp(56px, 22vh, 260px); font-size: min(47cqh, 60cqw); line-height: 0.9; align-self: center; justify-self: center; text-align: center; }
 /* Die Aufnahme des Werfers: die Summe, darunter die drei Kacheln. */
 #lz-spiel.lz-adk .lz-k-wurf { grid-area: wurf; min-width: 0; min-height: 0; height: 30cqh; display: grid; grid-template-rows: minmax(0, 9fr) minmax(0, 21fr); gap: 1cqh; padding-bottom: 1.2cqh; }
-#lz-spiel.lz-adk .lz-k-wurf.wartet { opacity: 0.5; }
+#lz-spiel.lz-adk .lz-k-wurf.wartet .lz-k-pfeile { opacity: 0.5; }
 #lz-spiel.lz-adk .lz-k-aufn, #lz-spiel.lz-adk .lz-ad-halt {
   position: static; transform: none; min-width: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none;
   display: flex; align-items: baseline; justify-content: center; gap: clamp(10px, 2.5cqw, 24px); white-space: nowrap;
@@ -10663,21 +10663,10 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk button.lz-neu { min-width: calc(44px / var(--t-flach, 1)); text-align: left; }
 #lz-spiel.lz-adk .lz-alt { flex: 1 1 0; font-size: clamp(18px, min(4.4cqh, 5cqw), 44px); gap: clamp(8px, 2.2cqw, 20px); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
 #lz-spiel.lz-adk .lz-alt.fliegt { -webkit-mask-image: none; mask-image: none; }
-/* Flache Karte am Wurf (zu dritt neben der Scheibe): der Rest links, Summe und Kacheln rechts daneben. */
+/* Flache Karte am Wurf: der Rest links, Aufnahmen und Kacheln rechts daneben. */
 @container adk (min-aspect-ratio: 3/2) {
   #lz-spiel.lz-adk .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
 }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 20vh, 260px); font-size: min(60cqh, 27cqw); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-wurf { align-self: center; height: 64cqh; padding: 0; gap: 2cqh; }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-aufn b, #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt b { font-size: clamp(26px, min(17cqh, 7cqw), 150px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-aufn span, #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt span { font-size: clamp(11px, min(5cqh, 2.1cqw), 24px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt { gap: clamp(6px, 1.4cqw, 16px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt .lz-text { padding: 0 10px; font-size: clamp(14px, min(5cqh, 2.2cqw), 22px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(24cqh, 8.4cqw), 200px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(4cqh, 2cqw), 20px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(13cqh, 6cqw), 72px); }
-#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(8cqh, 4cqw), 44px); }
 /* Die Wartenden zu dritt und die Zeilen der Liste (ab vier): Name und letzte Aufnahme links, der Rest gross rechts. */
 #lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv), #lz-spiel.lz-adk.lz-adk-liste .lz-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name rest" "werte rest" "auf rest"; padding: 10px 18px 8px; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-rest, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-rest { grid-area: rest; font-size: clamp(40px, 10vh, 140px); font-size: min(84cqh, 34cqw); align-self: center; justify-self: end; }
@@ -10689,6 +10678,36 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-neu, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-neu { font-size: clamp(20px, min(24cqh, 8cqw), 56px); }
 #lz-spiel.lz-adk.lz-n3 .lz-karte:not(.aktiv) .lz-alt, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-alt { font-size: clamp(15px, min(15cqh, 5cqw), 36px); }
 #lz-spiel.lz-adk.lz-adk-liste .lz-karte.aktiv { background: var(--t-fl); }
+/* Zweite Runde (Julius 27.12.): statt "Aufnahme 79" steht ueber den Kacheln
+   die gewohnte Reihe der letzten Aufnahmen - die laufende vorn gross (zaehlt
+   mit jedem Dart hoch), die fuenf davor kleiner. Steht die Aufnahme bis zum
+   Ziehen, kommt rechts "Pfeile ziehen" und "Weiter" dazu. */
+#lz-spiel.lz-adk .lz-k-zeile { display: flex; align-items: center; gap: clamp(8px, 2cqw, 24px); min-width: 0; min-height: 0; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-auf { flex: 1 1 0; min-width: 0; min-height: 0; align-items: baseline; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-neu { font-size: clamp(28px, min(8.4cqh, 11cqw), 150px); min-height: 0; padding-right: 0.15em; font-variant-numeric: tabular-nums; }
+#lz-spiel.lz-adk .lz-k-zeile button.lz-neu { min-height: calc(44px / var(--t-flach, 1)); }
+#lz-spiel.lz-adk .lz-k-zeile .lz-alt { font-size: clamp(18px, min(5.2cqh, 6.4cqw), 90px); gap: clamp(8px, 2.6cqw, 30px); }
+#lz-spiel.lz-adk .lz-k-zeile .lz-ad-halt { flex: none; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-ad-halt:not(.bust) b { display: none; }
+/* Zu dritt: der Rest steht bei allen drei Karten rechts an derselben Stelle,
+   auch beim Werfer (springt nicht mehr nach links). Seine Karte ist doppelt
+   so hoch, in der unteren Haelfte klappen die Aufnahmen und Kacheln auf. */
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.14fr); grid-template-areas: "name rest" "werte rest" "wurf wurf"; padding: 10px 18px 12px; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-rest { grid-area: rest; align-self: center; justify-self: end; font-size: clamp(48px, 12vh, 170px); font-size: min(44cqh, 36cqw); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-name b { font-size: clamp(20px, min(15cqh, 10cqw), 64px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-werte { grid-area: werte; justify-self: start; text-align: left; align-self: center; gap: clamp(8px, 4cqw, 24px); flex-direction: row; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-wert { flex-direction: row; align-items: baseline; gap: 6px; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-wert b { font-size: clamp(16px, min(8.5cqh, 6cqw), 40px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-wurf { grid-area: wurf; height: auto; align-self: stretch; padding: 0; gap: 1.4cqh; grid-template-rows: minmax(0, 7fr) minmax(0, 20fr); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv > .lz-auf { grid-area: wurf; align-self: start; }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-zeile .lz-neu { font-size: clamp(26px, min(10cqh, 7cqw), 110px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-zeile .lz-alt { font-size: clamp(16px, min(6cqh, 4.2cqw), 60px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt { gap: clamp(6px, 1.4cqw, 16px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt b { font-size: clamp(26px, min(10cqh, 7cqw), 110px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt span { font-size: clamp(11px, min(3.4cqh, 2.1cqw), 24px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-ad-halt .lz-text { padding: 0 10px; font-size: clamp(14px, min(3.6cqh, 2.2cqw), 22px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(17cqh, 8.4cqw), 200px); }
+#lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(2.8cqh, 2cqw), 20px); }
 /* Ab vier: die Buehne des Werfers - Name, der Rest riesig, die Summe, die drei Kacheln. */
 #lz-spiel.lz-adk .lz-buehne {
   flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; container-name: adkb;
@@ -13460,17 +13479,20 @@ button.lz-ad-lage.ck-ad-lage, button.lz-ad-lage.rw2-ad-lage { align-self: center
   #screen-cricket.active .cr-grid.ck.ad-desk .ck-rechts.ad .ck-ad-kopf { display: none; }
 }
 /* Ab vier: keine Scheibe - Titel und Autodarts-Feld als Zeile oben, alle
-   Spieler als feste Spalten, die Aufnahme im Kopf-Feld des Werfers. */
+   Spieler als feste Spalten. Zweite Runde (Julius 27.12.): oben nur der
+   Name (klein MPR) und beim Werfer darunter die drei Kaestchen der
+   Aufnahme; die Punkte stehen gross in einer eigenen Zeile unter Bull. */
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-tafel { grid-template-rows: clamp(112px, 18vh, 200px) repeat(7, minmax(0, 1fr)) clamp(60px, 11vh, 124px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt-t, #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt { display: flex; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt { font-size: clamp(38px, 9vh, 100px); line-height: 1; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card { justify-content: flex-start; gap: clamp(4px, 0.8vh, 10px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 0.5vw, 10px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot { border: 0; border-radius: clamp(8px, 1.2vh, 14px); background: var(--t-bg); min-height: 44px; height: 100%; font-size: clamp(18px, min(2.6vw, 5.6vh), 56px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett { flex-direction: column-reverse; gap: clamp(6px, 1vh, 12px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-tafel { flex: 1 1 auto; min-height: 0; grid-template-columns: clamp(52px, 6.4vw, 82px) repeat(var(--spalten, 4), minmax(0, 1fr)); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-rechts.ad { flex: none; width: auto; max-height: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px 0 clamp(56px, 6.8vw, 90px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-rechts.ad .ck-ad-kopf { display: flex; justify-content: flex-start; text-align: left; min-width: 0; }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card { padding: 10px clamp(8px, 1vw, 16px) 8px; }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-unten { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 0.8vw, 14px); }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-unten:has(.ck-k-auf) { justify-content: space-between; }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card .ck-pts-gross { margin: 0; flex: none; font-size: clamp(40px, 10vh, 84px); }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf { flex: 1 1 0; min-width: 0; max-width: 62%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(3px, 0.4vw, 8px); }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot { border: 0; border-radius: clamp(8px, 1.2vh, 12px); background: var(--t-bg); min-height: clamp(44px, 8vh, 80px); font-size: clamp(16px, min(2.1vw, 5vh), 44px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot.dran { box-shadow: inset 0 0 0 1.5px var(--t-text); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card.vorher .ck-k-auf { opacity: 0.6; }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card.vorher .ck-k-auf .ck-slot { background: transparent; box-shadow: inset 0 0 0 1px var(--t-linie); }
@@ -13564,13 +13586,25 @@ button.lz-ad-lage.ck-ad-lage, button.lz-ad-lage.rw2-ad-lage { align-self: center
 #screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk.anders { color: var(--t-text); }
 #screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk-auf { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, min(5cqh, 1.8cqw), 20px); color: var(--t-leise); margin-top: 0.2em; }
 #screen-finisher.fn2.fn3.active #fin-board .fn3-zt { color: var(--t-text); }
-/* Zu dritt: wer wartet, hat den Namen links und den Rest gross rechts. */
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "name rest"; }
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6cqh; }
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-name b { font-size: clamp(22px, min(30cqh, 8cqw), 64px); }
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-zahl { justify-self: end; }
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte:not(.active) .fn3-zahl .rest { font-size: min(84cqh, 30cqw); }
-#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fn3-zahl .rest { font-size: min(62cqh, 26cqw); }
+/* Zu dritt: der Name links, der Rest gross rechts - bei allen dreien an
+   derselben Stelle (Julius 27.12., zweite Runde: die Zahl springt nicht
+   mehr nach links). Beim Werfer klappen die Kacheln darunter auf. */
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "name rest"; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte .fn3-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6cqh; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte .fn3-name b { font-size: clamp(22px, min(30cqh, 8cqw), 64px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte .fn3-zahl { justify-self: end; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte .fn3-zahl .rest { font-size: min(84cqh, 30cqw); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active { grid-template-rows: minmax(0, 1fr) minmax(0, 0.74fr); grid-template-areas: "name rest" "wurf wurf"; row-gap: 2cqh; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fn3-name { gap: 3.5cqh; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fn3-name b { font-size: clamp(22px, min(17.6cqh, 8cqw), 64px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fin-pille { width: clamp(14px, min(4.1cqh, 3cqw), 26px); height: clamp(14px, min(4.1cqh, 3cqw), 26px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .fn3-zahl .rest { font-size: min(51cqh, 31cqw); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .pfelder.fn3-felder { grid-area: wurf; align-self: stretch; height: auto; min-height: 44px; }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .pfelder.fn3-felder .fk { font-size: clamp(22px, min(19cqh, 7.4cqw), 130px); border-radius: clamp(12px, 3cqh, 20px); }
+#screen-finisher.fn2.fn3.active #fin-board .fn3-drei .pcard.fn3-karte.active .pfelder.fn3-felder .fk-auf { font-size: clamp(10px, min(3cqh, 1.8cqw), 20px); }
+@keyframes fn3-auf { from { opacity: 0; transform: scaleY(0.55); } to { opacity: 1; transform: none; } }
+#screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder.auf { transform-origin: 50% 0; animation: fn3-auf 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--fn3-verz, 0ms) both; }
+@media (prefers-reduced-motion: reduce) { #screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder.auf { animation: none; } }
 /* Allein: die Karte hoch - Name, der Rest riesig, darunter die Kacheln. */
 #screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .pcard.fn3-karte { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name" "rest" "wurf"; }
 #screen-finisher.fn2.fn3.active #fin-board .fn3-liste[style*="--n:1;"] .fn3-name b { font-size: clamp(24px, min(10cqh, 10cqw), 84px); }

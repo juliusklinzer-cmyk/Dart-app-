@@ -180,8 +180,9 @@ Felder „Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahm
 **Am Desktop mit Autodarts (seit v329)** steht über der Scheibe mittig „Cricket · Runde n“ und
 das eine Autodarts-Feld, darunter nur die drei Kacheln (Tipp = von Hand korrigieren); allein
 und zu dritt ist die Tafel schmal und die Scheibe größer, ab vier Spielern entfällt die Scheibe,
-alle Spieler stehen als feste Spalten da (nichts rückt weiter) und die Aufnahme steht im
-Kopf-Feld des Werfers neben seinen Punkten (siehe „Spielansichten mit Autodarts am Desktop“).
+alle Spieler stehen als feste Spalten da (nichts rückt weiter); oben steht nur der Name (klein
+MPR) und beim Werfer darunter die drei Kästchen der Aufnahme, die Punkte stehen groß in einer
+eigenen Zeile unter Bull (seit v330; siehe „Spielansichten mit Autodarts am Desktop“).
 Abweichungen vom Entwurf: Die rote Taste heißt **Miss** statt „Bust“ (im Cricket gibt es
 kein Bust, sie bucht einen Fehlwurf); das Menü bleibt vorerst „Spiel verlassen /
 Weiterspielen“ (Austragen und Nachmelden mitten im Spiel stehen im Backlog).
@@ -1591,7 +1592,7 @@ zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`s
 `dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
 Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
 
-**Spielansichten mit Autodarts am Desktop (seit 27.12., v329, DRT-169):** Gilt für Spiele mit
+**Spielansichten mit Autodarts am Desktop (seit 27.12., v329, zweite Runde v330, DRT-169):** Gilt für Spiele mit
 Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
 `adDeskFenster` in `js/app.js`). 34 Zoll (ab 2400 px), Handy, Spiele ohne Autodarts,
 Ausbullen und Hunter bleiben, wie sie waren. Grundsätze: alles vom Oche lesbar, die Zahl, auf
@@ -1608,12 +1609,18 @@ für genau diesen Pfeil, in den anderen Spielarten holt er für die Aufnahme die
 **Jeder Spieler hat einen festen Platz**, nichts wird umsortiert; wer am Wurf ist, ist größer
 und hell umrandet.
 Je Spielart: **X01** allein links die Karte mit dem großen Rest und den Kacheln, rechts die
-große Scheibe; zu zweit keine Scheibe, zwei Boxen nebeneinander (beim Wartenden gedimmt die
-letzte Aufnahme); zu dritt drei Karten untereinander auf der halben Breite, rechts die Scheibe;
-ab vier keine Scheibe, links die Liste (Name, Rest), rechts die Bühne des Werfers mit Name,
-Rest, Summe und Kacheln. **Cricket** siehe dort; **Round the World** siehe dort. **Finisher**:
+große Scheibe; zu zweit keine Scheibe, zwei Boxen nebeneinander, oben neben dem Namen wie im
+Liga-Spiel Leg-Schnitt und Darts (beim Wartenden gedimmt die Pfeile der letzten Aufnahme); zu
+dritt drei Karten untereinander auf der halben Breite, rechts die Scheibe – der Rest steht bei
+allen dreien rechts an derselben Stelle, beim Werfer klappen darunter die Kacheln auf; ab vier
+keine Scheibe, links die Liste (Name, Rest), rechts die Bühne des Werfers mit Name, Rest und
+Kacheln. **Statt „Aufnahme 79“ (seit v330)** steht über den Kacheln überall die gewohnte Reihe
+der Aufnahmen: vorn groß die laufende, sie zählt mit jedem Dart hoch, dahinter kleiner die fünf
+davor; steht die Aufnahme bis zum Ziehen, kommen rechts „Pfeile ziehen“ und „Weiter“ dazu.
+**Cricket** siehe dort; **Round the World** siehe dort. **Finisher**:
 je Spieler Name, Punkte-Kreise, Rest und beim Werfer die drei Kacheln; bis drei Spieler mit
-Scheibe, ab vier ohne (zwei Spalten). Solange die neue Zahl gewürfelt wird, bleibt sie im
+Scheibe, ab vier ohne (zwei Spalten); zu dritt steht die Zahl bei allen rechts an derselben
+Stelle, die Kacheln klappen beim Werfer darunter auf. Solange die neue Zahl gewürfelt wird, bleibt sie im
 Spielbild verdeckt. **Kaiwen** (ab 1000 px Breite drei Spalten): die neun Darts des Versuchs
 bleiben ganz im Bild, die Kästen des Wegs füllen sich mit den Würfen, die Statistik rechts ist
 schmal.
@@ -1624,9 +1631,9 @@ Plätze kommt aus `--adk-spuren`. Beim Spielerwechsel gleitet jede Karte von ihr
 alten Größe in die neue
 (`adkWechselStarten`, 560 ms, läuft über ein Neuzeichnen hinweg weiter und beginnt nur beim
 Wechsel; aus bei „Bewegung reduzieren“). Beim Ausbullen ist das schwebende Autodarts-Feld
-ausgeblendet, weil es über der Überschrift stand; die Lage steht dort im Fuß (siehe „Ausbullen mit Autodarts“). In der Bühne stehen der Rest, die Summe der Aufnahme und
+ausgeblendet, weil es über der Überschrift stand; die Lage steht dort im Fuß (siehe „Ausbullen mit Autodarts“). In der Bühne stehen der Rest, die Reihe der Aufnahmen (die laufende vorn) und
 drei große Kacheln: geworfene Pfeile, sonst die Vorgabe aus dem Finish-Weg in Blau, sonst leer.
-Steht die Aufnahme bis zum Ziehen, stehen dort Summe oder „Bust“ (springt kurz rot auf),
+Steht die Aufnahme bis zum Ziehen, stehen dort (bei Bust zusätzlich „Bust“, springt kurz rot auf)
 „Pfeile ziehen“ und „Weiter“. In jeder Karte stehen unten die letzten Aufnahmen, die jüngste
 groß, die älteren laufen nach rechts aus (die jüngste antippen korrigiert sie wie bisher).
 **Pfeil korrigieren:** Solange die Pfeile stecken, öffnet ein Tipp auf eine gefüllte Kachel das

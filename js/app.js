@@ -15872,7 +15872,7 @@
      drei Felder - geworfen, Vorgabe aus dem Finish-Weg oder leer. */
   /* Zu zweit: die Kacheln des Wartenden zeigen gedimmt seine letzte
      Aufnahme (oder sind leer) - so bleiben beide Boxen gleich gebaut. */
-  function adkLetzteHtml(pid) {
+  function adkLetzteHtml(pid, aufHtml) {
     var m = currentMatch(), leg = m ? activeLeg(m) : null, lv = null;
     if (leg) for (var i = leg.visits.length - 1; i >= 0; i--) if (leg.visits[i].p === pid) { lv = leg.visits[i]; break; }
     var h = '';
@@ -15880,9 +15880,9 @@
       var d = lv && lv.k ? lv.k[k] : null;
       h += '<div class="lz-pf ' + (d ? 'alt' : 'leer') + '"><b>' + (d ? (d.n === 0 ? 'Miss' : esc(dartLabel(d))) : '–') + '</b><span>Pfeil ' + (k + 1) + '</span></div>';
     }
-    return '<div class="lz-k-wurf wartet" aria-hidden="true"><div class="lz-k-aufn"></div><div class="lz-pfeile lz-k-pfeile">' + h + '</div></div>';
+    return '<div class="lz-k-wurf wartet"><div class="lz-k-zeile">' + (aufHtml || '') + '</div><div class="lz-pfeile lz-k-pfeile" aria-hidden="true">' + h + '</div></div>';
   }
-  function lzKartenWurfHtml(route, gehalten, summe) {
+  function lzKartenWurfHtml(route, gehalten, summe, aufHtml) {
     /* Bust kommt mit einem kurzen Effekt (Julius 27.12.). Jede Eingabe
        zeichnet neu: die Animation laeuft ueber die negative Verzoegerung
        weiter und beginnt nur beim Bust selbst. */
@@ -15893,10 +15893,16 @@
       var seitBust = Date.now() - UI.adkBust.seit;
       if (seitBust >= 0 && seitBust < ADK_BUST_MS) frisch = ' frisch';
     } else UI.adkBust = null;
-    var oben = gehalten
+    /* Zweite Runde (Julius 27.12.): kein Wort "Aufnahme" mehr - in der Zeile
+       ueber den Kacheln stehen die letzten Aufnahmen, die laufende vorn
+       gross. Steht die Aufnahme bis zum Ziehen, kommt rechts "Pfeile
+       ziehen" und "Weiter" dazu (die Summe steht schon vorn, nur "Bust"
+       wird eigens gezeigt). */
+    var halt = gehalten
       ? '<div class="lz-ad-halt' + (gehalten === 'bust' ? ' bust' : '') + frisch + '" role="status"><b>' + (gehalten === 'bust' ? 'Bust' : summe) + '</b><span>Pfeile ziehen</span>' +
         '<button type="button" class="lz-text" data-action="end-visit">Weiter</button></div>'
-      : '<div class="lz-k-aufn"><span>Aufnahme</span><b>' + summe + '</b></div>';
+      : '';
+    var oben = '<div class="lz-k-zeile">' + (aufHtml || '') + halt + '</div>';
     return '<div class="lz-k-wurf">' + oben + lzPfeileHtml(route, 'lz-k-pfeile', null, { ziel: adFeldZiel() }) + '</div>';
   }
   /* Das Menue hinter der Lage: zuruecksetzen, und was die Bruecke sonst
@@ -16626,7 +16632,7 @@
          dabei in die Reihe, die siebte blendet aus. data-vi ist der
          Schluessel je Aufnahme (Leg und Index). */
       var legNr = m.legs.indexOf(leg);
-      function aufnahmenHtml(pid) {
+      function aufnahmenHtml(pid, lauf) {
         var eigene = [];
         leg.visits.forEach(function (v, i) { if (v.p === pid) eigene.push({ v: v, i: i }); });
         var liste = eigene.slice(-7).reverse();
@@ -16636,7 +16642,12 @@
         var kl = function (x) { return wieBust(x.v) ? ' bust' : x.v.c ? ' co' : ''; };
         var neu = liste[0];
         var neuHtml = '';
-        if (neu) {
+        /* DRT-169, zweite Runde: beim Werfer steht vorn die laufende Aufnahme
+           und zaehlt mit jedem Dart hoch, dahinter die fuenf davor. */
+        if (lauf) {
+          neuHtml = '<span class="lz-neu laeuft' + (lauf.bust ? ' bust' : '') + '" data-vi="' + legNr + '-L' + esc(String(pid)) + '" aria-label="Laufende Aufnahme ' + lauf.summe + '">' + lauf.summe + '</span>';
+          liste = [null].concat(liste);
+        } else if (neu) {
           var aenderbar = !neu.v.c && !m.done;
           neuHtml = aenderbar
             ? '<button type="button" class="lz-neu' + kl(neu) + '" data-action="edit-visit" data-i="' + neu.i + '" aria-label="Letzte Aufnahme ' + zahl(neu) + ' korrigieren"' + anim(neu) + '>' + zahl(neu) + '</button>'
@@ -16645,7 +16656,7 @@
         var alt = liste.slice(1, 6).map(function (x) { return '<span class="' + kl(x).trim() + '"' + anim(x) + '>' + zahl(x) + '</span>'; }).join('');
         /* Die siebte bleibt kurz als Geist (ohne Platz) stehen und blendet aus. */
         var geist = frisch && liste[6] ? '<span class="lz-geist" aria-hidden="true"' + anim(liste[6]) + '>' + zahl(liste[6]) + '</span>' : '';
-        return '<div class="lz-auf" role="group" aria-label="Letzte sechs Aufnahmen, die jüngste zuerst">' + neuHtml +
+        return '<div class="lz-auf' + (lauf ? ' mit-lauf' : '') + '" role="group" aria-label="Letzte sechs Aufnahmen, die jüngste zuerst">' + neuHtml +
           '<div class="lz-alt">' + alt + geist + '</div></div>';
       }
       /* Der Finish-Weg: nur mit Finish-Anzeigen. Beim Spieler am Wurf ist er
@@ -16726,11 +16737,16 @@
         if (adKarten) {
           var standW = werte.filter(function (w) { return w[1] === 'Legs' || w[1] === 'Sätze'; });
           if (m.p.length === 1) standW = [];
-          var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme) : m.p.length === 2 ? adkLetzteHtml(pid) : '';
+          var laufA = { summe: aufnahmeSumme, bust: gehaltenArt === 'bust' };
+          var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(pid, laufA)) : m.p.length === 2 ? adkLetzteHtml(pid, aufnahmenHtml(pid)) : '';
+          /* Zu zweit wie im Liga-Spiel oben neben dem Namen: Schnitt und Darts. */
+          if (m.p.length === 2) {
+            standW = standW.concat([[schnitt, 'Leg-Schnitt'], [dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']]);
+          }
           return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
             '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
             (standW.length ? '<div class="lz-k-werte">' + standW.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' : '') +
-            '<span class="lz-rest">' + rest + '</span>' + kachelnK + aufnahmenHtml(pid) + '</section>';
+            '<span class="lz-rest">' + rest + '</span>' + kachelnK + (kachelnK ? '' : aufnahmenHtml(pid)) + '</section>';
         }
         return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
           '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
@@ -16784,7 +16800,7 @@
         var aktStelle = adKarten ? (m.done ? -1 : sichtbar.indexOf(active)) : null;
         var adkSpur = '';
         if (adKarten) {
-          var adkFaktor = nSicht === 2 ? 1.3 : nSicht === 3 ? 1.9 : 1.5;
+          var adkFaktor = nSicht === 2 ? 1.3 : nSicht === 3 ? 2 : 1.5;
           adkSpur = ' style="--adk-spuren:' + sichtbar.map(function (pid, i) { return 'minmax(0,' + (i === aktStelle ? adkFaktor : 1) + 'fr)'; }).join(' ') + '"';
         }
         var adkNeben = '';
@@ -16798,7 +16814,7 @@
           adkNeben = '<section class="lz-buehne" aria-label="' + esc(lzVoll(bPid, m)) + (m.done ? '' : ', am Wurf') + '">' +
             '<div class="lz-b-name"><b>' + esc(lzKurzName(bPid, m)) + '</b></div>' +
             '<span class="lz-b-rest">' + (remainingIn(leg, bPid) - (m.done ? 0 : pendingSum)) + '</span>' +
-            (m.done ? '' : lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme)) + '</section>';
+            (m.done ? '' : lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(bPid, { summe: aufnahmeSumme, bust: gehaltenArt === 'bust' }))) + '</section>';
         }
         haupt = '<main class="lz-haupt"><div class="lz-karten"' + (aktStelle !== null ? ' data-akt="' + aktStelle + '"' : '') + adkSpur + '>' + karten.join('') + sessionHtml + '</div>' + adkNeben + eingabe + '</main>';
       }
@@ -17696,8 +17712,7 @@
         return '<div class="cr-card ck-karte' + (istAkt ? ' act' : '') + (id === vorherId ? ' vorher' : '') + '">' +
           '<div class="pkopf"><div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
           '<span class="pmeta">MPR <b class="cr-mpr">' + (st.darts[id] ? mpr.toFixed(2).replace('.', ',') : '–') + '</b></span></div></div>' +
-          '<div class="ck-k-unten"><div class="cr-pts ck-pts-gross' + (g.scoring ? '' : ' klein') + (id === fuehrt ? ' fuehrt' : '') + '">' + wert + '</div>' +
-          (kAuf ? '<div class="ck-k-auf" role="group" aria-label="Aufnahme">' + kAuf + '</div>' : '') + '</div></div>';
+          (kAuf ? '<div class="ck-k-auf" role="group" aria-label="Aufnahme">' + kAuf + '</div>' : '') + '</div>';
       }
       return '<div class="cr-card ck-karte' + (istAkt ? ' act' : '') + (id === vorherId ? ' vorher' : '') + reinKl(i) + '">' +
         '<div class="pkopf">' + avatarHTML(profile(id), 'sm') +
@@ -18678,7 +18693,13 @@
             return '<button type="button" class="fk ' + kl + '" data-action="fn-ad-korrigieren" aria-label="Pfeil ' + (i + 1) + ': ' + txt + ', von Hand korrigieren">' + txt + '</button>';
           });
         });
-        var fnSpuren = g.players.map(function (id) { return 'minmax(0, ' + (id === aktiv && n === 3 ? 1.5 : 1) + 'fr)'; }).join(' ');
+        var fnSpuren = g.players.map(function (id) { return 'minmax(0, ' + (id === aktiv && n === 3 ? 1.7 : 1) + 'fr)'; }).join(' ');
+        /* Zweite Runde: zu dritt klappen die Kacheln unter der Zahl auf (die
+           Zahl bleibt rechts) - nur beim Wechsel, nicht bei jedem Neuzeichnen. */
+        var fnAufSchl = g.id + '|' + st.runde + '|' + aktiv;
+        if (!UI.fn3Auf || UI.fn3Auf.schl !== fnAufSchl) UI.fn3Auf = { schl: fnAufSchl, seit: Date.now() };
+        var fnAufSeit = Date.now() - UI.fn3Auf.seit;
+        var fnAufKl = n === 3 && fnAufSeit >= 0 && fnAufSeit < 420 ? ' auf" style="--fn3-verz:-' + fnAufSeit + 'ms' : '';
         $('fin-board').innerHTML = '<div class="rw2-kopf fn2-kopf"><span class="rw2-titel">' + esc('Finisher · auf ' + g.ziel + ' Punkte · Runde ' + (st.runde + 1)) + '<span class="fn3-zt"> · Zahl ' + st.zahl + '</span></span>' +
           (fnOhne ? lzAdLageKnopf('rw2-ad-lage') : '') + '</div>' +
           '<div class="fn3-liste' + (n === 3 ? ' fn3-drei' : '') + '" style="--n:' + n + ';--fn3-spuren:' + fnSpuren + '">' + g.players.map(function (id) {
@@ -18688,7 +18709,7 @@
             return '<div class="pcard fn3-karte' + (fertig ? ' fertig' : istAkt ? ' active' : '') + '">' +
               '<div class="fn3-name"><b>' + esc(pname(id)) + '</b><div class="fin-pillen" role="img" aria-label="' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Finishes">' + pillen + '</div></div>' +
               '<div class="rest-zeile fn3-zahl"><span class="rest">' + (fertig ? HAKEN : st.rest[id]) + '</span></div>' +
-              (istAkt && !fertig ? '<div class="pfelder fn3-felder" id="fin-hint">' + fnKach.join('') + '</div>' : '') + '</div>';
+              (istAkt && !fertig ? '<div class="pfelder fn3-felder' + fnAufKl + '" id="fin-hint">' + fnKach.join('') + '</div>' : '') + '</div>';
           }).join('') + '</div>';
         $('fin-pad').innerHTML = fnOhne ? '' : lzAdLageKnopf('rw2-ad-lage') +
           '<div class="rw2-ad-scheibe">' + crScheibe(fnVis.filter(adSichtbar), fnZiel && !UI.finRollt ? [fnZiel.n] : GROSS_ZAHLEN.concat([25])) + '</div>';

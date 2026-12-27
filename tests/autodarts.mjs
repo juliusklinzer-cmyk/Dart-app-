@@ -672,14 +672,14 @@ try {
       const l = [...new Set(r.map((x) => Math.round(x.left)))], t = [...new Set(r.map((x) => Math.round(x.top)))];
       const flaeche = (r.reduce((a, x) => a + x.width * x.height, 0) + R(document.querySelector('#lz-spiel .lz-buehne')).width * R(document.querySelector('#lz-spiel .lz-buehne')).height) / (window.innerWidth * window.innerHeight);
       const a = document.querySelector('#lz-spiel .lz-buehne'), ar = R(a), ak = document.querySelector('#lz-spiel .lz-karte.aktiv');
-      const drin = [...a.querySelectorAll('.lz-b-name, .lz-b-rest, .lz-k-aufn, .lz-k-pfeile, .lz-pf')].every((e) => { const x = R(e); return x.left >= ar.left - 0.5 && x.right <= ar.right + 0.5 && x.top >= ar.top - 0.5 && x.bottom <= ar.bottom + 0.5; });
+      const drin = [...a.querySelectorAll('.lz-b-name, .lz-b-rest, .lz-k-zeile, .lz-k-pfeile, .lz-pf')].every((e) => { const x = R(e); return x.left >= ar.left - 0.5 && x.right <= ar.right + 0.5 && x.top >= ar.top - 0.5 && x.bottom <= ar.bottom + 0.5; });
       return { screen: window.__dart.state().screen, n: k.length, spalten: l.length, zeilen: t.length, flaeche: Math.round(flaeche * 100), scheibe: document.querySelectorAll('#lz-spiel .g-scheibe').length,
         imBild: r.every((x) => x.left >= 0 && x.top >= 0 && x.right <= window.innerWidth + 0.5 && x.bottom <= window.innerHeight + 0.5), drin,
-        pfeile: [...a.querySelectorAll('.lz-k-pfeile .lz-pf b')].map((x) => x.textContent.trim()).join(' '), aufn: a.querySelector('.lz-k-aufn b').textContent.trim(), rest: a.querySelector('.lz-b-rest').textContent.trim(), restListe: ak.querySelector('.lz-rest').textContent.trim(),
+        pfeile: [...a.querySelectorAll('.lz-k-pfeile .lz-pf b')].map((x) => x.textContent.trim()).join(' '), aufn: a.querySelector('.lz-k-zeile .lz-neu.laeuft').textContent.trim(), wort: /Aufnahme/.test(a.textContent), rest: a.querySelector('.lz-b-rest').textContent.trim(), restListe: ak.querySelector('.lz-rest').textContent.trim(),
         andere: document.querySelectorAll('#lz-spiel .lz-karte .lz-k-pfeile').length, restPx: Math.round(R(a.querySelector('.lz-b-rest')).height), rechts: ar.left >= Math.max(...r.map((x) => x.right)) - 0.5,
         namen: k.map((x) => x.querySelector('.lz-k-name b').textContent.trim()).join(','), lage: document.querySelectorAll('#lz-spiel .lz-kopf button.lz-ad-lage').length, lagen: document.querySelectorAll('#lz-spiel button.lz-ad-lage').length }; });
     check('zu viert: links die Liste (vier Plätze untereinander), rechts die Bühne des Werfers, ohne Scheibe, das Autodarts-Feld einmal im Kopf, alles im Bild', vier.screen === 'game' && vier.n === 4 && vier.spalten === 1 && vier.zeilen === 4 && vier.rechts && vier.scheibe === 0 && vier.lage === 1 && vier.lagen === 1 && vier.imBild && vier.drin && vier.flaeche >= 75, JSON.stringify(vier));
-    check('…Würfe, Summe und Rest stehen auf der Bühne (T20 19 –, 79, 422), die Liste zeigt nur Name und Rest', vier.pfeile === 'T20 19 –' && vier.aufn === '79' && vier.rest === '422' && vier.restListe === '422' && vier.andere === 0 && vier.restPx >= 150, JSON.stringify(vier));
+    check('…Würfe, Summe und Rest stehen auf der Bühne (T20 19 –, 79, 422), die Liste zeigt nur Name und Rest', vier.pfeile === 'T20 19 –' && vier.aufn === '79' && !vier.wort && vier.rest === '422' && vier.restListe === '422' && vier.andere === 0 && vier.restPx >= 150, JSON.stringify(vier));
     const plaetze = vier.namen;
 
     /* Julius 27.12., zweite Runde: die Karte am Wurf ist groesser, beim Wechsel gleiten die Spuren,
@@ -929,6 +929,28 @@ try {
           kopf: b.querySelectorAll('.lz-kopf button.lz-ad-lage').length, lagen: b.querySelectorAll('button.lz-ad-lage').length, restPx: Math.round(b.querySelector('.lz-karte.aktiv .lz-rest').getBoundingClientRect().height),
           imBild: r.every((x) => x.left >= 0 && x.top >= 0 && x.right <= innerWidth + 0.5 && x.bottom <= innerHeight + 0.5) }; });
       check('X01 zu zweit: keine Scheibe, zwei Boxen nebeneinander, je drei Kacheln unter dem Rest (beim Werfer T20), Autodarts-Feld einmal im Kopf', zwei.adk && zwei.scheibe === 0 && zwei.n === 2 && zwei.neben && zwei.kacheln === '3,3' && zwei.erste === 'T20' && zwei.wartet === 1 && zwei.kopf === 1 && zwei.lagen === 1 && zwei.restPx >= 150 && zwei.imBild && (await chips()) === 0, JSON.stringify(zwei));
+      /* Zweite Runde (Julius 27.12.): oben Schnitt und Darts, statt "Aufnahme 60" die Reihe der Aufnahmen, die laufende vorn. */
+      const reihe = () => page.evaluate(() => [...document.querySelectorAll('#lz-spiel .lz-karte')].map((k) => { const n = k.querySelector('.lz-k-zeile .lz-auf .lz-neu'), al = [...k.querySelectorAll('.lz-k-zeile .lz-auf .lz-alt span:not(.lz-geist)')], h = k.querySelector('.lz-ad-halt'), kr = k.getBoundingClientRect(), nm = k.querySelector('.lz-k-name').getBoundingClientRect(), w = k.querySelector('.lz-k-werte'), wr = w && w.getBoundingClientRect(), p = k.querySelector('.lz-k-pfeile').getBoundingClientRect();
+        return { a: k.classList.contains('aktiv'), neu: n ? n.textContent.trim() : '', lauf: !!n && n.classList.contains('laeuft'), neuPx: n ? Math.round(parseFloat(getComputedStyle(n).fontSize)) : 0, altPx: al[0] ? Math.round(parseFloat(getComputedStyle(al[0]).fontSize)) : 0, alt: al.map((s) => s.textContent.trim()).join(' '),
+          ueber: !!n && n.getBoundingClientRect().bottom <= p.top + 1, wort: /Aufnahme/.test(k.textContent), werte: [...k.querySelectorAll('.lz-k-werte .lz-wert')].map((x) => x.querySelector('span').textContent.trim() + '=' + x.querySelector('b').textContent.trim()).join('|'),
+          oben: !!wr && wr.top < nm.bottom && wr.right <= kr.right && wr.left >= nm.left, halt: h ? h.textContent.trim() : '', haltZahl: h && h.querySelector('b') ? getComputedStyle(h.querySelector('b')).display : '' }; }));
+      let rz = await reihe();
+      check('X01 zu zweit: oben neben dem Namen Leg-Schnitt und Darts (180,0 und 1), kein Wort „Aufnahme“, die laufende Aufnahme (60) steht groß über den Kacheln', rz[0].a && /Leg-Schnitt=180,0\|Darts=1$/.test(rz[0].werte) && /Darts=0$/.test(rz[1].werte) && rz[0].oben && rz[1].oben && !rz[0].wort && !rz[1].wort && rz[0].lauf && rz[0].neu === '60' && rz[0].ueber && rz[0].neuPx >= 40, JSON.stringify(rz));
+      await wirf('S20');
+      rz = await reihe();
+      check('…sie zählt mit dem nächsten Dart hoch (80, Darts 2)', rz[0].neu === '80' && /Darts=2$/.test(rz[0].werte), JSON.stringify(rz[0]));
+      await wirf('S20'); await warte(150);
+      rz = await reihe();
+      check('…steht die Aufnahme bis zum Ziehen: 100 vorn, daneben nur „Pfeile ziehen“ und „Weiter“ (die Summe nicht doppelt)', rz[0].neu === '100' && /Pfeile ziehen/.test(rz[0].halt) && rz[0].haltZahl === 'none', JSON.stringify(rz[0]));
+      await ziehe(); await warte(150);
+      await wirf('S5'); await warte(150);
+      rz = await reihe();
+      check('…nach dem Ziehen zeigt die Box des Ersten seine 100, beim Zweiten läuft die 5', !rz[0].a && rz[0].neu === '100' && !rz[0].lauf && rz[1].a && rz[1].lauf && rz[1].neu === '5', JSON.stringify(rz));
+      await wirf('S5'); await wirf('S5'); await ziehe(); await warte(150);
+      await wirf('S1'); await warte(150);
+      rz = await reihe();
+      check('…in der zweiten Aufnahme steht die laufende (1) vorn größer, die vorige (100) kleiner dahinter', rz[0].a && rz[0].neu === '1' && rz[0].alt === '100' && rz[0].neuPx > rz[0].altPx && rz[0].altPx >= 18, JSON.stringify(rz[0]));
+      await wirf('S1'); await wirf('S1');
       await ziehe();
       /* X01 zu dritt: Scheibe bleibt, die Karten untereinander auf hoechstens der halben Breite. */
       await starte('quick', 3);
@@ -938,15 +960,31 @@ try {
           aktGross: r[0].height >= r[1].height * 1.25, kacheln: b.querySelectorAll('.lz-karte.aktiv .lz-k-pfeile .lz-pf').length, andere: b.querySelectorAll('.lz-karte:not(.aktiv) .lz-k-pfeile').length, unten: b.querySelectorAll('.lz-ad-pfeile, [data-action="ad-reset"], [data-action="ad-korrigieren"]').length,
           scheibePx: Math.round(Math.min(s.width, s.height)), lagen: b.querySelectorAll('button.lz-ad-lage').length, ueber: b.querySelectorAll('.lz-adk-brett button.lz-ad-lage').length }; });
       check('X01 zu dritt: Scheibe rechts (mindestens 500 px), drei Karten untereinander auf der halben Breite, Kacheln nur beim Werfer, nichts unter der Scheibe', drei.brett && drei.scheiben === 1 && drei.unter && drei.halb && drei.aktGross && drei.kacheln === 3 && drei.andere === 0 && drei.unten === 0 && drei.scheibePx >= 500 && drei.lagen === 1 && drei.ueber === 1, JSON.stringify(drei));
+      /* Zweite Runde: der Rest steht bei allen rechts an derselben Stelle und springt beim Wechsel nicht nach links. */
+      const reste = () => page.evaluate(() => [...document.querySelectorAll('#lz-spiel .lz-karte')].map((k) => { const kr = k.getBoundingClientRect(), r = k.querySelector('.lz-rest').getBoundingClientRect(), p = k.querySelector('.lz-k-pfeile'), pr = p && p.getBoundingClientRect(), n = k.querySelector('.lz-k-zeile .lz-neu');
+        return { a: k.classList.contains('aktiv'), rechts: Math.round(kr.right - r.right), oben: Math.round(r.top + r.height / 2 - kr.top), links: Math.round(r.left - kr.left), breit: Math.round(kr.width), h: Math.round(r.height), unter: pr ? pr.top >= r.bottom - 1 : null, neu: n ? n.textContent.trim() : '', wort: /Aufnahme/.test(k.textContent) }; }));
+      const gleich = (x) => x.every((k) => Math.abs(k.rechts - x[0].rechts) <= 3 && k.links > k.breit * 0.4) && Math.max(...x.map((k) => k.oben)) - Math.min(...x.map((k) => k.oben)) <= 40;
+      let r3 = await reste();
+      check('X01 zu dritt: der Rest steht bei allen drei Karten rechts an derselben Stelle (beim Werfer höchstens größer), die Kacheln darunter, die laufende Aufnahme (60) darüber, kein Wort „Aufnahme“', r3[0].a && gleich(r3) && r3[0].unter === true && r3[0].h >= r3[1].h && r3[0].neu === '60' && r3.every((k) => !k.wort), JSON.stringify(r3));
+      await wirf('S20'); await wirf('S20'); await ziehe(); await warte(900);
+      await wirf('S20'); await warte(150);
+      r3 = await reste();
+      check('…nach dem Spielerwechsel genauso: der Zweite ist am Wurf, kein Rest ist nach links gesprungen', r3[1].a && !r3[0].a && gleich(r3) && r3[1].unter === true && r3[1].neu === '20', JSON.stringify(r3));
+      await wirf('S1'); await wirf('S1');
       await ziehe();
-      /* Cricket zu viert: keine Scheibe, vier feste Spalten, die Aufnahme im Kopf-Feld des Werfers. */
+      /* Cricket zu viert: keine Scheibe, vier feste Spalten; oben Name und beim Werfer die Aufnahme, die Punkte unter Bull. */
       await starte('cricket', 4);
       await wirf('T20');
       const ck4 = await page.evaluate(() => { const g = document.getElementById('cricket-grid'), k = [...g.querySelectorAll('.cr-card')], a = g.querySelector('.cr-card.act'), ar = a.getBoundingClientRect();
         const auf = [...a.querySelectorAll('.ck-k-auf .ck-slot')];
         return { ohne: g.classList.contains('ad-ohne-brett'), scheibe: g.querySelectorAll('.ck-ad-scheibe, .g-scheibe').length, karten: k.length, auf: auf.length, erste: auf[0] ? auf[0].textContent.trim() : '', drin: auf.every((e) => { const x = e.getBoundingClientRect(); return x.left >= ar.left - 0.5 && x.right <= ar.right + 0.5 && x.bottom <= ar.bottom + 0.5; }),
-          lagen: document.querySelectorAll('#screen-cricket button.lz-ad-lage').length, marke: g.querySelectorAll('.cr-mark.m3').length }; });
-      check('Cricket zu viert: keine Scheibe, vier Spalten, die Aufnahme (T20) steht im Kopf-Feld des Werfers, ein Autodarts-Feld', ck4.ohne && ck4.scheibe === 0 && ck4.karten === 4 && ck4.auf === 3 && /20/.test(ck4.erste) && ck4.drin && ck4.lagen === 1 && ck4.marke === 1 && (await chips()) === 0, JSON.stringify(ck4));
+          lagen: document.querySelectorAll('#screen-cricket button.lz-ad-lage').length, marke: g.querySelectorAll('.cr-mark.m3').length,
+          unterName: auf.length ? auf[0].getBoundingClientRect().top >= a.querySelector('.pblock').getBoundingClientRect().bottom - 1 : false, aufH: auf.length ? Math.round(auf[0].getBoundingClientRect().height) : 0,
+          ptsOben: [...g.querySelectorAll('.cr-card .ck-pts-gross')].filter((e) => e.getBoundingClientRect().height > 0).length,
+          pkt: (() => { const p = [...g.querySelectorAll('.ck-pkt')].map((e) => e.getBoundingClientRect()), bull = [...g.querySelectorAll('.cr-num')].pop().getBoundingClientRect(), ks = k.map((e) => e.getBoundingClientRect());
+            return { n: p.filter((x) => x.height > 0).length, unterBull: p.every((x) => x.top >= bull.bottom - 1), spalte: p.every((x, i) => Math.abs(x.left - ks[i].left) < 2), px: Math.round(parseFloat(getComputedStyle(g.querySelector('.ck-pkt')).fontSize)), imBild: p.every((x) => x.bottom <= innerHeight + 0.5) }; })() }; });
+      check('Cricket zu viert: keine Scheibe, vier Spalten, ein Autodarts-Feld; oben nur Name und MPR, beim Werfer darunter die drei Kästchen der Aufnahme (T20, mindestens 44 px hoch)', ck4.ohne && ck4.scheibe === 0 && ck4.karten === 4 && ck4.auf === 3 && /20/.test(ck4.erste) && ck4.drin && ck4.unterName && ck4.aufH >= 44 && ck4.ptsOben === 0 && ck4.lagen === 1 && ck4.marke === 1 && (await chips()) === 0, JSON.stringify(ck4));
+      check('…die Punkte stehen groß in einer eigenen Zeile unter Bull, je Spieler in seiner Spalte', ck4.pkt.n === 4 && ck4.pkt.unterBull && ck4.pkt.spalte && ck4.pkt.px >= 38 && ck4.pkt.imBild, JSON.stringify(ck4.pkt));
       await wirf('S1'); await wirf('S1'); await ziehe();
       const ck4b = await page.evaluate(() => { const g = document.getElementById('cricket-grid'), k = [...g.querySelectorAll('.cr-card')]; return { akt: k.findIndex((x) => x.classList.contains('act')), namen: k.map((x) => x.querySelector('.pname').textContent.trim()).join(',') }; });
       check('…nach der Aufnahme ist der Zweite am Wurf, die Spalten bleiben an ihrem Platz', ck4b.akt === 1 && ck4b.namen === 'Anna,Bernd,Carla,Dieter', JSON.stringify(ck4b));
@@ -956,6 +994,16 @@ try {
         return { karten: q('.rw3-karte'), alt: q('.rw2-werte') + q('.rtw-kz') + q('.rw2-unten'), marken: q('.rw3-marke'), kacheln: q('.rw3-karte.act .rw3-pfeile .rw2-pfeil'), andere: q('.rw3-karte:not(.act) .rw3-pfeile'), unten: q('#rtw-pad .rw2-pfeile') + q('.rw2-ad-fuss'),
           klein: [...s.querySelectorAll('.rw3-name small')].map((e) => e.textContent.trim()).join('|'), scheibePx: Math.round(Math.min(b.width, b.height)), zielPx: Math.round(s.querySelector('.rw3-karte.act .rw3-ziel').getBoundingClientRect().height) }; });
       check('RTW zu dritt: je Spieler Name, „Treffer je Runde“ und die Zahl groß, keine Station/Darts/Treffer und keine Kennzahlen, drei Punkte auf der Scheibe (mindestens 500 px), Kacheln beim Werfer', rw.karten === 3 && rw.alt === 0 && rw.marken === 3 && rw.kacheln === 3 && rw.andere === 0 && rw.unten === 0 && /^Treffer je Runde/.test(rw.klein) && rw.scheibePx >= 500 && rw.zielPx >= 80 && (await chips()) === 0, JSON.stringify(rw));
+      /* Finisher zu dritt (zweite Runde): die Zahl bleibt bei allen rechts, die Kacheln klappen darunter auf. */
+      await starte('finisher', 3);
+      const fn3 = () => page.evaluate(() => [...document.querySelectorAll('#fin-board .fn3-karte')].map((k) => { const kr = k.getBoundingClientRect(), r = k.querySelector('.rest').getBoundingClientRect(), f = k.querySelector('.fn3-felder'), fr = f && f.getBoundingClientRect();
+        return { a: k.classList.contains('active'), rechts: Math.round(kr.right - r.right), links: Math.round(r.left - kr.left), breit: Math.round(kr.width), oben: Math.round(r.top + r.height / 2 - kr.top), unter: fr ? fr.top >= r.top + r.height * 0.8 && fr.bottom <= kr.bottom + 0.5 && fr.height >= 44 : null, ueberlappt: fr ? Math.round(r.bottom - fr.top) : 0 }; }));
+      const fnGleich = (x) => x.length === 3 && x.every((k) => Math.abs(k.rechts - x[0].rechts) <= 3 && k.links > k.breit * 0.4) && Math.max(...x.map((k) => k.oben)) - Math.min(...x.map((k) => k.oben)) <= 40;
+      let f3 = await fn3();
+      check('Finisher zu dritt: die Zahl steht bei allen drei Karten rechts an derselben Stelle, beim Werfer die Kacheln darunter', f3[0].a && fnGleich(f3) && f3[0].unter === true, JSON.stringify(f3));
+      await wirf('S1'); await wirf('S1'); await wirf('S1'); await ziehe(); await warte(600);
+      f3 = await fn3();
+      check('…nach dem Spielerwechsel genauso: der Zweite ist am Wurf, die Zahl ist nicht nach links gesprungen', f3[1].a && !f3[0].a && fnGleich(f3) && f3[1].unter === true, JSON.stringify(f3));
       /* Finisher allein: Wuerfe in den Kacheln, die neue Zahl bleibt beim Wuerfeln verdeckt. */
       await starte('finisher', 1);
       await wirf('S8'); await warte(150);
