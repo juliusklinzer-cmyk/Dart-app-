@@ -2721,17 +2721,13 @@ check('Punkte ist aktiv', await padIst('total'));
 /* Die Sechzig ruft den Loewen - im normalen Spiel, nicht in der Liga. */
 await typeScore(60);
 await page.waitForTimeout(100);
-check('die Sechzig ruft den Loewen', (await page.locator('.feier .feier-logo').count()) === 1 &&
-  (await text('.feier')).includes('SECHZIG'));
+check('die Sechzig ruft den Loewen, ohne Schrift darunter', (await page.locator('#feier .loewe.haupt').count()) === 1 &&
+  (await text('#feier')).trim() === '');
 check('die Sechzig liegt unter der Dialog-Ebene', await page.evaluate(() => {
   const f = document.getElementById('feier');
-  return f.classList.contains('sechzig') && parseInt(getComputedStyle(f).zIndex, 10) < 50;
+  return f.classList.contains('e60') && parseInt(getComputedStyle(f).zIndex, 10) < 50;
 }));
-await page.evaluate(() => {
-  const f = document.getElementById('feier');
-  f.classList.remove('an', 'sechzig');
-  f.innerHTML = '';
-});
+await page.evaluate(() => window.Effekte.aus());
 /* Eine vom Liga-Abend uebrig gebliebene Board-Einstellung startet das
    Schnelle Spiel NICHT automatisch in der Riesenanzeige - und ein Wechsel
    zwischen Punkte und Einzel-Darts loescht sie auch nicht. */
@@ -2926,9 +2922,7 @@ await page.evaluate(() => {
   S.lineup = D.activeProfiles().slice(0, 4).map((p) => p.id);
   /* Der Solo-Sechziger hat den Loewen gerufen - Buehne freimachen, damit
      der "keine Feier im Ligaspiel"-Check gleich nicht die alte Feier sieht. */
-  const f = document.getElementById('feier');
-  f.classList.remove('an', 'sechzig');
-  f.innerHTML = '';
+  window.Effekte.aus();
   D.setScreen('setup');
 });
 
@@ -3661,6 +3655,118 @@ check('alte Spiele ohne Reihe laufen 1 bis 20', await page.evaluate(() => {
 await page.evaluate(() => { const D = window.__dart; D.state().game = null; D.setScreen('setup'); });
 });
 
+/* Wurf-Effekte (Julius 27.12.): welche Zahl was ausloest, On Fire ab 9 Darts
+   mit Leg-Schnitt ueber 80, Bust-Stempel nur im Zahlenfeld. */
+await gruppe('Wurf-Effekte: Zahlen, On Fire, Bust-Stempel, hohes Finish', async () => {
+const kiste = () => page.evaluate(() => document.getElementById('feier').className);
+const los = async (n) => {
+  await page.evaluate((anz) => {
+    const D = window.__dart, S = D.state();
+    window.Effekte.aus();
+    S.game = null; S.mode = 'quick'; S.settings.start = 501; S.settings.quickLegs = 2; S.settings.feiern = 1;
+    S.lineup = D.activeProfiles().slice(0, anz).map((p) => p.id);
+    D.setScreen('setup');
+  }, n || 2);
+  await page.locator('[data-action="start-game"]').click();
+  if (await page.locator('#bulloff-buttons button').count()) await page.locator('#bulloff-buttons button').first().click();
+  await modus('total');
+};
+check('jede Zahl hat ihren Effekt, der Alltag keinen', await page.evaluate(() => {
+  const w = window.Effekte.welche, soll = { 3: 3, 26: 26, 60: 60, 67: 67, 69: 69, 110: 110, 111: 111, 112: 112, 120: 120, 140: 140, 180: 180,
+    0: 0, 1: 0, 42: 0, 45: 0, 100: 0, 121: 0, 139: 0 };
+  return Object.keys(soll).every((z) => (w(+z, false) || 0) === soll[z]);
+}));
+check('171 und eine geworfene 170 jubeln nur, die 170 als Finish ist Big Fish; mit 3 oder 26 ausgemacht bleibt es still',
+  await page.evaluate(() => { const w = window.Effekte.welche; return w(170, false) === 140 && w(171, false) === 140 && w(170, true) === 170 && !w(26, true) && !w(3, true); }));
+await los();
+/* Shanghai: getippt zaehlt jede 120, mit bekannten Darts nur S20 + D20 + T20. */
+await typeScore(120);
+check('getippte 120: Shanghai', (await kiste()).includes('e120'), await kiste());
+await page.evaluate(() => window.Effekte.aus());
+await modus('darts');
+await dart('T20'); await dart('T20'); await page.evaluate(() => window.__dart.spielDart(1, 0, null));
+check('T20 T20 daneben ist auch 120, aber kein Shanghai', !(await kiste()).includes('an'), await kiste());
+await dart('D20'); await dart('S20'); await dart('T20');
+check('D20 S20 T20 in einer Aufnahme schon', (await kiste()).includes('e120'), await kiste());
+await page.evaluate(() => window.__dart.action('undo', null));
+check('Zuruecknehmen beendet den Effekt', !(await kiste()).includes('an'));
+/* Stockt das Bild, endet der Effekt trotzdem nach der Uhr: sonst schluckte er
+   unsichtbar den naechsten Tipp. */
+check('ein Effekt endet auch, wenn der Browser keine Bilder mehr zeichnet', await page.evaluate(async () => {
+  const echt = window.requestAnimationFrame;
+  window.requestAnimationFrame = () => 0;
+  window.Effekte.zeige(26, false);
+  await new Promise((r) => setTimeout(r, 3500));
+  window.requestAnimationFrame = echt;
+  return !window.Effekte.laeuft();
+}));
+
+/* Die 180 ruft der Effekt, der Score-Ansager schweigt - auch von Hand gebucht. */
+await los();
+check('getippte 180 mit Autodarts: der Ansager schweigt, eine 100 sagt er an', await page.evaluate(() => {
+  if (!window.DartAnsager) return true;   // im Einzeldatei-Buendel gibt es keinen Ansager
+  const D = window.__dart, A = window.DartAnsager, ad = window.DartAutodarts, S = D.state(), gesagt = [], echt = { sage: A.sage, an: ad && ad.an, ton: S.settings.ton };
+  if (!ad) window.DartAutodarts = {};
+  window.DartAutodarts.an = () => true; S.settings.ton = 1; A.sage = (w) => gesagt.push(w);
+  D.ui().input = '180'; D.submitTotal(); D.ui().input = '100'; D.submitTotal();
+  A.sage = echt.sage; S.settings.ton = echt.ton; if (ad) ad.an = echt.an; else delete window.DartAutodarts;
+  return !gesagt.includes('180') && gesagt.includes('100') ? true : (console.log(JSON.stringify(gesagt)), false);
+}));
+/* Bust-Stempel */
+await los();
+await typeScore(0);
+check('0 im Zahlenfeld: der Stempel sitzt auf der Karte des Werfers', await page.evaluate(() => {
+  const k = document.querySelectorAll('#lz-spiel .lz-karte');
+  return !!k[0].querySelector('.stempel') && !k[1].querySelector('.stempel') && document.querySelectorAll('.stempel').length === 1;
+}));
+await page.locator('#lz-spiel .lz-tasten button[data-key="4"]').click();
+check('er bleibt beim Weitertippen stehen, ein einziger', (await page.locator('.stempel').count()) === 1);
+check('und verschwindet von selbst', await page.waitForFunction(() => !document.querySelector('.stempel'), null, { timeout: 3000 }).then(() => true, () => false));
+await page.evaluate(() => { window.__dart.ui().input = ''; window.__dart.render(); });
+await modus('turnier');
+await page.keyboard.type('0'); await page.keyboard.press('Enter');
+check('in der Tastatur-Ansicht gibt es keinen Stempel', await page.evaluate(() => {
+  const D = window.__dart, l = D.activeLeg(D.currentMatch());
+  return l.visits.length === 2 && !document.querySelector('.stempel');
+}));
+await modus('total');
+
+/* On Fire. Ohne WebGL (Testbrowser je nach Rechner) setzt feuer.js die
+   Klasse sofort, mit WebGL nach dem grossen Effekt - beides hier in Ordnung. */
+const brennt = () => page.evaluate(() => { const k = document.querySelector('#lz-spiel .lz-karte'); return !!k && k.classList.contains('brennt'); });
+const brenntBald = () => page.waitForFunction(() => { const k = document.querySelector('#lz-spiel .lz-karte'); return !!k && k.classList.contains('brennt'); }, null, { timeout: 5000 }).then(() => true, () => false);
+await los();
+await typeScore(100); await typeScore(20); await typeScore(100); await typeScore(20);
+await page.waitForTimeout(300);
+check('Schnitt 100 nach 6 Darts: es brennt noch nicht', !(await brennt()));
+await typeScore(85); await typeScore(20);
+check('ab 9 Darts mit Schnitt ueber 80 brennt die Karte', await brenntBald());
+check('die des Gegners nicht', await page.evaluate(() => !document.querySelectorAll('#lz-spiel .lz-karte')[1].classList.contains('brennt')));
+await page.evaluate(() => { window.__dart.action('undo', null); window.__dart.action('undo', null); });
+check('mit der zurueckgenommenen Aufnahme geht das Feuer aus', !(await brennt()));
+await page.evaluate(() => { const S = window.__dart.state(); S.settings.feiern = 0; });
+await typeScore(85); await typeScore(20);
+await page.waitForTimeout(300);
+check('Effekte ausgeschaltet: kein Feuer', !(await brennt()));
+
+/* Hohes Finish: der Effekt laeuft ueber dem Dialog, der erste Tipp beendet nur ihn. */
+await los();
+await typeScore(140); await typeScore(20); await typeScore(140); await typeScore(20);
+await typeScore(51); await typeScore(20);                 // Rest 170
+await page.evaluate(() => window.Effekte.aus());
+await modus('total');
+await typeScore(170); await coDarts();
+check('170 ausgemacht: Big Fish, ueber dem Dialog', await page.evaluate(() => {
+  const f = document.getElementById('feier');
+  return f.classList.contains('e170') && f.classList.contains('davor') && parseInt(getComputedStyle(f).zIndex, 10) > 50;
+}), await kiste());
+const standVor = await page.evaluate(() => { const D = window.__dart; return D.state().screen + '|' + JSON.stringify(D.ui().overlay); });
+await page.mouse.click(195, 420);
+check('der erste Tipp beendet nur den Effekt', !(await kiste()).includes('an') &&
+  (await page.evaluate(() => { const D = window.__dart; return D.state().screen + '|' + JSON.stringify(D.ui().overlay); })) === standVor);
+await page.evaluate(() => { const D = window.__dart; D.ui().overlay = null; D.state().game = null; D.setScreen('setup'); });
+});
+
 await gruppe('180: die Feier', async () => {
 /* In den Gruppen davor faellt auch schon mal eine 180 – erst abwarten, bis
    die Buehne wieder frei ist, sonst prueft man die falsche Feier. */
@@ -3679,8 +3785,8 @@ await page.locator('[data-action="start-game"]').click();
 await bullOffGo();
 check('vor der 180 ist es still', !(await page.evaluate(() =>
   document.getElementById('feier').classList.contains('an'))));
-await typeScore(140);
-check('140 ist keine Feier wert', !(await page.evaluate(() =>
+await typeScore(100);
+check('100 ist keine Feier wert', !(await page.evaluate(() =>
   document.getElementById('feier').classList.contains('an'))));
 await typeScore(180);   // der zweite Spieler
 /* Der Neustart der Feier gönnt sich eine Frame-Pause (Safari-Fix) –
@@ -3688,18 +3794,12 @@ await typeScore(180);   // der zweite Spieler
 check('die Feier läuft', await page.waitForFunction(() => document.getElementById('feier').classList.contains('an'),
   null, { timeout: 2000 }).then(() => true, () => false));
 feierText = await text('#feier');
-check('die 180 steht gross da', feierText.includes('180'));
-/* Die Anzeige schreibt den Namen gross (text-transform), im Profil steht er
-   normal – also ohne Ruecksicht auf die Schreibweise vergleichen. */
-werferName = await page.evaluate((id) =>
-  window.__dart.state().profiles.find((p) => p.id === id).name,
-  await page.evaluate(() => window.__dart.currentMatch().p[1]));
-check('mit dem Namen des Werfers',
-  feierText.toLowerCase().includes(werferName.toLowerCase()),
-  feierText.replace(/\s+/g, ' ') + ' | gesucht: ' + werferName);
-check('und einer Gratulation', feierText.toLowerCase().includes('gratuliere'));
-check('Konfetti fliegt', (await page.locator('#feier .feier-konfetti i').count()) > 40);
-check('Laserstrahlen auch', (await page.locator('#feier .feier-strahlen i').count()) === 8);
+check('die 180 steht gross da', feierText.replace(/\s/g, '') === '180', feierText);
+check('das Publikum hält die 180-Schilder hoch', (await page.locator('#feier .schilder').count()) === 1);
+check('der Effekt ruft die 180 selbst aus, sonst nichts', await page.evaluate(() => {
+  const E = window.Effekte, ton = E.ton; E.ton = true;
+  const r = E.spricht(180) && !E.spricht(140); E.ton = ton; return r;
+}));
 /*
  * Der wichtigste Test von allen: die Feier legt sich ueber den ganzen
  * Bildschirm, darf aber keinen einzigen Tipp schlucken. Wer sofort
@@ -3713,8 +3813,8 @@ vorWurf = await page.evaluate(() => window.__dart.activeLeg(window.__dart.curren
 await typeScore(60);
 check('und man kann waehrenddessen weiterschreiben',
   (await page.evaluate(() => window.__dart.activeLeg(window.__dart.currentMatch()).visits.length)) === vorWurf + 1);
-/* Hoechstens fuenf Sekunden – danach ist wieder Ruhe. */
-check('nach spaetestens fuenf Sekunden ist Schluss', await page.waitForFunction(() => !document.getElementById('feier').classList.contains('an'),
+/* Hoechstens sechs Sekunden – danach ist wieder Ruhe. */
+check('nach spaetestens sechs Sekunden ist Schluss', await page.waitForFunction(() => !document.getElementById('feier').classList.contains('an'),
   null, { timeout: 6000 }).then(() => true, () => false));
 check('und der Bildschirm ist wieder leer',
   (await page.evaluate(() => document.getElementById('feier').innerHTML)) === '');
@@ -6420,13 +6520,13 @@ await page.evaluate(() => {
   D.liveUebernehmen({ id: S.game.id, seq: 5, state: fremd, geaendertVon: 'u_fremd', geaendertVonName: 'Tobi' });
   D.render();
 });
-check('die 180 des anderen wird auch hier gefeiert', (await text('#feier')).includes('180'));
+check('die 180 des anderen wird auch hier gefeiert', await page.evaluate(() => document.getElementById('feier').classList.contains('e180')));
 
 /* Zwei Aufnahmen zwischen zwei Abfragen: die 60 steckt nicht in der
    allerletzten, wird aber trotzdem gefeiert (positionsweiser Vergleich). */
 await page.evaluate(() => {
   const D = window.__dart, S = D.state();
-  document.getElementById('feier').innerHTML = '';
+  window.Effekte.aus();
   const fremd = JSON.parse(JSON.stringify(S.game));
   delete fremd.online;
   const leg = fremd.legs[fremd.legs.length - 1];
@@ -6437,7 +6537,7 @@ await page.evaluate(() => {
   D.liveUebernehmen({ id: S.game.id, seq: 6, state: fremd, geaendertVon: 'u_fremd', geaendertVonName: 'Tobi' });
   D.render();
 });
-check('eine 60 vor der letzten Aufnahme wird auch gefeiert', (await text('#feier')).includes('SECHZIG'));
+check('eine 60 vor der letzten Aufnahme wird auch gefeiert', (await page.evaluate(() => document.getElementById('feier').classList.contains('e60'))));
 
 /* Konflikt, bei dem der andere genau dieselbe Aufnahme eingetragen hat:
    kein "bitte nochmal eintragen" (das waere eine Doppelbuchung). */
@@ -6514,7 +6614,7 @@ await page.evaluate(() => {
   leg.visits.push({ p, s: 45, d: 3, b: false, c: false, o: 0 });
   leg.visits.push({ p: S.game.p.find((x) => x !== p), s: 60, d: 3, b: false, c: false, o: 0 });
   D.save();
-  document.getElementById('feier').innerHTML = '';
+  window.Effekte.aus();
   const fremd = JSON.parse(JSON.stringify(S.game));
   delete fremd.online;
   const fl = fremd.legs[fremd.legs.length - 1];
@@ -6522,7 +6622,7 @@ await page.evaluate(() => {
   D.liveUebernehmen({ id: S.game.id, seq: 9.7, state: fremd, geaendertVon: 'u_fremd', geaendertVonName: 'Tobi' });
   D.render();
 });
-check('eine Korrektur weiter vorn feiert die spaetere 60 nicht nochmal', !(await text('#feier')).includes('SECHZIG'));
+check('eine Korrektur weiter vorn feiert die spaetere 60 nicht nochmal', !(await page.evaluate(() => document.getElementById('feier').classList.contains('e60'))));
 
 /* Spielende beim anderen ersetzt jeden offenen Dialog. */
 await page.evaluate(() => {
@@ -6779,7 +6879,7 @@ await gruppe('Ton & Feiern: Feiern lassen sich abschalten', async () => {
   await bullOffGo();
   await page.evaluate(() => { document.getElementById('feier').innerHTML = ''; });
   await typeScore(60);
-  check('mit Feiern aus bleibt die 60 ohne Loewe', !(await text('#feier')).includes('SECHZIG'));
+  check('mit Feiern aus bleibt die 60 ohne Loewe', !(await page.evaluate(() => document.getElementById('feier').classList.contains('e60'))));
   await page.evaluate(() => {
     const D = window.__dart, S = D.state();
     S.settings.feiern = 1; S.game = null; D.save(); D.setScreen('setup');

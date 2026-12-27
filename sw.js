@@ -6,12 +6,13 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v332';
+var CACHE = 'dart-turnier-v333';
 var ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './css/wm.css',
+  './css/effekte.css',
   './js/liga-sdm.js',
   './js/liga-daten.js',
   './js/app.js',
@@ -19,6 +20,9 @@ var ASSETS = [
   './js/checkout-engine.js',
   './js/checkout-worker.js',
   './js/sound.js',
+  './js/klang.js',
+  './js/effekte.js',
+  './js/feuer.js',
   './js/ansager.js',
   './js/qr.js',
   './js/auth.js',
@@ -34,6 +38,17 @@ var ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/blink180.webp',
   './icons/1860.webp',
+  './icons/effekt-hand.webp',
+  './icons/effekt-marlin.webp',
+  './icons/effekt-tomate.webp',
+  './icons/effekt-klatscher.webp',
+  './icons/effekt-gesicht1.webp',
+  './icons/effekt-gesicht2.webp',
+  './icons/effekt-gesicht3.webp',
+  './icons/effekt-heuballen.webp',
+  './icons/effekt-drache.webp',
+  './icons/effekt-publikum.webp',
+  './icons/effekt-schilder.webp',
   './icons/wm-logo.webp',
   './fonts/anton-400.woff2',
   './fonts/barlow-condensed-600.woff2',
