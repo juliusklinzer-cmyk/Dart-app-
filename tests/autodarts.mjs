@@ -877,6 +877,142 @@ try {
   }
   check('kein Fehler beim Korrigieren', errors.length === 0, errors.join(' | '));
 
+  /* ---------- Ausbullen mit Autodarts (DRT-167) ----------
+     Autodarts ist eingeschaltet und verbunden; das Board liefert wie
+     Autodarts Desktop Koordinaten (Abstand in mm = Wurzel(x²+y²) · 170). */
+  console.log('\nAusbullen mit Autodarts');
+  {
+    await ziehe();
+    desktopFormat = true;
+    const bp = page;
+    const boVorher = await bp.evaluate(() => { const S = window.__dart.state(); return JSON.parse(JSON.stringify({ game: S.game, mode: S.mode, lineup: S.lineup, profiles: S.profiles, settings: S.settings, screen: S.screen })); });
+    const NAMEN = ['Anna', 'Bernd', 'Carla', 'Dieter'];
+    const wirfMm = async (feld, mm) => { DESKTOP_POS[feld] = [mm / 170, 0]; await wirf(feld); };
+    const neuesSpiel = async (n) => {
+      await bp.evaluate(({ n, NAMEN }) => { const D = window.__dart, S = D.state(); S.game = null;
+        S.profiles = NAMEN.map((name, i) => ({ id: 'p_bo' + i, name, hue: i * 80 }));
+        S.lineup = S.profiles.slice(0, n).map((p) => p.id); S.settings.feiern = 0; S.settings.quickModus = 0; S.settings.quickLegs = 2; D.save(); D.setScreen('setup'); }, { n, NAMEN });
+      await bp.locator('[data-action="set-mode"][data-value="quick"]').click();
+      await bp.locator('[data-action="start-game"]').click();
+      await bp.waitForSelector('#screen-bulloff.active', { timeout: 4000 });
+      await warte(350);
+    };
+    const bild = () => bp.evaluate(() => { const D = window.__dart, S = D.state(), q = (s) => document.querySelector('#screen-bulloff ' + s), sicht = (e) => !!e && e.offsetWidth > 0 && e.offsetHeight > 0;
+      const karten = [...document.querySelectorAll('#bulloff-buttons .bo-a')].map((k) => ({ name: k.querySelector('.bo-name').textContent, wert: (k.querySelector('.bo-a-mm') || {}).textContent || '', leer: !!k.querySelector('.bo-a-mm.leer'), wirft: k.classList.contains('wirft'), platz: (k.querySelector('.bo-a-platz') || {}).textContent || '', tag: k.querySelector('.bo-tag').textContent, h: Math.round(k.getBoundingClientRect().height), b: Math.round(k.getBoundingClientRect().width) }));
+      return { screen: S.screen, auto: document.getElementById('screen-bulloff').classList.contains('bo-auto'), karten, wirft: (karten.filter((k) => k.wirft)[0] || {}).name || '',
+        ziehen: sicht(q('.bo-a-ziehen')) ? q('.bo-a-ziehen').textContent : '', lage: (q('.bo-a-lage') || {}).textContent || '', count: sicht(q('.bo-a-count')) ? q('.bo-a-count span').textContent : '', aendernH: q('.bo-a-aendern') ? Math.round(q('.bo-a-aendern').getBoundingClientRect().height) : 0,
+        sub: document.getElementById('bulloff-sub').textContent, chip: sicht(document.querySelector('.ad-chip')), reihe: (D.ui().bullReihe || []).map((id) => D.pname(id)),
+        start: (() => { const b = q('[data-action="start-order"]'); return b ? (b.disabled ? 'gesperrt' : b.textContent) : ''; })(), hand: document.querySelectorAll('#bulloff-buttons [data-action="pick-starter"]:not(.bo-a), #bulloff-buttons .bo-karte:not(.bo-a)').length }; });
+    const spiel = () => bp.evaluate(() => { const D = window.__dart, S = D.state(), m = D.currentMatch(), l = m && S.screen === 'game' ? D.activeLeg(m) : null;
+      return { screen: S.screen, p: m ? m.p.map((x) => D.pname(x)) : [], starter: m ? D.pname(m.starter) : '', amWurf: l ? ((ap) => D.pname(m.p.indexOf(ap) >= 0 ? ap : m.p[ap]))(D.activePlayer(l, m)) : '', darts: D.ui().darts.length, besuche: l ? l.visits.length : -1, bull: window.DartAutodarts.zustand().bull }; });
+    const imSpiel = (ms) => bp.waitForFunction(() => window.__dart.state().screen === 'game', null, { timeout: ms }).then(() => true, () => false);
+
+    /* Vier Spieler: Reihenfolge der Aufstellung, Ziehen nach drei Darts, Ergebnis, Countdown, Start. */
+    await neuesSpiel(4);
+    let b = await bild();
+    check('zu viert mit Autodarts: Karten zum Messen, der Erste der Aufstellung wirft, die Lage steht im Bildschirm („Autodarts bereit“), kein schwebendes Feld', b.auto && b.karten.length === 4 && b.wirft === 'Anna' && b.karten.every((k) => k.leer) && b.lage === 'Autodarts bereit' && !b.chip, JSON.stringify(b));
+    await wirfMm('S20', 40); await warte(500);
+    await wirfMm('S5', 12); await warte(700);
+    b = await bild();
+    check('jeder Dart gehört dem Nächsten: Anna 40 mm, Bernd 12 mm, Carla wirft', b.karten[0].wert === '40 mm' && b.karten[1].wert === '12 mm' && b.wirft === 'Carla' && !b.ziehen && b.screen === 'bulloff', JSON.stringify(b));
+    await wirfMm('S1', 70); await warte(700);
+    b = await bild();
+    check('nach drei Darts: deutlich „Pfeile ziehen“, Dieter ist der Nächste', /Pfeile ziehen/.test(b.ziehen) && /Dieter/.test(b.ziehen) && b.lage === 'Pfeile ziehen' && b.wirft === 'Dieter' && b.karten[2].wert === '70 mm' && b.karten[3].tag === 'erst Pfeile ziehen', JSON.stringify(b));
+    await ziehe(); await warte(200);
+    b = await bild();
+    check('nach dem Ziehen ist der Hinweis weg, Dieter wirft', !b.ziehen && b.wirft === 'Dieter' && b.karten[3].tag === 'wirft' && b.lage === 'Autodarts bereit', JSON.stringify(b));
+    const t0 = Date.now();
+    await wirfMm('S11', 25); await warte(300);
+    b = await bild();
+    check('alle haben geworfen: Karten nach Abstand (Bernd 12, Dieter 25, Anna 40, Carla 70) mit Platz, Namen und Abstand', b.karten.map((k) => k.platz + ' ' + k.name + ' ' + k.wert).join(', ') === '1 Bernd 12 mm, 2 Dieter 25 mm, 3 Anna 40 mm, 4 Carla 70 mm' && /Bernd/.test(b.sub), JSON.stringify(b));
+    check('unten läuft der Countdown „GAME ON in 3 …“ mit „Ändern“ (mindestens 44 px), noch kein Spiel', /^GAME ON in [23] …$/.test(b.count) && b.aendernH >= 44 && b.screen === 'bulloff', JSON.stringify({ c: b.count, h: b.aendernH, s: b.screen }));
+    const gestartet = await imSpiel(5000), dauer = Date.now() - t0;
+    let s = await spiel();
+    check('nach drei Sekunden startet das Spiel von selbst, die Reihenfolge steht im Spiel, Bernd ist am Wurf', gestartet && dauer >= 2800 && dauer < 4800 && s.p.join(' ') === 'Bernd Dieter Anna Carla' && s.starter === 'Bernd' && s.amWurf === 'Bernd', dauer + ' ' + JSON.stringify(s));
+    /* Dieters Pfeil steckt noch: ein weiterer Dart derselben Aufnahme zaehlt nicht ins Spiel. */
+    await wirf('T20'); await warte(200);
+    s = await spiel();
+    check('steckt ein Pfeil vom Ausbullen noch, wird kein Dart ins Spiel gebucht', s.darts === 0 && s.besuche === 0 && s.amWurf === 'Bernd', JSON.stringify(s));
+    await ziehe(); await warte(200);
+    s = await spiel();
+    check('…und das Ziehen dieser Pfeile füllt keine Aufnahme auf', s.darts === 0 && s.besuche === 0 && s.amWurf === 'Bernd' && s.bull === null, JSON.stringify(s));
+    await wirf('T20'); await warte(200);
+    s = await spiel();
+    check('erst nach dem Ziehen zählt das Spiel: T20 steht bei Bernd', s.darts === 1 && s.amWurf === 'Bernd' && s.besuche === 0, JSON.stringify(s));
+    await ziehe();
+
+    /* Gleichstand: nur die Betroffenen werfen noch einmal. "Ändern" haelt den Countdown an. */
+    await neuesSpiel(3);
+    await wirfMm('S2', 30); await wirfMm('S3', 30); await wirfMm('S4', 10); await warte(600);
+    b = await bild();
+    check('Gleichstand (Anna und Bernd je 30 mm): kein Ergebnis, nur die beiden werfen noch einmal, Carla hat ihren Platz', b.screen === 'bulloff' && !b.count && /Gleichstand: Anna und Bernd/.test(b.sub) && b.wirft === 'Anna' && b.karten[1].tag === 'wirft noch einmal' && b.karten[2].tag === 'geworfen' && /Pfeile ziehen/.test(b.ziehen), JSON.stringify(b));
+    await ziehe();
+    await wirfMm('S2', 50); await wirfMm('S3', 20); await warte(300);
+    b = await bild();
+    check('nach dem Stechen: Carla 10, Bernd 20, Anna 50', b.karten.map((k) => k.platz + ' ' + k.name + ' ' + k.wert).join(', ') === '1 Carla 10 mm, 2 Bernd 20 mm, 3 Anna 50 mm' && !!b.count, JSON.stringify(b));
+    await bp.locator('#bulloff-buttons .bo-a-aendern').click();
+    await warte(3600);
+    b = await bild();
+    check('„Ändern“ hält den Countdown an und zeigt das Antippen von Hand mit der gemessenen Reihenfolge', b.screen === 'bulloff' && !b.auto && b.reihe.join(' ') === 'Carla Bernd Anna' && /Carla beginnt/.test(b.start) && b.hand === 3, JSON.stringify(b));
+    await bp.locator('#bulloff-buttons [data-action="start-order"]').click(); await warte(200);
+    s = await spiel();
+    check('…Start von Hand übernimmt sie', s.screen === 'game' && s.p.join(' ') === 'Carla Bernd Anna' && s.amWurf === 'Carla', JSON.stringify(s));
+    await ziehe();
+
+    /* Daneben zaehlt als weitester Wurf; Loeschen nimmt den letzten Wurf zurueck; Enter startet sofort. */
+    await neuesSpiel(2);
+    await wirfMm('S7', 15); await warte(600);
+    await bp.keyboard.press('Backspace'); await warte(150);
+    b = await bild();
+    check('Löschen nimmt den letzten gemessenen Wurf zurück: Anna wirft wieder', b.auto && b.wirft === 'Anna' && b.karten[0].leer && b.screen === 'bulloff', JSON.stringify(b));
+    await wirf('Miss'); await warte(600);
+    b = await bild();
+    check('Fehlwurf neben die Scheibe: „daneben“', b.karten[0].wert === 'daneben' && b.wirft === 'Bernd', JSON.stringify(b));
+    await wirfMm('S8', 160); await warte(300);
+    b = await bild();
+    check('daneben zählt als weitester Wurf: Bernd (160 mm) vor Anna', b.karten.map((k) => k.platz + ' ' + k.name + ' ' + k.wert).join(', ') === '1 Bernd 160 mm, 2 Anna daneben' && !!b.count, JSON.stringify(b));
+    await bp.keyboard.press('Enter'); await warte(200);
+    s = await spiel();
+    check('zu zweit startet es über den Weg von „pick-starter“ (Enter sofort): Bernd wirft an', s.screen === 'game' && s.starter === 'Bernd' && s.amWurf === 'Bernd' && s.p.join(' ') === 'Bernd Anna', JSON.stringify(s));
+    await ziehe();
+
+    /* Antippen von Hand hat Vorrang. */
+    await neuesSpiel(3);
+    await wirfMm('S9', 30); await warte(600);
+    await bp.locator('#bulloff-buttons .bo-a[data-id="p_bo2"]').click(); await warte(150);
+    b = await bild();
+    check('Antippen übersteuert: ab jetzt von Hand, Carla ist die Erste', !b.auto && b.hand === 3 && b.reihe.join(' ') === 'Carla' && b.start === 'gesperrt', JSON.stringify(b));
+    await wirfMm('S10', 5); await warte(300);
+    b = await bild();
+    check('…ein weiterer Dart ändert daran nichts', !b.auto && b.reihe.join(' ') === 'Carla' && b.screen === 'bulloff', JSON.stringify(b));
+    await bp.locator('#bulloff-buttons .bo-karte[data-id="p_bo0"]').click(); await warte(150);
+    await bp.locator('#bulloff-buttons [data-action="start-order"]').click(); await warte(200);
+    await wirf('T20'); await warte(200);
+    s = await spiel();
+    check('…Start von Hand: Carla, Anna, Bernd; die steckenden Pfeile zählen auch hier nicht ins Spiel', s.screen === 'game' && s.p.join(' ') === 'Carla Anna Bernd' && s.darts === 0 && s.besuche === 0, JSON.stringify(s));
+    await ziehe();
+    await wirf('S20'); await warte(200);
+    s = await spiel();
+    check('…nach dem Ziehen zählt der nächste Dart', s.darts === 1 && s.amWurf === 'Carla', JSON.stringify(s));
+    await ziehe();
+
+    /* Ohne Koordinaten (altes Format der Bruecke): alles bleibt von Hand. */
+    desktopFormat = false;
+    await neuesSpiel(2);
+    await wirf('S20'); await warte(400);
+    b = await bild();
+    check('ohne Koordinaten bleibt es beim Antippen von Hand, mit Hinweis', b.screen === 'bulloff' && !b.auto && b.hand === 2 && /keinen Abstand/.test(b.sub), JSON.stringify(b));
+    await warte(3300);
+    check('…und nichts startet von selbst', (await bild()).screen === 'bulloff');
+    await bp.locator('#bulloff-buttons [data-action="pick-starter"]').nth(1).click(); await warte(200);
+    s = await spiel();
+    check('…Antippen startet wie bisher: Bernd wirft an', s.screen === 'game' && s.starter === 'Bernd', JSON.stringify(s));
+    await ziehe();
+    await bp.evaluate((a) => { const D = window.__dart, S = D.state(); S.game = a.game; S.mode = a.mode; S.lineup = a.lineup; S.profiles = a.profiles; S.settings = a.settings; D.ui().overlay = null; D.save(); D.setScreen(a.screen); }, boVorher);
+    await warte(300);
+    check('kein Fehler beim Ausbullen', errors.length === 0, errors.join(' | '));
+  }
+
   console.log('\nFehlerfälle');
   board.close(); board.closeAllConnections && board.closeAllConnections();
   await warte(1800);

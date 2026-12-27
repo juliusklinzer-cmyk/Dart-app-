@@ -1380,6 +1380,27 @@ die Wurf-Reihenfolge – einfach in der Reihenfolge antippen, in der geworfen
 wird (wer am nächsten am Bull war, zuerst). Der letzte rückt von selbst
 nach, ein Tipp rechts nimmt einen wieder heraus.
 
+**Ausbullen mit Autodarts (seit v325):** Ist Autodarts eingeschaltet und verbunden, misst
+die App das Ausbullen selbst. Geworfen wird in der Reihenfolge der Aufstellung, ein Dart je
+Spieler; die Karte dessen, der wirft, ist blau umrandet. Jeder Dart gehört dem Nächsten ohne
+Wurf, in seiner Karte steht groß der Abstand zur Mitte in Millimetern („23 mm“, zählt kurz
+hoch; ohne Bewegung bei „Bewegung reduzieren“). Ein Dart neben der Scheibe steht als
+„daneben“ da und zählt als weitester Wurf. Nach drei Darts verlangt Autodarts das Ziehen:
+dann steht breit „Pfeile ziehen“ über dem Fuß, danach wirft der Nächste. Haben alle
+geworfen, gleiten die Karten in die Reihenfolge (kleinster Abstand zuerst, mit Platz, Namen
+und Abstand), unten läuft „GAME ON in 3 …“, und das Spiel startet von selbst (Enter startet
+sofort). „Ändern“ hält den Countdown an und zeigt das Antippen von Hand mit der gemessenen
+Reihenfolge. Bei Gleichstand (gleiche gerundete Millimeter) werfen nur die Betroffenen noch
+einmal. Antippen hat immer Vorrang: wer eine Karte antippt oder mit Pfeiltasten, Tab oder
+Ziffern wählt, bullt dieses Mal von Hand aus. **Löschen** nimmt den letzten gemessenen Wurf
+zurück. Liefert die Brücke keine Koordinaten, bleibt es beim Antippen. Darts vom Ausbullen
+werden nie ins Spiel gebucht: stecken sie beim Spielstart noch, zählt das Spiel erst nach
+dem Ziehen (ein Wurf davor wird mit Hinweis verworfen). Unten links steht dezent die Lage
+von Autodarts („Autodarts bereit“, „Pfeile ziehen“). Geteilte Ligaspiele an zwei Geräten
+bullen weiter von Hand aus. Im Code: `bullAuto…`, `bullDart`, `bullOffen` in `js/app.js`
+(Stand nur in `UI.bullAuto`, kein Datenmodell), das Abfangen in `buchen()` in
+`js/autodarts.js` (`bullA`), Tests in `tests/autodarts.mjs`.
+
 **Die Sechzig:** Wirft jemand genau **60**, kommt der Löwe – das 1860-Wappen vor
 blauen Strahlen, darunter „SECHZIG!". In jedem Eingabemodus; fällt die Feier mit
 einem Dialog zusammen (60er-Checkout), bleibt der Dialog obenauf. Keine Feier legt
@@ -1561,7 +1582,7 @@ wer als Nächster wirft links (`adkOrdnen`). Beim Spielerwechsel gleitet jede Ka
 alten Platz an den neuen
 (`adkWechselStarten`, 560 ms, läuft über ein Neuzeichnen hinweg weiter und beginnt nur beim
 Wechsel; aus bei „Bewegung reduzieren“). Beim Ausbullen ist das schwebende Autodarts-Feld
-ausgeblendet, weil es über der Überschrift stand. In der Bühne stehen der Rest, die Summe der Aufnahme und
+ausgeblendet, weil es über der Überschrift stand; die Lage steht dort im Fuß (siehe „Ausbullen mit Autodarts“). In der Bühne stehen der Rest, die Summe der Aufnahme und
 drei große Kacheln: geworfene Pfeile, sonst die Vorgabe aus dem Finish-Weg in Blau, sonst leer.
 Steht die Aufnahme bis zum Ziehen, stehen dort Summe oder „Bust“ (springt kurz rot auf),
 „Pfeile ziehen“ und „Weiter“. In jeder Karte stehen unten die letzten Aufnahmen, die jüngste

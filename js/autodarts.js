@@ -372,6 +372,7 @@
      danach um einen Dart neben Autodarts (Julius 15.12.: "immer ein Pfeil
      zu viel oder zu wenig, dauerhaft Pfeile ziehen"). */
   var geparkt = [];
+  var bullA = null;          // Aufnahme der Bruecke, deren Pfeile vom Ausbullen noch stecken
   var GEPARKT_MAX_MS = 30 * 60000;
   function vorbei(b) { return /#vorbei$/.test(b.schluessel); }
   function gesperrt(ui) { return !!(ui.overlay || ui.menu); }
@@ -428,7 +429,7 @@
      nicht mehr, welche Darts noch stecken. */
   var MERKEN = 'dart-autodarts-lauf', gemerkt = '', geradeGeladen = false;
   function merken() {
-    var t = JSON.stringify({ b: bindung, f: folge, s: schlange, g: geparkt, q: letzteSeq, l: lauf, o: cfg.board ? cfg.board.id : '' });
+    var t = JSON.stringify({ b: bindung, f: folge, s: schlange, g: geparkt, q: letzteSeq, l: lauf, o: cfg.board ? cfg.board.id : '', u: bullA });
     if (t === gemerkt) return;
     gemerkt = t;
     try { sessionStorage.setItem(MERKEN, JSON.stringify({ at: Date.now(), d: t })); } catch (e) { /* voll oder gesperrt */ }
@@ -443,6 +444,7 @@
       lauf = typeof d.l === 'string' ? d.l : '';
       bindung = d.b || null; folge = d.f || []; geparkt = d.g || []; letzteSeq = d.q || 0;
       schlange = d.s || []; schlange.forEach(function (x) { x.at = jetzt; });
+      bullA = typeof d.u === 'number' || typeof d.u === 'string' ? d.u : null;
       if (bindung) bindung.kuerzerSeit = 0;
       geradeGeladen = true;
     } catch (e) { /* nichts gemerkt */ }
@@ -512,6 +514,31 @@
       folgen();
       var x = schlange[0];
       if (jetzt - x.at > SCHLANGE_MAX_MS) { schlange.shift(); if (x.typ === 'dart') hinweis(x.label + ' kam zu spät und ist nicht gebucht.'); continue; }
+      /* Ausbullen (DRT-167): solange vor dem Spielstart gebullt wird, gehoert
+         jeder Dart dem Ausbullen - gemessen ('auto') oder nur gemerkt
+         ('hand'). Gebucht wird nichts. Die Aufnahme der Bruecke merken:
+         stecken ihre Pfeile beim Spielstart noch, zaehlt kein weiterer Dart
+         dieser Aufnahme ins Spiel - erst nach dem Ziehen. */
+      var bo = D.bullOffen ? D.bullOffen() : '';
+      if (bo) {
+        schlange.shift();
+        if (x.typ === 'dart') { bullA = x.a; if (bo === 'auto') D.bullDart({ m: x.m, n: x.n, pos: x.pos, a: x.a, nr: x.nr }); }
+        else if (x.typ === 'ziehen') {
+          if (x.a === bullA) bullA = null;
+          if (bindung && (bindung.a === x.a || (bindung.wartetNeu && bindung.altA === x.a))) bindung = null;
+          D.bullZiehen();
+        } else if (x.typ === 'entfernt' && bo === 'auto' && x.a === bullA) D.bullZurueck();
+        continue;
+      }
+      if (bullA !== null && x.a !== undefined) {
+        if (x.a === bullA) {
+          schlange.shift();
+          if (x.typ === 'ziehen') bullA = null;
+          else if (x.typ === 'dart') hinweis('Erst die Pfeile vom Ausbullen ziehen – ' + x.label + ' nicht gebucht.');
+          continue;
+        }
+        bullA = null;
+      }
       var gebunden = !!bindung && bindung.a !== null && bindung.a === x.a;
       /* Das echte Ziehen nach einem Zuruecksetzen (Brücke ab 1.4.0 oder der
          Zustand "Takeout" von Autodarts): gehoert zur alten Nummer. */
@@ -889,7 +916,7 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) verbinden(); });
   }
   window.DartAutodarts = {
-    zustand: function () { return { sperre: habeSperre, an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice(), geparkt: geparkt.length, bindung: bindung ? { a: bindung.a, n: bindung.n, basis: bindung.basis, verworfen: bindung.verworfen, wartetNeu: bindung.wartetNeu, uebrig: bindung.uebrig.length } : null }; },
+    zustand: function () { return { sperre: habeSperre, an: cfg.an, geprueft: cfg.geprueft, verbunden: verbunden, board: board, schlange: schlange.length, letzteSeq: letzteSeq, verlauf: verlauf.slice(), geparkt: geparkt.length, bindung: bindung ? { a: bindung.a, n: bindung.n, basis: bindung.basis, verworfen: bindung.verworfen, wartetNeu: bindung.wartetNeu, uebrig: bindung.uebrig.length } : null, bull: bullA }; },
     verbinden: verbinden,
     /* Fuer app.js: ist Autodarts an diesem Geraet an, und wie steht es? */
     an: function () { return cfg.an; },

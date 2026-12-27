@@ -2201,7 +2201,7 @@
     S.settings.online = 1;
     UI.overlay = null; UI.darts = offen; UI.input = ''; UI.error = ''; UI.mult = 1; UI.menu = false;
     UI.dartsFremd = offen.length > 0; UI.dartsFremdZeit = Date.now();
-    UI.turnier = false; UI.bullReihe = [];
+    UI.turnier = false; UI.bullReihe = []; UI.bullAuto = null;
     S.screen = neu.started ? spielScreen(neu.kind) : 'bulloff';
     save(); render();
   }
@@ -3994,7 +3994,7 @@
       S.game.started = true;
       S.screen = spielScreen(kind);
     } else {
-      UI.bullReihe = [];
+      UI.bullReihe = []; UI.bullAuto = null;
       S.screen = 'bulloff';
     }
     /* Online: Mitspieler mit Konto sehen das Spiel auf ihrem Handy und
@@ -15917,7 +15917,260 @@
     if (i < 0) i = S.matches.indexOf(m);
     return i >= 0 && LIGA_BULL_ZUERST.charAt(i) === 'G';
   }
+  /* ===== Ausbullen mit Autodarts (DRT-167, Julius 27.12.) =====
+     Mit Autodarts weiss die App, wo jeder Dart sitzt: geworfen wird in der
+     Reihenfolge der Aufstellung, ein Dart je Spieler, und der Abstand zur
+     Mitte entscheidet (Koordinaten sind auf die Aussenkante des Doppelrings
+     normiert, Radius 170 mm). Bei Gleichstand werfen nur die Betroffenen
+     noch einmal. Danach laufen drei Sekunden, dann startet das Spiel ueber
+     denselben Weg wie von Hand (start-order bzw. pick-starter). Der Stand
+     lebt nur in UI.bullAuto, das Datenmodell bleibt, wie es ist. Antippen
+     schaltet fuer dieses Ausbullen auf Hand um. Geteilte Ligaspiele (zwei
+     Geraete) bleiben ganz bei der Hand. */
+  var BULL_MM = 170, BULL_COUNT_MS = 3000, BULL_ZAEHL_MS = 520, BULL_GLEIT_MS = 620;
+  function bullRuhig() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function bullKandidaten() {
+    if (S.screen !== 'bulloff') return null;
+    var forGame = !!(S.game && !S.game.started);
+    var m = forGame ? null : currentMatch();
+    var ids = forGame ? S.game.players : (m ? m.p : null);
+    if (!ids || ids.length < 2) return null;
+    if (!forGame && (geteiltesTurnier() || m.done)) return null;
+    if (!forGame && S.tour && S.tour.liga && ids.length === 2 && bullZuerstGast(m)) ids = [ids[1], ids[0]];
+    return { ids: ids.slice(), forGame: forGame, m: m, key: (forGame ? 'g|' + (S.game.id || S.game.at0 || '') : 'm|' + m.id) + '|' + ids.join(',') };
+  }
+  function bullAdDa() {
+    var AD = window.DartAutodarts;
+    if (!autodartsAn() || !AD || !AD.zustand) return false;
+    var z = AD.zustand();
+    return !!(z.verbunden && z.board && z.board.verbunden);
+  }
+  function bullAuto() {
+    var k = bullKandidaten();
+    if (!k) { UI.bullAuto = null; return null; }
+    var st = UI.bullAuto;
+    if (st && st.key !== k.key) st = UI.bullAuto = null;
+    if (!st) {
+      if (!bullAdDa()) return null;
+      st = UI.bullAuto = { key: k.key, ids: k.ids, gruppen: [k.ids.slice()], offen: k.ids.slice(), wurf: {}, verlauf: [], a: null, ziehen: false,
+        hand: false, fertig: null, neu: null, flip: null, stechen: false, grund: '' };
+    }
+    return st;
+  }
+  /* Der Stand, solange automatisch gebullt wird - sonst null. */
+  function bullAutoAktiv() {
+    var st = bullAuto();
+    return st && !st.hand && (bullAdDa() || st.verlauf.length > 0) ? st : null;
+  }
+  /* Fuer js/autodarts.js: '' = nichts abfangen, 'auto' = Darts messen,
+     'hand' = Darts gehoeren zum Ausbullen, gemessen wird nicht. */
+  function bullOffen() {
+    if (S.screen !== 'bulloff' || !bullKandidaten()) return '';
+    return bullAutoAktiv() ? 'auto' : 'hand';
+  }
+  /* Eine Runde ist geworfen: die Gruppe nach Abstand ordnen; gleiche
+     Abstaende bleiben eine Gruppe und werfen noch einmal. */
+  function bullAutoRunde(st) {
+    var i, gi = -1;
+    for (i = 0; i < st.gruppen.length; i++) if (st.gruppen[i].length > 1) { gi = i; break; }
+    if (gi >= 0) {
+      var sortiert = st.gruppen[gi].map(function (id, k) {
+        var w = st.wurf[id];
+        return { id: id, w: w && w.mm !== null ? w.mm : Infinity, k: k };
+      }).sort(function (a, b) { return a.w === b.w ? a.k - b.k : a.w - b.w; });
+      var teile = [];
+      sortiert.forEach(function (e, k) { if (k && sortiert[k - 1].w === e.w) teile[teile.length - 1].push(e.id); else teile.push([e.id]); });
+      st.gruppen.splice.apply(st.gruppen, [gi, 1].concat(teile));
+    }
+    var naechste = null;
+    for (i = 0; i < st.gruppen.length; i++) if (st.gruppen[i].length > 1) { naechste = st.gruppen[i]; break; }
+    if (naechste) {
+      st.offen = naechste.slice(); st.stechen = true;
+      naechste.forEach(function (id) { if (st.wurf[id]) st.wurf[id].alt = true; });
+    } else {
+      st.fertig = { reihe: [].concat.apply([], st.gruppen), bis: Date.now() + BULL_COUNT_MS };
+      st.flip = { von: null, seit: 0 };
+    }
+  }
+  /* Ein Dart von Autodarts: x = { m, n, pos: {x, y} | null, a, nr }. */
+  function bullDart(x) {
+    var st = bullAutoAktiv();
+    if (!st || st.fertig || !x) return false;
+    if (st.ziehen && x.a === st.a) return false;
+    var treffer = Number(x.n) > 0;
+    /* Ein Feld ohne Koordinaten: diese Bruecke misst nicht - von Hand. */
+    if (treffer && !x.pos) {
+      st.hand = true; st.grund = 'Autodarts liefert hier keinen Abstand. Bitte antippen.';
+      render();
+      return false;
+    }
+    var id = st.offen[0];
+    if (!id) return false;
+    st.verlauf.push(JSON.stringify({ gruppen: st.gruppen, offen: st.offen, wurf: st.wurf, stechen: st.stechen }));
+    st.wurf[id] = { mm: treffer ? Math.round(Math.sqrt(x.pos.x * x.pos.x + x.pos.y * x.pos.y) * BULL_MM) : null };
+    st.offen.shift();
+    st.neu = { id: id, seit: Date.now() };
+    st.a = x.a;
+    st.ziehen = Number(x.nr) >= 3;
+    if (!st.offen.length) bullAutoRunde(st);
+    render();
+    return true;
+  }
+  function bullZiehen() {
+    var st = UI.bullAuto;
+    if (!st || !st.ziehen) return;
+    st.ziehen = false;
+    if (S.screen === 'bulloff') render();
+  }
+  /* Loeschen: den letzten gemessenen Wurf zuruecknehmen (auch aus dem
+     Countdown heraus). Der Pfeil steckt noch - Autodarts zaehlt weiter. */
+  function bullAutoZurueck() {
+    var st = UI.bullAuto;
+    if (!st || st.hand || !st.verlauf.length) return false;
+    var alt = JSON.parse(st.verlauf.pop());
+    st.gruppen = alt.gruppen; st.offen = alt.offen; st.wurf = alt.wurf; st.stechen = alt.stechen;
+    st.fertig = null; st.neu = null; st.flip = null;
+    render();
+    return true;
+  }
+  /* Von Hand weiter: aus dem Countdown heraus steht die gemessene
+     Reihenfolge schon da und laesst sich aendern. */
+  function bullAutoHand(vorbelegen) {
+    var st = UI.bullAuto;
+    if (!st || st.hand) return;
+    var reihe = st.fertig ? st.fertig.reihe.slice() : null;
+    st.hand = true; st.fertig = null;
+    UI.bullReihe = vorbelegen && reihe && S.game && !S.game.started && reihe.length > 2 ? reihe : [];
+    render();
+  }
+  function bullAutoStart() {
+    var st = UI.bullAuto;
+    if (!st || st.hand || !st.fertig || S.screen !== 'bulloff') return;
+    var reihe = st.fertig.reihe.slice();
+    UI.bullAuto = null;
+    if (S.game && !S.game.started && reihe.length > 2) { UI.bullReihe = reihe; handleAction('start-order', null); }
+    else handleAction('pick-starter', { getAttribute: function () { return reihe[0]; } });
+  }
+  function bullSigJetzt() { return (bullAdDa() ? '1' : '0') + '|' + (autodartsAn() ? lzAdLage().text : ''); }
+  function bullSpuren() {
+    var ks = document.querySelectorAll('#bulloff-buttons .bo-a'), aus = {}, i, r;
+    for (i = 0; i < ks.length; i++) { r = ks[i].getBoundingClientRect(); aus[ks[i].getAttribute('data-id')] = { x: r.left, y: r.top }; }
+    return aus;
+  }
+  /* Die Zahl zaehlt kurz hoch. Jedes Neuzeichnen setzt sie neu ein, darum
+     haengt der Stand an der Startzeit (st.neu.seit), nicht am Element. */
+  var bullZaehlLaeuft = false;
+  function bullZaehlen() {
+    bullZaehlLaeuft = false;
+    var st = UI.bullAuto;
+    if (!st || !st.neu || S.screen !== 'bulloff') return;
+    var el = document.querySelector('#bulloff-buttons .bo-a-mm.neu b');
+    if (!el) return;
+    var ziel = Number(el.getAttribute('data-mm')) || 0, t = Math.min(1, (Date.now() - st.neu.seit) / BULL_ZAEHL_MS);
+    el.textContent = String(Math.round(ziel * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) { bullZaehlLaeuft = true; requestAnimationFrame(bullZaehlen); }
+  }
+  function bullAutoRender() {
+    var scr = $('screen-bulloff');
+    var st = bullAutoAktiv();
+    scr.classList.toggle('bo-auto', !!st);
+    UI.bullSig = bullSigJetzt();
+    if (!st) return false;
+    var k = bullKandidaten(), forGame = k.forGame, m = k.m, ids = st.ids, n = ids.length;
+    var liga = !forGame && S.tour && S.tour.liga;
+    var name = function (id) { return liga ? ligaName(id) : pname(id); };
+    var ruhig = bullRuhig(), jetzt = Date.now();
+    var vorher = bullSpuren();
+    scr.classList.add('lz'); scr.classList.remove('turnier'); scr.classList.remove('bo-viele');
+    var lzFuss = $('lz-bo-fuss');
+    if (lzFuss && lzFuss.innerHTML) lzFuss.innerHTML = '';
+    var bZk = document.querySelector('#screen-bulloff > [data-action="to-tournament"]');
+    if (bZk) bZk.classList.remove('wahl');
+    var fertig = st.fertig, reihe = fertig ? fertig.reihe : null, werfer = fertig ? null : st.offen[0];
+    $('bulloff-ctx').textContent = forGame
+      ? (S.game.kind === 'quick' ? 'Schnelles Spiel' : kindName(S.game.kind)) + ' · ' + plural(n, 'Spieler', 'Spieler')
+      : (liga ? 'Einzel ' : 'Spiel ') + (S.matches.indexOf(m) + 1) + ' von ' + S.matches.length;
+    $('bulloff-sub').textContent = fertig ? name(reihe[0]) + ' war am nächsten dran und beginnt.'
+      : st.stechen ? 'Gleichstand: ' + st.gruppen.filter(function (g) { return g.length > 1; })[0].map(name).join(' und ') + ' werfen noch einmal.'
+      : 'Jeder wirft einen Dart auf Bull. Autodarts misst den Abstand zur Mitte.';
+    $('bulloff-buttons').className = 'bulloff-order';
+    var karten = (reihe || ids).map(function (pid) {
+      var w = st.wurf[pid], platz = reihe ? reihe.indexOf(pid) + 1 : 0, wirft = pid === werfer;
+      var neu = !!st.neu && st.neu.id === pid && !ruhig && jetzt - st.neu.seit < BULL_ZAEHL_MS + 120;
+      var nochmal = !fertig && !!w && !!w.alt;
+      var nm = esc(name(pid));
+      var tag = fertig ? (platz === 1 ? '1 · wirft an' : platz + ' · Reihenfolge')
+        : wirft ? (st.ziehen ? 'erst Pfeile ziehen' : nochmal ? 'wirft noch einmal' : 'wirft')
+        : nochmal ? 'wirft noch einmal' : w ? 'geworfen' : 'wartet';
+      var wertText = !w ? '' : w.mm === null ? 'daneben' : w.mm + ' mm';
+      var stil = neu ? ' style="animation-delay:-' + Math.max(0, jetzt - st.neu.seit) + 'ms"' : '';
+      var wert = !w ? '<strong class="bo-a-mm leer" aria-hidden="true">–</strong>'
+        : w.mm === null ? '<strong class="bo-a-mm daneben' + (nochmal ? ' alt' : '') + (neu ? ' neu' : '') + '"' + stil + '>daneben</strong>'
+        : '<strong class="bo-a-mm' + (nochmal ? ' alt' : '') + (neu ? ' neu' : '') + '"' + stil + '><b data-mm="' + w.mm + '">' + w.mm + '</b><small> mm</small></strong>';
+      var aktion = n > 2 ? (fertig ? 'bull-aendern' : 'order-pick') : 'pick-starter';
+      return '<button type="button" class="bo-karte bo-a' + (wirft ? ' wirft' : '') + (platz === 1 ? ' platz1' : '') + (w && !nochmal ? ' hat' : '') + '" data-action="' + aktion + '" data-id="' + esc(pid) + '"' +
+        ' aria-label="' + nm + (wertText ? ', ' + wertText : '') + ', ' + esc(tag) + '. Antippen: von Hand wählen"' + (wirft ? ' aria-current="true"' : '') + '>' +
+        (platz ? '<b class="bo-a-platz" aria-hidden="true">' + platz + '</b>' : '') +
+        '<span class="bo-a-kopf">' + avatarHTML(profile(pid), 'md') + '<span class="bo-name">' + nm + '</span></span>' +
+        wert + '<em class="bo-tag">' + tag + '</em></button>';
+    }).join('');
+    var l = lzAdLage();
+    var ziehen = st.ziehen && !fertig;
+    var sek = fertig ? Math.max(1, Math.ceil((fertig.bis - jetzt) / 1000)) : 0;
+    $('bulloff-buttons').innerHTML =
+      '<div class="bo-spalten bo-raster bo-a-raster" style="--bo-n:' + n + '">' + karten + '</div>' +
+      (ziehen ? '<p class="bo-a-ziehen" role="alert"><b>Pfeile ziehen</b><span>dann wirft ' + esc(name(werfer)) + '</span></p>' : '') +
+      '<div class="bo-fuss bo-a-fuss">' +
+        '<span class="bo-a-lage ' + esc(ziehen ? 'gelb' : l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(ziehen ? 'Pfeile ziehen' : l.text) + '</span>' +
+        (fertig
+          ? '<div class="bo-a-count"><span role="timer" aria-live="off">GAME ON in <b>' + sek + '</b> …</span>' +
+            '<button type="button" class="btn ghost bo-a-aendern" data-action="bull-aendern">Ändern</button></div>'
+          : '<p class="lz-bo-tasten"><span><b>Löschen</b> letzter Wurf zurück</span><span><b>Antippen</b> von Hand wählen</span></p>' +
+            (liga && lzLiga() ? '<button type="button" class="lz-bo-wo" data-action="liga-kampflos" data-id="' + esc(m.id) + '">' + LZ_SVG.fahne + 'Nicht da? w.o. werten</button>' : '')) +
+      '</div>';
+    /* Ergebnis: die Karten gleiten von ihrem Platz in der Aufstellung an
+       den Platz in der Reihenfolge (laeuft ueber ein Neuzeichnen weiter). */
+    if (st.flip && fertig && !ruhig && Element.prototype.animate) {
+      if (!st.flip.von) st.flip = { von: vorher, seit: jetzt };
+      var seit = jetzt - st.flip.seit;
+      if (seit >= 0 && seit < BULL_GLEIT_MS) {
+        try {
+          var ks = document.querySelectorAll('#bulloff-buttons .bo-a');
+          for (var i = 0; i < ks.length; i++) {
+            var v = st.flip.von[ks[i].getAttribute('data-id')], r = ks[i].getBoundingClientRect();
+            if (!v || (Math.abs(v.x - r.left) < 1 && Math.abs(v.y - r.top) < 1)) continue;
+            var an = ks[i].animate([{ transform: 'translate(' + (v.x - r.left) + 'px,' + (v.y - r.top) + 'px)' }, { transform: 'none' }], { duration: BULL_GLEIT_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+            an.currentTime = seit;
+          }
+        } catch (e) { st.flip = null; }
+      } else st.flip = null;
+    } else if (st.flip && fertig) st.flip = null;
+    if (!ruhig && st.neu && !bullZaehlLaeuft && window.requestAnimationFrame) bullZaehlen();
+    return true;
+  }
+  /* Takt beim Ausbullen: die Lage von Autodarts nachziehen (verbunden,
+     Pfeile ziehen) und den Countdown herunterzaehlen. */
+  setInterval(function () {
+    if (S.screen !== 'bulloff') { if (UI.bullAuto) UI.bullAuto = null; return; }
+    var st = UI.bullAuto;
+    if (st && st.hand) return;
+    if (st && st.fertig) {
+      if (UI.overlay || UI.menu) { st.fertig.bis += 200; return; }
+      var rest = st.fertig.bis - Date.now();
+      if (rest <= 0) { bullAutoStart(); return; }
+      var b = document.querySelector('#bulloff-buttons .bo-a-count b'), s = String(Math.ceil(rest / 1000));
+      if (b && b.textContent !== s) b.textContent = s;
+    }
+    if (UI.overlay || UI.menu) return;
+    if ((st || bullAdDa()) && bullSigJetzt() !== UI.bullSig) render();
+  }, 200);
   function renderBullOff() {
+    if (bullAutoRender()) return;
+    renderBullOffHand();
+    var st = UI.bullAuto;
+    if (S.screen === 'bulloff' && st && st.hand && st.grund) $('bulloff-sub').textContent = st.grund;
+  }
+  function renderBullOffHand() {
     var forGame = S.game && !S.game.started;
     var ids = forGame ? S.game.players : (currentMatch() ? currentMatch().p : null);
     if (!ids) { S.screen = 'tournament'; render(); return; }
@@ -25593,10 +25846,15 @@
       /* Ausbullen ab drei Spielern: antippen reiht ein, der Letzte rueckt
          von selbst nach (ihn anzutippen waere ein Tipp ohne Entscheidung).
          Ein Tipp rechts nimmt einen wieder heraus. */
+      case 'bull-aendern':
+        bullAutoHand(true);
+        break;
       case 'order-pick': {
         var opG = S.game;
         if (!opG || opG.started) return;
         var opId = el.getAttribute('data-id');
+        /* Antippen hat Vorrang vor Autodarts: ab jetzt von Hand. */
+        if (UI.bullAuto && !UI.bullAuto.hand) { UI.bullAuto.hand = true; UI.bullAuto.fertig = null; UI.bullReihe = []; }
         if (!UI.bullReihe) UI.bullReihe = [];
         if (UI.bullReihe.indexOf(opId) >= 0) return;
         UI.bullReihe.push(opId);
@@ -28308,6 +28566,17 @@
         return;
       }
     }
+    /* Ausbullen mit Autodarts: Loeschen nimmt den letzten gemessenen Wurf
+       zurueck, Enter startet im Countdown sofort. Jede Taste, die waehlt
+       (Pfeile, Tab, Ziffer), schaltet auf Hand um und gilt dann wie
+       bisher. */
+    if (S.screen === 'bulloff' && !UI.overlay && bullAutoAktiv()) {
+      if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); bullAutoZurueck(); return; }
+      if (ev.key === 'Enter' && UI.bullAuto.fertig) { ev.preventDefault(); bullAutoStart(); return; }
+      /* Enter vor dem Countdown waehlt niemanden blind aus (Kritik 27.12.: im Turnier startete es sonst sofort mit der unsichtbaren Markierung). */
+      if (ev.key === 'Enter') { ev.preventDefault(); return; }
+      if (bPfeil || ev.key === 'Tab' || tasteZiffer(ev) !== null) bullAutoHand(false);
+    }
     /* Ausbullen ab drei Spielern (Entwurf Ausbullen4): Ziffer = n-te Karte
        antippen, Loeschen nimmt die letzte Wahl zurueck, Enter startet. */
     if (S.screen === 'bulloff' && !UI.overlay && document.querySelector('#bulloff-buttons .bo-raster')) {
@@ -29371,6 +29640,7 @@
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
+      bullOffen: bullOffen, bullDart: bullDart, bullZiehen: bullZiehen, bullZurueck: bullAutoZurueck,
       aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, feldKorr: function () { return adFeldZiel() > 0; }, legAutoWeiter: legAutoWeiter,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
