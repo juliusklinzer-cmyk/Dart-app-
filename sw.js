@@ -6,7 +6,7 @@
    beide leben vom Server (aktuelle Ergebnisse, Event-Stream) und nützen
    offline nichts; der Service Worker wird ohnehin nur von der App
    registriert. */
-var CACHE = 'dart-turnier-v331';
+var CACHE = 'dart-turnier-v332';
 var ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ var ASSETS = [
   './js/klang.js',
   './js/effekte.js',
   './js/feuer.js',
+  './js/ansager.js',
   './js/qr.js',
   './js/auth.js',
   './js/sync.js',

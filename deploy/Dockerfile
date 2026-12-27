@@ -30,6 +30,7 @@ COPY css ./css
 COPY js ./js
 COPY icons ./icons
 COPY fonts ./fonts
+COPY ansager ./ansager
 # Autodarts-Bruecke zum Herunterladen (/download/okki-autodarts-setup.exe,
 # autodarts-bruecke.exe und .mjs)
 COPY --from=bruecke /bau/download ./download

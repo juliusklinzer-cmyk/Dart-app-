@@ -396,7 +396,7 @@ check('Navigation als Text-Reiter in Anton: der aktive hell, die anderen leise, 
   return /Anton/.test(ca.fontFamily) && ca.color !== cb.color && ca.borderBottomWidth === '0px' && ca.backgroundColor === 'rgba(0, 0, 0, 0)';
 }));
 await page.setViewportSize(vpSetup);
-check('Ton: Klaenge und Feiern sind Schalter, beide an', (await page.locator('#settings-ton [data-action="schalter"].active').count()) === 2);
+check('Ton: Klaenge und Feiern sind Schalter, beide an', (await page.locator('#settings-ton [data-action="schalter"].active:not(.hidden)').count()) === 2 && !(await page.locator('#setting-ansager').isVisible()));
 await page.locator('#settings-ton [data-key="ton"]').click();
 check('Klaenge aus nach einem Tipp', (await page.evaluate(() => window.__dart.state().settings.ton)) === 0 &&
   !(await page.locator('#settings-ton [data-key="ton"]').evaluate((e) => e.classList.contains('active'))));
@@ -3701,6 +3701,17 @@ check('ein Effekt endet auch, wenn der Browser keine Bilder mehr zeichnet', awai
   return !window.Effekte.laeuft();
 }));
 
+/* Die 180 ruft der Effekt, der Score-Ansager schweigt - auch von Hand gebucht. */
+await los();
+check('getippte 180 mit Autodarts: der Ansager schweigt, eine 100 sagt er an', await page.evaluate(() => {
+  if (!window.DartAnsager) return true;   // im Einzeldatei-Buendel gibt es keinen Ansager
+  const D = window.__dart, A = window.DartAnsager, ad = window.DartAutodarts, S = D.state(), gesagt = [], echt = { sage: A.sage, an: ad && ad.an, ton: S.settings.ton };
+  if (!ad) window.DartAutodarts = {};
+  window.DartAutodarts.an = () => true; S.settings.ton = 1; A.sage = (w) => gesagt.push(w);
+  D.ui().input = '180'; D.submitTotal(); D.ui().input = '100'; D.submitTotal();
+  A.sage = echt.sage; S.settings.ton = echt.ton; if (ad) ad.an = echt.an; else delete window.DartAutodarts;
+  return !gesagt.includes('180') && gesagt.includes('100') ? true : (console.log(JSON.stringify(gesagt)), false);
+}));
 /* Bust-Stempel */
 await los();
 await typeScore(0);

@@ -1420,7 +1420,7 @@ bullen weiter von Hand aus. Im Code: `bullAuto…`, `bullDart`, `bullOffen` in `
 (Stand nur in `UI.bullAuto`, kein Datenmodell), das Abfangen in `buchen()` in
 `js/autodarts.js` (`bullA`), Tests in `tests/autodarts.mjs`.
 
-**Wurf-Effekte (Julius 27.12., v331, DRT-171):** Besondere Aufnahmen bekommen ein Motiv im
+**Wurf-Effekte (Julius 27.12., v332, DRT-171):** Besondere Aufnahmen bekommen ein Motiv im
 Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
 
 | Aufnahme | Effekt |
@@ -1507,6 +1507,20 @@ wiederherstellen, dort einfach neu werfen.
 **Tastatur (am Laptop):** Ziffern, `Enter` = OK, `Backspace` = löschen, `z` = Undo.
 
 ## Autodarts-Anschluss (Test)
+
+**Score-Ansager (seit 27.12.2026, v331, DRT-170):** Zählt Autodarts mit, sagt im X01 eine Stimme die
+Aufnahme an, sobald der dritte Dart steckt (nicht erst beim Ziehen), rund 0,35 s nach dem Einschlag.
+Niedrige Zahlen kommen ruhig, ab 100 fester, ab 140 laut. Überworfen oder 0 Punkte: „No score“.
+Zum Beginn jedes Legs „Game on“ (nach dem Ausbullen), beim Finish „Game shot, and the leg“ bzw.
+„… and the match“. Wird die stehende Aufnahme auf eine andere Summe korrigiert, kommt die neue Zahl.
+Ruft ein Wurf-Effekt die Zahl selbst (`window.Effekte.spricht`), schweigt der Ansager. Schalter
+„Ansager“ neben Klänge und Feiern (Spiel starten, Einstellungen › Spiel, Turnier-Menü), nur sichtbar
+mit Autodarts, im Standard an; „Klänge“ aus schaltet auch ihn aus. Cricket und die anderen
+Spielarten sagt er nicht an. Technik: `js/ansager.js`, je Ansage eine Datei in `ansager/`
+(175 Stück, rund 3 MB, computererzeugte Stimme „H“ über Higgsfield/ElevenLabs, keine Aufnahme und
+kein Klon eines echten Ansagers). Geladen wird beim ersten Autodarts-Spiel, danach liegen sie im
+Offline-Cache; in `ASSETS` stehen sie bewusst nicht, damit Geräte ohne Autodarts sie nicht laden.
+Das Einzeldatei-Bündel hat keinen Ansager.
 
 **Flaches Querformat und viele Spieler (seit 22.12.2026, v315):** Ist das Fenster quer, aber nur
 521 bis 819 px hoch (34 Zoll im Browserfenster oder mit Windows-Skalierung, Laptop, kleines iPad
@@ -2046,7 +2060,7 @@ Spalte (quer). Ohne Konto gibt es nur Autodarts, Team, Spiel und Darstellung.
   Das Zahnrad in der Liga führt hierher.
 - **Spiel:** Finish (Finish-Tabelle
   anpassen, Dartvergleich – Tabelle und Vergleich öffnen sich im eigenen Profil,
-  „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Eingabe,
+  „Fertig“ führt zurück) und die Vorgaben dieses Geräts: Klänge, Feiern, Ansager (mit Autodarts), Eingabe,
   Einzel-Darts ab Rest (dieselben Werte wie in Spiel starten). Darunter **Tastatur an
   diesem Gerät** (Julius 03.12., seit 07.12.2026 je Gerät): Standard ist der Ziffernblock;
   jede Funktion (Ziffern 0–9, OK, Löschen, Rest, Überworfen, Wechsel, Wurfliste,
@@ -2880,6 +2894,7 @@ verlassen“).
 | `js/effekte.js`, `css/effekte.css` | Wurf-Effekte im Vollbild und der Bust-Stempel (Bilder `icons/effekt-*.webp`) |
 | `js/feuer.js` | „On Fire“: brennender Kartenrand (WebGL) |
 | `js/klang.js` | Aufnahmen der Wurf-Effekte als MP3 in Base64 |
+| `js/ansager.js`, `ansager/*.mp3` | Score-Ansager für X01 mit Autodarts (Punkte, „No score“, „Game on“, „Game shot“) |
 | `js/kamera.js` | *optional:* Kamera-Kopplung – iPhone als Linse, iPad bucht (SSE) |
 | `js/linse-cv.js` | *optional:* die Erkennung selbst – Kalibrierung, Differenzbild, Wertung |
 | `webseite.html`, `js/webseite.js`, `css/webseite.css` | die öffentliche Seite unter `/` – Tabelle, Spielplan, Live-Ticker, ohne Anmeldung |

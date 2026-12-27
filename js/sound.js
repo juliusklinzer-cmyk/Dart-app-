@@ -292,8 +292,7 @@
   function pompBald() { nachAufwachen(spielePomp); }
   function klickBald() { nachAufwachen(spieleKlick); }
   function tippBald() { nachAufwachen(spieleTipp); }
-  /* Andere Toene auf demselben Kontext (Wurf-Effekte, js/effekte.js): fn(ctx)
-     laeuft, sobald der Kontext wach ist. */
-  function mit(fn) { nachAufwachen(function () { fn(ctx); }); }
-  window.DartSound = { mit: mit, rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
+  window.DartSound = { rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status,
+    /* Fuer js/ansager.js und js/effekte.js: fn(ctx), sobald der Kontext wach ist. */
+    mit: function (fn) { nachAufwachen(function () { fn(ctx); }); } };
 })();
