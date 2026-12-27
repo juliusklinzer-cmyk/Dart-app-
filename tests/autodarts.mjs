@@ -478,7 +478,7 @@ try {
     await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
     check('Tastatur-Knopf: von Hand korrigieren (Tastenfeld, Zurück zu Autodarts)', await page.locator('.lz-eingabe-darts [data-action="ad-zurueck"]').isVisible() && !(await page.evaluate(() => window.__dart.ui().turnier)));
     await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
-    check('…nochmal: wieder Autodarts', await page.locator('#lz-spiel.lz-adk .lz-ad-lage').isVisible());
+    check('…nochmal: wieder Autodarts', await page.locator('#lz-spiel:not(.lz-adk) .lz-ad .lz-ad-lage').isVisible());
     await wirf('S4');
     check('…und Autodarts bucht weiter', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '4');
     await ziehe();
@@ -504,6 +504,11 @@ try {
   {
     const u = () => page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','));
     if ((await page.evaluate(() => window.__dart.ui().darts.length)) > 0) await ziehe();
+    /* Julius 27.12. (v328): die Ansicht ohne Scheibe gibt es nur ab vier Spielern. */
+    const ohne = await page.evaluate(() => { const b = document.getElementById('lz-spiel'); return { adk: b.classList.contains('lz-adk'), scheibe: b.querySelectorAll('.lz-ad-scheibe').length, n: window.__dart.currentMatch().p.length }; });
+    check('allein (wie zu zweit und zu dritt) bleibt die gewohnte Ansicht mit Scheibe', !ohne.adk && ohne.scheibe === 1 && ohne.n === 1, JSON.stringify(ohne));
+    /* Die Einzelheiten der Ansicht ohne Scheibe prueft dieser Abschnitt im Spiel allein: Schwelle fuer den Test senken. */
+    await page.evaluate(() => { window.__dart.adKartenAb(1); window.__dart.render(); });
     /* Rest wieder 321, damit nichts ueberwirft. */
     await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.splice(1); l.visits[0].s = 180; l.visits[0].b = false; l.visits[0].c = false; D.save(); D.render(); });
     const bild = () => page.evaluate(() => { const q = (s) => document.querySelectorAll('#lz-spiel ' + s).length; return { adk: document.querySelector('#lz-spiel').classList.contains('lz-adk'), scheibe: q('.g-scheibe') + q('.lz-ad-scheibe'), felder: q('.lz-karte.aktiv .lz-k-pfeile .lz-pf'), geworfen: q('.lz-karte.aktiv .lz-k-pfeile .lz-pf.geworfen'), lage: q('.lz-kopf button.lz-ad-lage') }; });
@@ -642,7 +647,9 @@ try {
     await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(200);
     boardBefehle.length = 0;
 
-    /* Zu viert: der Bildschirm ist geviertelt. */
+    /* Zu viert: der Bildschirm ist geviertelt. Wieder mit der echten Schwelle (ab vier Spielern). */
+    await page.evaluate(() => { window.__dart.adKartenAb(4); window.__dart.render(); });
+    check('mit der echten Schwelle hat das Spiel allein wieder die Scheibe', await page.evaluate(() => !document.getElementById('lz-spiel').classList.contains('lz-adk') && document.querySelectorAll('#lz-spiel .lz-ad-scheibe').length === 1));
     const merk = await page.evaluate(() => { const S = window.__dart.state(); return JSON.parse(JSON.stringify({ game: S.game, lineup: S.lineup, profiles: S.profiles, mode: S.mode })); });
     await page.evaluate(() => { const D = window.__dart, S = D.state();
       ['Anna', 'Bernd', 'Carla', 'Dieter'].forEach((name, i) => { if (!S.profiles.some((p) => p.id === 'p_vier' + i)) S.profiles.push({ id: 'p_vier' + i, name, hue: i * 80 }); });

@@ -35483,10 +35483,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      fuellen die Spielerkarten das ganze Bild (zu viert geviertelt), die
      drei Pfeile stehen in der Karte des Werfers, die Lage von Autodarts als
      Knopf im Kopf. Handy (unter 700 px Breite oder bis 520 px Hoehe) und
-     34 Zoll (ab 2400 px) behalten die Ansicht mit Scheibe. */
+     34 Zoll (ab 2400 px) behalten die Ansicht mit Scheibe.
+     Nur ab vier Spielern (Julius 27.12., v328): bis drei ist neben der
+     Scheibe genug Platz, dort bleibt die gewohnte Ansicht wie im
+     Liga-Betrieb. ADK_AB laesst sich nur fuer die Tests verstellen. */
+  var ADK_AB = 4;
   function adKartenPasst() {
     var b = window.innerWidth || 0, h = window.innerHeight || 0;
-    return b >= 700 && b < 2400 && h > 520;
+    var m = null; try { m = currentMatch(); } catch (e) { m = null; }
+    return !!m && !!m.p && m.p.length >= ADK_AB && b >= 700 && b < 2400 && h > 520;
   }
   function lzAdLage() {
     var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
@@ -49290,7 +49295,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
       bullOffen: bullOffen, bullDart: bullDart, bullZiehen: bullZiehen, bullZurueck: bullAutoZurueck,
-      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, feldKorr: function () { return adFeldZiel() > 0; }, legAutoWeiter: legAutoWeiter,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, adKartenAb: function (n) { ADK_AB = n; }, feldKorr: function () { return adFeldZiel() > 0; }, legAutoWeiter: legAutoWeiter,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,

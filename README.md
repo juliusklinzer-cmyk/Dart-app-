@@ -1219,7 +1219,7 @@ alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
   der **Stellwurf** da („5 · auf 16“). Dann Double · Triple · Miss · Bust, 1 bis 20,
   Löschen · Bull · OK. Am Handy entfallen die drei Pfeile, Weg und Stellwurf stehen als
   Tasten in der Karte.
-- **Autodarts:** unter 2400 px Breite nur die Spielerkarten, ohne Scheibe (siehe
+- **Autodarts:** ab vier Spielern unter 2400 px Breite nur die Spielerkarten, ohne Scheibe (siehe
   „X01 mit Autodarts ohne Scheibe“ im Abschnitt Autodarts-Anschluss). Am Handy und ab
   2400 px statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem nächsten
   Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile; „Aufnahme korrigieren“
@@ -1576,7 +1576,9 @@ zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`s
 `dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
 Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
 
-**X01 mit Autodarts ohne Scheibe (seit 27.12., v323):** Auf normalen Bildschirmen (ab 700 px
+**X01 mit Autodarts ohne Scheibe (seit 27.12., v323):** Nur ab vier Spielern (seit v328, Julius
+27.12.): bis drei Spieler bleibt die gewohnte Ansicht mit Scheibe wie im Liga-Betrieb, dort ist
+genug Platz (`ADK_AB` in `adKartenPasst`). Auf normalen Bildschirmen (ab 700 px
 Breite und über 520 px Höhe, unter 2400 px Breite) zeigt das X01-Spielbild mit Autodarts keine
 Trefferscheibe mehr, damit Name und Rest aus der Entfernung lesbar sind. Die Spielerkarten
 füllen das Bild und bleiben in der Reihenfolge der Spieler stehen: zu viert im Raster 2 × 2,
