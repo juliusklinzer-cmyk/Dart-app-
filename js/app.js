@@ -15811,10 +15811,21 @@
      (UI.adkLauf: Ausgangsspuren und Startzeit). Uebertragbar: jede
      Kartenreihe mit .lz-karten[data-akt] und data-pid an den Karten. */
   var ADK_WECHSEL_MS = 560, ADK_BUST_MS = 700;
+  /* Buehne (dritte Runde): die Karte am Wurf steht oben, die Wartenden in
+     der Leiste darunter - wer als Naechster wirft links. Beim Wechsel
+     gleitet jede Karte von ihrem alten Platz an den neuen (gemessen wird
+     je Karte, Schluessel ist ihr Name). */
+  function adkSchluessel(k) { return (k.getAttribute('aria-label') || '').replace(/, am Wurf$/, ''); }
+  function adkOrdnen(karten) {
+    var ks = karten.querySelectorAll('.lz-karte'), akt = -1, i;
+    for (i = 0; i < ks.length; i++) if (ks[i].classList.contains('aktiv')) akt = i;
+    for (i = 0; i < ks.length; i++) ks[i].style.order = akt < 0 ? i : (i - akt + ks.length) % ks.length;
+  }
   function adkSpuren(karten) {
     if (!karten) return null;
-    var cs = getComputedStyle(karten);
-    return { sp: cs.gridTemplateColumns, ze: cs.gridTemplateRows };
+    var ks = karten.querySelectorAll('.lz-karte'), aus = {}, i, r;
+    for (i = 0; i < ks.length; i++) { r = ks[i].getBoundingClientRect(); aus[adkSchluessel(ks[i])] = { x: r.left, y: r.top, b: r.width, h: r.height }; }
+    return aus;
   }
   function adkWechselMessen(box) {
     var karten = box && box.classList.contains('lz-adk') ? box.querySelector('.lz-karten[data-akt]') : null;
@@ -15824,6 +15835,7 @@
     var karten = box.querySelector('.lz-karten[data-akt]');
     var alt = UI.adkStand;
     UI.adkStand = karten ? { kontext: kontext, aktiv: aktiv } : null;
+    if (karten) adkOrdnen(karten);
     if (!karten || !Element.prototype.animate) { UI.adkLauf = null; return; }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { UI.adkLauf = null; return; }
     var jetzt = Date.now();
@@ -15832,16 +15844,19 @@
     if (!lauf) return;
     var seit = jetzt - lauf.seit;
     if (lauf.kontext !== kontext || lauf.aktiv !== aktiv || seit < 0 || seit >= ADK_WECHSEL_MS) { UI.adkLauf = null; return; }
-    var nach = adkSpuren(karten);
-    var gleichViele = function (a, b) { return a.split(' ').length === b.split(' ').length && a.indexOf('px') >= 0 && b.indexOf('px') >= 0; };
-    if (!nach || !gleichViele(lauf.von.sp, nach.sp) || !gleichViele(lauf.von.ze, nach.ze) || (lauf.von.sp === nach.sp && lauf.von.ze === nach.ze)) { UI.adkLauf = null; return; }
     var zeit = { duration: ADK_WECHSEL_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
     try {
-      var a1 = karten.animate([{ gridTemplateColumns: lauf.von.sp, gridTemplateRows: lauf.von.ze }, { gridTemplateColumns: nach.sp, gridTemplateRows: nach.ze }], zeit);
-      a1.currentTime = seit;
+      var ks = karten.querySelectorAll('.lz-karte');
+      for (var i = 0; i < ks.length; i++) {
+        var v = lauf.von[adkSchluessel(ks[i])], n = ks[i].getBoundingClientRect();
+        if (!v || !n.width || !n.height) continue;
+        if (Math.abs(v.x - n.left) < 1 && Math.abs(v.y - n.top) < 1 && Math.abs(v.b - n.width) < 1 && Math.abs(v.h - n.height) < 1) continue;
+        var a1 = ks[i].animate([{ transform: 'translate(' + (v.x - n.left) + 'px,' + (v.y - n.top) + 'px) scale(' + (v.b / n.width) + ',' + (v.h / n.height) + ')' }, { transform: 'none' }], zeit);
+        a1.currentTime = seit;
+      }
       /* Summe und Pfeile der neuen Karte blenden dabei ein. */
       var wurf = karten.querySelector('.lz-karte.aktiv .lz-k-wurf');
-      if (wurf) { var a2 = wurf.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], zeit); a2.currentTime = seit; }
+      if (wurf) { var a2 = wurf.animate([{ opacity: 0 }, { opacity: 1 }], zeit); a2.currentTime = seit; }
     } catch (e) { UI.adkLauf = null; }
   }
   /* Die Aufnahme des Werfers in seiner Karte: Summe (steht sie bis zum

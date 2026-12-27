@@ -1554,11 +1554,14 @@ Breite und über 520 px Höhe, unter 2400 px Breite) zeigt das X01-Spielbild mit
 Trefferscheibe mehr, damit Name und Rest aus der Entfernung lesbar sind. Die Spielerkarten
 füllen das Bild und bleiben in der Reihenfolge der Spieler stehen: zu viert im Raster 2 × 2,
 zu dritt und zu zweit nebeneinander (hochkant untereinander), allein eine Karte mit den
-Session-Werten darunter; ab fünf Spielern wie bisher vier Karten. **Die Karte am Wurf ist
-größer** (zu viert 60 % von Breite und Höhe, zu dritt 44 %, zu zweit 57 %); beim Spielerwechsel
-gleiten die Spuren des Rasters, die bisherige Karte schrumpft, die nächste wächst
+Session-Werten darunter; ab fünf Spielern wie bisher vier Karten. **Die Karte am Wurf steht
+als Bühne oben über die ganze Breite** (Julius 27.12., dritte Runde: Rest und Treffer so groß
+wie möglich, der Bildschirm hängt über der Scheibe), die Wartenden stehen als Leiste darunter,
+wer als Nächster wirft links (`adkOrdnen`). Beim Spielerwechsel gleitet jede Karte von ihrem
+alten Platz an den neuen
 (`adkWechselStarten`, 560 ms, läuft über ein Neuzeichnen hinweg weiter und beginnt nur beim
-Wechsel; aus bei „Bewegung reduzieren“). In ihr stehen der Rest, die Summe der Aufnahme und
+Wechsel; aus bei „Bewegung reduzieren“). Beim Ausbullen ist das schwebende Autodarts-Feld
+ausgeblendet, weil es über der Überschrift stand. In der Bühne stehen der Rest, die Summe der Aufnahme und
 drei große Kacheln: geworfene Pfeile, sonst die Vorgabe aus dem Finish-Weg in Blau, sonst leer.
 Steht die Aufnahme bis zum Ziehen, stehen dort Summe oder „Bust“ (springt kurz rot auf),
 „Pfeile ziehen“ und „Weiter“. In jeder Karte stehen unten die letzten Aufnahmen, die jüngste

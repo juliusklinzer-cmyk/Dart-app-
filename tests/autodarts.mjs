@@ -664,7 +664,7 @@ try {
         imBild: r.every((x) => x.left >= 0 && x.top >= 0 && x.right <= window.innerWidth + 0.5 && x.bottom <= window.innerHeight + 0.5), drin,
         pfeile: [...a.querySelectorAll('.lz-k-pfeile .lz-pf b')].map((x) => x.textContent.trim()).join(' '), aufn: a.querySelector('.lz-k-aufn b').textContent.trim(), rest: a.querySelector('.lz-rest').textContent.trim(),
         andere: document.querySelectorAll('#lz-spiel .lz-karte:not(.aktiv) .lz-k-pfeile').length, restPx: Math.round(R(a.querySelector('.lz-rest')).height) }; });
-    check('zu viert: vier Karten in zwei Spalten und zwei Zeilen, ohne Scheibe, alles im Bild', vier.screen === 'game' && vier.n === 4 && vier.spalten === 2 && vier.zeilen === 2 && vier.scheibe === 0 && vier.imBild && vier.drin && vier.flaeche >= 75, JSON.stringify(vier));
+    check('zu viert: die Karte am Wurf oben über die ganze Breite, drei Wartende in der Leiste darunter, ohne Scheibe, alles im Bild', vier.screen === 'game' && vier.n === 4 && vier.spalten === 3 && vier.zeilen === 2 && vier.scheibe === 0 && vier.imBild && vier.drin && vier.flaeche >= 75, JSON.stringify(vier));
     check('…Würfe, Summe und Rest stehen in der Karte des Werfers (T20 19 –, 79, 422), nur dort', vier.pfeile === 'T20 19 –' && vier.aufn === '79' && vier.rest === '422' && vier.andere === 0 && vier.restPx >= 100, JSON.stringify(vier));
 
     /* Julius 27.12., zweite Runde: die Karte am Wurf ist groesser, beim Wechsel gleiten die Spuren,
@@ -678,7 +678,7 @@ try {
       check('…die drei Kacheln sind groß (mindestens 100 x 100 px, Schrift ab 48 px)', kachel.w >= 100 && kachel.h >= 100 && kachel.b >= 48, JSON.stringify(kachel));
       await wirf('S1'); await warte(200);
       await ziehe(); await warte(150);
-      const lauf1 = await page.evaluate(() => { const u = window.__dart.ui().adkLauf; return u ? { seit: u.seit, aktiv: u.aktiv, von: u.von.sp } : null; });
+      const lauf1 = await page.evaluate(() => { const u = window.__dart.ui().adkLauf; return u ? { seit: u.seit, aktiv: u.aktiv, von: Object.keys(u.von).length } : null; });
       k = await karten();
       check('Spielerwechsel: die Spuren gleiten von der alten Aufteilung los (adkLauf), die zweite Karte ist am Wurf', !!lauf1 && k[1].a && !k[0].a, JSON.stringify(lauf1) + ' ' + JSON.stringify(k));
       await wirf('S20'); await warte(100);

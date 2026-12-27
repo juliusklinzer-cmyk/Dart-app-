@@ -10589,38 +10589,23 @@ button.lz-pf { cursor: pointer; }
    die Lage von Autodarts ist ein Knopf im Kopf (Menue: lz-dlg-adl). */
 #lz-spiel.lz-adk { gap: 12px; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 #lz-spiel.lz-adk .lz-haupt { display: flex; }
-/* Die Karte am Wurf ist groesser (Julius 27.12.): die Spuren haengen an
-   data-akt (Stelle der Karte am Wurf), --adk-g ist ihr Gewicht. Beim
-   Wechsel gleiten die Spuren (adkWechselStarten in js/app.js). Die Regeln
-   brauchen nur .lz-karten[data-akt] und die Zahl der Karten (lz-n2..4),
-   damit sie sich auf andere Spielarten uebertragen lassen. */
+/* Buehne (Julius 27.12., dritte Runde): die Karte am Wurf steht oben ueber
+   die ganze Breite, damit Rest und Treffer so gross wie moeglich sind (der
+   Bildschirm haengt ueber der Scheibe). Die Wartenden stehen als Leiste
+   darunter, wer als Naechster wirft links (order aus adkOrdnen in
+   js/app.js). Beim Wechsel gleiten die Karten an ihren neuen Platz
+   (adkWechselStarten). Uebertragbar: .lz-karten[data-akt] und lz-n2..4. */
 #lz-spiel.lz-adk .lz-karten {
-  flex: 1 1 auto; display: grid; gap: 12px; --adk-g: minmax(0, 1.5fr); --adk-k: minmax(0, 1fr);
-  grid-template-columns: var(--adk-k) var(--adk-k); grid-template-rows: var(--adk-k) var(--adk-k);
+  flex: 1 1 auto; display: grid; gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 3.5fr) minmax(0, 1fr);
 }
 #lz-spiel.lz-adk.lz-n1 .lz-karten { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-#lz-spiel.lz-adk.lz-n2 .lz-karten { --adk-g: minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr); }
-#lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="0"] { grid-template-columns: var(--adk-g) var(--adk-k); }
-#lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="1"] { grid-template-columns: var(--adk-k) var(--adk-g); }
-#lz-spiel.lz-adk.lz-n3 .lz-karten { --adk-g: minmax(0, 1.6fr); grid-template-columns: var(--adk-k) var(--adk-k) var(--adk-k); grid-template-rows: minmax(0, 1fr); }
-#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="0"] { grid-template-columns: var(--adk-g) var(--adk-k) var(--adk-k); }
-#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="1"] { grid-template-columns: var(--adk-k) var(--adk-g) var(--adk-k); }
-#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="2"] { grid-template-columns: var(--adk-k) var(--adk-k) var(--adk-g); }
-#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="0"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="2"] { grid-template-columns: var(--adk-g) var(--adk-k); }
-#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="1"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="3"] { grid-template-columns: var(--adk-k) var(--adk-g); }
-#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="0"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-g) var(--adk-k); }
-#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="2"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="3"] { grid-template-rows: var(--adk-k) var(--adk-g); }
+#lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-columns: minmax(0, 1fr); }
+#lz-spiel.lz-adk.lz-n3 .lz-karten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#lz-spiel.lz-adk .lz-karte.aktiv { grid-column: 1 / -1; grid-row: 1; }
+#lz-spiel.lz-adk .lz-karte { transform-origin: 0 0; }
 @media (orientation: portrait) {
-  /* Hochkant stehen zwei und drei Karten untereinander. */
-  #lz-spiel.lz-adk.lz-n2 .lz-karten, #lz-spiel.lz-adk.lz-n3 .lz-karten,
-  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt], #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt] { grid-template-columns: minmax(0, 1fr); }
-  #lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-rows: var(--adk-k) var(--adk-k); }
-  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="0"] { grid-template-rows: var(--adk-g) var(--adk-k); }
-  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-k) var(--adk-g); }
-  #lz-spiel.lz-adk.lz-n3 .lz-karten { grid-template-rows: var(--adk-k) var(--adk-k) var(--adk-k); }
-  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="0"] { grid-template-rows: var(--adk-g) var(--adk-k) var(--adk-k); }
-  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-k) var(--adk-g) var(--adk-k); }
-  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="2"] { grid-template-rows: var(--adk-k) var(--adk-k) var(--adk-g); }
+  #lz-spiel.lz-adk .lz-karten { grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr); }
 }
 /* Die Karte: Name und Werte, der Rest, (am Wurf: Summe und drei Kacheln,)
    die letzten Aufnahmen. Alle Groessen haengen an der Karte (cqh/cqw). */
@@ -10687,23 +10672,29 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk .lz-alt.fliegt { -webkit-mask-image: none; mask-image: none; }
 #lz-spiel.lz-adk .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(9cqh, 7cqw), 72px); }
 #lz-spiel.lz-adk .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(5.6cqh, 4.4cqw), 44px); }
-/* Breite Karte am Wurf (allein, zu viert im Querformat, zu dritt hochkant):
-   der Rest links, Summe und Kacheln rechts daneben. */
+/* Die Karte am Wurf im Querformat: der Rest links so gross, wie die Karte
+   hergibt, Summe und Kacheln rechts daneben. */
 @media (orientation: landscape) {
-  #lz-spiel.lz-adk.lz-n1 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+  #lz-spiel.lz-adk .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+  #lz-spiel.lz-adk .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 26vh, 300px); font-size: min(74cqh, 30cqw); line-height: 0.9; }
+  #lz-spiel.lz-adk .lz-k-wurf { align-self: center; height: 72cqh; padding: 0; gap: 2cqh; }
+  #lz-spiel.lz-adk .lz-k-aufn b, #lz-spiel.lz-adk .lz-ad-halt b { font-size: clamp(28px, min(22cqh, 9cqw), 220px); }
+  #lz-spiel.lz-adk .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(27cqh, 9.6cqw), 240px); }
+  #lz-spiel.lz-adk .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(3.6cqh, 2.4cqw), 24px); }
+  #lz-spiel.lz-adk .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(12cqh, 7cqw), 96px); }
+  #lz-spiel.lz-adk .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(7.5cqh, 4.4cqw), 60px); }
   #lz-spiel.lz-adk.lz-n1 .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 26vh, 300px); font-size: min(62cqh, 27cqw); }
-  #lz-spiel.lz-adk.lz-n1 .lz-k-wurf { height: auto; align-self: center; height: 62cqh; padding: 0; }
-  #lz-spiel.lz-adk.lz-n1 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n1 .lz-ad-halt b { font-size: clamp(28px, min(20cqh, 9cqw), 170px); }
-  #lz-spiel.lz-adk.lz-n1 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(20cqh, 7.6cqw), 140px); }
-}
-@media (min-aspect-ratio: 3/2) {
-  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
-  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(60cqh, 26cqw); }
-  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(12cqh, 7cqw), 72px); }
-  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(7.5cqh, 4.4cqw), 44px); }
-  #lz-spiel.lz-adk.lz-n4 .lz-k-wurf { align-self: center; height: 62cqh; padding: 0; }
-  #lz-spiel.lz-adk.lz-n4 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n4 .lz-ad-halt b { font-size: clamp(28px, min(20cqh, 9cqw), 170px); }
-  #lz-spiel.lz-adk.lz-n4 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(20cqh, 7.6cqw), 140px); }
+  #lz-spiel.lz-adk.lz-n1 .lz-k-wurf { height: 62cqh; }
+  /* Die Wartenden in der Leiste: Name, Werte und letzte Aufnahme links, der Rest gross rechts. */
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name rest" "werte rest" "auf rest"; padding: 10px 18px 8px; }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-rest { grid-area: rest; font-size: clamp(48px, 12vh, 160px); font-size: min(88cqh, 36cqw); align-self: center; justify-self: end; }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-name { grid-area: name; }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-name b { font-size: clamp(20px, min(24cqh, 9cqw), 56px); }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-k-werte { grid-area: werte; justify-self: start; text-align: left; align-self: center; gap: clamp(8px, 4cqw, 24px); }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-wert b { font-size: clamp(16px, min(17cqh, 6cqw), 40px); }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-auf { grid-area: auf; min-height: 0; }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-neu { font-size: clamp(20px, min(24cqh, 8cqw), 56px); min-height: 0; }
+  #lz-spiel.lz-adk .lz-karte:not(.aktiv) .lz-alt { font-size: clamp(15px, min(15cqh, 5cqw), 36px); }
 }
 /* Allein: die Werte der Session als eine Zeile unter der Karte. */
 #lz-spiel.lz-adk .lz-session { padding: 6px 22px 0; gap: 6px; }
@@ -10711,12 +10702,6 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk .lz-ses-wert b { font-size: clamp(28px, 4.4vh, 56px); }
 @media (orientation: portrait) {
   #lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* Zu dritt hochkant ist die Karte am Wurf flach: Rest links, Aufnahme rechts. */
-  #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
-  #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 12vh, 160px); font-size: min(58cqh, 26cqw); }
-  #lz-spiel.lz-adk.lz-n3 .lz-k-wurf { align-self: center; height: 60cqh; padding: 0; }
-  #lz-spiel.lz-adk.lz-n3 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n3 .lz-ad-halt b { font-size: clamp(28px, min(19cqh, 9cqw), 110px); }
-  #lz-spiel.lz-adk.lz-n3 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(19cqh, 7.6cqw), 96px); }
 }
 /* Die Lage von Autodarts als Knopf im Kopf. */
 .lz-spiel button.lz-ad-lage {
@@ -10746,6 +10731,8 @@ button.lz-pf.geworfen { color: var(--t-text); }
 @media (max-height: 640px) { #lz-spiel .lz-adk-pop .lz-pfeile .lz-pf { min-height: 60px; } #lz-spiel .lz-adk-pop .lz-pf b { font-size: 34px; } }
 /* Ein Autodarts-Feld reicht (Julius 27.12.): in der Karten-Ansicht steht die Lage im Kopf, der schwebende Chip bleibt nur, wenn er etwas verlangt. */
 body:has(#screen-game.active #lz-spiel.lz-adk) .ad-chip:not(.hand) { display: none !important; }
+/* Beim Ausbullen stand das Feld ueber der Ueberschrift (Julius 27.12.): dort braucht es keines. */
+body:has(#screen-bulloff.active) .ad-chip:not(.hand) { display: none !important; }
 /* Menue zur Lage von Autodarts. */
 #overlay.lz .lz-dlg-adl { width: 480px; gap: 14px; }
 #overlay.lz .lz-adl-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -35465,10 +35452,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      (UI.adkLauf: Ausgangsspuren und Startzeit). Uebertragbar: jede
      Kartenreihe mit .lz-karten[data-akt] und data-pid an den Karten. */
   var ADK_WECHSEL_MS = 560, ADK_BUST_MS = 700;
+  /* Buehne (dritte Runde): die Karte am Wurf steht oben, die Wartenden in
+     der Leiste darunter - wer als Naechster wirft links. Beim Wechsel
+     gleitet jede Karte von ihrem alten Platz an den neuen (gemessen wird
+     je Karte, Schluessel ist ihr Name). */
+  function adkSchluessel(k) { return (k.getAttribute('aria-label') || '').replace(/, am Wurf$/, ''); }
+  function adkOrdnen(karten) {
+    var ks = karten.querySelectorAll('.lz-karte'), akt = -1, i;
+    for (i = 0; i < ks.length; i++) if (ks[i].classList.contains('aktiv')) akt = i;
+    for (i = 0; i < ks.length; i++) ks[i].style.order = akt < 0 ? i : (i - akt + ks.length) % ks.length;
+  }
   function adkSpuren(karten) {
     if (!karten) return null;
-    var cs = getComputedStyle(karten);
-    return { sp: cs.gridTemplateColumns, ze: cs.gridTemplateRows };
+    var ks = karten.querySelectorAll('.lz-karte'), aus = {}, i, r;
+    for (i = 0; i < ks.length; i++) { r = ks[i].getBoundingClientRect(); aus[adkSchluessel(ks[i])] = { x: r.left, y: r.top, b: r.width, h: r.height }; }
+    return aus;
   }
   function adkWechselMessen(box) {
     var karten = box && box.classList.contains('lz-adk') ? box.querySelector('.lz-karten[data-akt]') : null;
@@ -35478,6 +35476,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     var karten = box.querySelector('.lz-karten[data-akt]');
     var alt = UI.adkStand;
     UI.adkStand = karten ? { kontext: kontext, aktiv: aktiv } : null;
+    if (karten) adkOrdnen(karten);
     if (!karten || !Element.prototype.animate) { UI.adkLauf = null; return; }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { UI.adkLauf = null; return; }
     var jetzt = Date.now();
@@ -35486,16 +35485,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!lauf) return;
     var seit = jetzt - lauf.seit;
     if (lauf.kontext !== kontext || lauf.aktiv !== aktiv || seit < 0 || seit >= ADK_WECHSEL_MS) { UI.adkLauf = null; return; }
-    var nach = adkSpuren(karten);
-    var gleichViele = function (a, b) { return a.split(' ').length === b.split(' ').length && a.indexOf('px') >= 0 && b.indexOf('px') >= 0; };
-    if (!nach || !gleichViele(lauf.von.sp, nach.sp) || !gleichViele(lauf.von.ze, nach.ze) || (lauf.von.sp === nach.sp && lauf.von.ze === nach.ze)) { UI.adkLauf = null; return; }
     var zeit = { duration: ADK_WECHSEL_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
     try {
-      var a1 = karten.animate([{ gridTemplateColumns: lauf.von.sp, gridTemplateRows: lauf.von.ze }, { gridTemplateColumns: nach.sp, gridTemplateRows: nach.ze }], zeit);
-      a1.currentTime = seit;
+      var ks = karten.querySelectorAll('.lz-karte');
+      for (var i = 0; i < ks.length; i++) {
+        var v = lauf.von[adkSchluessel(ks[i])], n = ks[i].getBoundingClientRect();
+        if (!v || !n.width || !n.height) continue;
+        if (Math.abs(v.x - n.left) < 1 && Math.abs(v.y - n.top) < 1 && Math.abs(v.b - n.width) < 1 && Math.abs(v.h - n.height) < 1) continue;
+        var a1 = ks[i].animate([{ transform: 'translate(' + (v.x - n.left) + 'px,' + (v.y - n.top) + 'px) scale(' + (v.b / n.width) + ',' + (v.h / n.height) + ')' }, { transform: 'none' }], zeit);
+        a1.currentTime = seit;
+      }
       /* Summe und Pfeile der neuen Karte blenden dabei ein. */
       var wurf = karten.querySelector('.lz-karte.aktiv .lz-k-wurf');
-      if (wurf) { var a2 = wurf.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], zeit); a2.currentTime = seit; }
+      if (wurf) { var a2 = wurf.animate([{ opacity: 0 }, { opacity: 1 }], zeit); a2.currentTime = seit; }
     } catch (e) { UI.adkLauf = null; }
   }
   /* Die Aufnahme des Werfers in seiner Karte: Summe (steht sie bis zum
