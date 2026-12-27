@@ -16637,15 +16637,23 @@
         leg.visits.forEach(function (v, i) { if (v.p === pid) eigene.push({ v: v, i: i }); });
         var liste = eigene.slice(-7).reverse();
         var frisch = eigene.length && eigene[eigene.length - 1].i === neuesteVisit && seitAufnahme >= 0 && seitAufnahme < LZ_FLUG_MS;
-        var anim = function (x) { return ' data-vi="' + legNr + '-' + x.i + '"'; };
+        var vor = lauf && lauf.vor ? lauf.vor : '';
+        var anim = function (x) { return ' data-vi="' + vor + legNr + '-' + x.i + '"'; };
         var zahl = function (x) { return x.v.b ? x.v.o : x.v.s; };
         var kl = function (x) { return wieBust(x.v) ? ' bust' : x.v.c ? ' co' : ''; };
         var neu = liste[0];
         var neuHtml = '';
         /* DRT-169, zweite Runde: beim Werfer steht vorn die laufende Aufnahme
            und zaehlt mit jedem Dart hoch, dahinter die fuenf davor. */
-        if (lauf) {
-          neuHtml = '<span class="lz-neu laeuft' + (lauf.bust ? ' bust' : '') + '" data-vi="' + legNr + '-L' + esc(String(pid)) + '" aria-label="Laufende Aufnahme ' + lauf.summe + '">' + lauf.summe + '</span>';
+        /* Dritte Runde: wie in der Liga-Ansicht. Vor dem ersten Dart steht die
+           letzte fertige Aufnahme gross vorn; mit dem ersten Dart kommt die
+           laufende links dazu und schiebt die aelteren nach rechts (lzFlug).
+           Bis zwei Spieler traegt die laufende schon den Schluessel, den sie
+           gebucht bekommt - sie bleibt beim Buchen an ihrem Platz stehen. */
+        if (lauf && lauf.leer) {
+          if (neu) neuHtml = '<span class="lz-neu' + kl(neu) + '"' + anim(neu) + '>' + zahl(neu) + '</span>';
+        } else if (lauf) {
+          neuHtml = '<span class="lz-neu laeuft' + (lauf.bust ? ' bust' : '') + '" data-vi="' + vor + legNr + '-' + (m.p.length <= 2 ? leg.visits.length : 'L' + esc(String(pid))) + '" aria-label="Laufende Aufnahme ' + lauf.summe + '">' + lauf.summe + '</span>';
           liste = [null].concat(liste);
         } else if (neu) {
           var aenderbar = !neu.v.c && !m.done;
@@ -16737,7 +16745,7 @@
         if (adKarten) {
           var standW = werte.filter(function (w) { return w[1] === 'Legs' || w[1] === 'Sätze'; });
           if (m.p.length === 1) standW = [];
-          var laufA = { summe: aufnahmeSumme, bust: gehaltenArt === 'bust' };
+          var laufA = { summe: aufnahmeSumme, bust: gehaltenArt === 'bust', leer: !UI.darts.length && !gehaltenArt };
           var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(pid, laufA)) : m.p.length === 2 ? adkLetzteHtml(pid, aufnahmenHtml(pid)) : '';
           /* Zu zweit wie im Liga-Spiel oben neben dem Namen: Schnitt und Darts. */
           if (m.p.length === 2) {
@@ -16800,7 +16808,8 @@
         var aktStelle = adKarten ? (m.done ? -1 : sichtbar.indexOf(active)) : null;
         var adkSpur = '';
         if (adKarten) {
-          var adkFaktor = nSicht === 2 ? 1.3 : nSicht === 3 ? 2 : 1.5;
+          /* Zu zweit sind beide Boxen gleich gross (Julius 27.12., dritte Runde). */
+          var adkFaktor = nSicht === 2 ? 1 : nSicht === 3 ? 2 : 1.5;
           adkSpur = ' style="--adk-spuren:' + sichtbar.map(function (pid, i) { return 'minmax(0,' + (i === aktStelle ? adkFaktor : 1) + 'fr)'; }).join(' ') + '"';
         }
         var adkNeben = '';
@@ -16814,7 +16823,7 @@
           adkNeben = '<section class="lz-buehne" aria-label="' + esc(lzVoll(bPid, m)) + (m.done ? '' : ', am Wurf') + '">' +
             '<div class="lz-b-name"><b>' + esc(lzKurzName(bPid, m)) + '</b></div>' +
             '<span class="lz-b-rest">' + (remainingIn(leg, bPid) - (m.done ? 0 : pendingSum)) + '</span>' +
-            (m.done ? '' : lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(bPid, { summe: aufnahmeSumme, bust: gehaltenArt === 'bust' }))) + '</section>';
+            (m.done ? '' : lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(bPid, { summe: aufnahmeSumme, bust: gehaltenArt === 'bust', leer: !UI.darts.length && !gehaltenArt, vor: 'B' }))) + '</section>';
         }
         haupt = '<main class="lz-haupt"><div class="lz-karten"' + (aktStelle !== null ? ' data-akt="' + aktStelle + '"' : '') + adkSpur + '>' + karten.join('') + sessionHtml + '</div>' + adkNeben + eingabe + '</main>';
       }

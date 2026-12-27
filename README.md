@@ -181,8 +181,8 @@ Felder „Pfeil 1–3“ und „Aufnahme korrigieren“ (holt für diese Aufnahm
 das eine Autodarts-Feld, darunter nur die drei Kacheln (Tipp = von Hand korrigieren); allein
 und zu dritt ist die Tafel schmal und die Scheibe größer, ab vier Spielern entfällt die Scheibe,
 alle Spieler stehen als feste Spalten da (nichts rückt weiter); oben steht nur der Name (klein
-MPR) und beim Werfer darunter die drei Kästchen der Aufnahme, die Punkte stehen groß in einer
-eigenen Zeile unter Bull (seit v330; siehe „Spielansichten mit Autodarts am Desktop“).
+MPR) und beim Werfer darunter die drei Kästchen der Aufnahme, die Punkte stehen in einer
+eigenen Zeile unter Bull, so hoch wie die Zeilen 20 bis Bull (seit v330, Höhe seit v331; siehe „Spielansichten mit Autodarts am Desktop“).
 Abweichungen vom Entwurf: Die rote Taste heißt **Miss** statt „Bust“ (im Cricket gibt es
 kein Bust, sie bucht einen Fehlwurf); das Menü bleibt vorerst „Spiel verlassen /
 Weiterspielen“ (Austragen und Nachmelden mitten im Spiel stehen im Backlog).
@@ -1592,7 +1592,7 @@ zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`s
 `dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
 Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
 
-**Spielansichten mit Autodarts am Desktop (seit 27.12., v329, zweite Runde v330, DRT-169):** Gilt für Spiele mit
+**Spielansichten mit Autodarts am Desktop (seit 27.12., v329, zweite Runde v330, dritte v331, DRT-169):** Gilt für Spiele mit
 Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
 `adDeskFenster` in `js/app.js`). 34 Zoll (ab 2400 px), Handy, Spiele ohne Autodarts,
 Ausbullen und Hunter bleiben, wie sie waren. Grundsätze: alles vom Oche lesbar, die Zahl, auf
@@ -1609,14 +1609,18 @@ für genau diesen Pfeil, in den anderen Spielarten holt er für die Aufnahme die
 **Jeder Spieler hat einen festen Platz**, nichts wird umsortiert; wer am Wurf ist, ist größer
 und hell umrandet.
 Je Spielart: **X01** allein links die Karte mit dem großen Rest und den Kacheln, rechts die
-große Scheibe; zu zweit keine Scheibe, zwei Boxen nebeneinander, oben neben dem Namen wie im
+große Scheibe; zu zweit keine Scheibe, zwei gleich große Boxen nebeneinander (seit v331 auch die
+des Werfers nicht breiter, ebenso im Turnier), oben neben dem Namen wie im
 Liga-Spiel Leg-Schnitt und Darts (beim Wartenden gedimmt die Pfeile der letzten Aufnahme); zu
 dritt drei Karten untereinander auf der halben Breite, rechts die Scheibe – der Rest steht bei
 allen dreien rechts an derselben Stelle, beim Werfer klappen darunter die Kacheln auf; ab vier
 keine Scheibe, links die Liste (Name, Rest), rechts die Bühne des Werfers mit Name, Rest und
 Kacheln. **Statt „Aufnahme 79“ (seit v330)** steht über den Kacheln überall die gewohnte Reihe
-der Aufnahmen: vorn groß die laufende, sie zählt mit jedem Dart hoch, dahinter kleiner die fünf
-davor; steht die Aufnahme bis zum Ziehen, kommen rechts „Pfeile ziehen“ und „Weiter“ dazu.
+der Aufnahmen (dieselbe `.lz-auf` wie im Liga-Spiel, seit v331 mittig unter dem Rest): die
+jüngste vorn etwas größer, rechts daneben kleiner die älteren, höchstens sechs. Vor dem ersten
+Dart steht die letzte fertige Aufnahme vorn; mit dem ersten Dart kommt die laufende links dazu,
+schiebt die anderen nach rechts (sie gleiten an ihren Platz, `lzFlug`) und zählt mit jedem Dart
+hoch. Steht die Aufnahme bis zum Ziehen, kommen rechts „Pfeile ziehen“ und „Weiter“ dazu.
 **Cricket** siehe dort; **Round the World** siehe dort. **Finisher**:
 je Spieler Name, Punkte-Kreise, Rest und beim Werfer die drei Kacheln; bis drei Spieler mit
 Scheibe, ab vier ohne (zwei Spalten); zu dritt steht die Zahl bei allen rechts an derselben

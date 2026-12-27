@@ -10682,9 +10682,15 @@ button.lz-pf { cursor: pointer; }
    die gewohnte Reihe der letzten Aufnahmen - die laufende vorn gross (zaehlt
    mit jedem Dart hoch), die fuenf davor kleiner. Steht die Aufnahme bis zum
    Ziehen, kommt rechts "Pfeile ziehen" und "Weiter" dazu. */
-#lz-spiel.lz-adk .lz-k-zeile { display: flex; align-items: center; gap: clamp(8px, 2cqw, 24px); min-width: 0; min-height: 0; }
-#lz-spiel.lz-adk .lz-k-zeile .lz-auf { flex: 1 1 0; min-width: 0; min-height: 0; align-items: baseline; }
-#lz-spiel.lz-adk .lz-k-zeile .lz-neu { font-size: clamp(28px, min(8.4cqh, 11cqw), 150px); min-height: 0; padding-right: 0.15em; font-variant-numeric: tabular-nums; }
+/* Dritte Runde: die Reihe wie in der Liga-Ansicht (.lz-auf) - mittig unter
+   dem Rest, die juengste vorn groesser, die aelteren rechts daneben kleiner;
+   eine neue kommt links dazu und schiebt die anderen nach rechts (lzFlug). */
+#lz-spiel.lz-adk .lz-k-zeile { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(8px, 2cqw, 24px); min-width: 0; min-height: 0; }
+#lz-spiel.lz-adk .lz-k-zeile:has(.lz-ad-halt) { grid-template-columns: minmax(0, 1fr) auto; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-auf { grid-area: auto; justify-content: center; min-width: 0; min-height: 0; align-items: baseline; gap: clamp(10px, 2.4cqw, 30px); }
+#lz-spiel.lz-adk .lz-k-zeile .lz-alt { flex: 0 1 auto; -webkit-mask-image: none; mask-image: none; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-alt:empty { display: none; }
+#lz-spiel.lz-adk .lz-k-zeile .lz-neu { font-size: clamp(28px, min(8.4cqh, 11cqw), 150px); min-height: 0; padding: 0 4px; font-variant-numeric: tabular-nums; }
 #lz-spiel.lz-adk .lz-k-zeile button.lz-neu { min-height: calc(44px / var(--t-flach, 1)); }
 #lz-spiel.lz-adk .lz-k-zeile .lz-alt { font-size: clamp(18px, min(5.2cqh, 6.4cqw), 90px); gap: clamp(8px, 2.6cqw, 30px); }
 #lz-spiel.lz-adk .lz-k-zeile .lz-ad-halt { flex: none; }
@@ -13482,9 +13488,9 @@ button.lz-ad-lage.ck-ad-lage, button.lz-ad-lage.rw2-ad-lage { align-self: center
    Spieler als feste Spalten. Zweite Runde (Julius 27.12.): oben nur der
    Name (klein MPR) und beim Werfer darunter die drei Kaestchen der
    Aufnahme; die Punkte stehen gross in einer eigenen Zeile unter Bull. */
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-tafel { grid-template-rows: clamp(112px, 18vh, 200px) repeat(7, minmax(0, 1fr)) clamp(60px, 11vh, 124px); }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-tafel { grid-template-rows: clamp(112px, 18vh, 200px) repeat(8, minmax(0, 1fr)); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt-t, #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt { display: flex; }
-#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt { font-size: clamp(38px, 9vh, 100px); line-height: 1; }
+#screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-pkt { font-size: clamp(24px, 5vh, 58px); line-height: 1; }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .cr-card { justify-content: flex-start; gap: clamp(4px, 0.8vh, 10px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 0.5vw, 10px); }
 #screen-cricket.active .cr-grid.ck.ad-ohne-brett .ck-k-auf .ck-slot { border: 0; border-radius: clamp(8px, 1.2vh, 14px); background: var(--t-bg); min-height: 44px; height: 100%; font-size: clamp(18px, min(2.6vw, 5.6vh), 56px); }
