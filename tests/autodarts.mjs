@@ -1328,6 +1328,74 @@ check('…in der zweiten Aufnahme steht die laufende (1) vorn größer, die vori
   check('Kaiwen: Fehlversuch zeigt kurz -1, die letzten Runden als Pfeile (1 hoch, 1 runter)', kw.nach3.fehl && kw.nach3.fehl.minus && kw.nach3.fehl.hoch === 1 && kw.nach3.fehl.runter === 1, JSON.stringify(kw.nach3.fehl));
   check('Kaiwen: die gebuchte Aufnahme behaelt Ziel und Position', kw.nach3.k0 && kw.nach3.k0.z === 'T20' && kw.nach3.k0.ax === 0.0118, JSON.stringify(kw.nach3.k0));
   check('Cricket: der Autodarts-Dart behaelt seine Position und sitzt auf der Scheibe genau', kw.ck.t.ax === 0.0118 && kw.ck.genau === 1, JSON.stringify(kw.ck));
+  /* Score-Ansager (DRT-170): was wann gerufen wird und dass wirklich Ton kommt. */
+  console.log('\nScore-Ansager');
+  await page.evaluate(() => {
+    const D = window.__dart, S = D.state();
+    window.__an0 = window.DartAutodarts.an; window.DartAutodarts.an = () => true;
+    window.__rufe = []; window.__toene = [];
+    const A = window.DartAnsager; window.__sage0 = A.sage;
+    A.sage = (k, w) => { window.__rufe.push(k); window.__sage0(k, w); };
+    const st = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer && this.buffer.duration > 1) window.__toene.push(+this.buffer.duration.toFixed(2)); return st.apply(this, a); };
+    S.settings.ton = 1; S.settings.ansager = 1; S.settings.feiern = 0; S.game = null; S.mode = 'quick'; S.settings.quickModus = 0; S.settings.quickLegs = 2;
+    if (D.activeProfiles().length < 2) S.profiles.push({ id: 'p_an2', name: 'Max', hue: 120 });
+    S.lineup = D.activeProfiles().slice(0, 2).map((p) => p.id);
+    D.setScreen('setup');
+  });
+  await warte(500);
+  check('Startbild: der Haken „Ansager“ steht bei Autodarts neben Klänge und Feiern', await page.locator('#setting-ansager').isVisible());
+  await page.locator('[data-action="start-game"]').click();
+  await warte(400);
+  check('Ausbullen: noch keine Ansage', (await page.evaluate(() => window.__dart.state().screen + window.__rufe.length)) === 'bulloff0');
+  await page.evaluate(() => { const D = window.__dart, m = D.currentMatch(); m.starter = m.p[0]; m.bestOf = 3; delete m.spieldauer; D.setScreen('game'); });
+  await warte(900);
+  const rufe = () => page.evaluate(() => window.__rufe.splice(0).join(' '));
+  const dart = (m, n) => page.evaluate(([a, b]) => window.__dart.spielDart(a, b, null), [m, n]);
+  const weiter = () => page.evaluate(() => window.__dart.action('end-visit'));
+  let r = await rufe();
+  check('Spielstart: „Game on“, genau einmal', r === 'game-on', r);
+  check('…und es kommt wirklich Ton aus der Datei', (await page.evaluate(() => window.__toene.length)) === 1, JSON.stringify(await page.evaluate(() => window.__toene)));
+  await dart(3, 20); await dart(1, 20);
+  check('nach zwei Darts noch keine Ansage', (await rufe()) === '');
+  await dart(1, 5); r = await rufe();
+  check('dritter Dart: „85“ sofort, vor dem Ziehen', r === '85', r);
+  await page.evaluate(() => window.__dart.dartKorrigieren(3, 1, 20)); r = await rufe();
+  check('korrigiert auf 100: die neue Zahl wird angesagt', r === '100', r);
+  await weiter(); r = await rufe();
+  check('beim Buchen nicht noch einmal', r === '', r);
+  await dart(1, 0); await dart(1, 0); await dart(1, 0); r = await rufe(); await weiter();
+  check('dreimal daneben: „No score“', r === 'no-score', r);
+  const setzeRest = (n) => page.evaluate((z) => { const D = window.__dart, l = D.activeLeg(D.currentMatch()), p = D.activePlayer(l, D.currentMatch()); D.ui().darts = []; const rest = D.remainingIn(l, p); l.visits.find((v) => v.p === p).s += rest - z; D.render(); }, n);
+  await setzeRest(40); await dart(3, 20); r = await rufe(); await weiter();
+  check('überworfen: „No score“', r === 'no-score', r);
+  check('beim Buchen des Busts keine zweite Ansage', (await rufe()) === '');
+  await dart(1, 1); await dart(1, 1); await dart(1, 1); await weiter(); await rufe();
+  await setzeRest(40); await dart(2, 20); r = await rufe();
+  check('Finish: „Game shot, and the leg“', r === 'game-shot', r);
+  await page.evaluate(() => { const D = window.__dart; D.ui().overlay = null; D.render(); D.render(); }); r = await rufe();
+  check('nächstes Leg: wieder „Game on“, genau einmal', r === 'game-on', r);
+  await page.evaluate(() => { window.Effekte = { spricht: (p) => p === 180 }; });
+  await dart(3, 20); await dart(3, 20); await dart(3, 20); r = await rufe();
+  check('ruft ein Wurf-Effekt die 180 selbst, schweigt der Ansager', r === '', r);
+  await page.evaluate(() => { delete window.Effekte; window.__dart.state().settings.ansager = 0; });
+  await weiter(); await dart(1, 20); await dart(1, 20); await dart(1, 20); r = await rufe();
+  check('Haken aus: keine Ansage', r === '', r);
+  await page.evaluate(() => { window.__dart.state().settings.ansager = 1; window.DartAutodarts.an = () => false; });
+  await page.evaluate(() => { const D = window.__dart; D.ui().darts = []; D.render(); }); await dart(1, 20); await dart(1, 20); await dart(1, 20); r = await rufe();
+  check('ohne Autodarts: keine Ansage', r === '', r);
+  await page.evaluate(() => { const D = window.__dart; window.DartAutodarts.an = () => true; D.ui().darts = []; D.currentMatch().bestOf = 1; D.render(); });
+  await rufe(); await setzeRest(40); await dart(2, 20); r = await rufe();
+  check('letztes Leg: „Game shot, and the match“', r === 'game-shot-match', r);
+  const fehlen = await page.evaluate(async () => {
+    const f = []; const unm = [163, 166, 169, 172, 173, 175, 176, 178, 179];
+    const k = ['game-on', 'game-shot', 'game-shot-match', 'no-score']; for (let i = 1; i <= 180; i++) if (!unm.includes(i)) k.push(i);
+    for (const x of k) { const a = await fetch('ansager/' + x + '.mp3', { method: 'HEAD' }).catch(() => ({ ok: false })); if (!a.ok) f.push(x); }
+    return f.join(' ');
+  });
+  check('für jede mögliche Aufnahme liegt eine Ansage bereit', fehlen === '', fehlen);
+  await page.evaluate(() => { const D = window.__dart; window.DartAnsager.sage = window.__sage0; window.DartAutodarts.an = window.__an0; D.state().game = null; D.ui().darts = []; D.ui().overlay = null; D.setScreen('setup'); });
+
   /* Am iPad: kein Suchen nach der Bruecke, der Hinweis auf den PC, der Download steht da. */
   {
     const ipad = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
