@@ -1385,8 +1385,11 @@ die App das Ausbullen selbst. Geworfen wird in der Reihenfolge der Aufstellung, 
 Spieler; die Karte dessen, der wirft, ist blau umrandet. Jeder Dart gehört dem Nächsten ohne
 Wurf, in seiner Karte steht groß der Abstand zur Mitte in Millimetern („23 mm“, zählt kurz
 hoch; ohne Bewegung bei „Bewegung reduzieren“). Ein Dart neben der Scheibe steht als
-„daneben“ da und zählt als weitester Wurf. Nach drei Darts verlangt Autodarts das Ziehen:
-dann steht breit „Pfeile ziehen“ über dem Fuß, danach wirft der Nächste. Haben alle
+„daneben“ da und zählt als weitester Wurf. Bis drei Spieler bleiben die Pfeile stecken, ab vier
+Spielern steht nach jedem Wurf breit „Pfeil ziehen · dann wirft …“ über dem Fuß (seit v326,
+Julius 27.12.); die Zeile unter der Überschrift sagt jeweils, was zu tun ist;
+wer ohne Ziehen weiterwirft, wird trotzdem gemessen. Nach drei Darts verlangt Autodarts das
+Ziehen („Pfeile ziehen“), erst danach wirft der Nächste. Haben alle
 geworfen, gleiten die Karten in die Reihenfolge (kleinster Abstand zuerst, mit Platz, Namen
 und Abstand), unten läuft „GAME ON in 3 …“, und das Spiel startet von selbst (Enter startet
 sofort). „Ändern“ hält den Countdown an und zeigt das Antippen von Hand mit der gemessenen

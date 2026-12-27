@@ -914,7 +914,7 @@ try {
     await wirfMm('S20', 40); await warte(500);
     await wirfMm('S5', 12); await warte(700);
     b = await bild();
-    check('jeder Dart gehört dem Nächsten: Anna 40 mm, Bernd 12 mm, Carla wirft', b.karten[0].wert === '40 mm' && b.karten[1].wert === '12 mm' && b.wirft === 'Carla' && !b.ziehen && b.screen === 'bulloff', JSON.stringify(b));
+    check('jeder Dart gehört dem Nächsten: Anna 40 mm, Bernd 12 mm, Carla wirft; nach jedem Wurf der Hinweis „Pfeil ziehen“ (Julius 27.12.)', b.karten[0].wert === '40 mm' && b.karten[1].wert === '12 mm' && b.wirft === 'Carla' && /^Pfeil ziehen/.test(b.ziehen) && b.lage === 'Pfeil ziehen' && b.screen === 'bulloff', JSON.stringify(b));
     await wirfMm('S1', 70); await warte(700);
     b = await bild();
     check('nach drei Darts: deutlich „Pfeile ziehen“, Dieter ist der Nächste', /Pfeile ziehen/.test(b.ziehen) && /Dieter/.test(b.ziehen) && b.lage === 'Pfeile ziehen' && b.wirft === 'Dieter' && b.karten[2].wert === '70 mm' && b.karten[3].tag === 'erst Pfeile ziehen', JSON.stringify(b));

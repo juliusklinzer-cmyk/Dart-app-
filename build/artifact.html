@@ -35696,14 +35696,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     st.neu = { id: id, seit: Date.now() };
     st.a = x.a;
     st.ziehen = Number(x.nr) >= 3;
+    /* Julius 27.12.: ab vier Spielern zieht jeder seinen Pfeil gleich nach dem Wurf, bevor der Naechste wirft (bis drei bleiben die Pfeile stecken). Der Hinweis kommt dann nach jedem Dart; Pflicht ist das Ziehen erst nach dem dritten (dann erkennt Autodarts nichts mehr). */
+    st.steckt = st.ids.length >= 4;
     if (!st.offen.length) bullAutoRunde(st);
     render();
     return true;
   }
   function bullZiehen() {
     var st = UI.bullAuto;
-    if (!st || !st.ziehen) return;
-    st.ziehen = false;
+    if (!st || (!st.ziehen && !st.steckt)) return;
+    st.ziehen = false; st.steckt = false;
     if (S.screen === 'bulloff') render();
   }
   /* Loeschen: den letzten gemessenen Wurf zuruecknehmen (auch aus dem
@@ -35713,7 +35715,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!st || st.hand || !st.verlauf.length) return false;
     var alt = JSON.parse(st.verlauf.pop());
     st.gruppen = alt.gruppen; st.offen = alt.offen; st.wurf = alt.wurf; st.stechen = alt.stechen;
-    st.fertig = null; st.neu = null; st.flip = null;
+    st.fertig = null; st.neu = null; st.flip = null; st.steckt = false;
     render();
     return true;
   }
@@ -35776,7 +35778,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       : (liga ? 'Einzel ' : 'Spiel ') + (S.matches.indexOf(m) + 1) + ' von ' + S.matches.length;
     $('bulloff-sub').textContent = fertig ? name(reihe[0]) + ' war am nächsten dran und beginnt.'
       : st.stechen ? 'Gleichstand: ' + st.gruppen.filter(function (g) { return g.length > 1; })[0].map(name).join(' und ') + ' werfen noch einmal.'
-      : 'Jeder wirft einen Dart auf Bull. Autodarts misst den Abstand zur Mitte.';
+      : n >= 4 ? 'Jeder wirft einen Dart auf Bull und zieht ihn gleich wieder. Autodarts misst den Abstand zur Mitte.'
+      : 'Jeder wirft einen Dart auf Bull, die Pfeile bleiben stecken. Autodarts misst den Abstand zur Mitte.';
     $('bulloff-buttons').className = 'bulloff-order';
     var karten = (reihe || ids).map(function (pid) {
       var w = st.wurf[pid], platz = reihe ? reihe.indexOf(pid) + 1 : 0, wirft = pid === werfer;
@@ -35799,13 +35802,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         wert + '<em class="bo-tag">' + tag + '</em></button>';
     }).join('');
     var l = lzAdLage();
-    var ziehen = st.ziehen && !fertig;
+    var ziehen = (st.ziehen || st.steckt) && !fertig;
     var sek = fertig ? Math.max(1, Math.ceil((fertig.bis - jetzt) / 1000)) : 0;
     $('bulloff-buttons').innerHTML =
       '<div class="bo-spalten bo-raster bo-a-raster" style="--bo-n:' + n + '">' + karten + '</div>' +
-      (ziehen ? '<p class="bo-a-ziehen" role="alert"><b>Pfeile ziehen</b><span>dann wirft ' + esc(name(werfer)) + '</span></p>' : '') +
+      (ziehen ? '<p class="bo-a-ziehen" role="alert"><b>' + (st.ziehen ? 'Pfeile ziehen' : 'Pfeil ziehen') + '</b><span>dann wirft ' + esc(name(werfer)) + '</span></p>' : '') +
       '<div class="bo-fuss bo-a-fuss">' +
-        '<span class="bo-a-lage ' + esc(ziehen ? 'gelb' : l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(ziehen ? 'Pfeile ziehen' : l.text) + '</span>' +
+        '<span class="bo-a-lage ' + esc(ziehen ? 'gelb' : l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(ziehen ? (st.ziehen ? 'Pfeile ziehen' : 'Pfeil ziehen') : l.text) + '</span>' +
         (fertig
           ? '<div class="bo-a-count"><span role="timer" aria-live="off">GAME ON in <b>' + sek + '</b> …</span>' +
             '<button type="button" class="btn ghost bo-a-aendern" data-action="bull-aendern">Ändern</button></div>'
