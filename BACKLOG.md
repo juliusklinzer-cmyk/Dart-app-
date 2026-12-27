@@ -93,7 +93,7 @@
 
 ## Erledigt
 
-- [x] DRT-170 Wurf-Effekte (Julius 27.12., v330): Vollbild-Motive für 3, 26, 60, 67, 69, 110, 111, 112, 120 (Shanghai), ab 140, 170 als Finish und 180; Spielerkarte brennt ab 9 Darts mit Leg-Schnitt über 80; Bust-Stempel nur beim Zahlenfeld. Ersetzt die alte 60er- und 180er-Feier · von:Julius · am:2026-12-27 · fertig:2026-12-27
+- [x] DRT-170 Wurf-Effekte (Julius 27.12., v331): Vollbild-Motive für 3, 26, 60, 67, 69, 110, 111, 112, 120 (Shanghai), ab 140, 170 als Finish und 180; Spielerkarte brennt ab 9 Darts mit Leg-Schnitt über 80; Bust-Stempel nur beim Zahlenfeld. Ersetzt die alte 60er- und 180er-Feier · von:Julius · am:2026-12-27 · fertig:2026-12-27
 
 - [x] DRT-167 Ausbullen mit Autodarts automatisch (Julius 27.12.): geworfen wird in der Reihenfolge der Aufstellung, ein Dart je Spieler, die App misst den Abstand zur Mitte und zeigt ihn groß in der Karte (zählt kurz hoch), „daneben“ zählt als weitester Wurf, nach drei Darts „Pfeile ziehen“, bei Gleichstand werfen nur die Betroffenen noch einmal; danach gleiten die Karten in die Reihenfolge, „GAME ON in 3 …“ mit „Ändern“, dann startet das Spiel von selbst; Antippen und Tastatur haben Vorrang, Löschen nimmt den letzten Wurf zurück, ohne Koordinaten bleibt es von Hand; Darts vom Ausbullen werden nie ins Spiel gebucht (auch von Hand: erst nach dem Ziehen zählt das Spiel); Lage von Autodarts steht im Fuß des Bildschirms; geteilte Ligaspiele unverändert · von:Julius · am:2026-12-27 · fertig:2026-12-27 (v325)
 
