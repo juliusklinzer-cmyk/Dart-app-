@@ -316,13 +316,15 @@
     </div>
 
     <!-- Ton: Klaenge (Einschlag, Tastenton, Klopfen) und die Feiern
-         (180 und SECHZIG!, nur im X01 und Kaiwen) als Haken. -->
+         (180 und SECHZIG!, nur im X01 und Kaiwen) als Haken; mit Autodarts
+         im X01 dazu der Ansager. -->
     <div class="einst ton zusatz" id="settings-ton">
     <div class="setting">
       <label>Ton</label>
       <div class="options schalter">
         <button data-action="schalter" data-key="ton" aria-pressed="true"><i class="haken" aria-hidden="true"></i>Klänge</button>
         <button data-action="schalter" data-key="feiern" id="setting-feiern" aria-pressed="true"><i class="haken" aria-hidden="true"></i>Feiern</button>
+        <button data-action="schalter" data-key="ansager" id="setting-ansager" class="hidden" aria-pressed="true"><i class="haken" aria-hidden="true"></i>Ansager</button>
       </div>
     </div>
     </div>
@@ -1384,6 +1386,7 @@
 <script src="js/liga-sdm.js"></script>
 <script src="js/liga-daten.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/ansager.js"></script>
 <script src="js/checkout-engine.js"></script>
 <script src="js/checkout.js"></script>
 <!-- Optionale Online-Schicht. Sie läuft VOR app.js, damit die Anmeldeschranke
