@@ -149,6 +149,34 @@
   function radKlick() { if (window.DartSound && window.DartSound.rad && tonAn()) window.DartSound.rad(); }
   /* Leiser Tastenton fuer Ziffern und Umschalter - Buchungen haben den Pomp. */
   function tipp() { if (window.DartSound && window.DartSound.tipp && tonAn()) window.DartSound.tipp(); }
+  /* Score-Ansager (js/ansager.js): nur mit Autodarts, eigener Schalter. */
+  function ansagerDa() { return !!window.DartAnsager && autodartsAn(); }
+  function ansagerAn() { return ansagerDa() && tonAn() && S.settings.ansager !== 0 && !document.hidden; }
+  var ANSAGE_NACH_MS = 350;   // erst der Einschlag, dann die Stimme
+  /* Eine Aufnahme im X01 ansagen: Punkte, "No score" bei Bust und 0. Steht
+     sie noch (bis zum Ziehen) und wird auf eine andere Summe korrigiert,
+     kommt die neue Zahl; dieselbe Aufnahme mit derselben Summe nie zweimal. */
+  function aufnahmeAnsagen(punkte, isBust) {
+    var schl = aufnahmeSchluessel(), wert = isBust || !punkte ? 'no-score' : String(punkte);
+    if (UI.angesagt && UI.angesagt.schl === schl && UI.angesagt.wert === wert) return;
+    UI.angesagt = { schl: schl, wert: wert };
+    if (!ansagerAn()) return;
+    /* Ein Wurf-Effekt, der die Zahl selbst ruft (180), hat Vorrang - sonst
+       reden zwei Stimmen durcheinander. */
+    if (wert !== 'no-score' && window.Effekte && window.Effekte.spricht && window.Effekte.spricht(punkte)) window.DartAnsager.still();
+    else window.DartAnsager.sage(wert, ANSAGE_NACH_MS);
+  }
+  /* "Game on", wenn ein Leg offen im Bild steht und noch nichts geworfen
+     ist - je Leg einmal, auch nach einer Ruecknahme bis zum Anfang. */
+  function gameOnAnsagen(m, leg) {
+    if (!ansagerAn()) return;
+    window.DartAnsager.laden();
+    if (m.done || UI.overlay || S.screen !== 'game') return;
+    var schl = m.id + '|' + m.legs.length;
+    if (UI.gameOn === schl) return;
+    UI.gameOn = schl;
+    if (!leg.visits.length && !UI.darts.length) window.DartAnsager.sage('game-on', ANSAGE_NACH_MS);
+  }
   /* Zwei Schlaege: im Online-Spiel hat der andere gerade eingetragen. */
   function klopfen() {
     UI.klopfen = Date.now();
@@ -580,6 +608,7 @@
       if (s.settings.online === undefined) s.settings.online = 0;
       if (s.settings.ton !== 0) s.settings.ton = 1;
       if (s.settings.feiern !== 0) s.settings.feiern = 1;
+      if (s.settings.ansager !== 0) s.settings.ansager = 1;   // Score-Ansager mit Autodarts
       if ([0, 1, 2].indexOf(s.settings.hell) < 0) s.settings.hell = 0;   // Darstellung: 0 dunkel, 1 hell, 2 automatisch (folgt dem Geraet)
       /* Ligaspiel-Voreinstellungen fuer neue Game Days (Liga-Einstellungen). */
       if (!s.settings.ligaVor || typeof s.settings.ligaVor !== 'object') s.settings.ligaVor = { bestOf: 3, finish: false, ohneNamen: false, nurErgebnis: false };
@@ -2520,6 +2549,7 @@
     /* Punkte-Eingabe: das Doppel, das zugemacht hat (1..20, 25 = Bull) -
        erfragt oder aus Rest und Dartzahl eindeutig (checkoutBuchen). */
     if (isCheckout && dd && !visit.k) visit.dd = dd;
+    if (!isCheckout) aufnahmeAnsagen(score, isBust);   // schweigt, wenn beim dritten Dart schon angesagt
     leg.visits.push(visit);
     /* Zeitstempel fuer die Drehrad-Animation der letzten Aufnahme (renderGame). */
     UI.aufnahmeZeit = Date.now();
@@ -2544,6 +2574,7 @@
     if (isCheckout) {
       leg.winner = pid;
       var st = satzStand(m);
+      if (ansagerAn()) window.DartAnsager.sage(st.sieger ? 'game-shot-match' : 'game-shot', ANSAGE_NACH_MS);
       if (st.sieger) {
         /* Best of ab drei Spielern: das Spiel gewinnt, wer nach allen Legs
            vorne liegt - nicht zwingend, wer das letzte Leg ausgemacht hat. */
@@ -2849,7 +2880,7 @@
       /* Ein Bust beendet die Aufnahme: sie zaehlt immer drei Darts - genau
          wie bei der Punkte-Eingabe, sonst haengen Average und Bestes Leg
          vom Eingabeweg ab. Mit Autodarts bleibt sie bis zum Ziehen stehen. */
-      if (autodartsAn()) { save(); render(); return true; }
+      if (autodartsAn()) { aufnahmeAnsagen(total, true); save(); render(); return true; }
       commitVisit(total, 3, false, true, UI.darts);
       return true;
     }
@@ -2858,6 +2889,7 @@
       if (autodartsAn()) {
         if (total === MAX_VISIT) feiere180(pid);
         else if (total === FEIER_60) feiere60(pid);
+        aufnahmeAnsagen(total, false);
         save(); render(); return true;
       }
       commitVisit(total, 3, false, false, UI.darts); return true;
@@ -3002,6 +3034,7 @@
     var leg = m.legs[m.legs.length - 1];
     var weg = leg.visits.pop();
     leg.winner = null;
+    UI.angesagt = null;   // die neu geworfene Aufnahme wird wieder angesagt, auch bei gleicher Summe
     hinweisZeigen('Aufnahme ' + (weg.b ? weg.o + ' (Bust)' : weg.c ? weg.s + ' (Finish)' : weg.s) + ' von ' + spielName(weg.p) + ' zurückgenommen',
       weg.c ? null : { art: 'aufnahme', m: m, leg: leg, v: weg, n: leg.visits.length });
     /* Im geteilten Turnier ist das Ergebnis schon beim Server: merken, dass
@@ -5354,6 +5387,8 @@
     var feiernEl = $('setting-feiern');
     var mitFeiern = S.mode === '501' || S.mode === 'quick' || S.mode === 'kaiwen';
     if (feiernEl) feiernEl.classList.toggle('hidden', !mitFeiern);
+    var mitAnsager = ansagerDa() && (S.mode === '501' || S.mode === 'quick');
+    if ($('setting-ansager')) $('setting-ansager').classList.toggle('hidden', !mitAnsager);
     /* Handy quer: die Zusatz-Zeilen in einer Zeile ("Gemischt ab 170 ·
        Klaenge, Feiern"), ein Tipp klappt sie auf. */
     var kurz = $('einst-kurz');
@@ -5366,6 +5401,7 @@
       var tonTeile = [];
       if (S.settings.ton !== 0) tonTeile.push('Klänge');
       if (mitFeiern && S.settings.feiern !== 0) tonTeile.push('Feiern');
+      if (mitAnsager && S.settings.ton !== 0 && S.settings.ansager !== 0) tonTeile.push('Ansager');
       teile.push(tonTeile.length ? tonTeile.join(', ') : 'ohne Ton');
       kurz.innerHTML = '<span>' + esc(teile.join(' · ')) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (UI.setupMehr ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6') + '"/></svg>';
       kurz.setAttribute('aria-expanded', UI.setupMehr ? 'true' : 'false');
@@ -6231,6 +6267,7 @@
       '<p class="la-dlg-text la-leise">Startpunkte und Legs bleiben fürs ganze Turnier gleich, alles andere geht jederzeit.</p>' +
       abschnitt('TON UND EINGABE') +
       eiZeile('Klänge', 'Treffer, Bust und Ansagen', schalter('ton')) +
+      (ansagerDa() ? eiZeile('Ansager', 'Sagt mit Autodarts die Punkte an, dazu „Game on“', schalter('ansager')) : '') +
       eiZeile('Feiern', 'Animation bei 180, High Finish und Sieg', schalter('feiern')) +
       eiZeile('Eingabe', 'Gilt für dieses Gerät, im Spiel auch über das Menü', eiSeg(werte, eingabe, 'eingabe')) +
       (eingabe === 1 ? eiZeile('Einzel-Darts ab Rest', 'Ab hier wird bei Gemischt Dart für Dart getippt', '<div class="ei-seg" data-setting="dartModeFrom">' + [100, 140, 170, 180].map(function (v) {
@@ -8926,7 +8963,7 @@
     return einstKopf('Spiel', 'Finish-Weg und was an diesem Gerät für neue Spiele voreingestellt ist.') +
       finish +
       '<div class="ei-abschnitt"><b class="ei-ab-titel">Vorgaben für dieses Gerät</b><span class="ei-unter">Dieselben Werte wie in Spiel starten - hier gesammelt.</span>' +
-        eiZeile('Ton', 'Klänge bei jedem Treffer, Feiern bei 60 und 180', '<span class="ei-haken-zeile">' + schalter('ton', 'Klänge') + schalter('feiern', 'Feiern') + '</span>', 'ei-zeile-breit') +
+        eiZeile('Ton', 'Klänge bei jedem Treffer, Feiern bei 60 und 180', '<span class="ei-haken-zeile">' + schalter('ton', 'Klänge') + schalter('feiern', 'Feiern') + (ansagerDa() ? schalter('ansager', 'Ansager') : '') + '</span>', 'ei-zeile-breit') +
         eiZeile('Eingabe', 'Gilt im X01; Autodarts für jede Spielart', eiSeg(eingWerte, eingabe, 'eingabe'), 'ei-zeile-breit') +
         (eingabe === 1 ? eiZeile('Einzel-Darts ab Rest', 'Ab hier Dart für Dart statt der ganzen Aufnahme', '<div class="ei-seg" data-setting="dartModeFrom">' + [100, 140, 170, 180].map(function (v) {
           var an = S.settings.dartModeFrom === v;
@@ -16314,6 +16351,7 @@
     if (!m) { S.screen = 'tournament'; render(); return; }
     var leg = ensureLeg(m);
     if (!leg) { S.screen = 'tournament'; render(); return; }
+    gameOnAnsagen(m, leg);
     /* Ligaspiel: eigenes Spielbild (#lz-spiel, siehe lzSpielZeichnen). */
     var lzJetzt = lzAktiv();
     $('screen-game').classList.toggle('lz', lzJetzt);
@@ -25648,7 +25686,7 @@
         break;
       case 'tour-schalter': {
         var tsK = el.getAttribute('data-key');
-        if (tsK === 'ton' || tsK === 'feiern') { S.settings[tsK] = el.getAttribute('data-value') === '1' ? 1 : 0; save(); render(); }
+        if (tsK === 'ton' || tsK === 'feiern' || tsK === 'ansager') { S.settings[tsK] = el.getAttribute('data-value') === '1' ? 1 : 0; save(); render(); }
         break;
       }
       case 'liga-auswertung-zeigen': {

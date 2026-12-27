@@ -396,7 +396,7 @@ check('Navigation als Text-Reiter in Anton: der aktive hell, die anderen leise, 
   return /Anton/.test(ca.fontFamily) && ca.color !== cb.color && ca.borderBottomWidth === '0px' && ca.backgroundColor === 'rgba(0, 0, 0, 0)';
 }));
 await page.setViewportSize(vpSetup);
-check('Ton: Klaenge und Feiern sind Schalter, beide an', (await page.locator('#settings-ton [data-action="schalter"].active').count()) === 2);
+check('Ton: Klaenge und Feiern sind Schalter, beide an', (await page.locator('#settings-ton [data-action="schalter"].active:not(.hidden)').count()) === 2 && !(await page.locator('#setting-ansager').isVisible()));
 await page.locator('#settings-ton [data-key="ton"]').click();
 check('Klaenge aus nach einem Tipp', (await page.evaluate(() => window.__dart.state().settings.ton)) === 0 &&
   !(await page.locator('#settings-ton [data-key="ton"]').evaluate((e) => e.classList.contains('active'))));

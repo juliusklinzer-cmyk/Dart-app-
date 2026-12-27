@@ -292,5 +292,7 @@
   function pompBald() { nachAufwachen(spielePomp); }
   function klickBald() { nachAufwachen(spieleKlick); }
   function tippBald() { nachAufwachen(spieleTipp); }
-  window.DartSound = { rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status };
+  window.DartSound = { rad: function () { nachAufwachen(spieleRad); }, pomp: pompBald, klick: klickBald, tipp: tippBald, klopfen: spieleKlopfen, fremdeEingabe: spieleFremdeEingabe, halten: halten, status: status,
+    /* Fuer js/ansager.js: fn(ctx), sobald der Kontext wach ist. */
+    mit: function (fn) { nachAufwachen(function () { fn(ctx); }); } };
 })();

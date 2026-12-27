@@ -143,6 +143,7 @@ const TYPEN = {
   '.ico': 'image/x-icon',
   '.onnx': 'application/octet-stream',
   '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
   '.bin': 'application/octet-stream',
   '.exe': 'application/vnd.microsoft.portable-executable'
 };
@@ -159,7 +160,7 @@ const NUR_ANGEMELDET = new Set(['liga.html', 'css/liga.css', 'js/liga.js', 'js/l
 // als Linse, deshalb nimmt der Service Worker sie ausdruecklich nicht mit.
 // 'download': die Autodarts-Bruecke (okki-autodarts-setup.exe, autodarts-bruecke.exe/.mjs), gebaut im
 // Docker-Image (deploy/Dockerfile, tools/autodarts-bruecke/baue-exe.mjs).
-const ERLAUBTE_ORDNER = new Set(['css', 'js', 'icons', 'fonts', 'modell', 'download']);
+const ERLAUBTE_ORDNER = new Set(['css', 'js', 'icons', 'fonts', 'ansager', 'modell', 'download']);
 
 function statischerPfad(pfad) {
   /* Die Wurzel ist die oeffentliche Webseite (Spieltage, Tabelle, Live).
