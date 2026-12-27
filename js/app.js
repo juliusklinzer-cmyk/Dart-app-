@@ -16096,6 +16096,11 @@
       : st.stechen ? 'Gleichstand: ' + st.gruppen.filter(function (g) { return g.length > 1; })[0].map(name).join(' und ') + ' werfen noch einmal.'
       : n >= 4 ? 'Jeder wirft einen Dart auf Bull und zieht ihn gleich wieder. Autodarts misst den Abstand zur Mitte.'
       : 'Jeder wirft einen Dart auf Bull, die Pfeile bleiben stecken. Autodarts misst den Abstand zur Mitte.';
+    /* Die Karten behalten ihre Groesse (Julius 27.12.): die Zeile unter der
+       Ueberschrift haelt den Platz des laengsten Textes frei, und ab vier
+       Spielern steht der Platz fuer "Pfeil ziehen" von Anfang an bereit. */
+    $('bulloff-sub').innerHTML = '<span>' + esc($('bulloff-sub').textContent) + '</span>';
+    $('bulloff-sub').setAttribute('data-platz', 'Jeder wirft einen Dart auf Bull und zieht ihn gleich wieder. Autodarts misst den Abstand zur Mitte.');
     $('bulloff-buttons').className = 'bulloff-order';
     var karten = (reihe || ids).map(function (pid) {
       var w = st.wurf[pid], platz = reihe ? reihe.indexOf(pid) + 1 : 0, wirft = pid === werfer;
@@ -16119,11 +16124,13 @@
     }).join('');
     var l = lzAdLage();
     var ziehen = (st.ziehen || st.steckt) && !fertig;
+    if (ziehen) st.platz = true;
     var sek = fertig ? Math.max(1, Math.ceil((fertig.bis - jetzt) / 1000)) : 0;
     $('bulloff-buttons').innerHTML =
       '<div class="bo-spalten bo-raster bo-a-raster" style="--bo-n:' + n + '">' + karten + '</div>' +
-      (ziehen ? '<p class="bo-a-ziehen" role="alert"><b>' + (st.ziehen ? 'Pfeile ziehen' : 'Pfeil ziehen') + '</b><span>dann wirft ' + esc(name(werfer)) + '</span></p>' : '') +
-      '<div class="bo-fuss bo-a-fuss">' +
+      (ziehen ? '<p class="bo-a-ziehen" role="alert"><b>' + (st.ziehen ? 'Pfeile ziehen' : 'Pfeil ziehen') + '</b><span>dann wirft ' + esc(name(werfer)) + '</span></p>'
+        : n >= 4 || st.platz ? '<p class="bo-a-ziehen leer" aria-hidden="true"><b>Pfeile ziehen</b><span>dann wirft ' + esc(ids.map(name).sort(function (a, b) { return b.length - a.length; })[0]) + '</span></p>' : '') +
+      '<div class="bo-fuss bo-a-fuss' + (fertig ? ' fertig' : '') + '">' +
         '<span class="bo-a-lage ' + esc(ziehen ? 'gelb' : l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(ziehen ? (st.ziehen ? 'Pfeile ziehen' : 'Pfeil ziehen') : l.text) + '</span>' +
         (fertig
           ? '<div class="bo-a-count"><span role="timer" aria-live="off">GAME ON in <b>' + sek + '</b> …</span>' +

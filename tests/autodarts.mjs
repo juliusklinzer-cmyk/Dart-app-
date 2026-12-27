@@ -900,7 +900,7 @@ try {
     const bild = () => bp.evaluate(() => { const D = window.__dart, S = D.state(), q = (s) => document.querySelector('#screen-bulloff ' + s), sicht = (e) => !!e && e.offsetWidth > 0 && e.offsetHeight > 0;
       const karten = [...document.querySelectorAll('#bulloff-buttons .bo-a')].map((k) => ({ name: k.querySelector('.bo-name').textContent, wert: (k.querySelector('.bo-a-mm') || {}).textContent || '', leer: !!k.querySelector('.bo-a-mm.leer'), wirft: k.classList.contains('wirft'), platz: (k.querySelector('.bo-a-platz') || {}).textContent || '', tag: k.querySelector('.bo-tag').textContent, h: Math.round(k.getBoundingClientRect().height), b: Math.round(k.getBoundingClientRect().width) }));
       return { screen: S.screen, auto: document.getElementById('screen-bulloff').classList.contains('bo-auto'), karten, wirft: (karten.filter((k) => k.wirft)[0] || {}).name || '',
-        ziehen: sicht(q('.bo-a-ziehen')) ? q('.bo-a-ziehen').textContent : '', lage: (q('.bo-a-lage') || {}).textContent || '', count: sicht(q('.bo-a-count')) ? q('.bo-a-count span').textContent : '', aendernH: q('.bo-a-aendern') ? Math.round(q('.bo-a-aendern').getBoundingClientRect().height) : 0,
+        ziehen: sicht(q('.bo-a-ziehen:not(.leer)')) ? q('.bo-a-ziehen:not(.leer)').textContent : '', lage: (q('.bo-a-lage') || {}).textContent || '', count: sicht(q('.bo-a-count')) ? q('.bo-a-count span').textContent : '', aendernH: q('.bo-a-aendern') ? Math.round(q('.bo-a-aendern').getBoundingClientRect().height) : 0,
         sub: document.getElementById('bulloff-sub').textContent, chip: sicht(document.querySelector('.ad-chip')), reihe: (D.ui().bullReihe || []).map((id) => D.pname(id)),
         start: (() => { const b = q('[data-action="start-order"]'); return b ? (b.disabled ? 'gesperrt' : b.textContent) : ''; })(), hand: document.querySelectorAll('#bulloff-buttons [data-action="pick-starter"]:not(.bo-a), #bulloff-buttons .bo-karte:not(.bo-a)').length }; });
     const spiel = () => bp.evaluate(() => { const D = window.__dart, S = D.state(), m = D.currentMatch(), l = m && S.screen === 'game' ? D.activeLeg(m) : null;
@@ -911,20 +911,25 @@ try {
     await neuesSpiel(4);
     let b = await bild();
     check('zu viert mit Autodarts: Karten zum Messen, der Erste der Aufstellung wirft, die Lage steht im Bildschirm („Autodarts bereit“), kein schwebendes Feld', b.auto && b.karten.length === 4 && b.wirft === 'Anna' && b.karten.every((k) => k.leer) && b.lage === 'Autodarts bereit' && !b.chip, JSON.stringify(b));
+    const hoehen = [b.karten.map((k) => k.b + 'x' + k.h).join(' ')];
     await wirfMm('S20', 40); await warte(500);
     await wirfMm('S5', 12); await warte(700);
     b = await bild();
+    hoehen.push(b.karten.map((k) => k.b + 'x' + k.h).join(' '));
     check('jeder Dart gehört dem Nächsten: Anna 40 mm, Bernd 12 mm, Carla wirft; nach jedem Wurf der Hinweis „Pfeil ziehen“ (Julius 27.12.)', b.karten[0].wert === '40 mm' && b.karten[1].wert === '12 mm' && b.wirft === 'Carla' && /^Pfeil ziehen/.test(b.ziehen) && b.lage === 'Pfeil ziehen' && b.screen === 'bulloff', JSON.stringify(b));
     await wirfMm('S1', 70); await warte(700);
     b = await bild();
     check('nach drei Darts: deutlich „Pfeile ziehen“, Dieter ist der Nächste', /Pfeile ziehen/.test(b.ziehen) && /Dieter/.test(b.ziehen) && b.lage === 'Pfeile ziehen' && b.wirft === 'Dieter' && b.karten[2].wert === '70 mm' && b.karten[3].tag === 'erst Pfeile ziehen', JSON.stringify(b));
     await ziehe(); await warte(200);
     b = await bild();
+    hoehen.push(b.karten.map((k) => k.b + 'x' + k.h).join(' '));
     check('nach dem Ziehen ist der Hinweis weg, Dieter wirft', !b.ziehen && b.wirft === 'Dieter' && b.karten[3].tag === 'wirft' && b.lage === 'Autodarts bereit', JSON.stringify(b));
     const t0 = Date.now();
     await wirfMm('S11', 25); await warte(300);
     b = await bild();
     check('alle haben geworfen: Karten nach Abstand (Bernd 12, Dieter 25, Anna 40, Carla 70) mit Platz, Namen und Abstand', b.karten.map((k) => k.platz + ' ' + k.name + ' ' + k.wert).join(', ') === '1 Bernd 12 mm, 2 Dieter 25 mm, 3 Anna 40 mm, 4 Carla 70 mm' && /Bernd/.test(b.sub), JSON.stringify(b));
+    hoehen.push(b.karten.map((k) => k.b + 'x' + k.h).join(' '));
+    check('die Karten bleiben über das ganze Ausbullen gleich groß: vor dem Wurf, mit „Pfeil ziehen“, nach dem Ziehen und im Ergebnis (Julius 27.12.)', hoehen.every((h) => h === hoehen[0]) && new Set(hoehen[0].split(' ')).size === 1, JSON.stringify(hoehen));
     check('unten läuft der Countdown „GAME ON in 3 …“ mit „Ändern“ (mindestens 44 px), noch kein Spiel', /^GAME ON in [23] …$/.test(b.count) && b.aendernH >= 44 && b.screen === 'bulloff', JSON.stringify({ c: b.count, h: b.aendernH, s: b.screen }));
     const gestartet = await imSpiel(5000), dauer = Date.now() - t0;
     let s = await spiel();

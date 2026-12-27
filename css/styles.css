@@ -13351,19 +13351,19 @@ body.gesperrt .konto-recht { margin-top: 4px; }
    Karten in der Reihenfolge, unten laeuft der Countdown. Die Lage von
    Autodarts steht dezent im Fuss, "Pfeile ziehen" als breite Zeile. */
 #screen-bulloff.lz.bo-auto .bo-a-raster { grid-auto-rows: minmax(0, 1fr); }
-#screen-bulloff.lz.bo-auto .bo-a { position: relative; container-type: inline-size; gap: clamp(2px, 1vh, 10px); padding: clamp(8px, 1.6vh, 16px) 14px; overflow: hidden; transition: background 0.2s, box-shadow 0.2s; }
+#screen-bulloff.lz.bo-auto .bo-a { position: relative; container-type: size; gap: clamp(2px, 1vh, 10px); padding: clamp(8px, 1.6vh, 16px) 14px; overflow: hidden; transition: background 0.2s, box-shadow 0.2s; }
 #screen-bulloff.lz.bo-auto .bo-a-kopf { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3cqw, 16px); max-width: 100%; min-width: 0; }
-#screen-bulloff.lz.bo-auto .bo-a .av.md { flex: none; width: clamp(28px, min(6.4vh, 19cqw), 60px); height: clamp(28px, min(6.4vh, 19cqw), 60px); font-size: clamp(11px, min(2.6vh, 7.6cqw), 24px); }
-#screen-bulloff.lz.bo-auto .bo-a .bo-name { flex: 0 1 auto; min-width: 0; font-size: clamp(20px, min(5.2vh, 11cqw), 44px); }
-#screen-bulloff.lz.bo-auto .bo-a-mm { display: block; max-width: 100%; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, min(15vh, 38cqw), 150px); line-height: 0.95; letter-spacing: 0; color: var(--t-text); font-variant-numeric: tabular-nums; white-space: nowrap; transform-origin: 50% 60%; }
+#screen-bulloff.lz.bo-auto .bo-a .av.md { flex: none; width: clamp(28px, min(6.4vh, 19cqw, 24cqh), 60px); height: clamp(28px, min(6.4vh, 19cqw, 24cqh), 60px); font-size: clamp(11px, min(2.6vh, 7.6cqw, 9.6cqh), 24px); }
+#screen-bulloff.lz.bo-auto .bo-a .bo-name { flex: 0 1 auto; min-width: 0; font-size: clamp(20px, min(5.2vh, 11cqw, 20cqh), 44px); }
+#screen-bulloff.lz.bo-auto .bo-a-mm { display: block; max-width: 100%; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, min(15vh, 38cqw, 44cqh), 150px); line-height: 0.95; letter-spacing: 0; color: var(--t-text); font-variant-numeric: tabular-nums; white-space: nowrap; transform-origin: 50% 60%; }
 #screen-bulloff.lz.bo-auto .bo-a-mm b { font-weight: 400; }
 #screen-bulloff.lz.bo-auto .bo-a-mm small { font-family: var(--font-cond); font-weight: 700; font-size: 0.3em; letter-spacing: 1px; color: var(--t-leise); }
 #screen-bulloff.lz.bo-auto .bo-a-mm.leer { color: var(--t-linie); }
-#screen-bulloff.lz.bo-auto .bo-a-mm.daneben { font-size: clamp(26px, min(10vh, 19cqw), 96px); line-height: 1.42; text-transform: uppercase; color: var(--t-rot); }
+#screen-bulloff.lz.bo-auto .bo-a-mm.daneben { font-size: clamp(26px, min(10vh, 19cqw, 29cqh), 96px); line-height: 1.42; text-transform: uppercase; color: var(--t-rot); }
 #screen-bulloff.lz.bo-auto .bo-a-mm.alt { opacity: 0.35; }
 #screen-bulloff.lz.bo-auto .bo-a-mm.neu { animation: bo-a-rein 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes bo-a-rein { from { transform: scale(1.7); opacity: 0; } 55% { opacity: 1; } to { transform: none; opacity: 1; } }
-#screen-bulloff.lz.bo-auto .bo-a .bo-tag { font-size: clamp(12px, min(2.6vh, 8.4cqw), 22px); letter-spacing: clamp(1px, 0.8cqw, 2px); white-space: nowrap; }
+#screen-bulloff.lz.bo-auto .bo-a .bo-tag { font-size: clamp(12px, min(2.6vh, 8.4cqw, 11cqh), 22px); letter-spacing: clamp(1px, 0.8cqw, 2px); white-space: nowrap; }
 #screen-bulloff.lz.bo-auto .bo-a.wirft,
 #screen-bulloff.lz.bo-auto .bo-a.platz1 { background: var(--t-hl); box-shadow: inset 0 0 0 3px var(--t-blau), 0 0 60px var(--lz-glow); }
 #screen-bulloff.lz.bo-auto .bo-a.wirft .bo-tag, #screen-bulloff.lz.bo-auto .bo-a.platz1 .bo-tag, #screen-bulloff.lz.bo-auto .bo-a.platz1 .bo-a-mm { color: var(--t-blau); }
@@ -13375,6 +13375,14 @@ html[data-hell="1"] #screen-bulloff.lz.bo-auto .bo-a-ziehen { color: #ffffff; }
 #screen-bulloff.lz.bo-auto .bo-a-ziehen b { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 5.6vh, 52px); line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
 #screen-bulloff.lz.bo-auto .bo-a-ziehen span { font-family: var(--font-cond); font-weight: 700; font-size: clamp(15px, 2.8vh, 24px); letter-spacing: 1px; }
 @keyframes bo-a-ziehen { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+/* Gleiche Kartengroesse ueber das ganze Ausbullen (Julius 27.12.): der
+   Platz der Zeile "Pfeil ziehen" bleibt frei, wenn sie gerade nicht
+   gilt, und die Zeile unter der Ueberschrift ist so hoch wie ihr
+   laengster Text (data-platz, unsichtbar in derselben Zelle). */
+#screen-bulloff.lz.bo-auto .bo-a-ziehen.leer { visibility: hidden; animation: none; }
+#screen-bulloff.lz.bo-auto .bo-kopf .sub { display: grid; justify-items: center; align-items: center; }
+#screen-bulloff.lz.bo-auto .bo-kopf .sub > span { grid-area: 1 / 1; }
+#screen-bulloff.lz.bo-auto .bo-kopf .sub::after { content: attr(data-platz); grid-area: 1 / 1; visibility: hidden; }
 #screen-bulloff.lz.bo-auto .bo-a-fuss { min-height: 52px; }
 #screen-bulloff.lz.bo-auto .bo-a-lage { flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 16px; border-radius: 18px; background: var(--t-fl); color: var(--t-leise); font-family: var(--font-body); font-size: 16px; font-weight: 700; white-space: nowrap; }
 #screen-bulloff.lz.bo-auto .bo-a-lage i { width: 10px; height: 10px; border-radius: 50%; background: var(--t-rot); }
@@ -13394,6 +13402,9 @@ html[data-hell="1"] #screen-bulloff.lz.bo-auto .bo-a-ziehen { color: #ffffff; }
   #screen-bulloff.lz.bo-auto .bo-a-kopf { flex-direction: column; gap: 4px; }
   #screen-bulloff.lz.bo-auto .bo-a-count { min-width: 0; }
   #screen-bulloff.lz.bo-auto .bo-a-aendern { min-width: 104px; padding: 0 16px; }
+  #screen-bulloff.lz.bo-auto .bo-a-fuss { min-height: 48px; }
+  #screen-bulloff.lz.bo-auto .bo-a-fuss.fertig { height: 48px; flex-wrap: nowrap; }
+  #screen-bulloff.lz.bo-auto .bo-a-fuss.fertig .bo-a-lage { display: none; }
 }
 @media (max-width: 899px) { #screen-bulloff.lz.bo-auto .bo-a-fuss .lz-bo-tasten { display: none; } }
 @media (max-height: 560px) {

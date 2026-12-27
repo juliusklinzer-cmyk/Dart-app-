@@ -1388,7 +1388,10 @@ hoch; ohne Bewegung bei „Bewegung reduzieren“). Ein Dart neben der Scheibe s
 „daneben“ da und zählt als weitester Wurf. Bis drei Spieler bleiben die Pfeile stecken, ab vier
 Spielern steht nach jedem Wurf breit „Pfeil ziehen · dann wirft …“ über dem Fuß (seit v326,
 Julius 27.12.); die Zeile unter der Überschrift sagt jeweils, was zu tun ist;
-wer ohne Ziehen weiterwirft, wird trotzdem gemessen. Nach drei Darts verlangt Autodarts das
+wer ohne Ziehen weiterwirft, wird trotzdem gemessen. Die Karten bleiben dabei gleich groß (seit
+v327): der Platz für „Pfeil ziehen“ steht ab vier Spielern von Anfang an frei, die Zeile unter
+der Überschrift ist so hoch wie ihr längster Text, und die Schrift in den Karten richtet sich
+auch nach der Kartenhöhe. Nach drei Darts verlangt Autodarts das
 Ziehen („Pfeile ziehen“), erst danach wirft der Nächste. Haben alle
 geworfen, gleiten die Karten in die Reihenfolge (kleinster Abstand zuerst, mit Platz, Namen
 und Abstand), unten läuft „GAME ON in 3 …“, und das Spiel startet von selbst (Enter startet
