@@ -161,7 +161,20 @@ async function main() {
       ok(f(sp3, 'r3-01').start === Date.parse('2026-12-27T23:15:00+01:00'), 'nach dem Plan geordnet: Tipp-Schluss ist die Zeit im Plan');
       const halb = Object.assign({}, plan); delete halb['r3-05'];
       const spH3 = W.baueSpiele(d, zl(halb));
-      gleich(Object.keys(plan).map((id) => platz(spH3, id)), Object.keys(plan).map((id) => platz(sp, id)), 'fehlt im Plan ein Spiel, das den Tag wechselt: nichts wird umgeordnet');
+      gleich(Object.keys(halb).map((id) => platz(spH3, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '29N1', '29N2', '29N3', '29A1'], 'fehlt im Plan ein Spiel: die anderen ordnen sich trotzdem nach dem Plan');
+      ok(f(spH3, 'r3-05').tag === '2026-12-27' && f(spH3, 'r3-05').s === 'A' && f(spH3, 'r3-05').nr === 4, 'das Spiel ohne Zeit bleibt an seinem Tag und rueckt hinter die mit Zeit');
+      /* Julius 27.12.: Stehen die Sieger der Runde 3 fest, haben die Achtelfinals Spieler,
+         aber noch keine Zeit im Plan. Runde 3 muss trotzdem nach dem Plan geordnet bleiben
+         (Humphries am 28. abends, Schindler am 27. abends). */
+      const mitSiegern = zl(plan);
+      ['r3-01', 'r3-02', 'r3-03', 'r3-04'].forEach((id) => mitSiegern.set(id, Object.assign({}, mitSiegern.get(id), { saetze_a: 4, saetze_b: 1, live: 0 })));
+      const spS = W.baueSpiele(d, mitSiegern);
+      gleich(Object.keys(plan).map((id) => platz(spS, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '28A3', '29N1', '29N2', '29N3', '29A1'], 'Sieger der Runde 3 stehen fest (Achtelfinale mit Spielern, ohne Zeit): Runde 3 bleibt nach dem Plan geordnet');
+      gleich([platz(spS, 'r4-01'), platz(spS, 'r4-02')], ['29A2', '29A3'], '…und die Achtelfinals ohne Zeit behalten ihren Platz');
+      /* Platzhalter: zwei Achtelfinals bekommen dieselbe Zeit. */
+      const mitPlatzhalter = new Map(mitSiegern); ['r4-01', 'r4-02'].forEach((id) => mitPlatzhalter.set(id, { bz_beginn: Date.parse('2026-12-29T20:00:00+01:00') }));
+      const spPl = W.baueSpiele(d, mitPlatzhalter);
+      gleich(Object.keys(plan).map((id) => platz(spPl, id)), Object.keys(plan).map((id) => platz(spS, id)), 'Platzhalter-Zeiten der naechsten Runde kippen die Ordnung der Runde 3 nicht');
     }
     /* Julius 19.12.: alles bis zum Finale tippbar, auch ohne feste Spieler. */
     const frueh = Date.parse('2026-12-20T12:00:00+01:00');

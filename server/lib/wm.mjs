@@ -81,31 +81,41 @@ function ordneNachBzzoiro(daten, alle, zeilen) {
   kand.forEach((m) => { const w = wurzel(m.tag); if (!gruppen.has(w)) gruppen.set(w, []); gruppen.get(w).push(m); });
   gruppen.forEach((liste) => {
     if (liste.some((m) => { const z = zeilen.get(m.id); return !!(z && (z.tag || z.session || z.nr != null || z.zeit)); })) return;
-    const mit = liste.filter((m) => Number.isFinite(m.bzBeginn));
-    const ohne = liste.filter((m) => !Number.isFinite(m.bzBeginn));
-    if (!mit.length) return;
-    /* Ohne Zeit darf nur sein, wessen Spieler noch nicht feststehen; das Spiel behaelt seinen Platz. */
-    if (ohne.some((m) => m.a && m.b)) return;
-    if (new Set(mit.map((m) => m.bzBeginn)).size !== mit.length) return;
     const tage = Array.from(new Set(liste.map((m) => m.tag)));
-    if (mit.some((m) => !tage.includes(bzTag(m)))) return;
+    /* 27.12.: Ein einzelnes Spiel ohne brauchbare Zeit darf die Ordnung der
+       anderen nicht kippen. Sobald die Sieger der Runde 3 feststanden, hatten
+       die Achtelfinals Spieler, aber noch keine Zeit; daraufhin fiel die ganze
+       Runde 3 auf die geschaetzten Tage zurueck (Humphries stand am falschen
+       Abend). Jetzt gilt je Spiel: hat es eine eigene Zeit an einem Tag der
+       Gruppe, bestimmt sie Tag, Session und Platz; alle anderen (keine Zeit,
+       Platzhalter mit gleicher Zeit, Tag ausserhalb) behalten ihren Platz. */
+    const anzahl = new Map();
+    liste.forEach((m) => { if (Number.isFinite(m.bzBeginn)) anzahl.set(m.bzBeginn, (anzahl.get(m.bzBeginn) || 0) + 1); });
+    const mit = liste.filter((m) => Number.isFinite(m.bzBeginn) && anzahl.get(m.bzBeginn) === 1 && tage.includes(bzTag(m)));
+    const ohne = liste.filter((m) => !mit.includes(m));
+    if (!mit.length) return;
     const neu = [];
     for (const tag of tage) {
       const plan = liste.filter((m) => m.tag === tag);
       const hatN = plan.some((m) => m.s === 'N'), hatA = plan.some((m) => m.s === 'A');
       const sA = sessionBeginn(daten, tag, 'A');
       const amTag = mit.filter((m) => bzTag(m) === tag).sort((x, y) => x.bzBeginn - y.bzBeginn)
-        .map((m) => ({ m, tag, s: hatA && (!hatN || (sA != null && m.bzBeginn >= sA - 90 * 60e3)) ? 'A' : 'N' }));
-      /* Nur uebernehmen, wenn die Sessions so voll sind wie geplant. */
+        .map((m) => ({ m, tag, s: hatA && (!hatN || (sA != null && m.bzBeginn >= sA - 90 * 60e3)) ? 'A' : 'N', fest: true }));
       for (const s of ['N', 'A']) {
+        const bleibt = plan.filter((m) => m.s === s && ohne.includes(m)).sort((x, y) => x.nr - y.nr);
         const frei = plan.filter((m) => m.s === s && !ohne.includes(m)).map((m) => m.nr).sort((x, y) => x - y);
         const hier = amTag.filter((x) => x.s === s);
-        if (hier.length !== frei.length) return;
-        hier.forEach((x, i) => { x.nr = frei[i]; });
+        if (hier.length === frei.length) hier.forEach((x, i) => { x.nr = frei[i]; });
+        else {
+          /* Die Session ist laut Plan anders voll als geschaetzt: die echte Zeit
+             gilt, Spiele ohne Zeit ruecken dahinter. */
+          hier.forEach((x, i) => { x.nr = i + 1; });
+          bleibt.forEach((m, i) => { neu.push({ m, tag, s, nr: hier.length + i + 1, fest: false }); });
+        }
       }
       neu.push(...amTag);
     }
-    neu.forEach((x) => { x.m.tag = x.tag; x.m.planTag = x.tag; x.m.s = x.s; x.m.planS = x.s; x.m.nr = x.nr; x.m.bzFest = true; });
+    neu.forEach((x) => { x.m.tag = x.tag; x.m.planTag = x.tag; x.m.s = x.s; x.m.planS = x.s; x.m.nr = x.nr; if (x.fest) x.m.bzFest = true; });
   });
 }
 
