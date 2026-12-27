@@ -26,6 +26,8 @@
 
 ## Offen
 
+- [ ] DRT-166 Rest zu DRT-165 (X01 ohne Scheibe, v323): Ansicht auf andere Spielarten mit mehr als zwei Spielern und auf kleine Handys übertragen, wenn sie Julius am X01 gefällt (Selektoren hängen noch an `#lz-spiel`, wiederverwendbar: Raster mit `data-akt`, `adkWechselMessen`/`adkWechselStarten`); iPad hochkant bricht der Kopf auf zwei Zeilen; zu dritt im Querformat sind die Wartenden schmale Streifen; ab fünf Spielern kein Gleit-Übergang; „Aufnahme korrigieren“ aus dem Autodarts-Menü bucht sofort, wenn inzwischen gezogen wurde; Feld-Korrektur fehlt in der Ansicht mit Scheibe (34 Zoll, Handy); nicht geprüft: Safari/iPad (Container-Einheiten, `:has`, Raster-Animation), „Bewegung reduzieren“, echter Dart-PC, Ligaspiel zu zweit an zwei Geräten · von:Claude · am:2026-12-27
+
 - [ ] DRT-164 Härtetest IN-016, Rest nach v322 (bewusst offen): schwache Kontraste im hellen Liga-Bereich (Training „Noch keine Antwort“ 2,35:1 bei 11 px, S/N/U-Marken am iPad 2,7:1) am Gerät ansehen und Farbe festlegen; zweiter Vorname „Van“/„De“ („Nguyen Van Anh“) landet im Nachnamen, sauber nur mit getrennt gespeichertem Vor- und Nachnamen (Server-Migration); `maximum-scale=1` und feste Schriftgrößen bleiben, weil die App am Board keinen Zoom beim schnellen Tippen haben soll · von:Claude · am:2026-12-26
 
 
@@ -85,6 +87,8 @@
 - [ ] DRT-036 Spielerprofil-Netz auch für die Mannschaft: unser Team (rot) gegen den Schnitt der anderen Liga-Teams (blau) – geht erst, wenn Averages und Doppelquoten der anderen Teams vorliegen (Spielberichte liefern nur Einzel, Legs, 180er, Highfinishes, Shortlegs) · von:Julius · am:2026-11-12
 
 ## Erledigt
+
+- [x] DRT-165 X01 mit Autodarts ohne Scheibe (Julius 27.12., twobeers zu viert am Büro-Bildschirm): unterhalb der 34-Zoll-Ansicht keine Trefferscheibe mehr, Spielerkarten füllen den Bildschirm, die Karte am Wurf ist größer und wächst beim Wechsel weich herein; Rest groß, drei große Wurf-Kacheln mit Treffern bzw. Finish-Weg in Blau, letzte Aufnahmen in jeder Karte, Bust als kurzer Effekt; Tipp auf eine Kachel bei steckenden Pfeilen öffnet das Tastenfeld als Popup und ersetzt genau diesen Dart; nur noch ein Autodarts-Feld, Tipp darauf: Zurücksetzen, Kalibrieren, Erkennung neu starten · von:Julius · am:2026-12-27 · fertig:2026-12-27 (v323)
 
 - [x] DRT-149 WM-Tippspiel: Reihenfolge der Runde 3 gegengeprüft (26.12.). Bzzoiro hat jetzt echte Zeiten, sechs Spiele lagen an einem anderen Tag als geschätzt (Schindler–Ratajski am 27. abends statt am 28. mittags). Der Server ordnet jetzt auch über Tage hinweg nach dem Plan, Spiele ohne feste Spieler behalten ihren Platz, Tipp-Schluss ist die Zeit im Plan; noch kein Spiel der Runde 3 war gesperrt · von:Claude · am:2026-12-19 · fertig:2026-12-26
 

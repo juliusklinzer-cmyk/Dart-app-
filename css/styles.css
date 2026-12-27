@@ -10565,6 +10565,189 @@ button.lz-pf { cursor: pointer; }
 .lz-ad-pfeile .lz-pf { min-height: 72px; }
 .lz-ad-fuss { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
 
+/* Autodarts ohne Scheibe (Julius 27.12., Klasse lz-adk statt lz-hand):
+   unter 34 Zoll fuellen die Spielerkarten das Bild - zu viert geviertelt,
+   zu dritt und zu zweit nebeneinander (hochkant untereinander), allein
+   eine Karte. Alle Groessen haengen an der Karte (cqh/cqw), damit Name,
+   Rest und Pfeile auf jedem Bildschirm so gross sind, wie der Platz
+   hergibt. Die drei Pfeile und die Summe stehen in der Karte des Werfers,
+   die Lage von Autodarts ist ein Knopf im Kopf (Menue: lz-dlg-adl). */
+#lz-spiel.lz-adk { gap: 12px; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+#lz-spiel.lz-adk .lz-haupt { display: flex; }
+/* Die Karte am Wurf ist groesser (Julius 27.12.): die Spuren haengen an
+   data-akt (Stelle der Karte am Wurf), --adk-g ist ihr Gewicht. Beim
+   Wechsel gleiten die Spuren (adkWechselStarten in js/app.js). Die Regeln
+   brauchen nur .lz-karten[data-akt] und die Zahl der Karten (lz-n2..4),
+   damit sie sich auf andere Spielarten uebertragen lassen. */
+#lz-spiel.lz-adk .lz-karten {
+  flex: 1 1 auto; display: grid; gap: 12px; --adk-g: minmax(0, 1.5fr); --adk-k: minmax(0, 1fr);
+  grid-template-columns: var(--adk-k) var(--adk-k); grid-template-rows: var(--adk-k) var(--adk-k);
+}
+#lz-spiel.lz-adk.lz-n1 .lz-karten { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+#lz-spiel.lz-adk.lz-n2 .lz-karten { --adk-g: minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr); }
+#lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="0"] { grid-template-columns: var(--adk-g) var(--adk-k); }
+#lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="1"] { grid-template-columns: var(--adk-k) var(--adk-g); }
+#lz-spiel.lz-adk.lz-n3 .lz-karten { --adk-g: minmax(0, 1.6fr); grid-template-columns: var(--adk-k) var(--adk-k) var(--adk-k); grid-template-rows: minmax(0, 1fr); }
+#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="0"] { grid-template-columns: var(--adk-g) var(--adk-k) var(--adk-k); }
+#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="1"] { grid-template-columns: var(--adk-k) var(--adk-g) var(--adk-k); }
+#lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="2"] { grid-template-columns: var(--adk-k) var(--adk-k) var(--adk-g); }
+#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="0"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="2"] { grid-template-columns: var(--adk-g) var(--adk-k); }
+#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="1"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="3"] { grid-template-columns: var(--adk-k) var(--adk-g); }
+#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="0"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-g) var(--adk-k); }
+#lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="2"], #lz-spiel.lz-adk.lz-n4 .lz-karten[data-akt="3"] { grid-template-rows: var(--adk-k) var(--adk-g); }
+@media (orientation: portrait) {
+  /* Hochkant stehen zwei und drei Karten untereinander. */
+  #lz-spiel.lz-adk.lz-n2 .lz-karten, #lz-spiel.lz-adk.lz-n3 .lz-karten,
+  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt], #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt] { grid-template-columns: minmax(0, 1fr); }
+  #lz-spiel.lz-adk.lz-n2 .lz-karten { grid-template-rows: var(--adk-k) var(--adk-k); }
+  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="0"] { grid-template-rows: var(--adk-g) var(--adk-k); }
+  #lz-spiel.lz-adk.lz-n2 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-k) var(--adk-g); }
+  #lz-spiel.lz-adk.lz-n3 .lz-karten { grid-template-rows: var(--adk-k) var(--adk-k) var(--adk-k); }
+  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="0"] { grid-template-rows: var(--adk-g) var(--adk-k) var(--adk-k); }
+  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="1"] { grid-template-rows: var(--adk-k) var(--adk-g) var(--adk-k); }
+  #lz-spiel.lz-adk.lz-n3 .lz-karten[data-akt="2"] { grid-template-rows: var(--adk-k) var(--adk-k) var(--adk-g); }
+}
+/* Die Karte: Name und Werte, der Rest, (am Wurf: Summe und drei Kacheln,)
+   die letzten Aufnahmen. Alle Groessen haengen an der Karte (cqh/cqw). */
+#lz-spiel.lz-adk .lz-karte {
+  container-type: size; container-name: adk; min-width: 0; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "name werte" "rest rest" "auf auf";
+  padding: 14px 22px 12px; border-radius: 24px; box-shadow: inset 0 0 0 1.5px var(--t-linie);
+}
+#lz-spiel.lz-adk .lz-karte.aktiv { box-shadow: var(--t-schein); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "name werte" "rest rest" "wurf wurf" "auf auf"; }
+#lz-spiel.lz-adk .lz-k-name { flex-direction: row; align-items: baseline; gap: 12px; align-self: start; min-width: 0; }
+#lz-spiel.lz-adk .lz-k-name b { font-size: clamp(22px, min(10cqh, 9cqw), 72px); line-height: 1.05; }
+#lz-spiel.lz-adk .lz-k-name span { font-family: var(--font-cond); font-weight: 600; font-size: clamp(16px, min(4.5cqh, 4cqw), 30px); }
+#lz-spiel.lz-adk .lz-k-werte { display: flex; gap: clamp(8px, 3cqw, 32px); text-align: right; align-self: start; justify-self: end; }
+#lz-spiel.lz-adk .lz-wert { display: flex; flex-direction: column; }
+#lz-spiel.lz-adk .lz-wert b { font-size: clamp(18px, min(8.5cqh, 6.5cqw), 64px); line-height: 0.95; }
+#lz-spiel.lz-adk .lz-wert span { font-size: clamp(9px, min(2.6cqh, 2.2cqw), 16px); letter-spacing: 1px; white-space: nowrap; }
+/* Erst der Wert fuer Browser ohne Container-Einheiten (aeltere iPads). */
+#lz-spiel.lz-adk .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(50cqh, 50cqw); line-height: 0.95; align-self: center; justify-self: center; text-align: center; }
+#lz-spiel.lz-adk .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(33cqh, 50cqw); }
+/* Die Aufnahme des Werfers: die Summe, darunter die drei Kacheln. */
+#lz-spiel.lz-adk .lz-k-wurf { grid-area: wurf; min-width: 0; min-height: 0; height: 34cqh; display: grid; grid-template-rows: minmax(0, 12fr) minmax(0, 21fr); gap: 1.2cqh; padding-bottom: 1.2cqh; }
+#lz-spiel.lz-adk .lz-k-aufn, #lz-spiel.lz-adk .lz-ad-halt {
+  position: static; transform: none; min-width: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none;
+  display: flex; align-items: baseline; justify-content: center; gap: clamp(10px, 2.5cqw, 24px); white-space: nowrap;
+}
+#lz-spiel.lz-adk .lz-k-aufn b, #lz-spiel.lz-adk .lz-ad-halt b { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, min(10.6cqh, 15cqw), 170px); line-height: 1; color: var(--t-text); font-variant-numeric: tabular-nums; }
+#lz-spiel.lz-adk .lz-ad-halt.bust b { color: var(--t-rot); text-transform: uppercase; }
+#lz-spiel.lz-adk .lz-k-aufn span, #lz-spiel.lz-adk .lz-ad-halt span { font-size: clamp(12px, min(3.2cqh, 3cqw), 26px); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }
+#lz-spiel.lz-adk .lz-ad-halt { align-items: center; }
+#lz-spiel.lz-adk .lz-ad-halt span { color: var(--t-gelb); }
+#lz-spiel.lz-adk .lz-ad-halt .lz-text { min-height: calc(44px / var(--t-flach, 1)); padding: 0 16px; border-radius: 10px; background: var(--t-bg); text-decoration: none; font-size: clamp(15px, min(3.4cqh, 3.2cqw), 24px); }
+/* Bust kommt fett: springt kurz auf und ruettelt, die Karte blitzt rot. */
+@keyframes adk-bust {
+  0% { transform: scale(0.5); opacity: 0; }
+  22% { transform: scale(1.45) rotate(-4deg); opacity: 1; }
+  38% { transform: scale(1.3) translateX(-0.09em) rotate(3deg); }
+  52% { transform: scale(1.2) translateX(0.08em) rotate(-2deg); }
+  66% { transform: scale(1.1) translateX(-0.05em); }
+  80% { transform: scale(1.04) translateX(0.03em); }
+  100% { transform: none; }
+}
+@keyframes adk-bust-karte { 0% { box-shadow: inset 0 0 0 4px var(--t-rot), 0 0 48px rgba(229, 72, 77, 0.45); } 100% { box-shadow: inset 0 0 0 1.5px var(--t-rot), 0 0 0 rgba(229, 72, 77, 0); } }
+#lz-spiel.lz-adk .lz-ad-halt.bust.frisch b { display: inline-block; transform-origin: 50% 60%; animation: adk-bust 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--adk-bust-verz, 0ms) both; }
+#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust) { box-shadow: inset 0 0 0 1.5px var(--t-rot); }
+#lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch) { animation: adk-bust-karte 700ms ease-out var(--adk-bust-verz, 0ms) both; }
+@media (prefers-reduced-motion: reduce) {
+  #lz-spiel.lz-adk .lz-ad-halt.bust.frisch b, #lz-spiel.lz-adk .lz-karte.aktiv:has(.lz-ad-halt.bust.frisch) { animation: none; }
+}
+#lz-spiel.lz-adk .lz-k-pfeile { gap: clamp(8px, 1.8cqw, 18px); min-height: 0; }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf { min-height: calc(44px / var(--t-flach, 1)); height: 100%; padding: 2px 4px; border-radius: clamp(12px, 2.4cqh, 20px); background: var(--t-bg); gap: 0.4cqh; }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(13cqh, 10cqw), 120px); }
+#lz-spiel.lz-adk .lz-k-pfeile .lz-pf span { font-size: clamp(9px, min(2.6cqh, 2.2cqw), 17px); letter-spacing: 1px; }
+/* Die Vorgabe aus dem Finish-Weg in unserem Blau, wie die Finish-Felder sonst (.lz-feld). */
+#lz-spiel.lz-adk .lz-pf.vorgabe { background: var(--lz-blau-fl); box-shadow: inset 0 0 0 1.5px rgba(70, 170, 215, 0.35); }
+#lz-spiel.lz-adk .lz-pf.vorgabe b, #lz-spiel.lz-adk .lz-pf.vorgabe span { color: var(--t-blau); }
+#lz-spiel.lz-adk .lz-pf.vorgabe.jetzt { background: var(--lz-ok-fl); box-shadow: inset 0 0 0 2px var(--t-blau); }
+/* Die letzten Aufnahmen in jeder Karte: die juengste gross, die aelteren laufen nach rechts aus. */
+#lz-spiel.lz-adk .lz-auf { justify-content: flex-start; align-items: baseline; margin: 0; min-height: calc(44px / var(--t-flach, 1)); gap: clamp(6px, 1.6cqw, 16px); }
+#lz-spiel.lz-adk .lz-neu { font-size: clamp(28px, min(15cqh, 10cqw), 72px); min-height: calc(44px / var(--t-flach, 1)); padding: 0 4px 0 0; }
+#lz-spiel.lz-adk button.lz-neu { min-width: calc(44px / var(--t-flach, 1)); text-align: left; }
+#lz-spiel.lz-adk .lz-alt { flex: 1 1 0; font-size: clamp(18px, min(9cqh, 6cqw), 44px); gap: clamp(8px, 2.2cqw, 20px); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
+#lz-spiel.lz-adk .lz-alt.fliegt { -webkit-mask-image: none; mask-image: none; }
+#lz-spiel.lz-adk .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(9cqh, 7cqw), 72px); }
+#lz-spiel.lz-adk .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(5.6cqh, 4.4cqw), 44px); }
+/* Breite Karte am Wurf (allein, zu viert im Querformat, zu dritt hochkant):
+   der Rest links, Summe und Kacheln rechts daneben. */
+@media (orientation: landscape) {
+  #lz-spiel.lz-adk.lz-n1 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+  #lz-spiel.lz-adk.lz-n1 .lz-karte.aktiv .lz-rest { font-size: clamp(64px, 26vh, 300px); font-size: min(62cqh, 27cqw); }
+  #lz-spiel.lz-adk.lz-n1 .lz-k-wurf { height: auto; align-self: center; height: 62cqh; padding: 0; }
+  #lz-spiel.lz-adk.lz-n1 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n1 .lz-ad-halt b { font-size: clamp(28px, min(20cqh, 9cqw), 170px); }
+  #lz-spiel.lz-adk.lz-n1 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(20cqh, 7.6cqw), 140px); }
+}
+@media (min-aspect-ratio: 3/2) {
+  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 15vh, 200px); font-size: min(60cqh, 26cqw); }
+  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-neu { font-size: clamp(28px, min(12cqh, 7cqw), 72px); }
+  #lz-spiel.lz-adk.lz-n4 .lz-karte.aktiv .lz-alt { font-size: clamp(18px, min(7.5cqh, 4.4cqw), 44px); }
+  #lz-spiel.lz-adk.lz-n4 .lz-k-wurf { align-self: center; height: 62cqh; padding: 0; }
+  #lz-spiel.lz-adk.lz-n4 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n4 .lz-ad-halt b { font-size: clamp(28px, min(20cqh, 9cqw), 170px); }
+  #lz-spiel.lz-adk.lz-n4 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(20cqh, 7.6cqw), 140px); }
+}
+/* Allein: die Werte der Session als eine Zeile unter der Karte. */
+#lz-spiel.lz-adk .lz-session { padding: 6px 22px 0; gap: 6px; }
+#lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 16px; }
+#lz-spiel.lz-adk .lz-ses-wert b { font-size: clamp(28px, 4.4vh, 56px); }
+@media (orientation: portrait) {
+  #lz-spiel.lz-adk .lz-ses-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Zu dritt hochkant ist die Karte am Wurf flach: Rest links, Aufnahme rechts. */
+  #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "name werte" "rest wurf" "auf auf"; }
+  #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-rest { font-size: clamp(56px, 12vh, 160px); font-size: min(58cqh, 26cqw); }
+  #lz-spiel.lz-adk.lz-n3 .lz-k-wurf { align-self: center; height: 60cqh; padding: 0; }
+  #lz-spiel.lz-adk.lz-n3 .lz-k-aufn b, #lz-spiel.lz-adk.lz-n3 .lz-ad-halt b { font-size: clamp(28px, min(19cqh, 9cqw), 110px); }
+  #lz-spiel.lz-adk.lz-n3 .lz-k-pfeile .lz-pf b { font-size: clamp(26px, min(19cqh, 7.6cqw), 96px); }
+}
+/* Die Lage von Autodarts als Knopf im Kopf. */
+.lz-spiel button.lz-ad-lage {
+  flex: none; margin: 0; border: 0; cursor: pointer; box-shadow: none; white-space: nowrap;
+  min-height: calc(44px / var(--t-flach, 1)); padding: 0 18px; border-radius: 999px; color: var(--t-text); font-size: 17px;
+}
+/* Ein geworfener Pfeil als Knopf (Korrektur von Hand), das Ziel weiss umrandet. */
+button.lz-pf.geworfen { color: var(--t-text); }
+.lz-pf.ziel { box-shadow: inset 0 0 0 2px var(--t-text); }
+.lz-pf.ziel span { color: var(--t-text); }
+/* Feld-Korrektur als Popup ueber den Karten (Julius 27.12.). */
+#lz-spiel .lz-adk-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.62); }
+#lz-spiel .lz-adk-pop-zu { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: default; }
+/* Kein Tastenblitz: er verkleinert den Knopf, ein Tipp am Bildrand fiele dann daneben. */
+#lz-spiel .lz-adk-pop-zu, #lz-spiel .lz-adk-pop-zu.blitzt { animation: none !important; transform: none !important; }
+#lz-spiel .lz-adk-pop .lz-eingabe {
+  position: relative; flex: none; width: min(540px, 100%); max-width: none; height: min(720px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box;
+  justify-content: stretch; gap: 10px; padding: 18px 20px 20px; border-radius: 24px; outline: none;
+  background: var(--t-bg); box-shadow: 0 0 0 1.5px var(--t-text), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+#lz-spiel .lz-adk-pop .lz-meldung { height: auto; min-height: 0; }
+#lz-spiel .lz-adk-pop .lz-ed-kopf { align-items: center; gap: 14px; padding: 0 2px 2px; }
+#lz-spiel .lz-adk-pop .lz-ed-kopf h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1; text-transform: uppercase; color: var(--t-text); white-space: nowrap; }
+#lz-spiel .lz-adk-pop .lz-ed-kopf b { margin-left: auto; }
+#lz-spiel .lz-adk-pop .lz-ed-kopf .lz-ad-zurueck { order: 3; margin: 0; min-height: calc(44px / var(--t-flach, 1)); padding: 0 16px; border-radius: 10px; background: var(--t-fl); text-decoration: none; font-size: 16px; }
+#lz-spiel .lz-adk-pop .lz-pfeile .lz-pf { min-height: 84px; }
+@media (max-height: 640px) { #lz-spiel .lz-adk-pop .lz-pfeile .lz-pf { min-height: 60px; } #lz-spiel .lz-adk-pop .lz-pf b { font-size: 34px; } }
+/* Ein Autodarts-Feld reicht (Julius 27.12.): in der Karten-Ansicht steht die Lage im Kopf, der schwebende Chip bleibt nur, wenn er etwas verlangt. */
+body:has(#screen-game.active #lz-spiel.lz-adk) .ad-chip:not(.hand) { display: none !important; }
+/* Menue zur Lage von Autodarts. */
+#overlay.lz .lz-dlg-adl { width: 480px; gap: 14px; }
+#overlay.lz .lz-adl-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#overlay.lz .lz-adl-kopf h3 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; }
+#overlay.lz .lz-adl-lage { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--t-text); }
+#overlay.lz .lz-adl-lage i { width: 10px; height: 10px; border-radius: 50%; background: var(--t-rot); }
+#overlay.lz .lz-adl-lage.gruen i { background: var(--t-blau); }
+#overlay.lz .lz-adl-lage.gelb i { background: var(--t-gelb); }
+#overlay.lz .lz-adl-liste { display: flex; flex-direction: column; gap: 8px; }
+#overlay.lz .lz-adl-knopf {
+  min-height: 60px; margin: 0; padding: 8px 18px; border: 0; border-radius: 12px; cursor: pointer; box-shadow: none;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left;
+  background: var(--t-bg); color: var(--t-text);
+}
+#overlay.lz .lz-adl-knopf b { font-family: var(--font-cond); font-weight: 700; font-size: 22px; line-height: 1.1; }
+#overlay.lz .lz-adl-knopf span { font-family: var(--font-body); font-size: 14px; color: var(--t-leise); }
+
 /* Session (allein) */
 .lz-session { min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px 40px; }
 .lz-ses-titel { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-leise); }

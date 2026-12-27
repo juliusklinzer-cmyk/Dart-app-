@@ -8063,6 +8063,13 @@
   /* Cricket mit Autodarts: ab 34-Zoll-Breite eine dritte Spalte - beim
      Wechsel der Fenstergroesse neu zeichnen. */
   var crBreitZuletzt = null;
+  /* X01 mit Autodarts: ueber die Grenzen der Ansicht ohne Scheibe hinweg neu zeichnen. */
+  var adKartenZuletzt = null;
+  window.addEventListener('resize', function () {
+    if (S.screen !== 'game' || !autodartsAn()) return;
+    var b = adKartenPasst();
+    if (b !== adKartenZuletzt) { adKartenZuletzt = b; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
   /* Liga am Handy: dreht das Geraet ueber 700 px Breite, kommt bzw. geht die Leiste unten. */
   var ligaSchmalZuletzt = null;
   window.addEventListener('resize', function () {
@@ -15032,7 +15039,7 @@
   function lzIstLiga(m) { return !!(m && m.kind !== 'quick' && S.tour && S.tour.liga); }
   function lzVoll(pid, m) { return lzIstLiga(m || currentMatch()) ? ligaName(pid) : pname(pid); }
   /* Die Dialoge, die im Ligaspiel nach Entwurf gezeichnet werden. */
-  var LZ_DIALOGE = { 'checkout-darts': 1, 'checkout-doppel': 1, 'leg-done': 1, 'turnier-ende': 1, 'match-done': 1, 'edit-visit': 1, 'team-stand': 1, 'lz-info': 1 };
+  var LZ_DIALOGE = { 'checkout-darts': 1, 'checkout-doppel': 1, 'leg-done': 1, 'turnier-ende': 1, 'match-done': 1, 'edit-visit': 1, 'team-stand': 1, 'lz-info': 1, 'ad-lage': 1 };
   function lzDialog(o) {
     if (!o || !LZ_DIALOGE[o.type] || o.fin || o.kw) return false;
     if (o.type === 'team-stand') return !!(S.tour && S.tour.liga);
@@ -15638,6 +15645,7 @@
     if (o.type === 'edit-visit') return lzKorrekturHtml(o);
     if (o.type === 'team-stand') return lzStandHtml(o);
     if (o.type === 'lz-info') return lzInfoHtml(o);
+    if (o.type === 'ad-lage') return lzAdLageHtml(o);
     return null;
   }
 
@@ -15693,10 +15701,19 @@
   }
   /* Die drei Pfeile der Aufnahme: geworfen (Pfeil 1), sonst der Weg als
      Vorgabe - der naechste umrandet und antippbar wie eine Zahlentaste. */
-  function lzPfeileHtml(route, klasse, stell) {
+  function lzPfeileHtml(route, klasse, stell, korr) {
     var h = '';
     for (var i = 0; i < 3; i++) {
       var d = UI.darts[i];
+      /* Mit Autodarts (korr): ein geworfener Pfeil ist ein Knopf - der Tipp
+         oeffnet die Eingabe von Hand mit diesem Pfeil als Ziel (lz-pf-korr),
+         dort ist das gewaehlte Ziel hell umrandet. */
+      if (d && korr) {
+        var dl = d.n === 0 ? 'Miss' : esc(dartLabel(d)), istZiel = korr.ziel === i + 1;
+        h += '<button type="button" class="lz-pf geworfen' + (istZiel ? ' ziel' : '') + '" data-action="lz-pf-korr" data-nr="' + (i + 1) + '" aria-pressed="' + istZiel + '" aria-label="Pfeil ' + (i + 1) + ', ' + dl + ', korrigieren">' +
+          '<b>' + dl + '</b><span>' + (istZiel ? 'ersetzen' : 'Pfeil ' + (i + 1)) + '</span></button>';
+        continue;
+      }
       if (d) { h += '<div class="lz-pf geworfen"><b>' + (d.n === 0 ? 'Miss' : esc(dartLabel(d))) + '</b><span>Pfeil ' + (i + 1) + '</span></div>'; continue; }
       var v = route ? route[i - UI.darts.length] : null;
       if (v) {
@@ -15722,12 +15739,15 @@
   /* Einzel-Darts (Entwurf ZaehlenEinzel): oben "Einzel-Darts ab Rest 170"
      und die Summe der Aufnahme, die drei Pfeile, Double/Triple/Miss,
      1 bis 20, Loeschen, Bull, OK. Double und Triple sind Schalter. */
-  function lzEinzelDartsHtml(route, summe, stell) {
+  function lzEinzelDartsHtml(route, summe, stell, pop) {
     var next = route && UI.darts.length < 3 ? route[0] : null;
     var hl = next ? labelDart(next) : null;
     var prefix = UI.mult === 3 ? 'T' : UI.mult === 2 ? 'D' : '';
     var t = S.settings.dartModeFrom;
-    var titel = autodartsAn() ? 'Von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
+    var zielNr = adFeldZiel();
+    /* Als Popup (Feld-Korrektur ohne Scheibe): der Titel nennt den Pfeil,
+       die Meldungszeile steht nur da, wenn es etwas zu melden gibt. */
+    var titel = pop && zielNr ? 'Pfeil ' + zielNr + ' korrigieren' : autodartsAn() ? 'Von Hand' : UI.modeOverride === 'darts' || !(t > 0) ? 'Einzel-Darts' : 'Einzel-Darts ab Rest ' + t;
     var nums = '<button type="button" class="mult' + (UI.mult === 2 ? ' active' : '') + '" data-mult="2" aria-pressed="' + (UI.mult === 2) + '">Double</button>' +
       '<button type="button" class="mult' + (UI.mult === 3 ? ' active' : '') + '" data-mult="3" aria-pressed="' + (UI.mult === 3) + '">Triple</button>' +
       '<button type="button" class="miss" data-num="0" data-mult="1" aria-label="Fehlwurf">Miss</button>' +
@@ -15741,11 +15761,11 @@
     nums += '<button type="button" class="zurueck" data-action="undo" aria-label="Letzten Dart zurücknehmen">' + LZ_SVG.loeschen + '</button>' +
       '<button type="button" class="bull' + (bullAn ? ' hl' : '') + '" data-num="25">' + (UI.mult >= 2 ? 'D Bull' : 'Bull') + '</button>' +
       '<button type="button" class="end-visit" data-action="end-visit">OK</button>';
-    return '<div class="lz-eingabe lz-eingabe-darts">' + lzMeldungHtml(true) +
-      '<div class="lz-ed-kopf"><span>' + esc(titel) + '</span>' +
-        (autodartsAn() ? '<button type="button" class="lz-text lz-ad-zurueck" data-action="ad-zurueck">Zurück zu Autodarts</button>' : '') +
+    return '<div class="lz-eingabe lz-eingabe-darts"' + (pop ? ' tabindex="-1"' : '') + '>' + (pop && !lzMeldung(true) ? '' : lzMeldungHtml(true)) +
+      '<div class="lz-ed-kopf">' + (pop ? '<h3>' + esc(titel) + '</h3>' : '<span>' + esc(titel) + '</span>') +
+        (autodartsAn() ? '<button type="button" class="lz-text lz-ad-zurueck" data-action="ad-zurueck">' + (pop ? 'Schließen' : 'Zurück zu Autodarts') + '</button>' : '') +
         '<b>Aufnahme <i>' + summe + '</i></b></div>' +
-      lzPfeileHtml(route, '', stell) +
+      lzPfeileHtml(route, '', stell, autodartsAn() && adVonHand() ? { ziel: zielNr } : null) +
       '<div class="num-grid lz-ziffern lz-ed" role="group" aria-label="Einzel-Darts">' + nums + '</div></div>';
   }
   /* Autodarts (Entwurf ZaehlenAutodarts): Lage, Scheibe, die drei Pfeile. */
@@ -15763,6 +15783,110 @@
       lzPfeileHtml(route, 'lz-ad-pfeile') +
       '<div class="lz-ad-fuss">' + adResetKnopf() +
         '<button type="button" class="lz-text" data-action="ad-korrigieren">Aufnahme korrigieren</button></div></div>';
+  }
+  /* Autodarts ohne Scheibe (Julius 27.12.): unterhalb der 34-Zoll-Breite
+     fuellen die Spielerkarten das ganze Bild (zu viert geviertelt), die
+     drei Pfeile stehen in der Karte des Werfers, die Lage von Autodarts als
+     Knopf im Kopf. Handy (unter 700 px Breite oder bis 520 px Hoehe) und
+     34 Zoll (ab 2400 px) behalten die Ansicht mit Scheibe. */
+  function adKartenPasst() {
+    var b = window.innerWidth || 0, h = window.innerHeight || 0;
+    return b >= 700 && b < 2400 && h > 520;
+  }
+  function lzAdLage() {
+    var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
+    return { farbe: lage.farbe || '', text: lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text || 'Autodarts', mehr: lage.mehr || '' };
+  }
+  function lzAdLageKnopf() {
+    var l = lzAdLage();
+    return '<button type="button" class="lz-ad-lage ' + esc(l.farbe) + '" data-action="ad-lage" aria-haspopup="dialog" title="Autodarts zurücksetzen, kalibrieren, korrigieren (Taste A)" aria-label="' + esc(l.text) + '. Autodarts zurücksetzen, kalibrieren oder Aufnahme korrigieren">' +
+      '<i aria-hidden="true"></i><span>' + esc(l.text) + '</span></button>';
+  }
+  /* Die Karte des Werfers ist groesser als die anderen (Julius 27.12.):
+     die Spuren des Rasters haengen an data-akt (CSS). Beim Spielerwechsel
+     gleiten sie von der alten auf die neue Aufteilung - die bisherige
+     Karte schrumpft, die naechste waechst. Jede Eingabe zeichnet das
+     Spielbild neu (innerHTML): der Uebergang beginnt nur, wenn ein anderer
+     am Wurf ist, und laeuft ueber ein Neuzeichnen hinweg weiter
+     (UI.adkLauf: Ausgangsspuren und Startzeit). Uebertragbar: jede
+     Kartenreihe mit .lz-karten[data-akt] und data-pid an den Karten. */
+  var ADK_WECHSEL_MS = 560, ADK_BUST_MS = 700;
+  function adkSpuren(karten) {
+    if (!karten) return null;
+    var cs = getComputedStyle(karten);
+    return { sp: cs.gridTemplateColumns, ze: cs.gridTemplateRows };
+  }
+  function adkWechselMessen(box) {
+    var karten = box && box.classList.contains('lz-adk') ? box.querySelector('.lz-karten[data-akt]') : null;
+    return karten ? adkSpuren(karten) : null;
+  }
+  function adkWechselStarten(box, vorher, kontext, aktiv) {
+    var karten = box.querySelector('.lz-karten[data-akt]');
+    var alt = UI.adkStand;
+    UI.adkStand = karten ? { kontext: kontext, aktiv: aktiv } : null;
+    if (!karten || !Element.prototype.animate) { UI.adkLauf = null; return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { UI.adkLauf = null; return; }
+    var jetzt = Date.now();
+    if (alt && alt.kontext === kontext && alt.aktiv !== aktiv && vorher) UI.adkLauf = { von: vorher, seit: jetzt, kontext: kontext, aktiv: aktiv };
+    var lauf = UI.adkLauf;
+    if (!lauf) return;
+    var seit = jetzt - lauf.seit;
+    if (lauf.kontext !== kontext || lauf.aktiv !== aktiv || seit < 0 || seit >= ADK_WECHSEL_MS) { UI.adkLauf = null; return; }
+    var nach = adkSpuren(karten);
+    var gleichViele = function (a, b) { return a.split(' ').length === b.split(' ').length && a.indexOf('px') >= 0 && b.indexOf('px') >= 0; };
+    if (!nach || !gleichViele(lauf.von.sp, nach.sp) || !gleichViele(lauf.von.ze, nach.ze) || (lauf.von.sp === nach.sp && lauf.von.ze === nach.ze)) { UI.adkLauf = null; return; }
+    var zeit = { duration: ADK_WECHSEL_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+    try {
+      var a1 = karten.animate([{ gridTemplateColumns: lauf.von.sp, gridTemplateRows: lauf.von.ze }, { gridTemplateColumns: nach.sp, gridTemplateRows: nach.ze }], zeit);
+      a1.currentTime = seit;
+      /* Summe und Pfeile der neuen Karte blenden dabei ein. */
+      var wurf = karten.querySelector('.lz-karte.aktiv .lz-k-wurf');
+      if (wurf) { var a2 = wurf.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], zeit); a2.currentTime = seit; }
+    } catch (e) { UI.adkLauf = null; }
+  }
+  /* Die Aufnahme des Werfers in seiner Karte: Summe (steht sie bis zum
+     Ziehen: Summe oder Bust, "Pfeile ziehen", "Weiter"), darunter immer
+     drei Felder - geworfen, Vorgabe aus dem Finish-Weg oder leer. */
+  function lzKartenWurfHtml(route, gehalten, summe) {
+    /* Bust kommt mit einem kurzen Effekt (Julius 27.12.). Jede Eingabe
+       zeichnet neu: die Animation laeuft ueber die negative Verzoegerung
+       weiter und beginnt nur beim Bust selbst. */
+    var frisch = '';
+    if (gehalten === 'bust') {
+      var bs = aufnahmeSchluessel();
+      if (!UI.adkBust || UI.adkBust.schl !== bs) UI.adkBust = { schl: bs, seit: Date.now() };
+      var seitBust = Date.now() - UI.adkBust.seit;
+      if (seitBust >= 0 && seitBust < ADK_BUST_MS) frisch = ' frisch';
+    } else UI.adkBust = null;
+    var oben = gehalten
+      ? '<div class="lz-ad-halt' + (gehalten === 'bust' ? ' bust' : '') + frisch + '" role="status"><b>' + (gehalten === 'bust' ? 'Bust' : summe) + '</b><span>Pfeile ziehen</span>' +
+        '<button type="button" class="lz-text" data-action="end-visit">Weiter</button></div>'
+      : '<div class="lz-k-aufn"><span>Aufnahme</span><b>' + summe + '</b></div>';
+    return '<div class="lz-k-wurf">' + oben + lzPfeileHtml(route, 'lz-k-pfeile', null, { ziel: adFeldZiel() }) + '</div>';
+  }
+  /* Das Menue hinter der Lage: zuruecksetzen, und was die Bruecke sonst
+     kann (kalibrieren, Erkennung neu starten), dazu der Weg zur Eingabe
+     von Hand. Als Dialog: solange er offen ist, bucht Autodarts nichts. */
+  function lzAdLageHtml() {
+    var AD = window.DartAutodarts;
+    if (!autodartsAn() || !AD) return false;
+    var l = lzAdLage();
+    var kann = AD.steuerBar ? AD.steuerBar() : [];
+    var st = AD.status ? AD.status() : {};
+    var knopf = function (aktion, text, klein, befehl) {
+      return '<button type="button" class="lz-adl-knopf" data-action="' + aktion + '"' + (befehl ? ' data-befehl="' + befehl + '"' : '') + '><b>' + text + '</b><span>' + klein + '</span></button>';
+    };
+    var inhalt = '<div class="lz-adl-kopf"><h3>Autodarts</h3><span class="lz-adl-lage ' + esc(l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(l.text) + '</span></div>' +
+      (l.mehr ? '<p>' + esc(l.mehr) + '</p>' : '') +
+      '<div class="lz-adl-liste">' +
+        (st.abgeloest && AD.uebernehmen ? knopf('ad-nehmen', 'Hier übernehmen', 'Diese Scheibe zählt ab jetzt auf diesem Gerät') : '') +
+        knopf('ad-reset', 'Autodarts zurücksetzen', 'Zählt neu, die Aufnahme hier bleibt stehen') +
+        (kann.indexOf('kalibrieren') >= 0 ? knopf('ad-steuern', 'Kalibrieren', 'Scheibe frei lassen, bis es wieder bereit ist', 'kalibrieren') : '') +
+        (kann.indexOf('neustart') >= 0 ? knopf('ad-steuern', 'Erkennung neu starten', 'Wenn Autodarts hängt', 'neustart') : '') +
+        knopf('ad-korrigieren', 'Aufnahme korrigieren', 'Die Pfeile von Hand eingeben') +
+      '</div>' +
+      '<button type="button" class="lz-text lz-mitte" data-action="ov-cancel">Schließen</button>';
+    return lzHuelle(inhalt, { kopf: false, zu: true, klasse: 'lz-dlg-adl' });
   }
 
   /* Bullt im Einzel m der Gast zuerst? Die Stelle im Spielplan kommt aus
@@ -16173,11 +16297,17 @@
         sichtbar = [nachAktiv[nachAktiv.length - 1], active, nachAktiv[0], nachAktiv[1]];
       }
       var nSicht = sichtbar.length;
+      /* Autodarts unterhalb von 34 Zoll: nur Karten, keine Scheibe (adKartenPasst). */
+      /* Feld-Korrektur (Julius 27.12.): das Tastenfeld kommt als Popup ueber die Karten. */
+      var adPop = anzeige === 'darts' && autodartsAn() && adKartenPasst() && adFeldZiel() > 0;
+      var adKarten = anzeige === 'darts' && autodartsAn() && (!adVonHand() || adPop) && adKartenPasst();
+      adKartenZuletzt = adKartenPasst();
       var kopf = '<header class="lz-kopf">' +
         '<span class="lz-zeile">' + esc(zeile) + '</span>' +
         '<div class="lz-kopf-rechts">' +
           (liga ? '<button type="button" class="lz-stand" data-action="lz-stand" aria-label="Zwischenstand groß zeigen">' +
             '<span class="lz-leise">' + esc(LIGA.team) + '</span> ' + tsd.wirP + ' : ' + tsd.sieP + ' <span class="lz-leise">' + esc(lzTeamKurz(lg.gegner)) + '</span></button>' : '') +
+          (adKarten ? lzAdLageKnopf() : '') +
           '<div class="lz-knoepfe">' +
             (autodartsAn() ? '<button type="button" class="lz-rund' + (adVonHand() ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + adVonHand() + '" aria-label="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Aufnahme von Hand korrigieren') + '" title="' + (adVonHand() ? 'Zurück zu Autodarts' : 'Von Hand korrigieren') + '">' + LZ_SVG.tastatur + '</button>'
               : turnierErlaubt() ? '<button type="button" class="lz-rund' + (fern ? ' an' : '') + '" data-action="game-fern" aria-pressed="' + fern + '" aria-label="' + (fern ? 'Tastatureingabe ist an' : 'Zur Tastatureingabe wechseln') + '">' + LZ_SVG.tastatur + '</button>' : '') +
@@ -16288,8 +16418,11 @@
           '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
           '<div class="lz-k-werte">' + werte.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' +
           '<span class="lz-rest">' + rest + '</span>' +
-          '<div class="lz-weg-zeile">' + wegHtml(pid, istAktiv) + '</div>' +
-          aufnahmenHtml(pid) +
+          /* Ohne Scheibe: in der Karte des Werfers Summe und Pfeile, in
+             jeder Karte darunter die letzten Aufnahmen (die juengste
+             antippen korrigiert sie wie bisher). */
+          (!adKarten ? '<div class="lz-weg-zeile">' + wegHtml(pid, istAktiv) + '</div>' + aufnahmenHtml(pid)
+            : (istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme) : '') + aufnahmenHtml(pid)) +
           '</section>';
       });
       var haupt, fuss = '';
@@ -16306,7 +16439,11 @@
           '<div class="lz-tipp-feld" aria-live="polite"' + (tippbar ? ' data-action="key-tippen" role="button" tabindex="0" aria-label="Aufnahme eintippen"' : ' role="status" aria-label="Getippte Zahl"') + '>' + lzTippHtml() + '</div><span></span></footer>';
       } else {
         var eingabe;
-        if (anzeige === 'darts' && autodartsAn() && !adVonHand()) {
+        if (adKarten) {
+          eingabe = adPop ? '<div class="lz-adk-pop" role="dialog" aria-modal="true" aria-label="Pfeil ' + adFeldZiel() + ' korrigieren">' +
+            '<button type="button" class="lz-adk-pop-zu" data-action="ad-zurueck" aria-label="Korrektur schließen"></button>' +
+            lzEinzelDartsHtml(routeLz, gehaltenArt === 'bust' ? 'Bust' : aufnahmeSumme, stellLz, true) + '</div>' : '';
+        } else if (anzeige === 'darts' && autodartsAn() && !adVonHand()) {
           /* Autodarts (Entwurf ZaehlenAutodarts): die Scheibe mit den Darts
              der Aufnahme statt des Tastenfelds; von Hand korrigieren ueber
              "Aufnahme korrigieren" (bis zur naechsten Aufnahme). */
@@ -16324,7 +16461,9 @@
             '<div class="lz-schnell" role="group" aria-label="Kurzwahl, bucht sofort">' + schnellReihe(qRest, 'bust-visit') + '</div>' +
             '<div class="lz-tasten" role="group" aria-label="Zahlenfeld">' + tasten + '</div></div>';
         }
-        haupt = '<main class="lz-haupt"><div class="lz-karten">' + karten.join('') + sessionHtml + '</div>' + eingabe + '</main>';
+        /* Ohne Scheibe: welche Karte am Wurf ist (data-akt), danach richtet sich die Aufteilung. */
+        var aktStelle = adKarten ? (m.done ? -1 : sichtbar.indexOf(active)) : null;
+        haupt = '<main class="lz-haupt"><div class="lz-karten"' + (aktStelle !== null ? ' data-akt="' + aktStelle + '"' : '') + '>' + karten.join('') + sessionHtml + '</div>' + eingabe + '</main>';
       }
       /* Shift (oder +) gedrueckt halten: alle Wuerfe des Einzels gross. */
       var verlauf = fern ? '<div class="lz-verlauf history" id="lz-verlauf" style="--lz-v:' + m.p.length + '">' + verlaufZweiHtml() + '</div>' : '';
@@ -16338,15 +16477,23 @@
       var art = fern ? 'tast' : 'hand';
       /* Wo die Zahlen der Wurflisten gerade stehen - fuer das Gleiten. */
       var flugVorher = UI.lzArt === art ? lzFlugMessen(box) : null;
+      var adkVorher = adKarten ? adkWechselMessen(box) : null;
       if (UI.lzArt && UI.lzArt !== art) { UI.lzRein = art; UI.lzReinSeit = Date.now(); }
       UI.lzArt = art;
       var reinSeit = UI.lzRein ? Date.now() - (UI.lzReinSeit || 0) : 0;
       if (UI.lzRein && (reinSeit < 0 || reinSeit >= 600)) UI.lzRein = null;
-      box.className = 'lz-spiel lz-' + art + ' lz-n' + nSicht + (liga ? ' lz-liga' : '') + (m.p.length === 1 ? ' lz-solo' : '') + (anzeige === 'darts' ? ' lz-darts' : '') +
+      box.className = 'lz-spiel lz-' + (adKarten ? 'adk' : art) + ' lz-n' + nSicht + (liga ? ' lz-liga' : '') + (m.p.length === 1 ? ' lz-solo' : '') + (anzeige === 'darts' ? ' lz-darts' : '') +
         (anzeige === 'darts' && autodartsAn() && !adVonHand() ? ' lz-ad-an' : '') + (UI.lzRein ? ' lz-rein-' + UI.lzRein : '');
       box.style.setProperty('--lz-n', nSicht);
       box.style.setProperty('--lz-rein-verz', UI.lzRein && reinSeit > 0 ? '-' + reinSeit + 'ms' : '0ms');
       box.innerHTML = kopf + haupt + fuss + verlauf;
+      /* Erst die Spuren (die Karten stehen dann noch wie vorher), danach
+         gleiten die Zahlen der Wurflisten von dort aus. */
+      if (adKarten) adkWechselStarten(box, adkVorher, [m.id || '', m.legs.length, m.p.length, nSicht, window.innerWidth, window.innerHeight].join('|'), m.done ? '' : String(active));
+      else { UI.adkStand = null; UI.adkLauf = null; }
+      box.style.setProperty('--adk-bust-verz', adKarten && UI.adkBust ? '-' + Math.max(0, Date.now() - UI.adkBust.seit) + 'ms' : '0ms');
+      /* Das Popup der Feld-Korrektur bekommt den Fokus (nicht eine Taste: Enter soll nichts ausloesen). */
+      if (adPop) { var popBox = box.querySelector('.lz-adk-pop .lz-eingabe'); if (popBox && popBox.focus && !popBox.contains(document.activeElement)) { try { popBox.focus({ preventScroll: true }); } catch (e) {} } }
       lzFlugStarten(box, flugVorher);
     }
 
@@ -16656,6 +16803,13 @@
          Korrigieren nimmt Loeschen den letzten Pfeil. */
       var zuK = (ev.key === 'k' || ev.key === 'K') && !ev.ctrlKey && !ev.metaKey && !ev.altKey;
       var zuWeg = (ev.key === 'Backspace' || ev.key === 'Delete') && adVonHand() && !UI.input;
+      /* A: das Menue zur Lage von Autodarts (Ansicht ohne Scheibe) - Tab
+         gehoert im X01 der Eingabe, der Knopf waere sonst nur mit der Maus da. */
+      var zuA = (ev.key === 'a' || ev.key === 'A') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && S.screen === 'game' && !!document.querySelector('#lz-spiel [data-action="ad-lage"]');
+      if (zuA) { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) handleAction('ad-lage', null); return; }
+      /* Esc schliesst das Popup der Feld-Korrektur. */
+      var zuEsc = ev.key === 'Escape' && adFeldZiel() > 0 && !!document.querySelector('#lz-spiel .lz-adk-pop');
+      if (zuEsc) { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) adZurueck(); return; }
       if (!zuK && !zuWeg) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
       if (ev.repeat) return;
@@ -17009,6 +17163,27 @@
     if (!s) return;
     UI.adKorr = s;
     render();
+  }
+  /* X01: welcher Pfeil der Aufnahme wird gerade ersetzt (1 bis 3, 0 =
+     keiner)? Das Ziel haengt an der Korrektur (UI.adKorr.feld) und endet
+     mit ihr; gibt es den Pfeil nicht mehr (zurueckgenommen), verfaellt es. */
+  function adFeldZiel() {
+    if (S.screen !== 'game' || !UI.adKorr || !UI.adKorr.feld || !adVonHand()) return 0;
+    var f = UI.adKorr.feld;
+    if (!(f >= 1 && f <= UI.darts.length)) { UI.adKorr.feld = 0; return 0; }
+    return f;
+  }
+  /* Ein von Hand getipptes Feld: mit Ziel ersetzt es genau diesen Pfeil
+     (dartKorrigieren bucht ab dort neu) und fuehrt zurueck zu Autodarts,
+     sonst ist es der naechste Dart. Darts von Autodarts kommen ueber
+     spielDart und ersetzen nie etwas. */
+  function handDart(mult, num) {
+    var f = adFeldZiel();
+    if (!f) return spielDart(mult, num);
+    if (settling() || fremdeDartsSperre()) return false;
+    if (!dartKorrigieren(f, mult, num)) return false;
+    adZurueck();
+    return true;
   }
   function adZurueck() {
     UI.adKorr = null;
@@ -26691,12 +26866,52 @@
         /* Autodarts: das Tastenfeld statt der Scheibe, bis die Aufnahme steht. */
         tipp();
         UI.menu = false;
+        if (UI.overlay && UI.overlay.type === 'ad-lage') UI.overlay = null;
         adKorrStarten();
         break;
       case 'ad-reset':
         tipp();
         if (window.DartAutodarts && window.DartAutodarts.zuruecksetzen) window.DartAutodarts.zuruecksetzen();
+        if (UI.overlay && UI.overlay.type === 'ad-lage') { UI.overlay = null; render(); }
         break;
+      /* Die Lage von Autodarts im Kopf (Ansicht ohne Scheibe): das Menue dazu. */
+      case 'ad-lage':
+        if (!autodartsAn() || UI.overlay) break;
+        tipp();
+        UI.menu = false; UI.overlay = { type: 'ad-lage' }; render();
+        break;
+      case 'ad-steuern': {
+        var adBefehl = el ? el.getAttribute('data-befehl') : '';
+        tipp();
+        if (UI.overlay && UI.overlay.type === 'ad-lage') { UI.overlay = null; render(); }
+        if ((adBefehl === 'kalibrieren' || adBefehl === 'neustart') && window.DartAutodarts && window.DartAutodarts.steuern) window.DartAutodarts.steuern(adBefehl);
+        break;
+      }
+      case 'ad-nehmen':
+        tipp();
+        if (window.DartAutodarts && window.DartAutodarts.uebernehmen) window.DartAutodarts.uebernehmen();
+        if (UI.overlay && UI.overlay.type === 'ad-lage') UI.overlay = null;
+        render();
+        break;
+      /* Ein geworfener Pfeil der laufenden oder stehenden Aufnahme
+         angetippt: die Eingabe von Hand mit diesem Pfeil als Ziel. In der
+         Eingabe waehlt der Tipp das Ziel, ein zweiter nimmt es zurueck. */
+      case 'lz-pf-korr': {
+        var pfNr = el ? Number(el.getAttribute('data-nr')) : 0;
+        if (S.screen !== 'game' || !autodartsAn() || !(pfNr >= 1 && pfNr <= UI.darts.length)) break;
+        tipp();
+        if (!adVonHand()) {
+          var pfStelle = adStelle();
+          if (!pfStelle) break;
+          UI.adKorr = pfStelle;
+        }
+        /* Dasselbe Feld nochmal antippen waehlt nicht ab: sonst gaelte ein
+           wartendes Ziehen sofort und buchte den falschen Pfeil (Kritik 27.12.). */
+        UI.adKorr.feld = pfNr;
+        UI.mult = 1; UI.error = '';
+        render();
+        break;
+      }
       case 'ad-zurueck':
         tipp();
         adZurueck();
@@ -27388,6 +27603,7 @@
   /* Autodarts hat Dart nr der laufenden (oder stehenden) Aufnahme auf ein
      anderes Feld korrigiert: in X01 die Darts ab nr neu buchen, damit Bust
      und Finish neu gelten. Andere Spielarten: nur der Hinweis (false). */
+  function dartsBild(liste) { return liste.map(function (d) { return d.m + 'x' + d.n; }).join(','); }
   function dartKorrigieren(nr, mult, num) {
     if (S.screen !== 'game' || vglAutodartsAktiv() || UI.overlay) return false;
     var m = currentMatch();
@@ -27396,15 +27612,23 @@
     if (!(num === 25 || (num >= 0 && num <= 20 && num % 1 === 0)) || !(mult >= 1 && mult <= 3)) return false;
     if (num === 25 && mult > 2) mult = 2;
     if (num === 0) mult = 1;
+    var bildVor = dartsBild(UI.darts);
     var rest = UI.darts.splice(nr - 1);
     rest[0] = { m: mult, n: num, v: mult * num };   // die alte Position passt nicht mehr
     var schl = aufnahmeSchluessel();
+    /* Pfeile, die eine fruehere Korrektur durch einen Bust abgeschnitten hat,
+       stecken noch: wird der Vertipper berichtigt, zaehlen sie wieder
+       (Kritik 27.12.: 10/10/10, Feld 1 auf T20 vertippt, dann zurueck auf 10
+       buchte 10/0/0). Gilt nur, solange seither nichts anderes geworfen wurde. */
+    var merk = UI.korrRest; UI.korrRest = null;
+    if (merk && merk.schl === schl && merk.bild === bildVor) rest = rest.concat(merk.darts);
     for (var i = 0; i < rest.length; i++) {
       /* Steht die Aufnahme schon (Bust), gehoeren spaetere Darts zu nichts. */
       if (x01Gehalten() || aufnahmeSchluessel() !== schl) break;
       var d = rest[i];
       pushDart(d.m, d.n, typeof d.ax === 'number' ? { ax: d.ax, ay: d.ay } : null);
     }
+    if (i < rest.length && x01Gehalten() && aufnahmeSchluessel() === schl) UI.korrRest = { schl: schl, bild: dartsBild(UI.darts), darts: rest.slice(i) };
     save(); render();
     return true;
   }
@@ -27581,7 +27805,11 @@
     if (num) {
       var n2 = Number(num.getAttribute('data-num'));
       var own = num.getAttribute('data-mult');
-      spielDart(own ? Number(own) : UI.mult, n2);
+      /* X01 mit Autodarts: ist ein Pfeil als Ziel gewaehlt, ersetzt die
+         Taste ihn (handDart). Ein Tipp auf eine Vorgabe ist der naechste
+         Dart, kein Ersatz. */
+      if (S.screen === 'game' && !num.closest('.lz-pf, .lz-feld')) handDart(own ? Number(own) : UI.mult, n2);
+      else spielDart(own ? Number(own) : UI.mult, n2);
       return true;
     }
     return false;
@@ -29128,7 +29356,7 @@
       gaesteAufraeumen: gaesteAufraeumen,
       platzhalterEntfernen: platzhalterEntfernen,
       pushDart: pushDart, offeneAufnahme: offeneAufnahme, aufnahmeAuffuellen: aufnahmeAuffuellen, aufnahmeSchluessel: aufnahmeSchluessel, letztenDartZurueck: letztenDartZurueck,
-      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, legAutoWeiter: legAutoWeiter,
+      aufnahmeGehalten: x01Gehalten, dartKorrigieren: dartKorrigieren, vonHand: adVonHand, feldKorr: function () { return adFeldZiel() > 0; }, legAutoWeiter: legAutoWeiter,
       cricketDart: cricketDart,
       rtwDart: rtwDart,
       finisherDart: finisherDart,

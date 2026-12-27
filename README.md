@@ -1219,9 +1219,11 @@ alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
   der **Stellwurf** da („5 · auf 16“). Dann Double · Triple · Miss · Bust, 1 bis 20,
   Löschen · Bull · OK. Am Handy entfallen die drei Pfeile, Weg und Stellwurf stehen als
   Tasten in der Karte.
-- **Autodarts:** statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem
-  nächsten Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile;
-  „Aufnahme korrigieren“ zeigt für diese Aufnahme das Einzel-Darts-Feld.
+- **Autodarts:** unter 2400 px Breite nur die Spielerkarten, ohne Scheibe (siehe
+  „X01 mit Autodarts ohne Scheibe“ im Abschnitt Autodarts-Anschluss). Am Handy und ab
+  2400 px statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem nächsten
+  Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile; „Aufnahme korrigieren“
+  zeigt für diese Aufnahme das Einzel-Darts-Feld.
 - **Dialoge:** Checkout (geht das Finish nur mit drei Darts, gleich das Doppel), Leg
   gewonnen (ab drei Spielern eine Spalte je Spieler; allein mit den Session-Zahlen und
   „Session beenden“) und im Turnier das Spielende mit Sieg, Stand, Werten, „Nächstes
@@ -1546,6 +1548,33 @@ ein Dart der späteren noch steckt, zählen neue Darts für die offene, und Auto
 zurückgesetzt. Nach dem Neuladen weiß die App weiter, welche Darts stecken (`sessionStorage`
 `dart-autodarts-lauf`, 30 min). Tastatur: K schaltet hin und zurück, Entf/⌫ nimmt beim
 Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Autodarts nur den letzten Pfeil zurück.
+
+**X01 mit Autodarts ohne Scheibe (seit 27.12., v323):** Auf normalen Bildschirmen (ab 700 px
+Breite und über 520 px Höhe, unter 2400 px Breite) zeigt das X01-Spielbild mit Autodarts keine
+Trefferscheibe mehr, damit Name und Rest aus der Entfernung lesbar sind. Die Spielerkarten
+füllen das Bild und bleiben in der Reihenfolge der Spieler stehen: zu viert im Raster 2 × 2,
+zu dritt und zu zweit nebeneinander (hochkant untereinander), allein eine Karte mit den
+Session-Werten darunter; ab fünf Spielern wie bisher vier Karten. **Die Karte am Wurf ist
+größer** (zu viert 60 % von Breite und Höhe, zu dritt 44 %, zu zweit 57 %); beim Spielerwechsel
+gleiten die Spuren des Rasters, die bisherige Karte schrumpft, die nächste wächst
+(`adkWechselStarten`, 560 ms, läuft über ein Neuzeichnen hinweg weiter und beginnt nur beim
+Wechsel; aus bei „Bewegung reduzieren“). In ihr stehen der Rest, die Summe der Aufnahme und
+drei große Kacheln: geworfene Pfeile, sonst die Vorgabe aus dem Finish-Weg in Blau, sonst leer.
+Steht die Aufnahme bis zum Ziehen, stehen dort Summe oder „Bust“ (springt kurz rot auf),
+„Pfeile ziehen“ und „Weiter“. In jeder Karte stehen unten die letzten Aufnahmen, die jüngste
+groß, die älteren laufen nach rechts aus (die jüngste antippen korrigiert sie wie bisher).
+**Pfeil korrigieren:** Solange die Pfeile stecken, öffnet ein Tipp auf eine gefüllte Kachel das
+Tastenfeld als Popup „Pfeil 2 korrigieren“ über den Karten; die Wahl dort (z. B. Double, 20)
+ersetzt genau ihn (`dartKorrigieren`, Bust und Finish werden neu gerechnet) und schließt es.
+Esc, „Schließen“ oder ein Tipp daneben brechen ab. Wird währenddessen gezogen, wartet das
+Ziehen, bis die Wahl getroffen ist. ⌫ im Popup nimmt wie bisher den letzten Pfeil.
+**Lage:** Oben rechts steht „Autodarts bereit“ (sonst der Zustand) als Knopf, Taste A; das
+Menü bietet „Autodarts zurücksetzen“, je nach Brücke „Kalibrieren“ und „Erkennung neu starten“
+sowie „Aufnahme korrigieren“. Solange es offen ist, bucht Autodarts nichts, die Darts warten.
+Der schwebende Autodarts-Chip ist in dieser Ansicht ausgeblendet, solange er nichts verlangt.
+Am Handy, ab 2400 px Breite und in der Großanzeige bleibt die Ansicht mit Scheibe. Das Raster
+(`.lz-karten[data-akt]`, Klasse `lz-adk` in `css/styles.css`) ist so gebaut, dass andere
+Spielarten es übernehmen können.
 
 **Falsch erkannt: korrigieren (seit 15.12.):** Im X01 mit Autodarts führt ein Tipp auf einen
 geworfenen Pfeil in der Großanzeige, „Korrigieren“ oben rechts oder die Taste K zum Tastenfeld

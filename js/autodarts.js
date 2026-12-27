@@ -377,6 +377,8 @@
   function gesperrt(ui) { return !!(ui.overlay || ui.menu); }
   function gehalten() { return !!(D.aufnahmeGehalten && D.aufnahmeGehalten()); }
   function vonHand() { return !!(D && D.vonHand && D.vonHand()); }
+  /* X01: ein Pfeil der Aufnahme ist angetippt und wird gerade ersetzt. */
+  function feldKorr() { return !!(D && D.feldKorr && D.feldKorr()); }
   /* Ausser im X01 bucht der dritte Dart (oder ein Bust, ein Finish) die
      Aufnahme sofort. Nimmt der Spieler ihn zurueck, waehrend die Pfeile noch
      stecken, ist sie wieder offen - dann gehoert sie wieder zu dieser
@@ -527,8 +529,11 @@
            Fehlwuerfen auffuellen, sondern warten, bis sie steht oder der
            Spieler zu Autodarts zurueckgeht. Wirft schon der Naechste
            (Dart einer neuen Aufnahme), gilt das Ziehen sofort. */
+        /* Wird ein angetippter Pfeil ersetzt (X01), wartet das Ziehen auch
+           bei einer stehenden Aufnahme - sonst waere sie mit dem falschen
+           Pfeil gebucht, bevor die Wahl getroffen ist. */
         if (((gebunden && bindung.verworfen !== true) || nachReset) && bindung.schluessel === schluessel && vonHand() &&
-            D.offeneAufnahme() < 3 && !gehalten() && !schlange.some(function (y) { return y.typ === 'dart' && y.a !== x.a; })) {
+            ((D.offeneAufnahme() < 3 && !gehalten()) || feldKorr()) && !schlange.some(function (y) { return y.typ === 'dart' && y.a !== x.a; })) {
           schlange.forEach(function (y) { y.at = jetzt; });
           break;
         }

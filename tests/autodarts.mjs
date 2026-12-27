@@ -478,7 +478,7 @@ try {
     await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
     check('Tastatur-Knopf: von Hand korrigieren (Tastenfeld, Zurück zu Autodarts)', await page.locator('.lz-eingabe-darts [data-action="ad-zurueck"]').isVisible() && !(await page.evaluate(() => window.__dart.ui().turnier)));
     await page.locator('[data-action="game-fern"]:visible').first().click(); await warte(150);
-    check('…nochmal: wieder Autodarts', await page.locator('.lz-ad').isVisible());
+    check('…nochmal: wieder Autodarts', await page.locator('#lz-spiel.lz-adk .lz-ad-lage').isVisible());
     await wirf('S4');
     check('…und Autodarts bucht weiter', (await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','))) === '4');
     await ziehe();
@@ -499,6 +499,233 @@ try {
     await page.keyboard.press('k'); await warte(100);
     check('X01: Taste K hin und zurück', h1 && !(await page.evaluate(() => window.__dart.vonHand())));
     await ziehe();
+  }
+  console.log('\nX01 ohne Scheibe: Karten füllen das Bild, Pfeile in der Karte (Julius 27.12.)');
+  {
+    const u = () => page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','));
+    if ((await page.evaluate(() => window.__dart.ui().darts.length)) > 0) await ziehe();
+    /* Rest wieder 321, damit nichts ueberwirft. */
+    await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.splice(1); l.visits[0].s = 180; l.visits[0].b = false; l.visits[0].c = false; D.save(); D.render(); });
+    const bild = () => page.evaluate(() => { const q = (s) => document.querySelectorAll('#lz-spiel ' + s).length; return { adk: document.querySelector('#lz-spiel').classList.contains('lz-adk'), scheibe: q('.g-scheibe') + q('.lz-ad-scheibe'), felder: q('.lz-karte.aktiv .lz-k-pfeile .lz-pf'), geworfen: q('.lz-karte.aktiv .lz-k-pfeile .lz-pf.geworfen'), lage: q('.lz-kopf button.lz-ad-lage') }; });
+    let b = await bild();
+    check('1280 x 800: keine Scheibe, drei leere Felder in der Karte des Werfers, die Lage als Knopf im Kopf', b.adk && b.scheibe === 0 && b.felder === 3 && b.geworfen === 0 && b.lage === 1 && (await rest()) === 321, JSON.stringify(b) + ' ' + (await rest()));
+    const lageBox = await page.locator('#lz-spiel .lz-ad-lage').boundingBox();
+    check('…der Knopf ist mindestens 44 px hoch', lageBox && lageBox.height >= 43.5, JSON.stringify(lageBox));
+    /* 34 Zoll (ab 2400 px) behaelt die Scheibe; zurueck auf 1280 wechselt die Ansicht von selbst. */
+    await page.setViewportSize({ width: 2560, height: 1440 }); await warte(300);
+    b = await bild();
+    check('ab 2400 px Breite bleibt die Ansicht mit Scheibe', !b.adk && b.scheibe > 0 && b.lage === 0, JSON.stringify(b));
+    await page.setViewportSize({ width: 1280, height: 800 }); await warte(300);
+    check('…und darunter kommt die Ansicht ohne Scheibe von selbst zurück', (await bild()).adk);
+
+    /* Stehende Aufnahme: Feld antippen, D20 waehlen. Das Ziehen wartet solange. */
+    const b0 = await besuche();
+    boardBefehle.length = 0;
+    await wirf('T20'); await wirf('S20'); await wirf('S1');
+    b = await bild();
+    check('drei Würfe füllen die drei Felder, die Aufnahme steht (81, Pfeile ziehen, Weiter)', b.geworfen === 3 && (await gehalten()) === 'voll' &&
+      /81/.test(await page.locator('.lz-karte.aktiv .lz-ad-halt').textContent()) && await page.locator('.lz-karte.aktiv .lz-ad-halt [data-action="end-visit"]').isVisible(), JSON.stringify(b));
+    await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(2)');
+    check('Tipp auf das zweite Feld: Einzel-Darts-Eingabe, Pfeil 2 ist das Ziel', await page.locator('.lz-eingabe-darts .lz-ziffern').isVisible() &&
+      (await page.evaluate(() => { const z = document.querySelectorAll('#lz-spiel .lz-eingabe-darts .lz-pf.ziel'); return z.length === 1 && z[0].getAttribute('data-nr') === '2' && window.__dart.vonHand(); })));
+    await ziehe(); await warte(300);
+    check('gezogen, während das Feld offen ist: noch nichts gebucht', (await besuche()) === b0 && (await u()) === '60,20,1', (await besuche()) + ' ' + (await u()));
+    await tippe('#lz-spiel .lz-ziffern button.mult[data-mult="2"]');
+    await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="20"]');
+    await warte(500);
+    const letzteK = await page.evaluate(() => { const l = window.__dart.activeLeg(window.__dart.currentMatch()); const v = l.visits[l.visits.length - 1]; return v.s + ':' + (v.k || []).map((d) => d.m + 'x' + d.n).join(' '); });
+    check('Double 20 ersetzt genau diesen Pfeil; das wartende Ziehen bucht 101 (Rest 220)', (await besuche()) === b0 + 1 && (await rest()) === 220 && letzteK === '101:3x20 2x20 1x1' && !(await page.evaluate(() => window.__dart.vonHand())),
+      (await besuche()) + ' ' + (await rest()) + ' ' + letzteK);
+    check('…zurück in der Ansicht ohne Scheibe, Autodarts wurde nicht zurückgesetzt', (await bild()).adk && boardBefehle.length === 0, boardBefehle.join(','));
+
+    /* Laufende Aufnahme: ersten Pfeil ersetzen, Autodarts zaehlt danach weiter. */
+    await wirf('S5'); await wirf('S5');
+    await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+    await tippe('#lz-spiel .lz-ziffern button.mult[data-mult="3"]');
+    await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="5"]');
+    await warte(200);
+    check('laufende Aufnahme: Pfeil 1 auf T5, Pfeil 2 bleibt (Rest 200)', (await u()) === '15,5' && (await rest()) === 200 && (await besuche()) === b0 + 1 && (await bild()).adk, (await u()) + ' ' + (await rest()));
+    await wirf('S1');
+    check('…der dritte Pfeil kommt wieder von Autodarts', (await u()) === '15,5,1' && (await gehalten()) === 'voll', await u());
+    /* In der Eingabe: Zurueck loescht von hinten, dann neu eintippen. */
+    await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(3)');
+    await tippe('#lz-spiel .lz-ziffern [data-action="undo"]');
+    check('Zurück in der Eingabe nimmt den letzten Pfeil, das Ziel verfällt', (await u()) === '15,5' && (await page.locator('#lz-spiel .lz-pf.ziel').count()) === 0 && (await page.evaluate(() => window.__dart.vonHand())), await u());
+    await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="3"]');
+    check('…und die nächste Taste ist der dritte Pfeil', (await u()) === '15,5,3', await u());
+    await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(100);
+    await ziehe(); await warte(3400);
+    check('Ziehen bucht 23 (Rest 197)', (await besuche()) === b0 + 2 && (await rest()) === 197, (await besuche()) + ' ' + (await rest()));
+    if ((await page.evaluate(() => window.__dart.ui().darts.length)) > 0) await ziehe();
+
+    /* Korrektur, die ueberwirft: Rest 40, 20 10 5 geworfen, Pfeil 1 war die T20. */
+    {
+      const l0 = await besuche();
+      await page.evaluate(() => { const D = window.__dart, m = D.currentMatch(), l = D.activeLeg(m); l.visits.push({ p: D.activePlayer(l, m), s: 157, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); });
+      for (const spaet of [false, true]) {
+        boardBefehle.length = 0;
+        await wirf('S20'); await wirf('S10'); await wirf('S5');
+        await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+        await tippe('#lz-spiel .lz-ziffern button.mult[data-mult="3"]');
+        await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="20"]');
+        await warte(150);
+        const halt = await page.locator('.lz-karte.aktiv .lz-ad-halt').textContent().catch(() => '');
+        check('Pfeil 1 auf T20 bei Rest 40' + (spaet ? ' (spät gezogen)' : '') + ': Bust steht, Rest im Bild bleibt 40', (await gehalten()) === 'bust' && (await u()) === '60' && /Bust/.test(halt) &&
+          (await page.locator('.lz-karte.aktiv .lz-rest').textContent()).trim() === '40', (await gehalten()) + ' ' + (await u()) + ' ' + halt);
+        const vor = await besuche();
+        if (spaet) await warte(1800);
+        await ziehe(); await warte(400);
+        const lv = await page.evaluate(() => { const l = window.__dart.activeLeg(window.__dart.currentMatch()); const v = l.visits[l.visits.length - 1]; return v.b + ':' + v.s + ':' + v.d; });
+        check('…Ziehen bucht ihn als Bust (0 Punkte, drei Darts), Rest 40' + (spaet ? ' – auch nach dem Abgleich mit Autodarts (' + boardBefehle.join(',') + ')' : ''), (await besuche()) === vor + 1 && lv === 'true:0:3' && (await rest()) === 40 && !(await gehalten()),
+          (await besuche()) + ' ' + lv + ' ' + (await rest()) + ' ' + boardBefehle.join(','));
+      }
+      await wirf('S1'); 
+      check('…danach zählt Autodarts normal weiter (Rest 39)', (await u()) === '1' && (await rest()) === 39, (await u()) + ' ' + (await rest()));
+      await ziehe();
+      /* Kritik 27.12.: Vertipper bei der Korrektur ueberwirft, die Berichtigung holt die spaeteren Pfeile zurueck. */
+      {
+        if ((await page.evaluate(() => window.__dart.ui().darts.length)) > 0) { await ziehe(); await warte(400); }
+        const karten = await page.locator('#lz-spiel .lz-karte').count();
+        for (let k = 0; k < karten; k++) {
+          const r = await rest();
+          await page.evaluate((s) => { const D = window.__dart, m = D.currentMatch(), l = D.activeLeg(m); l.visits.push({ p: D.activePlayer(l, m), s: s, d: 3, b: false, c: false, o: 0 }); D.save(); D.render(); }, r - 50);
+        }
+        const r50 = await rest();
+        await wirf('S10'); await wirf('S10'); await wirf('S10');
+        await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+        /* Julius 27.12.: das Tastenfeld kommt als Popup, die Karten bleiben stehen; nur ein Autodarts-Feld. */
+        const pop = await page.evaluate(() => { const b = document.getElementById('lz-spiel'), p = b.querySelector('.lz-adk-pop .lz-eingabe'), c = document.querySelector('.ad-chip'); const r = p && p.getBoundingClientRect();
+          return { adk: b.classList.contains('lz-adk'), pop: !!p, drin: !!r && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, ziel: !!b.querySelector('.lz-karte.aktiv .lz-pf.ziel'), chip: !!c && getComputedStyle(c).display !== 'none' && !c.classList.contains('hand') }; });
+        check('Feld antippen: Tastenfeld als Popup über den Karten, ganz im Bild, Feld markiert, kein zweiter Autodarts-Chip', pop.adk && pop.pop && pop.drin && pop.ziel && !pop.chip, JSON.stringify(pop));
+        if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+        await tippe('#lz-spiel .lz-ziffern button.mult[data-mult="3"]');
+        await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="20"]');
+        await warte(150);
+        const bustDa = await gehalten();
+        await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+        await tippe('#lz-spiel .lz-ziffern button.zahl[data-num="10"]');
+        await warte(150);
+        const bild = await page.evaluate(() => window.__dart.ui().darts.map((d) => d.v).join(','));
+        const vorK = await besuche();
+        await ziehe(); await warte(400);
+        const lvK = await page.evaluate(() => { const l = window.__dart.activeLeg(window.__dart.currentMatch()); const v = l.visits[l.visits.length - 1]; return v.b + ':' + v.s + ':' + v.d; });
+        check('Rest 50, 10/10/10: Feld 1 auf T20 vertippt (Bust), zurück auf 10 – alle drei Pfeile zählen wieder (30 gebucht)', r50 === 50 && bustDa === 'bust' && bild === '10,10,10' && (await besuche()) === vorK + 1 && lvK === 'false:30:3',
+          r50 + ' ' + bustDa + ' ' + bild + ' ' + lvK);
+      }
+      await page.evaluate((n) => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.splice(n); D.save(); D.render(); }, l0);
+      check('…Testaufnahmen wieder weg (Rest 197)', (await rest()) === 197, String(await rest()));
+    }
+
+    /* Das Menue hinter der Lage. */
+    boardBefehle.length = 0;
+    await tippe('#lz-spiel .lz-ad-lage');
+    const menue = await page.evaluate(() => [...document.querySelectorAll('#overlay .lz-adl-knopf b')].map((x) => x.textContent).join('|'));
+    check('Tipp auf „Autodarts bereit“: Zurücksetzen, Kalibrieren, Erkennung neu starten, Aufnahme korrigieren', menue === 'Autodarts zurücksetzen|Kalibrieren|Erkennung neu starten|Aufnahme korrigieren' &&
+      /Autodarts bereit/.test(await page.locator('#overlay .lz-adl-lage').textContent()), menue);
+    await wirf('S2');
+    check('bei offenem Menü wartet ein Dart', (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 1 && (await u()) === '');
+    await page.keyboard.press('Escape'); await warte(400);
+    check('Esc schließt das Menü, der Dart ist gebucht', !(await page.evaluate(() => window.__dart.ui().overlay)) && (await u()) === '2', await u());
+    await ziehe();
+    await page.keyboard.press('a'); await warte(150);
+    check('Taste A öffnet das Menü, der erste Knopf ist markiert', (await page.evaluate(() => (window.__dart.ui().overlay || {}).type)) === 'ad-lage' &&
+      (await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-action'))) === 'ad-reset');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await warte(500);
+    check('Pfeil runter und Enter: Kalibrieren kommt bei Autodarts an, das Menü ist zu', boardBefehle.join(',') === 'POST /api/config/calibration/auto' && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
+    boardBefehle.length = 0;
+    await tippe('#lz-spiel .lz-ad-lage');
+    await tippe('#overlay [data-action="ad-reset"]'); await warte(500);
+    check('„Autodarts zurücksetzen“ aus dem Menü', boardBefehle.some((x) => /\/api\/reset$/.test(x)) && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
+    await tippe('#lz-spiel .lz-ad-lage');
+    await tippe('#overlay [data-action="ad-korrigieren"]');
+    check('„Aufnahme korrigieren“ aus dem Menü: Eingabe von Hand', (await page.evaluate(() => window.__dart.vonHand() && !window.__dart.ui().overlay)) && await page.locator('.lz-eingabe-darts .lz-ziffern').isVisible());
+    await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(200);
+    boardBefehle.length = 0;
+
+    /* Zu viert: der Bildschirm ist geviertelt. */
+    const merk = await page.evaluate(() => { const S = window.__dart.state(); return JSON.parse(JSON.stringify({ game: S.game, lineup: S.lineup, profiles: S.profiles, mode: S.mode })); });
+    await page.evaluate(() => { const D = window.__dart, S = D.state();
+      ['Anna', 'Bernd', 'Carla', 'Dieter'].forEach((name, i) => { if (!S.profiles.some((p) => p.id === 'p_vier' + i)) S.profiles.push({ id: 'p_vier' + i, name, hue: i * 80 }); });
+      S.lineup = [0, 1, 2, 3].map((i) => 'p_vier' + i); S.game = null; D.save(); D.setScreen('setup'); });
+    await page.locator('[data-action="set-mode"][data-value="quick"]').click();
+    await page.locator('[data-action="start-game"]').click(); await warte(300);
+    for (let i = 0; i < 10 && await page.evaluate(() => window.__dart.state().screen === 'bulloff'); i++) {
+      await page.evaluate(() => { const q = (s) => [...document.querySelectorAll('#screen-bulloff ' + s)].filter((x) => x.offsetParent && !x.disabled); const k = q('[data-action="order-pick"]:not([aria-pressed="true"])')[0] || q('[data-action="start-order"]')[0]; if (k) k.click(); });
+      await warte(150);
+    }
+    await warte(400);
+    await wirf('T20'); await wirf('S19');
+    const vier = await page.evaluate(() => { const R = (e) => e.getBoundingClientRect(), k = [...document.querySelectorAll('#lz-spiel .lz-karte')], r = k.map(R);
+      const l = [...new Set(r.map((x) => Math.round(x.left)))], t = [...new Set(r.map((x) => Math.round(x.top)))];
+      const flaeche = r.reduce((a, x) => a + x.width * x.height, 0) / (window.innerWidth * window.innerHeight);
+      const a = document.querySelector('#lz-spiel .lz-karte.aktiv'), ar = R(a);
+      const drin = [...a.querySelectorAll('.lz-k-name, .lz-rest, .lz-k-aufn, .lz-k-pfeile, .lz-pf')].every((e) => { const x = R(e); return x.left >= ar.left - 0.5 && x.right <= ar.right + 0.5 && x.top >= ar.top - 0.5 && x.bottom <= ar.bottom + 0.5; });
+      return { screen: window.__dart.state().screen, n: k.length, spalten: l.length, zeilen: t.length, flaeche: Math.round(flaeche * 100), scheibe: document.querySelectorAll('#lz-spiel .g-scheibe').length,
+        imBild: r.every((x) => x.left >= 0 && x.top >= 0 && x.right <= window.innerWidth + 0.5 && x.bottom <= window.innerHeight + 0.5), drin,
+        pfeile: [...a.querySelectorAll('.lz-k-pfeile .lz-pf b')].map((x) => x.textContent.trim()).join(' '), aufn: a.querySelector('.lz-k-aufn b').textContent.trim(), rest: a.querySelector('.lz-rest').textContent.trim(),
+        andere: document.querySelectorAll('#lz-spiel .lz-karte:not(.aktiv) .lz-k-pfeile').length, restPx: Math.round(R(a.querySelector('.lz-rest')).height) }; });
+    check('zu viert: vier Karten in zwei Spalten und zwei Zeilen, ohne Scheibe, alles im Bild', vier.screen === 'game' && vier.n === 4 && vier.spalten === 2 && vier.zeilen === 2 && vier.scheibe === 0 && vier.imBild && vier.drin && vier.flaeche >= 75, JSON.stringify(vier));
+    check('…Würfe, Summe und Rest stehen in der Karte des Werfers (T20 19 –, 79, 422), nur dort', vier.pfeile === 'T20 19 –' && vier.aufn === '79' && vier.rest === '422' && vier.andere === 0 && vier.restPx >= 100, JSON.stringify(vier));
+
+    /* Julius 27.12., zweite Runde: die Karte am Wurf ist groesser, beim Wechsel gleiten die Spuren,
+       letzte Aufnahmen in jeder Karte, Finish-Kacheln blau, Popup wie das Tastenfeld. */
+    {
+      const karten = () => page.evaluate(() => [...document.querySelectorAll('#lz-spiel .lz-karte')].map((k) => { const r = k.getBoundingClientRect(); return { a: k.classList.contains('aktiv'), f: Math.round(r.width * r.height), neu: (k.querySelector('.lz-auf .lz-neu') || {}).textContent || '', alt: [...k.querySelectorAll('.lz-auf .lz-alt span:not(.lz-geist)')].map((s) => s.textContent).join(' ') }; }));
+      let k = await karten();
+      const gross = (k) => { const a = k.find((x) => x.a); return !!a && k.filter((x) => !x.a).every((x) => a.f >= x.f * 1.25); };
+      check('die Karte am Wurf ist deutlich größer als jede andere (Fläche mindestens 1,25-fach)', k[0].a && gross(k), JSON.stringify(k));
+      const kachel = await page.evaluate(() => { const p = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf'), n = document.querySelector('#lz-spiel .lz-karte:not(.aktiv) .lz-neu, #lz-spiel .lz-kopf .lz-rund'); const r = p.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), b: Math.round(p.querySelector('b').getBoundingClientRect().height) }; });
+      check('…die drei Kacheln sind groß (mindestens 100 x 100 px, Schrift ab 48 px)', kachel.w >= 100 && kachel.h >= 100 && kachel.b >= 48, JSON.stringify(kachel));
+      await wirf('S1'); await warte(200);
+      await ziehe(); await warte(150);
+      const lauf1 = await page.evaluate(() => { const u = window.__dart.ui().adkLauf; return u ? { seit: u.seit, aktiv: u.aktiv, von: u.von.sp } : null; });
+      k = await karten();
+      check('Spielerwechsel: die Spuren gleiten von der alten Aufteilung los (adkLauf), die zweite Karte ist am Wurf', !!lauf1 && k[1].a && !k[0].a, JSON.stringify(lauf1) + ' ' + JSON.stringify(k));
+      await wirf('S20'); await warte(100);
+      const lauf2 = await page.evaluate(() => { const u = window.__dart.ui().adkLauf; return u ? u.seit : null; });
+      check('…ein Dart startet den Übergang nicht neu', lauf2 === null || (lauf1 && lauf2 === lauf1.seit), lauf2 + ' ' + (lauf1 && lauf1.seit));
+      await warte(700);
+      k = await karten();
+      check('…danach ist die zweite Karte die große, die erste zeigt ihre Aufnahme (80)', k[1].a && gross(k) && k[0].neu.trim() === '80', JSON.stringify(k));
+      await wirf('S20'); await wirf('S20'); await ziehe(); await warte(100);
+      for (let s = 0; s < 2; s++) { await wirf('S20'); await wirf('S5'); await wirf('S1'); await ziehe(); await warte(100); }
+      await warte(700);
+      /* Wieder der Erste: Rest auf 121 stellen, T20 - der Rest des Finish-Wegs als blaue Vorgabe. */
+      await page.evaluate(() => { const D = window.__dart, m = D.currentMatch(), l = D.activeLeg(m), p = D.activePlayer(l, m); const v = l.visits.filter((x) => x.p === p)[0]; v.s = 501 - 121 - 80 + v.s; D.save(); D.render(); });
+      await wirf('T20'); await warte(300);
+      k = await karten();
+      const blau = await page.evaluate(() => { const box = document.getElementById('lz-spiel'); const s = document.createElement('i'); s.style.color = 'var(--t-blau)'; box.appendChild(s); const soll = getComputedStyle(s).color; s.remove();
+        const v = [...document.querySelectorAll('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf.vorgabe')]; return { soll, n: v.length, text: v.map((e) => e.querySelector('b').textContent).join(' '), farben: v.map((e) => getComputedStyle(e.querySelector('b')).color), rand: v.length ? getComputedStyle(v[0]).boxShadow : '' }; });
+      check('Finish-Weg: die offenen Kacheln sind die Vorgabe in unserem Blau (' + blau.text + ')', blau.n === 2 && blau.farben.every((f) => f === blau.soll) && blau.rand !== 'none', JSON.stringify(blau));
+      check('…in der Karte des Werfers stehen auch seine letzten Aufnahmen, die jüngste groß (' + k[0].neu + ')', k[0].a && k[0].neu.trim() !== '' && (await page.evaluate(() => { const a = document.querySelector('#lz-spiel .lz-karte.aktiv'), n = a.querySelector('.lz-auf .lz-neu'), w = a.querySelector('.lz-k-wurf'), r = a.getBoundingClientRect(), x = n.getBoundingClientRect(); return !!w && x.bottom <= r.bottom + 0.5 && x.left >= r.left && x.height >= 43.5; })), JSON.stringify(k));
+      /* Popup zur Feld-Korrektur. */
+      await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+      const pop = await page.evaluate(() => { const p = document.querySelector('#lz-spiel .lz-adk-pop .lz-eingabe'); if (!p) return {}; const t = p.querySelector('.lz-ziffern button.zahl'), r = p.getBoundingClientRect();
+        return { titel: (p.querySelector('.lz-ed-kopf h3') || {}).textContent, meldung: !!p.querySelector('.lz-meldung'), popBg: getComputedStyle(p).backgroundColor, tasteBg: getComputedStyle(t).backgroundColor, fokus: p.contains(document.activeElement), dialog: p.parentElement.getAttribute('role') === 'dialog',
+          klein: [...p.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 43.5).length, imBild: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, karten: document.querySelectorAll('#lz-spiel.lz-adk .lz-karte').length }; });
+      check('Popup: „Pfeil 1 korrigieren“, keine leere Meldungszeile, Tasten mit eigener Fläche, Fokus im Dialog, alles ab 44 px', pop.titel === 'Pfeil 1 korrigieren' && !pop.meldung && pop.popBg !== pop.tasteBg && pop.tasteBg !== 'rgba(0, 0, 0, 0)' && pop.fokus && pop.dialog && pop.klein === 0 && pop.imBild && pop.karten === 4, JSON.stringify(pop));
+      await page.keyboard.press('Escape'); await warte(150);
+      const u1 = await page.evaluate(() => [!!document.querySelector('.lz-adk-pop'), window.__dart.vonHand(), window.__dart.ui().darts.map((d) => d.v).join(',')].join('|'));
+      check('Esc schließt das Popup, die Aufnahme bleibt', u1 === 'false|false|60', u1);
+      await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+      await page.mouse.click(6, 794); await warte(150);
+      const u2 = await page.evaluate(() => [!!document.querySelector('.lz-adk-pop'), window.__dart.vonHand(), window.__dart.ui().darts.map((d) => d.v).join(',')].join('|'));
+      check('…ein Tipp daneben (am Bildrand) auch', u2 === 'false|false|60', u2);
+      await tippe('#lz-spiel .lz-karte.aktiv .lz-k-pfeile .lz-pf:nth-child(1)');
+      await tippe('#lz-spiel .lz-adk-pop .lz-ziffern button.zahl[data-num="19"]'); await warte(150);
+      const u3 = await page.evaluate(() => [!!document.querySelector('.lz-adk-pop'), window.__dart.ui().darts.map((d) => d.v).join(','), document.querySelector('#lz-spiel .lz-karte.aktiv .lz-rest').textContent.trim()].join('|'));
+      check('…und eine Taste im Popup ersetzt den Pfeil (19, Rest 102)', u3 === 'false|19|102', u3);
+      /* Bust mit Effekt: Rest 102, T20 T20 ueberwirft. */
+      await wirf('T20'); await wirf('T20'); await warte(100);
+      const bust = await page.evaluate(() => { const h = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-ad-halt.bust'); return { da: !!h, frisch: !!h && h.classList.contains('frisch'), anim: !!h && getComputedStyle(h.querySelector('b')).animationName, weiter: !!h && !!h.querySelector('[data-action="end-visit"]'), text: h ? h.textContent : '' }; });
+      check('Bust kommt mit Effekt (adk-bust), danach „Pfeile ziehen“ und „Weiter“', (await gehalten()) === 'bust' && bust.da && bust.frisch && bust.anim === 'adk-bust' && bust.weiter && /Pfeile ziehen/.test(bust.text), JSON.stringify(bust));
+      await warte(800); await page.evaluate(() => window.__dart.render());
+      check('…und läuft nur einmal (nach 0,8 s ohne „frisch“)', await page.evaluate(() => { const h = document.querySelector('#lz-spiel .lz-karte.aktiv .lz-ad-halt.bust'); return !!h && !h.classList.contains('frisch'); }));
+    }
+    await ziehe();
+    await page.evaluate((m) => { const D = window.__dart, S = D.state(); S.game = m.game; S.lineup = m.lineup; S.profiles = m.profiles; S.mode = m.mode; D.save(); D.setScreen('game'); }, merk);
+    await warte(300);
+    check('zurück im Spiel von vorher (Rest 195)', (await rest()) === 195 && (await page.evaluate(() => window.__dart.ui().darts.length)) === 0, String(await rest()));
   }
   console.log('\nJede Spielart: korrigieren, zurück, zurücksetzen (Julius 16.12.)');
   {
