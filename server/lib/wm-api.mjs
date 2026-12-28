@@ -56,8 +56,11 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     /* Gesperrte Spiele ab Runde 2 festhalten, bevor jemand fremde Tipps sieht:
        ein spaeterer Termin oeffnet sie nicht wieder (zu_at). */
     const t = jetzt();
+    /* Spiel davor fertig: das naechste der Session ist zu, auch vor seiner angesetzten Zeit. */
+    const reihe = new Set();
+    for (const m of W.sperreNachReihenfolge(sp, t)) { m.start = t - 1; reihe.add(m.id); }
     for (const m of sp) {
-      if (m.runde === 'R1' || m.zuAt != null || m.start == null || t < m.start) continue;
+      if ((m.runde === 'R1' && !reihe.has(m.id)) || m.zuAt != null || m.start == null || t < m.start) continue;
       try {
         const iso = new Date(m.start).toISOString();
         db.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, live, quelle, updated_at, zu_at) VALUES (?, ?, 0, 'pdc', ?, ?) " +

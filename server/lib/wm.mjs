@@ -214,6 +214,9 @@ export function baueSpiele(daten, zeilen) {
         anwurf = m.bzFest ? m.bzBeginn : Math.min(anwurf, m.bzBeginn);
       }
     }
+    /* Das erste Spiel einer Session beginnt mit der Session, nie spaeter: eine
+       spaetere Zeit von Bzzoiro ist ein Platzhalter (28.12.: Achtelfinale mit 21:30 als erstes Abendspiel). */
+    if (sess != null && anwurf != null && (m.nr || 1) === 1 && anwurf > sess) anwurf = sess;
     if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
     /* Noch ohne Termin (spaetere Runden): tippbar bis zum Tag laut Bzzoiro,
        sonst bis zur ersten Session der Runde. Mit dem echten Termin gilt der. */
@@ -252,6 +255,33 @@ export function baueSpiele(daten, zeilen) {
     delete m.begonnen;
   });
   return alle;
+}
+
+/* Sperre nach Reihenfolge (Julius 28.12.: van Veen – Gurney begann 45 Minuten
+   vor der angesetzten Zeit und blieb tippbar). Die Zeiten ab dem zweiten Spiel
+   einer Session sind nur Schaetzungen: Ist das Spiel davor in derselben Session
+   zu Ende (oder ausgefallen), ist das naechste zu, egal was die Uhr sagt.
+   Liefert die Spiele, die jetzt zu sperren sind. */
+export function sperreNachReihenfolge(spiele, t) {
+  const gruppen = new Map();
+  spiele.forEach((m) => {
+    if (!m.tag || !m.s || m.nr == null) return;
+    const k = m.tag + m.s;
+    if (!gruppen.has(k)) gruppen.set(k, []);
+    gruppen.get(k).push(m);
+  });
+  const zu = [];
+  gruppen.forEach((g) => {
+    g.sort((x, y) => x.nr - y.nr);
+    for (let i = 1; i < g.length; i++) {
+      const m = g[i], davor = g[i - 1];
+      if (m.fertig || m.live || m.ausfall || m.start == null || t >= m.start) continue;
+      if (m.sessionStart == null || t < m.sessionStart) continue;
+      /* nur wenn das Spiel davor wirklich dran war (kein vorab eingetragenes Ergebnis) */
+      if ((davor.fertig || davor.ausfall) && davor.start != null && t >= davor.start) zu.push(m);
+    }
+  });
+  return zu;
 }
 
 /* Punkte fuer einen Tipp. */

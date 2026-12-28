@@ -72,7 +72,7 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
      frueher an als angesetzt (28.12.2026: van Veen – Gurney 45 Minuten vor der
      Zeit von Bzzoiro), deshalb zaehlt die Session und nicht die Einzelzeit. */
   function sessionBeginn(m, alle) {
-    let fr = m.start;
+    let fr = m.sessionStart != null && m.sessionStart < m.start ? m.sessionStart : m.start;
     if (m.tag && m.s) for (const x of alle) if (x.tag === m.tag && x.s === m.s && x.start != null && x.start < fr) fr = x.start;
     return fr;
   }

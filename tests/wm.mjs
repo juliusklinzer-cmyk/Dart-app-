@@ -384,6 +384,11 @@ async function main() {
       ok(zweites.start - erstes.start >= 30 * 60e3 && LF.imFenster(erstes.start + 20 * 60e3) && erstes.start + 20 * 60e3 < zweites.start - 10 * 60e3,
         'erstes Spiel der Session fertig, das zweite noch nicht dran: Live-Abfrage laeuft weiter');
       ok(!LF.imFenster(erstes.start - 30 * 60e3), 'vor der Session weiterhin keine Abfrage');
+      const tL = erstes.start + 20 * 60e3;
+      gleich(W.sperreNachReihenfolge(luecke, tL).map((m) => m.id), [zweites.id], 'Spiel davor fertig: das naechste der Session ist zu, auch vor seiner Zeit');
+      gleich(W.sperreNachReihenfolge(lsp, tL).length, 0, 'Spiel davor laeuft noch: nichts wird vorzeitig gesperrt');
+      gleich(W.sperreNachReihenfolge(luecke, erstes.start - 3600e3).length, 0, 'vor Beginn der Session sperrt die Reihenfolge nichts');
+      ok(W.tippOffen(d, zweites, tL), 'ohne die Reihenfolge waere das zweite Spiel noch offen gewesen');
     }
     const L3 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => t0, eintragImportieren: () => {}, holeJson: async () => { const f = new Error('HTTP 402'); f.status = 402; throw f; } });
     await L3.takt();
@@ -542,8 +547,8 @@ async function main() {
     gleich(im.daten.unveraendert, ['r1-15'], 'zweiter Import desselben Stands aendert nichts');
     /* Kicktipp-Regeln (Julius 13.12.) */
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-28', { a: null })).status, 409, 'Tipp loeschen nach Sessionbeginn gesperrt');
-    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: 3, b: 0 })).status, 200, 'das 3. Spiel der Session ist um 20:30 noch tippbar (Anwurf 22:15)');
-    gleich((await anna.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-41').tipps, undefined, 'fremde Tipps erst ab dem Anwurf dieses Spiels sichtbar');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r1-41', { a: 3, b: 0 })).status, 409, 'das 2. Spiel ist schon zu Ende: das 3. ist zu, obwohl sein Anwurf erst fuer 22:15 angesetzt ist');
+    ok(Array.isArray((await anna.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r1-41').tipps), '…und bleibt in der Ansicht zu (Tipps aufgedeckt)');
     gleich((await anna.ruf('PUT', '/api/wm/tipp/' + 'r1-28', { a: 3, b: 1, user: 'Ben' })).status, 409, 'auch Admins koennen nach der Sperre nichts tippen');
     const mitLog = new DatabaseSync(dbDatei);
     const log = mitLog.prepare("SELECT alt, neu, von FROM wm_spiel_log WHERE spiel_id = 'r1-28' ORDER BY id").all();
