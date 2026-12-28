@@ -165,6 +165,18 @@ export function anmeldungInhalt({ name, email, nurWm, von, anzahl, titel, url, t
   return { betreff, text, html };
 }
 
+/* Waechter-Alarm: schlichte Mail an den Betreiber. */
+export async function alarmMelden({ db, mailer, appUrl, zeilen }) {
+  if (!mailer || !mailer.bereit || !zeilen.length) return 0;
+  const url = String(appUrl || 'https://darts.wirtschaftln.de').replace(/\/+$/, '') + '/#wm';
+  const text = 'Im WM-Tippspiel passt etwas nicht zusammen:\n\n' + zeilen.map((z) => '- ' + z).join('\n') + '\n\nNotknopf: WM › Zahnrad › Notkorrektur › Spiel wählen › „Tipps jetzt sperren“ bzw. „Sperre aufheben“.\n' + url;
+  let n = 0;
+  for (const b of betreiber(db)) {
+    try { await mailer.sende({ von: 'app', an: [b.email], betreff: 'WM-Tippspiel: bitte prüfen (' + zeilen.length + ')', text }); n++; } catch (e) { console.error('[wm-mail] Alarm an ' + maskiere(b.email) + ' fehlgeschlagen: ' + (e && e.message)); }
+  }
+  return n;
+}
+
 /* Nach einer neuen Teilnahme (Registrierung per WM-Link oder Beitritt aus der Mannschaft). */
 export async function neueAnmeldungMelden({ db, mailer, appUrl, wmId, titel, userId }) {
   if (!mailer || !mailer.bereit) return 0;

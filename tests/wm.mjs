@@ -389,6 +389,18 @@ async function main() {
       gleich(W.sperreNachReihenfolge(lsp, tL).length, 0, 'Spiel davor laeuft noch: nichts wird vorzeitig gesperrt');
       gleich(W.sperreNachReihenfolge(luecke, erstes.start - 3600e3).length, 0, 'vor Beginn der Session sperrt die Reihenfolge nichts');
       ok(W.tippOffen(d, zweites, tL), 'ohne die Reihenfolge waere das zweite Spiel noch offen gewesen');
+      const ausf = lsp.map((m) => (m.id === zweites.id ? Object.assign({}, m, { ausfall: true }) : m));
+      gleich(W.sperreNachReihenfolge(ausf, tL).length, 0, 'erstes Spiel laeuft, zweites faellt aus: das dritte bleibt offen');
+      const weit = luecke.map((m) => (m.id === zweites.id ? Object.assign({}, m, { start: tL + 5 * 3600e3 }) : m));
+      ok(!W.sperreNachReihenfolge(weit, tL).some((m) => m.id === zweites.id), 'ein Spiel, das erst Stunden spaeter angesetzt ist, sperrt die Reihenfolge nicht');
+      /* Waechter */
+      gleich(W.pruefeSpielplan(d, lsp, erstes.start - 3600e3, new Map()).length, 0, 'Waechter: sauberer Plan, kein Fund');
+      gleich(W.pruefeSpielplan(d, lsp, erstes.start - 3600e3, new Map([[zweites.id, 'live']])).map((f) => [f.id, f.art]), [[zweites.id, 'laeuft-offen']], 'Waechter: laut Bzzoiro live, bei uns offen');
+      const spaeter = lsp.find((m) => m.runde === 'R3' && m.tag && m.sessionStart != null);
+      const zuFrueh = lsp.map((m) => (m.id === spaeter.id ? Object.assign({}, m, { start: erstes.start }) : m));
+      ok(W.pruefeSpielplan(d, zuFrueh, erstes.start + 60e3, new Map()).some((f) => f.id === spaeter.id && f.art === 'frueh-zu'), 'Waechter: Spiel gesperrt, dessen Session erst Tage spaeter beginnt');
+      const dopp = lsp.map((m) => (m.id === zweites.id ? Object.assign({}, m, { nr: erstes.nr }) : m));
+      ok(W.pruefeSpielplan(d, dopp, erstes.start - 3600e3, new Map()).some((f) => f.art === 'doppelt'), 'Waechter: zwei Spiele auf demselben Platz');
     }
     const L3 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => t0, eintragImportieren: () => {}, holeJson: async () => { const f = new Error('HTTP 402'); f.status = 402; throw f; } });
     await L3.takt();
@@ -567,6 +579,15 @@ async function main() {
     gleich((await ben.ruf('PUT', '/api/wm/tipp/f-01', { a: 7, b: 5 })).status, 200, 'Finale (tbd – tbd) ist tippbar');
     gleich((await ben.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 2 })).status, 200, 'Runde 3 (noch ohne Spieler) ist tippbar');
     gleich((await ben.ruf('PUT', '/api/wm/tipp/f-01', { a: 3, b: 1 })).status, 400, 'Finale: nur Ergebnisse dieser Runde');
+    /* Notknopf (Julius 28.12.): Betreiber sperrt ein Spiel sofort und hebt eine irrtuemliche Sperre wieder auf. */
+    gleich((await ben.ruf('PUT', '/api/wm/spiel/r3-02', { zu: true })).status, 403, 'Notknopf: nur der Betreiber');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r3-02', { zu: true })).status, 200, 'Notknopf: Betreiber sperrt r3-02 sofort');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r3-02', { a: 4, b: 2 })).status, 409, 'gesperrtes Spiel ist nicht mehr tippbar');
+    gleich((await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r3-02').offen, false, '…und steht in der Ansicht als zu');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r3-02', { zu: false })).status, 200, 'Sperre aufgehoben (Spiel hat nicht begonnen)');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r3-02', { a: 4, b: 2 })).status, 200, 'danach wieder tippbar');
+    gleich((await ben.ruf('PUT', '/api/wm/tipp/r3-02', { a: null })).status, 200, 'Tipp wieder entfernt');
+    gleich((await anna.ruf('PUT', '/api/wm/spiel/r1-28', { zu: false })).status, 409, 'ein gespieltes Spiel laesst sich nicht wieder oeffnen');
     const fin2 = (await ben.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'f-01');
     ok(fin2.offen && fin2.a == null && fin2.kannA.length > 2 && fin2.meinTipp.a === 7 && fin2.tipps === undefined, 'Finale: offen, Liste der Moeglichen, eigener Tipp, fremde Tipps noch verdeckt');
   } finally { await stoppe(proc); }

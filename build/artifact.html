@@ -19466,6 +19466,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<label>Legs ' + esc(nachname(m.b)) + '<input id="wm-lb" type="number" inputmode="numeric" min="0" max="5" value="' + (m.liveLegs && m.liveLegs[1] != null ? m.liveLegs[1] : '') + '"></label></div>' +
       '<div class="wm-knoepfe"><button type="button" class="wm-knopf" data-action="wm-erg" data-id="' + m.id + '">Speichern</button>' +
       (m.erg ? '<button type="button" class="wm-knopf leise" data-action="wm-erg-weg" data-id="' + m.id + '">Ergebnis löschen</button>' : '') + '</div>' +
+      /* Notknopf: laeuft ein Spiel schon und ist noch tippbar, hier sofort sperren. */
+      (m.fertig ? '' : '<h3>Tipps</h3><p class="wm-klein">' + (m.offen ? 'Dieses Spiel ist noch tippbar.' : 'Dieses Spiel ist gesperrt.') + '</p><div class="wm-knoepfe">' +
+        (m.offen ? '<button type="button" class="wm-knopf" data-action="wm-zu" data-id="' + m.id + '">Tipps jetzt sperren</button>'
+          : (!m.erg && !m.live ? '<button type="button" class="wm-knopf leise" data-action="wm-auf" data-id="' + m.id + '">Sperre aufheben</button>' : '')) + '</div>') +
       (m.runde !== 'R1' ? htmlAnsetzen(m, true) : '') + '</section>';
   }
 
@@ -20300,6 +20304,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         senden('PUT', '/api/wm/spiel/' + id, { erg: erg }, function () { W.meldung = live ? 'Zwischenstand gespeichert.' : 'Ergebnis gespeichert.'; });
         break;
       }
+      case 'wm-zu':
+        senden('PUT', '/api/wm/spiel/' + id, { zu: true }, function () { W.meldung = 'Tipps gesperrt.'; });
+        break;
+      case 'wm-auf':
+        senden('PUT', '/api/wm/spiel/' + id, { zu: false }, function () { W.meldung = 'Sperre aufgehoben.'; });
+        break;
       case 'wm-erg-weg':
         senden('PUT', '/api/wm/spiel/' + id, { erg: null }, function () { W.meldung = 'Ergebnis gelöscht.'; });
         break;

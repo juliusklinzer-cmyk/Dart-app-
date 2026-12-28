@@ -85,9 +85,11 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
     try {
       const alle = spiele();
       /* Auch zwischen zwei Spielen einer laufenden Session: keines live, das naechste kann jederzeit beginnen. */
-      const laeuft = (m) => m.tag && m.s && alle.some((x) => x.tag === m.tag && x.s === m.s && x.live);
+      const sess = (m) => alle.filter((x) => m.tag && m.s && x.tag === m.tag && x.s === m.s);
+      /* Luecke: in der Session ist schon ein Spiel fertig, keines laeuft, und m ist das naechste. */
+      const luecke = (m) => { const g = sess(m); return g.some((x) => x.fertig) && !g.some((x) => x.live) && !g.some((x) => !x.fertig && !x.ausfall && x.start != null && x.start < m.start); };
       return alle.some((m) => m.a && m.b && m.start != null && !m.live && !m.fertig && !m.ausfall &&
-        ((t >= m.start - 5 * 60e3 && t <= m.start + 15 * 60e3) || (t >= sessionBeginn(m, alle) && t < m.start && !laeuft(m))));
+        ((t >= m.start - 5 * 60e3 && t <= m.start + 15 * 60e3) || (t >= sessionBeginn(m, alle) && t < m.start && luecke(m))));
     } catch (_) { return false; }
   }
 

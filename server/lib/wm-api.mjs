@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import * as W from './wm.mjs';
 import { wmLive } from './wm-live.mjs';
 import { wmBilder } from './wm-bilder.mjs';
-import { erinnerungenSenden, neueAnmeldungMelden, testMailsSenden } from './wm-mail.mjs';
+import { alarmMelden, erinnerungenSenden, neueAnmeldungMelden, testMailsSenden } from './wm-mail.mjs';
 
 export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, push, appUrl }) {
   let daten = null;
@@ -51,11 +51,11 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     } catch (_) { /* wm_bz fehlt (alte DB) */ }
     return m;
   }
-  function spiele() {
+  function spiele(tFest) {
     const sp = W.baueSpiele(daten, zeilen());
     /* Gesperrte Spiele ab Runde 2 festhalten, bevor jemand fremde Tipps sieht:
        ein spaeterer Termin oeffnet sie nicht wieder (zu_at). */
-    const t = jetzt();
+    const t = tFest != null ? tFest : jetzt();
     /* Spiel davor fertig: das naechste der Session ist zu, auch vor seiner angesetzten Zeit. */
     const reihe = new Set();
     for (const m of W.sperreNachReihenfolge(sp, t)) { m.start = t - 1; reihe.add(m.id); }
@@ -89,7 +89,7 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     const u = verlangeNutzer(req);
     brauchDaten();
     const t = jetzt();
-    const sp = spiele();
+    const sp = spiele(t);
     /* Tipp-Gaeste spielen im Tippspiel der Mannschaft, die sie eingeladen hat. */
     const meinTeil = teilnahme(u);
     const team = (meinTeil && meinTeil.team_id) || teamVon(u);
@@ -275,6 +275,24 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
     const m = spiele().find((x) => x.id === spielId);
     if (!m) throw new HttpFehler(404, 'Dieses Spiel gibt es nicht.');
     const alt = db.prepare('SELECT * FROM wm_spiel WHERE wm_id = ? AND spiel_id = ?').get(daten.id, m.id) || {};
+    /* Notknopf (Julius 28.12.): Tipps eines Spiels sofort sperren bzw. eine
+       irrtuemliche Sperre aufheben, solange das Spiel nicht begonnen hat. */
+    if (body.zu !== undefined) {
+      const iso = new Date(jetzt()).toISOString();
+      if (body.zu) {
+        db.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, live, quelle, updated_at, zu_at) VALUES (?, ?, 0, 'pdc', ?, ?) " +
+          'ON CONFLICT (wm_id, spiel_id) DO UPDATE SET zu_at = excluded.zu_at WHERE wm_spiel.zu_at IS NULL').run(daten.id, m.id, iso, iso);
+      } else {
+        if (m.fertig || m.live || m.erg || alt.begonnen_at) throw new HttpFehler(409, 'Das Spiel läuft schon oder ist fertig, die Sperre bleibt.');
+        db.prepare('UPDATE wm_spiel SET zu_at = NULL WHERE wm_id = ? AND spiel_id = ?').run(daten.id, m.id);
+        /* Bleibt die Ursache (Zeit erreicht, Spiel davor fertig), ist es sofort wieder zu: das sagen, nicht "ok". */
+        const t2 = jetzt();
+        const danach = spiele(t2).find((x) => x.id === m.id);
+        if (!danach || !W.tippOffen(daten, danach, t2)) throw new HttpFehler(409, 'Das Spiel bleibt gesperrt: seine Zeit ist erreicht oder das Spiel davor ist schon zu Ende.');
+      }
+      console.log('[wm] Sperre von Hand ' + (body.zu ? 'gesetzt' : 'aufgehoben') + ':', m.id, 'von', u.id);
+      return sendJson(res, 200, { ok: true });
+    }
     const neu = Object.assign({ tag: null, session: null, nr: null, a_name: null, b_name: null, saetze_a: null, saetze_b: null, avg_a: null, avg_b: null,
       verlauf: null, statistik: null, live: 0, legs_a: null, legs_b: null, quote_a: null, quote_b: null }, alt);
     if (body.tag !== undefined) {
@@ -480,6 +498,39 @@ export function wmRouten({ db, verlangeNutzer, teamVon, istTeamAdmin, mailer, pu
       erinnerungenSenden({ db, wmId: daten.id, titel: daten.titel, spiele, zaehlt: (m) => W.zaehlt(daten, m), jetzt, mailer, push, appUrl })
         .catch((e) => console.error('[wm-mail]', e && e.message)).finally(() => { laeuft = false; });
     }, Number(process.env.DARTS_WM_ERINNERUNG_TAKT_MS) || 5 * 60e3).unref();
+  }
+
+  /* Waechter (Julius 28.12.): jede Minute pruefen, ob etwas nicht zusammenpasst.
+     Laeuft ein Spiel laut Bzzoiro und ist bei uns offen, wird es sofort gesperrt.
+     Jeder Fund geht einmal als Mail an den Betreiber. */
+  const gemeldet = new Set();
+  function waechter() {
+    const t = jetzt();
+    const bz = new Map();
+    try {
+      for (const b of db.prepare('SELECT spiel_id, info FROM wm_bz WHERE info IS NOT NULL').all()) { try { const s = JSON.parse(b.info).status; if (s) bz.set(b.spiel_id, s); } catch (_) { /* egal */ } }
+    } catch (_) { /* wm_bz fehlt */ }
+    const neu = [];
+    for (const f of W.pruefeSpielplan(daten, spiele(t), t, bz)) {
+      if (f.art === 'laeuft-offen') {
+        const iso = new Date(t).toISOString();
+        db.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, live, quelle, updated_at, zu_at) VALUES (?, ?, 0, 'pdc', ?, ?) " +
+          'ON CONFLICT (wm_id, spiel_id) DO UPDATE SET zu_at = excluded.zu_at WHERE wm_spiel.zu_at IS NULL').run(daten.id, f.id, iso, iso);
+      }
+      const k = f.art + ':' + f.id;
+      if (gemeldet.has(k)) continue;
+      gemeldet.add(k);
+      console.error('[wm-waechter]', f.art, f.id, f.text);
+      neu.push(f.text);
+    }
+    return neu;
+  }
+  if (daten && process.env.NODE_ENV !== 'test') {
+    setInterval(function () {
+      let neu = [];
+      try { neu = waechter(); } catch (e) { console.error('[wm-waechter]', e && e.message); }
+      if (neu.length) alarmMelden({ db, mailer, appUrl, zeilen: neu }).catch((e) => console.error('[wm-waechter]', e && e.message));
+    }, 60e3).unref();
   }
 
   /* Live-Stände (Bzzoiro). Nur der Betreiber (users.admin) sieht/setzt das. */

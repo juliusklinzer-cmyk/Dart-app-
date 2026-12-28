@@ -2776,6 +2776,14 @@ stehen in `js/wm-daten.js` (`menueAb`, `menueBis`, `tippStart`, `bonusSchluss`,
 - **Ergebnisse nur automatisch (13.12. nachts):** PDC-Import und Bzzoiro (Spielplan-Abgleich alle 15 min,
   alle Seiten, holt auch nie live gesehene Endstände nach). Von Hand nur der Betreiber (`users.admin`) als
   Notweg unter WM › Zahnrad › „Notkorrektur“, nie in der Spielansicht; alles steht im Protokoll.
+- **Sperre, auch wenn die Zeit nicht stimmt (28.12., v335):** Ein Spiel ist zu, sobald (a) seine Zeit erreicht
+  ist, (b) es laut Live-Daten läuft, (c) das Spiel davor in derselben Session zu Ende ist
+  (`sperreNachReihenfolge`), oder (d) der Betreiber es von Hand sperrt. Das erste Spiel einer Session schließt
+  spätestens zum Session-Beginn. Die Live-Abfrage läuft die ganze Session, zwischen zwei Spielen alle 15 s.
+  Notknopf: WM › Zahnrad › „Notkorrektur“ › Spiel wählen › „Tipps jetzt sperren“ bzw. „Sperre aufheben“
+  (nur solange das Spiel nicht begonnen hat). Ein Wächter prüft jede Minute (`pruefeSpielplan`): läuft laut
+  Bzzoiro, aber offen (wird sofort gesperrt); gesperrt, obwohl die Session erst später beginnt; zwei Spiele
+  auf demselben Platz. Jeder Fund geht einmal als Mail an den Betreiber.
 - **Spielerfotos (Migration `033`, `server/lib/wm-bilder.mjs`):** einmal pro Woche eine SPARQL-Abfrage an
   Wikidata (Darts-Spieler mit Bild), Abgleich mit dem WM-Feld, Urheber/Lizenz über die Commons-API, nur freie
   Lizenzen, Vorschau 240 px in `wm_bild`, ausgeliefert über `GET /api/wm/bild/:key` (Browser spricht nie mit

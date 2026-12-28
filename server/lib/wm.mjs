@@ -79,6 +79,14 @@ function ordneNachBzzoiro(daten, alle, zeilen) {
   kand.forEach((m) => { const w = wurzel(m.tag), t = bzTag(m); if (t && t !== m.tag) eltern.set(wurzel(t), w); });
   const gruppen = new Map();
   kand.forEach((m) => { const w = wurzel(m.tag); if (!gruppen.has(w)) gruppen.set(w, []); gruppen.get(w).push(m); });
+  /* Platzhalter-Uhrzeit einer Runde: Bzzoiro setzt Spiele ohne Termin alle auf
+     dieselbe Uhrzeit (Achtelfinale: 21:30). Steht sie bei zwei Spielen eines
+     Tages, ist sie auch bei einem einzelnen Spiel eines anderen Tages keine echte Zeit. */
+  const uhr = (m) => m.runde + '|' + new Date(m.bzBeginn).toISOString().slice(11, 16);
+  const proZeit = new Map();
+  kand.forEach((m) => { if (Number.isFinite(m.bzBeginn)) proZeit.set(m.runde + '|' + m.bzBeginn, (proZeit.get(m.runde + '|' + m.bzBeginn) || 0) + 1); });
+  const platzhalter = new Set();
+  kand.forEach((m) => { if (Number.isFinite(m.bzBeginn) && proZeit.get(m.runde + '|' + m.bzBeginn) > 1) platzhalter.add(uhr(m)); });
   gruppen.forEach((liste) => {
     if (liste.some((m) => { const z = zeilen.get(m.id); return !!(z && (z.tag || z.session || z.nr != null || z.zeit)); })) return;
     const tage = Array.from(new Set(liste.map((m) => m.tag)));
@@ -91,7 +99,7 @@ function ordneNachBzzoiro(daten, alle, zeilen) {
        Platzhalter mit gleicher Zeit, Tag ausserhalb) behalten ihren Platz. */
     const anzahl = new Map();
     liste.forEach((m) => { if (Number.isFinite(m.bzBeginn)) anzahl.set(m.bzBeginn, (anzahl.get(m.bzBeginn) || 0) + 1); });
-    const mit = liste.filter((m) => Number.isFinite(m.bzBeginn) && anzahl.get(m.bzBeginn) === 1 && tage.includes(bzTag(m)));
+    const mit = liste.filter((m) => Number.isFinite(m.bzBeginn) && anzahl.get(m.bzBeginn) === 1 && !platzhalter.has(uhr(m)) && tage.includes(bzTag(m)));
     const ohne = liste.filter((m) => !mit.includes(m));
     if (!mit.length) return;
     const neu = [];
@@ -214,9 +222,6 @@ export function baueSpiele(daten, zeilen) {
         anwurf = m.bzFest ? m.bzBeginn : Math.min(anwurf, m.bzBeginn);
       }
     }
-    /* Das erste Spiel einer Session beginnt mit der Session, nie spaeter: eine
-       spaetere Zeit von Bzzoiro ist ein Platzhalter (28.12.: Achtelfinale mit 21:30 als erstes Abendspiel). */
-    if (sess != null && anwurf != null && (m.nr || 1) === 1 && anwurf > sess) anwurf = sess;
     if (planSess != null && anwurf != null && planSess < sess) anwurf = Math.min(anwurf, planSess + Math.max(0, (m.nr || 1) - 1) * 3600e3);
     /* Noch ohne Termin (spaetere Runden): tippbar bis zum Tag laut Bzzoiro,
        sonst bis zur ersten Session der Runde. Mit dem echten Termin gilt der. */
@@ -232,6 +237,7 @@ export function baueSpiele(daten, zeilen) {
       if (grob != null) { anwurf = grob; m.startGrob = true; }
     }
     m.start = anwurf;
+    m.anwurfPlan = anwurf; /* angesetzte Zeit, auch wenn das Spiel frueher gesperrt wird (fuer den Waechter) */
     delete m.planTag; delete m.planS; delete m.bzBeginn; delete m.bzFest;
   });
   /* Frueher Start: Beginnt eine Session vor ihrem Plan (vorverlegt), sperrt
@@ -265,23 +271,53 @@ export function baueSpiele(daten, zeilen) {
 export function sperreNachReihenfolge(spiele, t) {
   const gruppen = new Map();
   spiele.forEach((m) => {
-    if (!m.tag || !m.s || m.nr == null) return;
+    if (!m.tag || !m.s || m.start == null || m.ausfall) return; /* Ausgefallene zaehlen nicht zur Kette */
     const k = m.tag + m.s;
     if (!gruppen.has(k)) gruppen.set(k, []);
     gruppen.get(k).push(m);
   });
   const zu = [];
   gruppen.forEach((g) => {
-    g.sort((x, y) => x.nr - y.nr);
-    for (let i = 1; i < g.length; i++) {
-      const m = g[i], davor = g[i - 1];
-      if (m.fertig || m.live || m.ausfall || m.start == null || t >= m.start) continue;
-      if (m.sessionStart == null || t < m.sessionStart) continue;
-      /* nur wenn das Spiel davor wirklich dran war (kein vorab eingetragenes Ergebnis) */
-      if ((davor.fertig || davor.ausfall) && davor.start != null && t >= davor.start) zu.push(m);
-    }
+    /* nach der Zeit, nicht nach dem geschaetzten Platz */
+    g.sort((x, y) => (x.start - y.start) || ((x.nr || 0) - (y.nr || 0)));
+    const i = g.findIndex((m) => !m.fertig);
+    if (i < 1) return; /* noch keins fertig oder alle fertig */
+    const m = g[i], davor = g[i - 1];
+    if (m.live || t >= m.start) return;
+    if (m.sessionStart == null || t < m.sessionStart) return;
+    /* nur wenn das Spiel davor wirklich dran war (kein vorab eingetragenes Ergebnis)
+       und das naechste in Reichweite ist: nie ein Spiel, das erst Stunden spaeter kommt */
+    if (t < davor.start || m.start - t > 2 * 3600e3) return;
+    zu.push(m);
   });
   return zu;
+}
+
+/* Waechter (Julius 28.12.): Dinge, die nicht zusammenpassen, bevor es ein
+   Mitspieler merkt. bzStatus = Map spiel_id -> Status laut Bzzoiro.
+   Liefert [{ id, art, text }]. */
+const BZ_LAEUFT = new Set(['live', 'inprogress', 'in_progress', 'finished', 'ended', 'completed']);
+export function pruefeSpielplan(daten, spiele, t, bzStatus) {
+  const funde = [];
+  const wer = (m) => (m.a || 'offen') + ' – ' + (m.b || 'offen');
+  const nrGesehen = new Map();
+  spiele.forEach((m) => {
+    if (m.fertig || m.ausfall || !zaehlt(daten, m)) return;
+    const st = bzStatus && bzStatus.get(m.id);
+    if (tippOffen(daten, m, t) && st && BZ_LAEUFT.has(String(st))) {
+      funde.push({ id: m.id, art: 'laeuft-offen', text: wer(m) + ' läuft laut Bzzoiro schon (' + st + '), war bei uns aber noch tippbar. Jetzt gesperrt.' });
+    }
+    if (!m.live && !m.erg && m.start != null && t >= m.start &&
+        ((m.sessionStart != null && m.sessionStart - t > 3 * 3600e3) || (m.anwurfPlan != null && m.anwurfPlan - t > 2.5 * 3600e3))) {
+      funde.push({ id: m.id, art: 'frueh-zu', text: wer(m) + ' ist gesperrt, obwohl es erst am ' + m.tag + ' um ' + new Date((m.anwurfPlan != null ? m.anwurfPlan : m.sessionStart) + 3600e3).toISOString().slice(11, 16) + ' Uhr angesetzt ist.' });
+    }
+    if (m.tag && m.s && m.nr != null) {
+      const k = m.tag + m.s + m.nr;
+      if (nrGesehen.has(k)) funde.push({ id: m.id, art: 'doppelt', text: wer(m) + ' und ' + wer(nrGesehen.get(k)) + ' stehen am ' + m.tag + ' auf demselben Platz.' });
+      else nrGesehen.set(k, m);
+    }
+  });
+  return funde;
 }
 
 /* Punkte fuer einen Tipp. */
