@@ -1441,8 +1441,9 @@ Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
   auf, wird etwas zurückgenommen oder das Spiel verlassen, ist er sofort vorbei.
 - Ein **Finish ab 110** läuft über dem Leg-Dialog bzw. der Siegerseite zu Ende. Der erste Tipp
   oder Tastendruck beendet dann nur den Effekt.
-- **On Fire:** Ab 9 Darts im Leg brennt der Rand der Spielerkarte (auch in der Großanzeige),
-  solange der Leg-Schnitt über 80 liegt, und die Zahl glüht. Der Rand entzündet sich sichtbar,
+- **On Fire:** Ab 6 Darts im Leg brennt der Rand der Spielerkarte (auch in der Großanzeige),
+  solange der Leg-Schnitt bei 70 oder darüber liegt, und die Zahl glüht (seit v334, vorher 9 Darts
+  und über 80). Gehört zum Jubel: ist „Feiern“ aus, brennt nichts. Der Rand entzündet sich sichtbar,
   nach einem großen Effekt erst danach. Dunkel Feuer, hell ein elektrisch blauer Rahmen.
 - **Bust-Stempel:** nur beim Zahlenfeld, auf der Karte des Werfers. Eine eingegebene 0 zählt auch.
   In der Tastatur-Ansicht und mit Autodarts gibt es ihn nicht.
@@ -1651,7 +1652,7 @@ und hell umrandet.
 Je Spielart: **X01** allein links die Karte mit dem großen Rest und den Kacheln, rechts die
 große Scheibe; zu zweit keine Scheibe, zwei gleich große Boxen nebeneinander (seit v331 auch die
 des Werfers nicht breiter, ebenso im Turnier), oben neben dem Namen wie im
-Liga-Spiel Leg-Schnitt und Darts (beim Wartenden gedimmt die Pfeile der letzten Aufnahme); zu
+Liga-Spiel „Ø Leg“ und Darts (seit v334 bei jeder Spielerzahl, ab drei Spielern in einer Zeile unter dem Namen; beim Wartenden gedimmt die Pfeile der letzten Aufnahme); zu
 dritt drei Karten untereinander auf der halben Breite, rechts die Scheibe – der Rest steht bei
 allen dreien rechts an derselben Stelle, beim Werfer klappen darunter die Kacheln auf; ab vier
 keine Scheibe, links die Liste (Name, Rest), rechts die Bühne des Werfers mit Name, Rest und

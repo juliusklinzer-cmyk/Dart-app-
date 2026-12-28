@@ -10454,6 +10454,8 @@ button.lz-pf { cursor: pointer; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-werte { grid-area: werte; justify-self: start; text-align: left; align-self: center; gap: clamp(8px, 4cqw, 24px); flex-direction: row; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-wert { flex-direction: row; align-items: baseline; gap: 6px; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-wert b { font-size: clamp(16px, min(8.5cqh, 6cqw), 40px); }
+/* Julius 28.12.: Ø Leg und Darts stehen bei jeder Spielerzahl; die Beschriftung in der Zeile unter dem Namen lesbar. */
+#lz-spiel.lz-adk.lz-n3 .lz-karte .lz-wert span, #lz-spiel.lz-adk.lz-adk-liste .lz-karte .lz-wert span { font-size: clamp(11px, min(8cqh, 3cqw), 18px); }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-wurf { grid-area: wurf; height: auto; align-self: stretch; padding: 0; gap: 1.4cqh; grid-template-rows: minmax(0, 7fr) minmax(0, 20fr); }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv > .lz-auf { grid-area: wurf; align-self: start; }
 #lz-spiel.lz-adk.lz-n3 .lz-karte.aktiv .lz-k-zeile .lz-neu { font-size: clamp(26px, min(10cqh, 7cqw), 110px); }

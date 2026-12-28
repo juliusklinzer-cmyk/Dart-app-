@@ -95,6 +95,7 @@
 
 ## Erledigt
 
+- [x] DRT-176 Rückmeldungen 28.12. (v334): Autodarts-Desktop X01 zeigt „Ø Leg“ und Darts bei jeder Spielerzahl beim Namen; 60-Jubel wieder mit Takt und Länge des alten SECHZIG! (Schlag 0,25 s, zwei Pulse je 0,5 s, nach 1,5 s vorbei), Logo sofort sichtbar, kein durchsichtiges Nachspringen, Feier und Konfetti wie neu; On Fire ab 6 Darts und Leg-Schnitt ab 70, nur mit Feiern an · von:Julius · am:2026-12-28 · fertig:2026-12-28
 - [x] DRT-174 WM-Tippspiel: Runde 3 fiel am 27.12. um 22:58 auf den geschätzten Plan zurück (Humphries am falschen Abend), weil das Achtelfinale Spieler, aber noch keine Zeit im Bzzoiro-Plan hatte und ordneNachBzzoiro dann für die ganze Gruppe abbrach. Jetzt je Spiel: eigene Zeit bestimmt Tag und Platz, Spiele ohne Zeit behalten ihren Platz; Tests für Sieger ohne Zeit und Platzhalter. Offen bleibt: ab dem Achtelfinale gilt bis zu den echten Zeiten der geschätzte Plan · von:Julius · am:2026-12-27 · fertig:2026-12-28
 
 - [x] DRT-171 Wurf-Effekte (Julius 27.12., v332): Vollbild-Motive für 3, 26, 60, 67, 69, 110, 111, 112, 120 (Shanghai), ab 140, 170 als Finish und 180; Spielerkarte brennt ab 9 Darts mit Leg-Schnitt über 80; Bust-Stempel nur beim Zahlenfeld. Ersetzt die alte 60er- und 180er-Feier · von:Julius · am:2026-12-27 · fertig:2026-12-27

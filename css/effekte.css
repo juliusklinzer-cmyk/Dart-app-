@@ -39,12 +39,17 @@
 @keyframes ef-echo { 0%{transform:scale(1);opacity:0} 1%{opacity:.75} 100%{transform:scale(1.9);opacity:0} }
 
 /* ---- 60: der Löwe ---- */
-.feier.e60 { --f: #3fa9e6; --nacht: 3,18,38; --d: 1.9s; }
+/* Takt und Länge wie beim alten SECHZIG! (Julius 28.12.): Schlag 0,25 s, zwei
+   Pulse je 0,5 s, ab 1,05 s raus, nach 1,5 s vorbei. */
+.feier.e60 { --f: #3fa9e6; --nacht: 3,18,38; --d: 1.5s; }
 .feier .loewe { width: min(62vw, 58vh); aspect-ratio: 1920/2395; background: url('../icons/1860.webp') center/contain no-repeat; }
 .feier .loewe.haupt { filter: drop-shadow(0 0 3vh #fff) drop-shadow(0 0 7vh var(--f));
-  animation: ef-einschlag .25s cubic-bezier(.3,0,.6,1) both, ef-bumm .5s ease-out .3s 2, ef-raus .4s ease-in 1.45s forwards; }
-.feier .loewe.echo { opacity: 0; animation: ef-echo .55s ease-out .4s; }
-.feier .loewe.echo.zwei { animation-delay: .9s; }
+  animation: ef-einschlag60 .25s cubic-bezier(.3,0,.6,1) both, ef-puls60 .5s ease-in-out .25s 2, ef-weg60 .48s ease-in 1.02s forwards; }
+/* Kein durchsichtiges Nachspringen (Julius 28.12.): das Logo pulsiert zweimal und blendet an Ort und Stelle aus. */
+@keyframes ef-weg60 { from{opacity:1} to{opacity:0} }
+/* Das Logo ist vom ersten Bild an da (Julius 28.12.), nicht erst nach dem halben Einschlag. */
+@keyframes ef-einschlag60 { 0%{transform:scale(2.2);opacity:.85} 12%{opacity:1} 80%{transform:scale(.9)} 100%{transform:scale(1);opacity:1} }
+@keyframes ef-puls60 { 0%,100%{transform:scale(1)} 45%{transform:scale(1.14)} }
 
 /* ---- Zahlen, die einschlagen (180) ---- */
 .feier .ziffern { display: flex; font: 400 min(62vw, 74vh)/1 var(--font-display); color: #fff; }

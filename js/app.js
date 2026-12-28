@@ -2453,14 +2453,15 @@
     if (!window.Effekte || !window.Effekte.laeuft() || (window.Effekte.davor() && !auchFinish)) return;
     window.Effekte.aus();
   }
-  /* On Fire: ab 9 Darts im Leg brennt die Karte, solange der Schnitt im Leg
-     ueber 80 liegt. Aus den Aufnahmen gerechnet, damit es beim
+  /* On Fire: ab 6 Darts im Leg brennt die Karte, solange der Schnitt im Leg
+     bei 70 oder darueber liegt (Julius 28.12., vorher 9 Darts und ueber 80).
+     Gehoert zum Jubel: ist Feiern aus, brennt nichts. Aus den Aufnahmen gerechnet, damit es beim
      Zuruecknehmen stimmt. */
-  var FEUER_DARTS = 9, FEUER_SCHNITT = 80;
+  var FEUER_DARTS = 6, FEUER_SCHNITT = 70;
   function istOnFire(leg, pid) {
     if (!leg || !feiernAn()) return false;
     var w = grossLegWerte(leg, pid);
-    return w.darts >= FEUER_DARTS && w.avg > FEUER_SCHNITT;
+    return w.darts >= FEUER_DARTS && w.avg >= FEUER_SCHNITT;
   }
   function feuerZeichnen(m, leg, pids, karten) {
     if (!window.Feuer) return;
@@ -16732,12 +16733,11 @@
         if (adKarten) {
           var standW = werte.filter(function (w) { return w[1] === 'Legs' || w[1] === 'Sätze'; });
           if (m.p.length === 1) standW = [];
+          /* Julius 28.12.: neben dem Stand immer auch Ø im Leg und Darts,
+             bei jeder Spielerzahl (vorher nur zu zweit). */
+          standW = standW.concat([[schnitt, 'Ø Leg'], [dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']]);
           var laufA = { summe: aufnahmeSumme, bust: gehaltenArt === 'bust', leer: !UI.darts.length && !gehaltenArt };
           var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(pid, laufA)) : m.p.length === 2 ? adkLetzteHtml(pid, aufnahmenHtml(pid)) : '';
-          /* Zu zweit wie im Liga-Spiel oben neben dem Namen: Schnitt und Darts. */
-          if (m.p.length === 2) {
-            standW = standW.concat([[schnitt, 'Leg-Schnitt'], [dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']]);
-          }
           return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
             '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
             (standW.length ? '<div class="lz-k-werte">' + standW.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' : '') +

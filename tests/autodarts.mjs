@@ -935,7 +935,7 @@ try {
           ueber: !!n && n.getBoundingClientRect().bottom <= p.top + 1, wort: /Aufnahme/.test(k.textContent), werte: [...k.querySelectorAll('.lz-k-werte .lz-wert')].map((x) => x.querySelector('span').textContent.trim() + '=' + x.querySelector('b').textContent.trim()).join('|'),
           oben: !!wr && wr.top < nm.bottom && wr.right <= kr.right && wr.left >= nm.left, halt: h ? h.textContent.trim() : '', haltZahl: h && h.querySelector('b') ? getComputedStyle(h.querySelector('b')).display : '' }; }));
       let rz = await reihe();
-      check('X01 zu zweit: oben neben dem Namen Leg-Schnitt und Darts (180,0 und 1), kein Wort „Aufnahme“, die laufende Aufnahme (60) steht groß über den Kacheln', rz[0].a && /Leg-Schnitt=180,0\|Darts=1$/.test(rz[0].werte) && /Darts=0$/.test(rz[1].werte) && rz[0].oben && rz[1].oben && !rz[0].wort && !rz[1].wort && rz[0].lauf && rz[0].neu === '60' && rz[0].ueber && rz[0].neuPx >= 40, JSON.stringify(rz));
+      check('X01 zu zweit: oben neben dem Namen Leg-Schnitt und Darts (180,0 und 1), kein Wort „Aufnahme“, die laufende Aufnahme (60) steht groß über den Kacheln', rz[0].a && /Ø Leg=180,0\|Darts=1$/.test(rz[0].werte) && /Darts=0$/.test(rz[1].werte) && rz[0].oben && rz[1].oben && !rz[0].wort && !rz[1].wort && rz[0].lauf && rz[0].neu === '60' && rz[0].ueber && rz[0].neuPx >= 40, JSON.stringify(rz));
       await wirf('S20');
       rz = await reihe();
       check('…sie zählt mit dem nächsten Dart hoch (80, Darts 2)', rz[0].neu === '80' && /Darts=2$/.test(rz[0].werte), JSON.stringify(rz[0]));

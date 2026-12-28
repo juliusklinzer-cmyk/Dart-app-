@@ -132,7 +132,7 @@
   function kurve(t, dauer) { if (!platte('jubel', t, .8)) { rauschen(t, dauer, .9, 750, true); rauschen(t, dauer, .5, 1500, true); } }
   var RUF = 1.31;                   // Sekunde, in der der Ansager bei „eighty“ ankommt
   var TON = {
-    60: function () { kurve(.1, 1.8); },
+    60: function () { kurve(.1, 1.3); },
     26: function () { platte('wehen', 0, .1); },
     69: function () { platte('hehe', 1.45, 1); },
     3: function () {
@@ -157,14 +157,14 @@
   var typ = R() * 15 | 0;            // 69: 3 Gesichter mal 5 Wege, 15 Auftritte ohne Wiederholung
   var AKT = {
     /* Aus der Mitte kommen nur Welle und Beben. Konfetti fliegt von allen Rändern herein und bleibt hinter dem Logo. */
-    60: { d: 2.2, html: nacht + licht + hw + '<div class="mitte"><div class="loewe echo"></div><div class="loewe echo zwei"></div><div class="loewe haupt"></div></div>' + lw,
+    60: { d: 1.5, html: nacht + licht + hw + '<div class="mitte"><div class="loewe haupt"></div></div>' + lw,
       zeit: function (x, y) {
         function puls(k) { welle(x, y, BLAU[0], 75 * k, .55); welle(x, y, '#ffffff', 48 * k, .4); beben(k); }
         function rein(n) { for (var i = 0; i < n; i++) { var s = i % 4, bx = s < 2 ? s * B : R() * B, by = s < 2 ? R() * H * .85 : s === 2 ? 0 : H, w = Math.atan2(H * zw(.25, .6) - by, B * zw(.3, .7) - bx);
           funken(bx, by, 1, ['#3fa9e6', '#1f7fd0', '#a9e4ff', '#ffffff', '#ffffff'], (s < 2 ? B : H) / E * 1.7, { h: true, art: 'fetzen', w: w, streu: .3, g: 45, z: 1.7, l: 2, s: 1.35 }); } }
-        return [[.2, function () { puls(1.15); rein(90); rauch(x, y, 14, '#2f8fd0', 160, { s: 15, k: .45 }); }], [.42, function () { puls(.85); rein(40); }], [.92, function () { puls(1.05); rein(90); }]]; },
+        return [[.2, function () { puls(1.15); rein(90); rauch(x, y, 14, '#2f8fd0', 160, { s: 15, k: .45 }); }], [.47, function () { puls(.85); rein(40); }], [.97, function () { puls(1.05); rein(90); }]]; },
       /* Bengalos in den unteren Ecken */
-      immer: function (t, dt) { if (t < .15 || t > 1.5) return; [0, 1].forEach(function (r) { var w = r ? -2.05 : -1.09, bx = r ? B * .96 : B * .04; for (var n = dt * 130; n > R(); n--) funken(bx, H, 1, ['#ffffff', '#a9e4ff', '#3fa9e6'], 330, { h: true, w: w, streu: .22, g: 130, z: 1.1, l: .9, s: .5 }); if (R() < dt * 26) rauch(bx, H, 1, '#4db2ea', 150, { w: w, streu: .35, s: 17, k: .5, l: 1.3, z: 1.2 }); }); } },
+      immer: function (t, dt) { if (t < .15 || t > 1.05) return; [0, 1].forEach(function (r) { var w = r ? -2.05 : -1.09, bx = r ? B * .96 : B * .04; for (var n = dt * 130; n > R(); n--) funken(bx, H, 1, ['#ffffff', '#a9e4ff', '#3fa9e6'], 330, { h: true, w: w, streu: .22, g: 130, z: 1.1, l: .9, s: .5 }); if (R() < dt * 26) rauch(bx, H, 1, '#4db2ea', 150, { w: w, streu: .35, s: 17, k: .5, l: 1.3, z: 1.2 }); }); } },
     26: { d: 2.1, html: hw + '<div class="ballen"><b><i></i></b></div>' + lw, zeit: function () { return []; } },
     67: { d: 2.7, html: nacht + hw + lw + '<div class="mitte"><div class="sechs"><b>SIX</b><b>SEVEN</b></div></div><div class="arm l"><div><i></i></div></div><div class="arm r"><div><i></i></div></div>',
       zeit: function () { return []; } },

@@ -3655,7 +3655,7 @@ check('alte Spiele ohne Reihe laufen 1 bis 20', await page.evaluate(() => {
 await page.evaluate(() => { const D = window.__dart; D.state().game = null; D.setScreen('setup'); });
 });
 
-/* Wurf-Effekte (Julius 27.12.): welche Zahl was ausloest, On Fire ab 9 Darts
+/* Wurf-Effekte (Julius 27.12.): welche Zahl was ausloest, On Fire ab 6 Darts
    mit Leg-Schnitt ueber 80, Bust-Stempel nur im Zahlenfeld. */
 await gruppe('Wurf-Effekte: Zahlen, On Fire, Bust-Stempel, hohes Finish', async () => {
 const kiste = () => page.evaluate(() => document.getElementById('feier').className);
@@ -3736,18 +3736,18 @@ await modus('total');
 const brennt = () => page.evaluate(() => { const k = document.querySelector('#lz-spiel .lz-karte'); return !!k && k.classList.contains('brennt'); });
 const brenntBald = () => page.waitForFunction(() => { const k = document.querySelector('#lz-spiel .lz-karte'); return !!k && k.classList.contains('brennt'); }, null, { timeout: 5000 }).then(() => true, () => false);
 await los();
-await typeScore(100); await typeScore(20); await typeScore(100); await typeScore(20);
+await typeScore(100); await typeScore(20);
 await page.waitForTimeout(300);
-check('Schnitt 100 nach 6 Darts: es brennt noch nicht', !(await brennt()));
-await typeScore(85); await typeScore(20);
-check('ab 9 Darts mit Schnitt ueber 80 brennt die Karte', await brenntBald());
+check('Schnitt 100 nach 3 Darts: es brennt noch nicht', !(await brennt()));
+await typeScore(40); await typeScore(20);
+check('ab 6 Darts mit Schnitt 70 brennt die Karte', await brenntBald());
 check('die des Gegners nicht', await page.evaluate(() => !document.querySelectorAll('#lz-spiel .lz-karte')[1].classList.contains('brennt')));
 await page.evaluate(() => { window.__dart.action('undo', null); window.__dart.action('undo', null); });
 check('mit der zurueckgenommenen Aufnahme geht das Feuer aus', !(await brennt()));
 await page.evaluate(() => { const S = window.__dart.state(); S.settings.feiern = 0; });
 await typeScore(85); await typeScore(20);
 await page.waitForTimeout(300);
-check('Effekte ausgeschaltet: kein Feuer', !(await brennt()));
+check('Feiern ausgeschaltet: kein Feuer, auch mit 6 Darts und Schnitt ueber 70', !(await brennt()));
 
 /* Hohes Finish: der Effekt laeuft ueber dem Dialog, der erste Tipp beendet nur ihn. */
 await los();
