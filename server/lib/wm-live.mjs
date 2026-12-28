@@ -67,13 +67,27 @@ export function wmLive({ db, wmId, spiele, eintragImportieren, jetzt, holeJson }
 
   /* Spielfenster: ein angesetztes, nicht fertiges Spiel, dessen Session in
      höchstens 10 Minuten beginnt oder vor weniger als 8 Stunden begann. */
+  /* Beginn der Session eines Spiels: der frueheste Start am selben Tag in
+     derselben Session. Geht ein Spiel schnell zu Ende, faengt das naechste
+     frueher an als angesetzt (28.12.2026: van Veen – Gurney 45 Minuten vor der
+     Zeit von Bzzoiro), deshalb zaehlt die Session und nicht die Einzelzeit. */
+  function sessionBeginn(m, alle) {
+    let fr = m.start;
+    if (m.tag && m.s) for (const x of alle) if (x.tag === m.tag && x.s === m.s && x.start != null && x.start < fr) fr = x.start;
+    return fr;
+  }
   function imFenster(t) {
-    return spiele().some((m) => m.a && m.b && m.start != null && !m.fertig && !m.ausfall && t >= m.start - 10 * 60e3 && t <= m.start + 8 * 3600e3);
+    const alle = spiele();
+    return alle.some((m) => m.a && m.b && m.start != null && !m.fertig && !m.ausfall && t >= sessionBeginn(m, alle) - 10 * 60e3 && t <= m.start + 8 * 3600e3);
   }
 
   function heiss(t) {
     try {
-      return spiele().some((m) => m.a && m.b && m.start != null && !m.live && !m.fertig && !m.ausfall && t >= m.start - 5 * 60e3 && t <= m.start + 15 * 60e3);
+      const alle = spiele();
+      /* Auch zwischen zwei Spielen einer laufenden Session: keines live, das naechste kann jederzeit beginnen. */
+      const laeuft = (m) => m.tag && m.s && alle.some((x) => x.tag === m.tag && x.s === m.s && x.live);
+      return alle.some((m) => m.a && m.b && m.start != null && !m.live && !m.fertig && !m.ausfall &&
+        ((t >= m.start - 5 * 60e3 && t <= m.start + 15 * 60e3) || (t >= sessionBeginn(m, alle) && t < m.start && !laeuft(m))));
     } catch (_) { return false; }
   }
 

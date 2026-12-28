@@ -374,6 +374,17 @@ async function main() {
     const L2 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => Date.parse('2026-12-14T09:00:00+01:00'), eintragImportieren: () => {}, holeJson: async () => { rufe.push(['?']); return []; } });
     await L2.takt();
     gleich(rufe.length, vorher, 'ausserhalb der Sessions keine Abfrage');
+    /* 28.12.: Humphries war schnell fertig, van Veen – Gurney begann 45 Minuten
+       vor der angesetzten Zeit. In der Luecke muss weiter gefragt werden. */
+    {
+      const abend = lsp.filter((m) => m.tag === '2026-12-14' && m.s === 'A' && m.a && m.b && m.start != null).sort((x, y) => x.start - y.start);
+      const erstes = abend[0], zweites = abend[1];
+      const luecke = lsp.map((m) => (m.id === erstes.id ? Object.assign({}, m, { fertig: true }) : m));
+      const LF = wmLive({ db: ldb, wmId: d.id, spiele: () => luecke, jetzt: () => 0, eintragImportieren: () => {}, holeJson: async () => [] });
+      ok(zweites.start - erstes.start >= 30 * 60e3 && LF.imFenster(erstes.start + 20 * 60e3) && erstes.start + 20 * 60e3 < zweites.start - 10 * 60e3,
+        'erstes Spiel der Session fertig, das zweite noch nicht dran: Live-Abfrage laeuft weiter');
+      ok(!LF.imFenster(erstes.start - 30 * 60e3), 'vor der Session weiterhin keine Abfrage');
+    }
     const L3 = wmLive({ db: ldb, wmId: d.id, spiele: () => lsp, jetzt: () => t0, eintragImportieren: () => {}, holeJson: async () => { const f = new Error('HTTP 402'); f.status = 402; throw f; } });
     await L3.takt();
     ok(/402/.test(L3.status().letzterFehler), 'Fehler 402 wird als Status gemeldet');
