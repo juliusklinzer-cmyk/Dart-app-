@@ -155,14 +155,14 @@ async function main() {
       const sp3 = W.baueSpiele(d, zl(plan)), f = (liste, id) => liste.find((m) => m.id === id);
       const platz = (liste, id) => { const x = f(liste, id); return x.tag.slice(8) + x.s + x.nr; };
       gleich(Object.keys(plan).map((id) => platz(sp3, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '28A3', '29N1', '29N2', '29N3', '29A1'], 'Runde 3: der Plan ordnet auch ueber Tage hinweg');
-      gleich([platz(sp3, 'r4-01'), platz(sp3, 'r4-02')], ['29A2', '29A3'], 'Spiele ohne Plan (naechste Runde) behalten ihren Platz');
+      gleich([platz(sp3, 'r4-01'), platz(sp3, 'r4-02')], ['29A3', '29A2'], 'Spiele ohne Plan (naechste Runde) behalten ihren Platz');
       const s8 = f(sp3, 'r3-08');
       ok(s8.start === Date.parse('2026-12-27T20:15:00+01:00') && !W.tippOffen(d, s8, Date.parse('2026-12-27T20:30:00+01:00')), 'laut Schaetzung am 28., laut Plan am 27. abends: schliesst zum Anwurf am 27.');
       ok(f(sp3, 'r3-01').start === Date.parse('2026-12-27T23:15:00+01:00'), 'nach dem Plan geordnet: Tipp-Schluss ist die Zeit im Plan');
       const halb = Object.assign({}, plan); delete halb['r3-05'];
       const spH3 = W.baueSpiele(d, zl(halb));
-      gleich(Object.keys(halb).map((id) => platz(spH3, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '29N1', '29N2', '29N3', '29A1'], 'fehlt im Plan ein Spiel: die anderen ordnen sich trotzdem nach dem Plan');
-      ok(f(spH3, 'r3-05').tag === '2026-12-27' && f(spH3, 'r3-05').s === 'A' && f(spH3, 'r3-05').nr === 4, 'das Spiel ohne Zeit bleibt an seinem Tag und rueckt hinter die mit Zeit');
+      gleich(Object.keys(halb).map((id) => platz(spH3, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A3', '29N1', '29N2', '29N3', '29A1'], 'fehlt im Plan ein Spiel: die anderen ordnen sich trotzdem nach dem Plan');
+      ok(f(spH3, 'r3-05').tag === '2026-12-28' && f(spH3, 'r3-05').s === 'A' && f(spH3, 'r3-05').nr === 2, 'das Spiel ohne Zeit bleibt an seinem Platz im Plan (28.12. abends, Spiel 2)');
       /* Julius 27.12.: Stehen die Sieger der Runde 3 fest, haben die Achtelfinals Spieler,
          aber noch keine Zeit im Plan. Runde 3 muss trotzdem nach dem Plan geordnet bleiben
          (Humphries am 28. abends, Schindler am 27. abends). */
@@ -170,7 +170,7 @@ async function main() {
       ['r3-01', 'r3-02', 'r3-03', 'r3-04'].forEach((id) => mitSiegern.set(id, Object.assign({}, mitSiegern.get(id), { saetze_a: 4, saetze_b: 1, live: 0 })));
       const spS = W.baueSpiele(d, mitSiegern);
       gleich(Object.keys(plan).map((id) => platz(spS, id)), ['27N1', '27N2', '27N3', '27A1', '27A2', '27A3', '28N1', '28N2', '28N3', '28A1', '28A2', '28A3', '29N1', '29N2', '29N3', '29A1'], 'Sieger der Runde 3 stehen fest (Achtelfinale mit Spielern, ohne Zeit): Runde 3 bleibt nach dem Plan geordnet');
-      gleich([platz(spS, 'r4-01'), platz(spS, 'r4-02')], ['29A2', '29A3'], '…und die Achtelfinals ohne Zeit behalten ihren Platz');
+      gleich([platz(spS, 'r4-01'), platz(spS, 'r4-02')], ['29A3', '29A2'], '…und die Achtelfinals ohne Zeit behalten ihren Platz');
       /* Platzhalter: zwei Achtelfinals bekommen dieselbe Zeit. */
       const mitPlatzhalter = new Map(mitSiegern); ['r4-01', 'r4-02'].forEach((id) => mitPlatzhalter.set(id, { bz_beginn: Date.parse('2026-12-29T20:00:00+01:00') }));
       const spPl = W.baueSpiele(d, mitPlatzhalter);
@@ -597,13 +597,13 @@ async function main() {
   try {
     const ben2 = geraet();
     gleich((await ben2.ruf('POST', '/api/login', { email: 'ben@test.de', password: 'geheim-1234567' })).status, 200, 'Ben meldet sich an');
-    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 0 })).status, 409, 'Runde 3 ist nach dem Anwurf zu');
+    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-06', { a: 4, b: 0 })).status, 409, 'Runde 3 ist nach dem Anwurf zu');
     const dbZ = new DatabaseSync(dbDatei);
-    gleich((dbZ.prepare("SELECT zu_at FROM wm_spiel WHERE spiel_id = 'r3-01'").get() || {}).zu_at, '2026-12-27T12:45:00.000Z', 'die erste Sperre ist festgehalten (zu_at)');
-    dbZ.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, updated_at) VALUES ('pdc-wm-2027', 'r3-01', '2026-12-29', 'A', 4, '2026-12-27T13:00:00.000Z') ON CONFLICT (wm_id, spiel_id) DO UPDATE SET tag = excluded.tag, session = excluded.session, nr = excluded.nr").run();
+    gleich((dbZ.prepare("SELECT zu_at FROM wm_spiel WHERE spiel_id = 'r3-06'").get() || {}).zu_at, '2026-12-27T12:45:00.000Z', 'die erste Sperre ist festgehalten (zu_at)');
+    dbZ.prepare("INSERT INTO wm_spiel (wm_id, spiel_id, tag, session, nr, updated_at) VALUES ('pdc-wm-2027', 'r3-06', '2026-12-29', 'A', 4, '2026-12-27T13:00:00.000Z') ON CONFLICT (wm_id, spiel_id) DO UPDATE SET tag = excluded.tag, session = excluded.session, nr = excluded.nr").run();
     dbZ.close();
-    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-01', { a: 4, b: 0 })).status, 409, 'spaeterer Termin oeffnet das Spiel nicht wieder');
-    ok(!(await ben2.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r3-01').offen, 'und es bleibt in der Ansicht zu');
+    gleich((await ben2.ruf('PUT', '/api/wm/tipp/r3-06', { a: 4, b: 0 })).status, 409, 'spaeterer Termin oeffnet das Spiel nicht wieder');
+    ok(!(await ben2.ruf('GET', '/api/wm')).daten.spiele.find((m) => m.id === 'r3-06').offen, 'und es bleibt in der Ansicht zu');
   } finally { await stoppe(proc); }
 
   console.log('\n' + (geprueft - fehler) + ' von ' + geprueft + ' Pruefungen ok');

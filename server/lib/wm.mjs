@@ -190,7 +190,7 @@ export function baueSpiele(daten, zeilen) {
       const kann = (v) => (v.sieger ? [v.sieger] : (v.kannA || [v.a]).concat(v.kannB || [v.b]).filter(Boolean));
       m.kannA = kann(v1); m.kannB = kann(v2);
       const termin = daten.termine && daten.termine[id];
-      if (termin) { m.tag = termin.tag; m.s = termin.s; m.nr = termin.nr; m.planTag = termin.tag; m.planS = termin.s; }
+      if (termin) { m.tag = termin.tag; m.s = termin.s; m.nr = termin.nr; m.planTag = termin.tag; m.planS = termin.s; if (termin.zeit) m.zeit = termin.zeit; }
       mische(m);
       m.sa = m.a ? setz.get(m.a) || null : null;
       m.sb = m.b ? setz.get(m.b) || null : null;
