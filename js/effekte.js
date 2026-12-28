@@ -159,7 +159,8 @@
     /* Aus der Mitte kommen nur Welle und Beben. Konfetti fliegt von allen Rändern herein und bleibt hinter dem Logo. */
     60: { d: 1.5, html: nacht + licht + hw + '<div class="mitte"><div class="loewe haupt"></div></div>' + lw,
       zeit: function (x, y) {
-        function puls(k) { welle(x, y, BLAU[0], 75 * k, .55); welle(x, y, '#ffffff', 48 * k, .4); beben(k); }
+        /* Keine Ringe um das Logo (Julius 28.12.): nur das Beben im Takt. */
+        function puls(k) { beben(k); }
         function rein(n) { for (var i = 0; i < n; i++) { var s = i % 4, bx = s < 2 ? s * B : R() * B, by = s < 2 ? R() * H * .85 : s === 2 ? 0 : H, w = Math.atan2(H * zw(.25, .6) - by, B * zw(.3, .7) - bx);
           funken(bx, by, 1, ['#3fa9e6', '#1f7fd0', '#a9e4ff', '#ffffff', '#ffffff'], (s < 2 ? B : H) / E * 1.7, { h: true, art: 'fetzen', w: w, streu: .3, g: 45, z: 1.7, l: 2, s: 1.35 }); } }
         return [[.2, function () { puls(1.15); rein(90); rauch(x, y, 14, '#2f8fd0', 160, { s: 15, k: .45 }); }], [.47, function () { puls(.85); rein(40); }], [.97, function () { puls(1.05); rein(90); }]]; },
