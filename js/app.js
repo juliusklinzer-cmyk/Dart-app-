@@ -4637,7 +4637,7 @@
      die App bedienbar: eine Leiste sagt Bescheid, der Fehler landet trotzdem
      in der Konsole (und in den Tests). */
   function render() {
-    try { fertigesSpielAblegen(); stPalette(); teamLookAnwenden(); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
+    try { fertigesSpielAblegen(); stPalette(); teamLookAnwenden(); document.body.classList.toggle('z34', zoll34()); renderInnen(); darstellungAnwenden(); fokusWiederherstellen(); }
     catch (e) {
       var bar = $('render-fehler');
       if (!bar) {
@@ -8063,6 +8063,15 @@
     if (S.screen !== 'liga') return;
     var schmal = window.innerWidth < 700;
     if (schmal !== ligaSchmalZuletzt) { ligaSchmalZuletzt = schmal; try { render(); } catch (e) { /* vor dem Start */ } }
+  });
+  /* 34 Zoll (ab 2400 px): ueber die Grenze hinweg neu zeichnen. */
+  var zoll34Zuletzt = null;
+  window.addEventListener('resize', function () {
+    var z = zoll34();
+    if (z === zoll34Zuletzt) return;
+    var erster = zoll34Zuletzt === null;
+    zoll34Zuletzt = z;
+    if (!erster || z !== document.body.classList.contains('z34')) { try { render(); } catch (e) { /* vor dem Start */ } }
   });
   window.addEventListener('resize', function () {
     if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0) return;
@@ -15718,7 +15727,7 @@
       if (sv) {
         var sz = labelDart(sv), letzter = i - UI.darts.length === stell.darts.length - 1;
         h += '<button type="button" class="lz-pf vorgabe stellen' + (i === UI.darts.length ? ' jetzt' : '') + '" data-num="' + sz.n + '" data-mult="' + sz.m + '" aria-label="Stellwurf ' + esc(Checkout.pretty(sv)) + ' getroffen' + (letzter ? ', stellt auf ' + stell.auf : '') + '">' +
-          '<b>' + esc(Checkout.pretty(sv)) + '</b><span>' + (letzter ? 'auf ' + stell.auf : 'Stellwurf') + '</span></button>';
+          '<b>' + esc(Checkout.pretty(sv)) + '</b><span>' + (letzter && !zoll34() ? 'auf ' + stell.auf : 'Stellwurf') + '</span></button>';
         continue;
       }
       h += '<div class="lz-pf leer"><b>–</b><span>Pfeil ' + (i + 1) + '</span></div>';
@@ -15790,9 +15799,17 @@
     var b = window.innerWidth || 0, h = window.innerHeight || 0;
     return b >= 700 && b < 2400 && h > 520;
   }
+  /* 34 Zoll (Julius 28.12.): ab 2400 px Breite gelten dieselben Grundsaetze
+     wie am Desktop - die Aufnahme steht nur in der Karte des Werfers, alle
+     Kacheln sehen gleich aus (CSS: body.z34). X01 allein und zu zweit zeigt
+     die Grossanzeige, ab drei die Karten-Ansicht mit der Scheibe (zu dritt
+     rechts, ab vier in der Mitte). Cricket, Round the World, Finisher und
+     Kaiwen nehmen den Aufbau vom Desktop (adDesk34). */
+  function zoll34() { return (window.innerWidth || 0) >= 2400 && (window.innerHeight || 0) > 520; }
+  function adDesk34() { return adDeskFenster() || zoll34(); }
   function adKartenPasst() {
     var m = null; try { m = currentMatch(); } catch (e) { m = null; }
-    return !!m && !!m.p && m.p.length >= ADK_AB && adDeskFenster();
+    return !!m && !!m.p && m.p.length >= ADK_AB && (adDeskFenster() || (zoll34() && (m.p.length >= 3 || window.innerWidth / Math.max(1, window.innerHeight) < 1.9)));
   }
   function lzAdLage() {
     var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
@@ -15869,7 +15886,7 @@
     }
     return '<div class="lz-k-wurf wartet"><div class="lz-k-zeile">' + (aufHtml || '') + '</div><div class="lz-pfeile lz-k-pfeile" aria-hidden="true">' + h + '</div></div>';
   }
-  function lzKartenWurfHtml(route, gehalten, summe, aufHtml) {
+  function lzKartenWurfHtml(route, gehalten, summe, aufHtml, stell) {
     /* Bust kommt mit einem kurzen Effekt (Julius 27.12.). Jede Eingabe
        zeichnet neu: die Animation laeuft ueber die negative Verzoegerung
        weiter und beginnt nur beim Bust selbst. */
@@ -15890,7 +15907,7 @@
         '<button type="button" class="lz-text" data-action="end-visit">Weiter</button></div>'
       : '';
     var oben = '<div class="lz-k-zeile">' + (aufHtml || '') + halt + '</div>';
-    return '<div class="lz-k-wurf">' + oben + lzPfeileHtml(route, 'lz-k-pfeile', null, { ziel: adFeldZiel() }) + '</div>';
+    return '<div class="lz-k-wurf">' + oben + lzPfeileHtml(route, 'lz-k-pfeile', stell || null, { ziel: adFeldZiel() }) + '</div>';
   }
   /* Das Menue hinter der Lage: zuruecksetzen, und was die Bruecke sonst
      kann (kalibrieren, Erkennung neu starten), dazu der Weg zur Eingabe
@@ -16508,7 +16525,7 @@
               var letzter = ks === kSt.darts.length - 1;
               kacheln[UI.darts.length + ks] = '<button type="button" class="fk tipp stellen' + (ks === 0 ? ' jetzt' : '') + '"' +
                 ' data-num="' + kStellSoll.n + '" data-mult="' + kStellSoll.m + '" aria-label="Stellwurf ' + Checkout.pretty(kSt.darts[ks]) + ' getroffen' + (letzter ? ', stellt auf ' + kSt.auf : '') + '">' +
-                Checkout.pretty(kSt.darts[ks]) + (letzter ? '<span class="fk-auf">auf ' + kSt.auf + '</span>' : '') + '</button>';
+                Checkout.pretty(kSt.darts[ks]) + (letzter && !zoll34() ? '<span class="fk-auf">auf ' + kSt.auf + '</span>' : '') + '</button>';
             }
           }
         }
@@ -16592,8 +16609,12 @@
       /* DRT-169: in der Karten-Ansicht hat jeder seinen festen Platz, es
          stehen alle Spieler da. Allein und zu dritt daneben die Scheibe,
          ab vier links die Liste und rechts die Buehne des Werfers. */
-      var adBrett = adKarten && (m.p.length === 1 || m.p.length === 3);
-      var adBuehne = adKarten && m.p.length >= 4;
+      /* 34 Zoll (Julius 28.12.): ab drei Spielern dieselben Karten, die
+         Scheibe bleibt immer - zu dritt rechts, ab vier in der Mitte mit den
+         Karten links und rechts davon (CSS: lz-z34). Keine Buehne. */
+      var z34 = adKarten && zoll34();
+      var adBrett = adKarten && (m.p.length === 1 || m.p.length === 3 || z34);
+      var adBuehne = adKarten && m.p.length >= 4 && !z34;
       var sichtbar = m.p;
       if (m.p.length > 4 && !adKarten) {
         var nachAktiv = spielerDanach(m, active);
@@ -16691,7 +16712,7 @@
           }).join('') + stellt.map(function (d, si) {
             var z = labelDart(d), letzter = si === stellt.length - 1;
             return '<button type="button" class="lz-feld stellen" data-num="' + z.n + '" data-mult="' + z.m + '" aria-label="Stellwurf ' + esc(Checkout.pretty(d)) + ' getroffen' + (letzter ? ', stellt auf ' + stellLz.auf : '') + '">' +
-              esc(Checkout.pretty(d)) + (letzter ? '<small>auf ' + stellLz.auf + '</small>' : '') + '</button>';
+              esc(Checkout.pretty(d)) + (letzter && !zoll34() ? '<small>auf ' + stellLz.auf + '</small>' : '') + '</button>';
           }).join('');
           return geworfen || chips ? '<div class="lz-weg lz-weg-darts">' + geworfen + chips + '</div>' : '';
         }
@@ -16737,7 +16758,7 @@
              bei jeder Spielerzahl (vorher nur zu zweit). */
           standW = standW.concat([[schnitt, 'Ø Leg'], [dartsIn(leg, pid) + (istAktiv ? UI.darts.length : 0), 'Darts']]);
           var laufA = { summe: aufnahmeSumme, bust: gehaltenArt === 'bust', leer: !UI.darts.length && !gehaltenArt };
-          var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(pid, laufA)) : m.p.length === 2 ? adkLetzteHtml(pid, aufnahmenHtml(pid)) : '';
+          var kachelnK = adBuehne ? '' : istAktiv ? lzKartenWurfHtml(routeLz, gehaltenArt, aufnahmeSumme, aufnahmenHtml(pid, laufA), z34 ? stellLz : null) : m.p.length === 2 ? adkLetzteHtml(pid, aufnahmenHtml(pid)) : '';
           return '<section class="lz-karte' + (istAktiv || (m.done && pid === m.winner) ? ' aktiv' : '') + '" aria-label="' + esc(lzVoll(pid, m)) + (istAktiv ? ', am Wurf' : '') + '">' +
             '<div class="lz-k-name"><b>' + esc(lzKurzName(pid, m)) + '</b><span>' + esc(pos) + '</span></div>' +
             (standW.length ? '<div class="lz-k-werte">' + standW.map(function (w) { return '<div class="lz-wert"><b>' + w[0] + '</b><span>' + w[1] + '</span></div>'; }).join('') + '</div>' : '') +
@@ -16831,7 +16852,7 @@
       UI.lzArt = art;
       var reinSeit = UI.lzRein ? Date.now() - (UI.lzReinSeit || 0) : 0;
       if (UI.lzRein && (reinSeit < 0 || reinSeit >= 600)) UI.lzRein = null;
-      box.className = 'lz-spiel lz-' + (adKarten ? 'adk' : art) + ' lz-n' + nSicht + (adBrett ? ' lz-adk-mit-brett' : '') + (adBuehne ? ' lz-adk-liste' : '') + (liga ? ' lz-liga' : '') + (m.p.length === 1 ? ' lz-solo' : '') + (anzeige === 'darts' ? ' lz-darts' : '') +
+      box.className = 'lz-spiel lz-' + (adKarten ? 'adk' : art) + ' lz-n' + nSicht + (adBrett ? ' lz-adk-mit-brett' : '') + (adBuehne ? ' lz-adk-liste' : '') + (z34 ? ' lz-z34' : '') + (liga ? ' lz-liga' : '') + (m.p.length === 1 ? ' lz-solo' : '') + (anzeige === 'darts' ? ' lz-darts' : '') +
         (anzeige === 'darts' && autodartsAn() && !adVonHand() ? ' lz-ad-an' : '') + (UI.lzRein ? ' lz-rein-' + UI.lzRein : '');
       box.style.setProperty('--lz-n', nSicht);
       box.style.setProperty('--lz-rein-verz', UI.lzRein && reinSeit > 0 ? '-' + reinSeit + 'ms' : '0ms');
@@ -17207,6 +17228,7 @@
     var lageFarbe = lage.farbe === 'gruen' ? c.blau : lage.farbe === 'gelb' ? c.gelb : c.rot;
     var lageText = lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text;
     var gehalten = x01Gehalten();
+    var z34 = zoll34();
     var spieler = function (pid) {
       var dran = pid === active && !m.done;
       var darts = dran ? UI.darts : [];
@@ -17216,11 +17238,23 @@
       var ohneFinish = m.kind !== 'quick' && S.tour && S.tour.liga && !S.tour.liga.finish;
       var weg = dran && !gehalten && !ohneFinish && rest >= 2 && rest <= 170 ? finishWegImPlan(remainingIn(leg, pid), darts, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
       var kacheln = [];
+      /* 34 Zoll (Julius 28.12.): die Kacheln wie in jeder Spielart - Wert und
+         darunter "Pfeil 1", der naechste hell umrandet, die Empfehlung
+         (Finish-Weg oder Stellwurf, ohne "auf 16") in Blau. */
+      var stG = z34 && dran && !gehalten && !weg && !ohneFinish && rest > 1 && rest <= MAX_CHECKOUT && darts.length < 3
+        ? stellwurfFuer(rest, 3 - darts.length, lieblingsDoppel(pid, x01Lage(m, leg, pid))) : null;
+      var kz = function (wert, unter) { return z34 ? '<b>' + wert + '</b><small>' + unter + '</small>' : wert; };
+      /* Der Wartende: seine letzte Aufnahme gedimmt (wie am Desktop). */
+      var altK = null;
+      if (z34 && !dran) { for (var ai = (leg.visits || []).length - 1; ai >= 0; ai--) if (leg.visits[ai].p === pid) { altK = leg.visits[ai].k || null; break; } }
       for (var i = 0; i < 3; i++) {
+        var jetztK = z34 && dran && !gehalten && i === darts.length ? ' g-jetzt-k' : '';
         /* Ein falsch erkannter Pfeil: antippen und von Hand korrigieren. */
-        if (darts[i]) kacheln.push('<button type="button" class="g-k g-korr" data-action="gross-korr" aria-label="Pfeil ' + (i + 1) + ' ' + esc(dartLabel(darts[i])) + ' korrigieren">' + esc(dartLabel(darts[i])) + '</button>');
-        else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg">' + esc(weg[i - darts.length]) + '</span>');
-        else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + '"></span>');
+        if (darts[i]) kacheln.push('<button type="button" class="g-k g-korr" data-action="gross-korr" aria-label="Pfeil ' + (i + 1) + ' ' + esc(dartLabel(darts[i])) + ' korrigieren">' + kz(esc(dartLabel(darts[i])), 'Pfeil ' + (i + 1)) + '</button>');
+        else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg' + jetztK + '">' + kz(esc(weg[i - darts.length]), 'Finish') + '</span>');
+        else if (stG && stG.darts[i - darts.length]) kacheln.push('<span class="g-k g-weg g-stell' + jetztK + '">' + kz(esc(Checkout.pretty(stG.darts[i - darts.length])), 'Stellen') + '</span>');
+        else if (altK && altK[i]) kacheln.push('<span class="g-k g-alt">' + kz(altK[i].n === 0 ? 'Miss' : esc(dartLabel(altK[i])), 'Pfeil ' + (i + 1)) + '</span>');
+        else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + jetztK + '">' + (z34 ? kz('–', 'Pfeil ' + (i + 1)) : '') + '</span>');
       }
       /* Julius 07.12.: die drei Kaesten (Weg bzw. Pfeile) mittig; die
          laufende Aufnahme zaehlt gross links vor den letzten Aufnahmen hoch
@@ -17239,10 +17273,17 @@
       return '<section class="g-spieler' + (dran || solo ? ' g-dran' : '') + '" aria-label="' + esc(ligaName(pid)) + '">' +
         '<div class="g-oben"><div class="g-wer"><span class="g-name">' + esc(grossName(pid)) + '</span><span class="g-unter">' + esc(unter) + '</span></div>' +
           (solo ? '' : '<div class="g-legs"><span>' + legsWon(m, pid) + '</span><small>LEGS</small></div>') + '</div>' +
-        '<div class="g-mitte"><span class="g-rest">' + rest + '</span>' +
-          '<div class="g-kacheln" role="group" aria-label="Aktuelle Aufnahme">' + kacheln.join('') + '</div></div>' +
-        '<div class="g-verlauf" aria-label="Letzte Aufnahmen, die jüngste zuerst">' + verlauf + '</div>' +
-        (solo ? '' : '<div class="g-avg"><span class="g-leg">Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') +
+        /* 34 Zoll (Julius 28.12.): die Aufnahme sitzt ganz unten, die letzten
+           Aufnahmen stehen direkt darueber, die Schnitte unter dem Rest. */
+        (z34
+          ? '<div class="g-mitte"><span class="g-rest">' + rest + '</span>' +
+              (solo ? '' : '<div class="g-avg"><span class="g-leg">Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>') + '</div>' +
+            '<div class="g-verlauf" aria-label="Letzte Aufnahmen, die jüngste zuerst">' + verlauf + '</div>' +
+            '<div class="g-kacheln" role="group" aria-label="Aktuelle Aufnahme">' + kacheln.join('') + '</div>'
+          : '<div class="g-mitte"><span class="g-rest">' + rest + '</span>' +
+              '<div class="g-kacheln" role="group" aria-label="Aktuelle Aufnahme">' + kacheln.join('') + '</div></div>' +
+            '<div class="g-verlauf" aria-label="Letzte Aufnahmen, die jüngste zuerst">' + verlauf + '</div>' +
+            (solo ? '' : '<div class="g-avg"><span class="g-leg">Leg Ø <b>' + grossKomma(lw.avg) + '</b></span><span>Match Ø <b>' + grossKomma(st.darts ? st.avg : NaN) + '</b></span></div>')) +
         '</section>';
     };
     var treffer = active && !m.done ? UI.darts : [];
@@ -17273,7 +17314,7 @@
     var inhalt = solo
       ? '<main class="g-haupt g-solo">' + spieler(m.p[0]) + mitte + grossTraining(m.p[0], m) + '</main>'
       : '<main class="g-haupt">' + spieler(m.p[0]) + mitte + spieler(m.p[1]) + '</main>';
-    return '<div class="g-buehne' + (hell ? ' hell' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
+    return '<div class="g-buehne' + (hell ? ' hell' : '') + (z34 ? ' z34' : '') + '" style="--bg:' + c.bg + ';--fl:' + c.fl + ';--linie:' + c.linie + ';--text:' + c.text + ';--leise:' + c.leise + ';--blau:' + c.blau + ';--schein:' + c.schein + '">' +
       '<header class="g-kopf"><span class="blink-logo g-logo" aria-hidden="true"></span><span class="g-marke">' + esc(meinTeam().kurz.toUpperCase()) + '</span><span class="g-spiel">' + esc(kopf) + '</span>' +
         /* Session direkt hier beenden - ohne Umweg ueber "Eingabe" und das
            Menue (Julius 15.12.). Korrigieren: falsch erkannter Pfeil. */
@@ -17553,7 +17594,7 @@
      Desktop mit Autodarts ersetzt der Eintrag den Link unter der Scheibe. */
   function menueAdKorr(ov, laeuft) {
     var k = ov && ov.querySelector('.menu-ad-korr');
-    if (k) k.classList.toggle('hidden', !(laeuft && autodartsAn() && adDeskFenster() && !adVonHand() && !!adStelle()));
+    if (k) k.classList.toggle('hidden', !(laeuft && autodartsAn() && adDesk34() && !adVonHand() && !!adStelle()));
   }
   function adResetKnopf() {
     return '<button type="button" class="ad-text ad-reset-knopf" data-action="ad-reset">Autodarts zurücksetzen</button>';
@@ -17637,8 +17678,13 @@
     /* DRT-169: mit Autodarts am Desktop hat jeder seinen festen Platz -
        alle Spalten stehen da, nichts rueckt weiter. Ab vier Spielern
        faellt dafuer die Scheibe weg. */
-    var ckDesk = autodartsAn() && !g.done && !adVonHand() && adDeskFenster();
+    var ckDesk = autodartsAn() && !g.done && !adVonHand() && adDesk34();
     var ckOhneBrett = ckDesk && n >= 4;
+    /* 34 Zoll (Julius 28.12.): Aufnahme und Punkte stehen bei jeder
+       Spielerzahl in der Karte des Spielers (wie in den anderen Spielen),
+       rechts bleibt bis drei Spieler nur die Scheibe, ab vier faellt die
+       rechte Seite weg. */
+    var ck34 = ckDesk && zoll34();
     if (n > 4 && !ckDesk) {
       spalten = [];
       for (var k = -1; k <= 2; k++) spalten.push(g.players[(aktIdx + k + n) % n]);
@@ -17695,6 +17741,18 @@
       return '<span class="ck-slot' + (leer ? ' leer' : '') + (alt ? ' alt' : '') + (dran && (leer || grenzeAuf) ? ' dran' : '') + '"><b>' + txt + '</b>' + (mitPfeil ? '<small>Pfeil ' + (k + 1) + '</small>' : '') + '</span>';
     };
     var slots = [0, 1, 2].map(function (k) { return slot(k, false); }).join('');
+    /* 34 Zoll: unter der Scheibe eine Zeile mit dem, was diese Aufnahme
+       gebracht hat und was noch offen ist (statt der dritten Spalte). */
+    var ck34Werte = function () {
+      var infoId = grenzeAuf && vorherId ? vorherId : active;
+      var vorSt = cricketState({ players: g.players, throws: g.throws.slice(0, g.throws.length - (grenzeAuf ? 3 : visit.length)), scoring: g.scoring });
+      var offenIch = CRICKET_NUMBERS.filter(function (x) { return st.marks[infoId][x] < 3; });
+      var zl = function (x) { return x === 25 ? 'Bull' : String(x); };
+      return '<div class="ck-z34-werte' + (infoId !== active ? ' vorher' : '') + '" role="group" aria-label="Diese Aufnahme von ' + esc(pname(infoId)) + '">' +
+        (g.scoring ? '<div><b>+' + (st.score[infoId] - vorSt.score[infoId]) + '</b><span>Punkte</span></div>' : '') +
+        '<div><b>' + (st.allMarks[infoId] - vorSt.allMarks[infoId]) + '</b><span>Marken</span></div>' +
+        '<div><b class="blau">' + (offenIch.length ? zl(offenIch[0]) : '–') + '</b><span>Offen für ' + esc(pname(infoId)) + '</span></div></div>';
+    };
 
     var html = '<div class="ck-tafel">';
     html += '<button class="xk-btn cr-menu ck-menu" data-action="game-menu" aria-label="Menü"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g opacity="0.8"><circle cx="3.5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="20.5" cy="12" r="1.8"></circle></g></svg></button>';
@@ -17707,6 +17765,21 @@
       /* Ohne Scheibe (ab vier): die Aufnahme steht im Kopf-Feld des Werfers
          neben seinen Punkten; an der Aufnahmegrenze bleibt sie gedimmt bei
          dem stehen, der eben geworfen hat. */
+      if (ck34) {
+        var kn = function (k, ohneDran) {
+          var h = slot(k, true).replace(/^<span class="ck-slot/, '<button type="button" data-action="cr-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + ' von Hand korrigieren" class="ck-slot').replace(/<\/span>$/, '</button>');
+          return ohneDran ? h.replace(' dran', '') : h;
+        };
+        var leerK = function (k) { return '<span class="ck-slot leer' + (k === 0 ? ' dran' : '') + '"><b>·</b><small>Pfeil ' + (k + 1) + '</small></span>'; };
+        var kAuf34 = istAkt && !grenzeAuf ? [0, 1, 2].map(function (k) { return kn(k, false); }).join('')
+          : id === vorherId && grenzeAuf ? [0, 1, 2].map(function (k) { return kn(k, true); }).join('')
+          : istAkt ? [0, 1, 2].map(leerK).join('') : '';
+        return '<div class="cr-card ck-karte ck-k34' + (istAkt ? ' act' : '') + (id === vorherId ? ' vorher' : '') + '">' +
+          '<div class="pkopf">' + avatarHTML(profile(id), 'sm') + '<div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
+          '<span class="pmeta">MPR <b class="cr-mpr">' + (st.darts[id] ? mpr.toFixed(2).replace('.', ',') : '–') + '</b>' + (pb ? '<i class="ck-pb">PB ' + fmt1(pb) + '</i>' : '') + '</span></div></div>' +
+          '<div class="cr-pts ck-pts-gross' + (g.scoring ? '' : ' klein') + (id === fuehrt ? ' fuehrt' : '') + '">' + wert + '</div>' +
+          '<div class="ck-k-auf" role="group" aria-label="Aufnahme">' + kAuf34 + '</div></div>';
+      }
       if (ckOhneBrett) {
         var kAuf = istAkt && !grenzeAuf ? [0, 1, 2].map(function (k) { return slot(k, false); }).join('')
           : id === vorherId && grenzeAuf ? [0, 1, 2].map(function (k) { return slot(k, false).replace(' dran', ''); }).join('')
@@ -17752,9 +17825,9 @@
       html += '<div class="ck-ad-kopf"><span class="ck-kt">Cricket · Runde ' + runde + '</span><small id="cricket-sub">' + sub + '</small></div>' +
         lzAdLageKnopf('ck-ad-lage') +
         (ckOhneBrett ? '' : '<div class="ck-ad-scheibe">' + crScheibe(grenzeAuf ? [] : visit.filter(adSichtbar), offenDesk) + '</div>' +
-          '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) {
+          (ck34 ? ck34Werte() : '<div class="ck-ad-pfeile">' + [0, 1, 2].map(function (k) {
             return slot(k, true).replace(/^<span class="ck-slot/, '<button type="button" data-action="cr-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + ' von Hand korrigieren" class="ck-slot').replace(/<\/span>$/, '</button>');
-          }).join('') + '</div>');
+          }).join('') + '</div>'));
     } else if (mitAd) {
       var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
       var offenFelder = CRICKET_NUMBERS.filter(function (x) { return !dead[x]; });
@@ -17817,6 +17890,7 @@
     grid.classList.toggle('ultra', !!crBreit);
     grid.classList.toggle('ad-desk', !!(mitAd && ckDesk));
     grid.classList.toggle('ad-ohne-brett', !!(mitAd && ckOhneBrett));
+    grid.classList.toggle('ck-z34', !!(mitAd && ck34));
     grid.setAttribute('data-n', n);
     grid.classList.toggle('ohne-pkt', !g.scoring);
     grid.style.setProperty('--spalten', spalten.length);
@@ -18017,7 +18091,7 @@
        rechts je Spieler eine Tafel, in der Mitte die Scheibe. */
     /* DRT-169: am Desktop (700 bis 2399 px) die Ansicht fuer den Blick vom
        Oche - siehe unten (rwDesk); die 34-Zoll-Tafeln gibt es dort nicht. */
-    var rwDesk = rwAd && adDeskFenster();
+    var rwDesk = rwAd && adDesk34();
     $('screen-rtw').classList.toggle('rw3', !!rwDesk);
     var rwBreit = rwAd && !rwDesk && n === 2 && window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9;
     $('screen-rtw').classList.toggle('rw2-ultra', !!rwBreit);
@@ -18531,7 +18605,7 @@
         if (stw) {
           for (var si = 0; si < stw.darts.length && st.inVisit + si < 3; si++) {
             kacheln[st.inVisit + si] = fTaste(stw.darts[si], 'stellen' + (si === 0 ? ' jetzt' : ''), Checkout.pretty(stw.darts[si]) +
-              (si === stw.darts.length - 1 ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
+              (si === stw.darts.length - 1 && !zoll34() ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
           }
         }
       }
@@ -18684,11 +18758,13 @@
          einen Wurf = von Hand korrigieren). Bis drei Spieler rechts die
          Scheibe mit dem einen Autodarts-Feld mittig darueber, ab vier
          keine Scheibe und das Feld im Kopf. */
-      var fnDesk = fnAd && adDeskFenster();
+      var fnDesk = fnAd && adDesk34();
       $('screen-finisher').classList.toggle('fn3', !!fnDesk);
-      $('screen-finisher').classList.toggle('fn3-ohne-brett', !!fnDesk && n >= 4);
+      $('screen-finisher').classList.toggle('fn3-ohne-brett', !!fnDesk && n >= 4 && !zoll34());
+      /* 34 Zoll ab vier: die Scheibe in der Mitte, die Karten links und rechts. */
+      $('screen-finisher').classList.toggle('fn3-mitte', !!fnDesk && n >= 4 && zoll34());
       if (fnDesk) {
-        var fnOhne = n >= 4;
+        var fnOhne = n >= 4 && !zoll34();   // 34 Zoll: die Scheibe bleibt auch ab vier (in der Mitte)
         $('fin-board').classList.remove('viele');
         var fnKach = kacheln.map(function (k, i) {
           return k.replace(/^<span class="fk (gut|anders)">([^<]*)<\/span>$/, function (ganz, kl, txt) {
@@ -19255,7 +19331,7 @@
         var stw = weg.stw;
         for (var si = 0; si < stw.darts.length && st.offen.length + si < 3; si++) {
           kacheln[st.offen.length + si] = kwTaste(stw.darts[si], 'stellen' + (si === 0 ? ' jetzt' : ''), Checkout.pretty(stw.darts[si]) +
-            (si === stw.darts.length - 1 ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
+            (si === stw.darts.length - 1 && !zoll34() ? '<span class="fk-auf">auf ' + stw.auf + '</span>' : ''));
         }
       }
     }
@@ -19327,7 +19403,7 @@
     /* DRT-169: am Desktop (700 bis 2399 px) ein Autodarts-Feld mittig ueber
        der Scheibe, nichts darunter; die drei Kaesten des Wegs in der Karte
        fuellen sich mit den Wuerfen, die Statistik rechts ist schmal. */
-    var kwDesk = !!kwAd && adDeskFenster();
+    var kwDesk = !!kwAd && adDesk34();
     var kwBreit = !!kwAd && (kwDesk ? window.innerWidth >= 1000 : window.innerWidth >= 1200 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.5);
     $('screen-kaiwen').classList.toggle('kw4', kwDesk);
     $('screen-kaiwen').classList.toggle('kw2-ultra', kwBreit);
@@ -19369,7 +19445,7 @@
       var wegHtml = '<div class="kw3-block"><div class="kw3-zeile"><small>' + (route ? 'Finish' : weg.stw ? 'Stellen' : st.rest > MAX_CHECKOUT ? 'Punkte machen' : 'Kein Finish') + '</small>' +
           (kwDesk && kwOff.length ? '<em class="kw4-summe">Aufnahme ' + sum(kwOff, function (d) { return d.v; }) + '</em>'
             : kwDesk && kwLetzte ? '<em class="kw4-summe vorher">Zuletzt ' + kwSumme + '</em>' : '') +
-          (!route && weg.stw ? '<b>auf ' + weg.stw.auf + '</b>' : '') + '</div>' +
+          (!route && weg.stw && !zoll34() ? '<b>auf ' + weg.stw.auf + '</b>' : '') + '</div>' +
         '<div class="rw2-pfeile kw3-drei kw3-weg' + (route ? '' : weg.stw ? ' stellen' : ' leer') + '">' + [0, 1, 2].map(function (k) {
           var wi = k - kwOff.length, wd = wi >= 0 ? wegZiel[wi] : null;
           return kwKasten('kw3-wz' + (wi < 0 ? ' durch' : wd ? (wi === 0 ? ' jetzt' : '') : ' leer'), wd ? Checkout.pretty(wd) : wi < 0 ? '' : '–', k);
@@ -19657,7 +19733,13 @@
     /* Entwurf "Hunter" (Spiel Teil 2, Nov. 2026): Stil wie das X01-Spielbild. */
     screen.classList.add('hu2');
     /* 34 Zoll (Entwurf HunterUltra): Ziel und Aufnahme | Scheibe | die anderen Spieler. */
-    screen.classList.toggle('hu2-ultra', window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9);
+    /* 34 Zoll mit Autodarts (Julius 28.12.): wie die anderen Spiele - links je
+       Spieler eine Karte mit dem Ziel gross, beim Werfer die drei Kacheln
+       der Aufnahme; rechts die Scheibe so gross wie moeglich; die Tasten
+       fuer die Eingabe von Hand als schmale Zeile darunter. */
+    var hu34 = zoll34() && autodartsAn();
+    screen.classList.toggle('hu2-ultra', zoll34() || (window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9));
+    screen.classList.toggle('hu-z34', hu34);
     var vName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
     var vorname = function (id) { return String(pname(id)).trim().split(/\s+/)[0]; };
     var farbe = function (id) { return 'hsl(' + hue(id) + ',55%,52%)'; };
@@ -19755,7 +19837,11 @@
         '<div class="hu-chip-kopf"><span class="hu-chip-farbe" style="background:' + (raus ? '#3a3032' : farbe(id)) + '"></span>' +
         '<span class="hu-chip-name">' + esc(pname(id)) + '</span>' +
         '<span class="hu-chip-ziel">' + (raus ? '' : esc(hunterZielText(g, id, st))) + '</span></div>' +
-        '<span class="hu-chip-meta">' + meta + '</span></div>';
+        '<span class="hu-chip-meta">' + meta + '</span>' +
+        (hu34 && istAktiv ? '<div class="hu-chip-auf" role="group" aria-label="Aufnahme">' + [0, 1, 2].map(function (k) {
+          var d = st.visit[k];
+          return '<span class="hu-k' + (d ? '' : k === st.inVisit ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+        }).join('') + '</div>' : '') + '</div>';
     }).join('');
 
     /* Rechts: die drei Darts der Aufnahme und die Tasten fuers Ziel. Boost:

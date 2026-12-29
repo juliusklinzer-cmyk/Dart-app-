@@ -1233,8 +1233,9 @@ alten Bildes steht, gilt nur noch dort, wo es hier nicht anders steht.
 - **Autodarts:** am Desktop (700 bis 2399 px Breite) die Karten-Ansicht für den Blick vom Oche:
   allein und zu dritt mit Scheibe rechts, zu zweit zwei Boxen ohne Scheibe, ab vier links die
   Spielerliste und rechts die Bühne des Werfers (siehe „Spielansichten mit Autodarts am
-  Desktop“ im Abschnitt Autodarts-Anschluss). Am Handy und ab
-  2400 px statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem nächsten
+  Desktop“ im Abschnitt Autodarts-Anschluss). Ab 2400 px (34 Zoll) allein und zu zweit die
+  Großanzeige, ab drei dieselben Karten mit großer Scheibe (siehe „34 Zoll mit Autodarts“).
+  Am Handy statt des Tastenfelds die Scheibe mit den Darts der Aufnahme und dem nächsten
   Ziel, darüber „Autodarts bereit“, darunter die drei Pfeile; „Aufnahme korrigieren“
   zeigt für diese Aufnahme das Einzel-Darts-Feld.
 - **Dialoge:** Checkout (geht das Finish nur mit drei Darts, gleich das Doppel), Leg
@@ -1537,6 +1538,40 @@ im Bild, und die Zahl in der Scheibenmitte lässt Name und „Jagt …“ frei. 
 hochkant (solo bis drei Spieler): die Werte stehen in einer Zeile und die Zahl ist kleiner, damit
 der Name nicht mehr auf dem Kartenrahmen steht. Offene Randfälle: `BACKLOG.md`, DRT-159.
 
+**34 Zoll mit Autodarts (seit 28.12.2026, v337):** Ab 2400 px Fensterbreite (`zoll34()` in
+`js/app.js`, Klasse `z34` am `body`; geprüft auf 3440 × 1440, gelesen vom Oche aus etwa 2,4 m)
+gelten für Spiele mit Autodarts dieselben Grundsätze wie am Desktop: die Aufnahme steht nur in
+der Karte des Werfers und nirgends ein zweites Mal, die Scheibe ist so groß wie möglich, jeder
+Platz bleibt fest. Die drei Felder der Aufnahme sehen in jeder Spielart und bei jeder
+Spielerzahl gleich aus: dunkle Fläche, der Wert groß, darunter klein „Pfeil 1“ bis „Pfeil 3“,
+der nächste Pfeil hell umrandet, eine Empfehlung (Finish-Weg oder Stellwurf) in Blau. Es gibt
+keine gestrichelten Rahmen mehr, und der Stellwurf zeigt nur das Feld („15“), nicht mehr „auf
+16“. Unter 2400 px, am Tablet und am Handy ändert sich nichts.
+- **X01 allein und zu zweit:** die Großanzeige (unten). Die laufende Aufnahme und die letzten
+  sechs Aufnahmen sind größer; die drei Felder der Aufnahme stehen ganz unten in der Karte und
+  sind höher, die letzten Aufnahmen direkt darüber, Leg- und Match-Schnitt unter dem Rest. Ist
+  das Fenster für die Großanzeige nicht flach genug (unter 1,9:1), gelten die Karten wie ab drei.
+- **X01 ab drei:** die Karten vom Desktop (`lz-adk`, dazu `lz-z34`). Zu dritt links die Karten
+  (der Werfer größer, der Rest rechts, darunter die Aufnahme), rechts die Scheibe. Ab vier steht
+  die Scheibe in der Mitte, die Karten links und rechts davon (zeilenweise: 1 links oben, 2
+  rechts oben, 3 links unten, 4 rechts unten).
+- **Cricket:** Name, MPR und rechts daneben die Punkte groß in der Karte, darunter beim Werfer
+  die drei Felder der Aufnahme (Tipp = von Hand korrigieren). Bis drei Spieler steht rechts nur
+  die Scheibe mit einer Zeile darunter (Punkte und Marken dieser Aufnahme, nächste offene
+  Zahl); ab vier gibt es keine rechte Seite mehr, die Tafel nimmt die ganze Breite.
+- **Round the World:** Aufbau wie am Desktop (`rw3`): links je Spieler eine Karte, rechts die
+  große Scheibe; die Aufnahme steht unter der Zahl, auf die geworfen wird.
+- **Finisher:** wie am Desktop (`fn3`), die Aufnahme in der Karte. Ab vier bleibt die Scheibe
+  und steht in der Mitte (`fn3-mitte`), die Karten links und rechts; in jeder Karte Name,
+  darunter die Zahl an derselben Stelle, beim Werfer darunter die drei Felder im Querformat.
+- **Kaiwen:** wie am Desktop (`kw4`): die Felder des Wegs links in der Karte, sie füllen sich
+  mit den Würfen; die Scheibe nimmt die ganze Höhe, das Autodarts-Feld sitzt in ihrer Ecke.
+- **Hunter** (`hu-z34`): links je Spieler eine Karte mit dem Zielfeld groß, beim Werfer
+  darunter die drei Felder der Aufnahme; rechts die Scheibe; die Tasten für die Eingabe von
+  Hand (Zielfeld, Miss, Bust, Zurück, „Autodarts zurücksetzen“) als schmale Zeile unten links.
+Die älteren Ultra-Ansichten (nächster Absatz) gelten damit nur noch für breite Fenster unter
+2400 px (ab 1500 px und 1,9:1), soweit dort nicht die Desktop-Ansicht greift, und ohne Autodarts.
+
 **34 Zoll für alle Spielarten (seit 30.11.):** Auf großen Schirmen wachsen die Spielbilder von
 Cricket, Round the World, Finisher, Kaiwen und Hunter wie das X01-Spielbild im selben Maß mit
 (`--t-zoom`, ab 2400 px Breite bis 1,8-fach, sonst höchstens 1,5). Cricket mit Autodarts bekommt
@@ -1588,7 +1623,7 @@ gezeichnet statt maßstäblich, der Abstand zur Mitte wird deshalb je Ring umger
 
 **Großanzeige (34 Zoll, seit 26.11.):** Ist Autodarts an und das Fenster breit (ab 1,9:1,
 mindestens 1500 px), zeigt ein X01-Spiel mit einem oder zwei Spielern die Großanzeige nach
-Entwurf: Spieler links und rechts (Rest, Aufnahme mit Finish-Weg gestrichelt, letzte
+Entwurf: Spieler links und rechts (Rest, Aufnahme mit Finish-Weg gestrichelt, ab 2400 px blau gefüllt, letzte
 Aufnahmen, Leg- und Match-Average, Legs), in der Mitte die Scheibe mit den Darts der
 Aufnahme. Seit 07.12. wie im Kaiwen: nur die Zahl des nächsten Ziels (Finish, Stellwurf,
 sonst die 20) in Farbe, der Rest abgedunkelt; vor dem ersten Dart steht die letzte Aufnahme
@@ -1615,7 +1650,7 @@ beim dritten Dart. Ein Finish bucht weiter sofort.
 
 **Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.; am Desktop seit v329 über
 das Autodarts-Feld und das Drei-Punkte-Menü, siehe „Spielansichten mit Autodarts am
-Desktop“):** Am Handy und ab 2400 px stehen unter der Scheibe
+Desktop“; ab 2400 px seit v337 genauso, in Hunter als Tastenzeile):** Am Handy stehen unter der Scheibe
 in X01, Cricket, Round the World, Finisher und Kaiwen „Aufnahme korrigieren“ und „Autodarts
 zurücksetzen“; Hunter zeigt die Tasten immer und hat nur das Zurücksetzen, die Großanzeige hat
 beides oben rechts. Beim Korrigieren führt „Zurück zu Autodarts“ über den Tasten zur Scheibe; wo
@@ -1635,8 +1670,8 @@ Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Au
 
 **Spielansichten mit Autodarts am Desktop (seit 27.12., v329, zweite Runde v330, dritte v331, DRT-169):** Gilt für Spiele mit
 Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
-`adDeskFenster` in `js/app.js`). 34 Zoll (ab 2400 px), Handy, Spiele ohne Autodarts,
-Ausbullen und Hunter bleiben, wie sie waren. Grundsätze: alles vom Oche lesbar, die Zahl, auf
+`adDeskFenster` in `js/app.js`). Handy, Spiele ohne Autodarts,
+Ausbullen und Hunter bleiben, wie sie waren; 34 Zoll (ab 2400 px) übernimmt seit v337 denselben Aufbau, siehe „34 Zoll mit Autodarts“. Grundsätze: alles vom Oche lesbar, die Zahl, auf
 die geworfen wird, so groß wie möglich; keine Statistik (höchstens eine kleine Zeile unter dem
 Namen); **genau ein Autodarts-Feld** – mit Scheibe mittig darüber, ohne Scheibe im Kopf –,
 der schwebende Chip ist ausgeblendet; ein Tipp auf das Feld öffnet das Menü (Zurücksetzen,
@@ -1690,7 +1725,7 @@ Ziehen, bis die Wahl getroffen ist. ⌫ im Popup nimmt wie bisher den letzten Pf
 Menü bietet „Autodarts zurücksetzen“, je nach Brücke „Kalibrieren“ und „Erkennung neu starten“
 sowie „Aufnahme korrigieren“. Solange es offen ist, bucht Autodarts nichts, die Darts warten.
 Der schwebende Autodarts-Chip ist in dieser Ansicht ausgeblendet, solange er nichts verlangt.
-Am Handy, ab 2400 px Breite und in der Großanzeige bleibt die Ansicht mit Scheibe. Das Raster
+Am Handy und in der Großanzeige bleibt die Ansicht mit Scheibe; ab 2400 px stehen die Karten ab drei Spielern mit großer Scheibe. Das Raster
 (`.lz-karten[data-akt]`, Klasse `lz-adk` in `css/styles.css`) ist so gebaut, dass andere
 Spielarten es übernehmen können.
 

@@ -517,12 +517,13 @@ try {
     check('1280 x 800: drei leere Felder in der Karte des Werfers, genau ein Autodarts-Feld mittig über der Scheibe, keins im Kopf, kein schwebender Chip, nichts unter der Scheibe', b.adk && b.scheibe >= 1 && b.felder === 3 && b.geworfen === 0 && b.lage === 1 && b.kopf === 0 && b.mitte !== null && b.mitte <= 2 && b.chip === 0 && b.unten === 0 && (await rest()) === 321, JSON.stringify(b) + ' ' + (await rest()));
     const lageBox = await page.locator('#lz-spiel .lz-ad-lage').boundingBox();
     check('…der Knopf ist mindestens 44 px hoch', lageBox && lageBox.height >= 43.5, JSON.stringify(lageBox));
-    /* 34 Zoll (ab 2400 px) behaelt die Scheibe; zurueck auf 1280 wechselt die Ansicht von selbst. */
+    /* Ab 2400 px (34 Zoll, seit v337): dieselben Karten mit Scheibe; ist das Fenster dafuer nicht flach
+       genug fuer die Grossanzeige (2560 x 1440), gilt das auch allein. Zurueck auf 1280 wechselt nichts. */
     await page.setViewportSize({ width: 2560, height: 1440 }); await warte(300);
     b = await bild();
-    check('ab 2400 px Breite bleibt die gewohnte Ansicht (34 Zoll)', !b.adk && b.scheibe > 0 && b.kopf === 0, JSON.stringify(b));
+    check('ab 2400 px Breite (34 Zoll): Karten mit Scheibe, die Aufnahme nur in der Karte, nichts unter der Scheibe', b.adk && b.scheibe >= 1 && b.felder === 3 && b.kopf === 0 && b.unten === 0, JSON.stringify(b));
     await page.setViewportSize({ width: 1280, height: 800 }); await warte(300);
-    check('…und darunter kommt die Ansicht ohne Scheibe von selbst zurück', (await bild()).adk);
+    check('…und darunter bleibt die Karten-Ansicht vom Desktop', (await bild()).adk && !(await page.evaluate(() => document.body.classList.contains('z34'))));
 
     /* Stehende Aufnahme: Feld antippen, D20 waehlen. Das Ziehen wartet solange. */
     const b0 = await besuche();
@@ -1036,6 +1037,103 @@ check('…in der zweiten Aufnahme steht die laufende (1) vorn größer, die vori
         return { n: d.length, drin: d.every((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && x.left >= z.left && x.right <= z.right; }), kasten: (document.querySelector('#screen-kaiwen .kw3-wz.geworfen b') || {}).textContent, unten: document.querySelectorAll('#kw-pad-darts .rw2-pfeile, #kw-pad-darts .rw2-ad-fuss').length, lagen: document.querySelectorAll('#screen-kaiwen button.lz-ad-lage').length }; });
       check('Kaiwen: alle neun Darts im Bild, der Wurf (T20) steht im ersten Kasten des Wegs, nichts unter der Scheibe, ein Autodarts-Feld', kw9.n === 9 && kw9.drin && kw9.kasten === 'T20' && kw9.unten === 0 && kw9.lagen === 1 && (await chips()) === 0, JSON.stringify(kw9));
       await ziehe();
+
+      /* ---------- 34 Zoll (3440 x 1440), Abnahme Julius 28.12.2026 (v337) ---------- */
+      console.log('\n34 Zoll (3440 x 1440): Aufnahme nur in der Karte, Scheibe groß, nichts gestrichelt, Stellwurf ohne „auf“');
+      await page.setViewportSize({ width: 3440, height: 1440 }); await warte(300);
+      const gestrichelt = () => page.evaluate(() => {
+        const g = document.getElementById('gross'), f = [];
+        [document.querySelector('.screen.active'), g && !g.hidden ? g : null].filter(Boolean).forEach((w) => w.querySelectorAll('*').forEach((e) => {
+          if (!e.getClientRects().length) return;
+          const c = getComputedStyle(e);
+          const rand = ['Top', 'Right', 'Bottom', 'Left'].some((k) => c['border' + k + 'Style'] === 'dashed' && parseFloat(c['border' + k + 'Width']) > 0);
+          const strich = e instanceof SVGElement && c.strokeDasharray && c.strokeDasharray !== 'none' && c.stroke !== 'none';
+          if (rand || strich || (c.outlineStyle === 'dashed' && parseFloat(c.outlineWidth) > 0)) f.push(e.tagName + '.' + (e.getAttribute('class') || ''));
+        }));
+        return f.join(' | ');
+      });
+      /* X01: 31 Rest mit einem Pfeil in der Hand - der Stellwurf ist die 15 (auf 16). */
+      const x01Auf31 = async (n) => {
+        await starte('quick', n);
+        for (let i = 0; i < n; i++) { await wirf('S20'); await wirf('S20'); await wirf('S20'); await ziehe(); await warte(250); }
+        await page.evaluate(() => { const D = window.__dart, l = D.activeLeg(D.currentMatch()); l.visits.forEach((v) => { v.s = 430; v.b = false; v.c = false; }); D.ui().darts = []; D.save(); D.render(); });
+        await warte(300);
+        await wirf('S20'); await wirf('S20'); await warte(300);   // 71 - 40 = 31 Rest mit einem Pfeil: Stellwurf
+      };
+      const x01Raus = async () => { await ziehe(); await warte(200); await page.evaluate(() => { const D = window.__dart; D.ui().darts = []; D.ui().overlay = null; });
+      };
+      /* Jeder wirft einmal 60, die Aufnahmen werden auf 430 gesetzt (71 Rest), dann zwei Mal die 20. */
+      /* (1) Allein: Grossanzeige, die Aufnahme ganz unten, die letzten Aufnahmen direkt darueber. */
+      await x01Auf31(1);
+      const g1 = await page.evaluate(() => { const box = document.getElementById('gross'), b = box && !box.hidden ? box.querySelector('.g-buehne') : null; if (!b) return null;
+        const sp = b.querySelector('.g-spieler'), k = sp.querySelector('.g-kacheln'), v = sp.querySelector('.g-verlauf'), kr = k.getBoundingClientRect(), vr = v.getBoundingClientRect(), sr = sp.getBoundingClientRect(), neu = sp.querySelector('.g-verlauf .g-jetzt, .g-verlauf .g-neu');
+        return { z34: b.classList.contains('z34'), letzte: sp.lastElementChild === k, ueber: vr.bottom <= kr.top + 1, unten: Math.round(sr.bottom - kr.bottom), kachelH: Math.round(kr.height), stell: (sp.querySelector('.g-k.g-stell') || {}).textContent || '', neu: neu ? Math.round(parseFloat(getComputedStyle(neu).fontSize)) : 0, kacheln: b.querySelectorAll('.g-kacheln').length }; });
+      check('X01 allein: die Aufnahme (drei Felder, mindestens 180 px hoch) ist das Letzte in der Karte, die letzten Aufnahmen stehen direkt darüber und sind größer (ab 96 px)', !!g1 && g1.z34 && g1.letzte && g1.ueber && g1.unten < 90 && g1.kachelH >= 180 && g1.neu >= 96 && g1.kacheln === 1, JSON.stringify(g1));
+      check('…die Stell-Empfehlung zeigt nur die 15, ohne „auf 16“', !!g1 && /15/.test(g1.stell) && !/auf/i.test(g1.stell), JSON.stringify(g1));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (2) Zu dritt: Karten wie am Desktop, die Scheibe bleibt und ist gross, genau EINE Aufnahme-Zeile. */
+      await x01Raus(); await x01Auf31(3);
+      const k34 = () => page.evaluate(() => { const b = document.getElementById('lz-spiel'), q = (s) => b.querySelectorAll(s).length, s = b.querySelector('.lz-adk-brett .g-scheibe'), sr = s ? s.getBoundingClientRect() : null, st = b.querySelector('.lz-karte.aktiv .lz-pf.stellen');
+        const karten = [...b.querySelectorAll('.lz-karte')].map((k) => k.getBoundingClientRect());
+        return { adk: b.classList.contains('lz-adk'), z34: b.classList.contains('lz-z34'), reihen: q('.lz-k-pfeile'), aktiv: q('.lz-karte.aktiv .lz-k-pfeile .lz-pf'), alt: q('.lz-ad-pfeile') + q('.lz-feld'), scheibe: sr ? Math.round(sr.width) : 0,
+          mitte: sr ? Math.round(Math.abs((sr.left + sr.right) / 2 - innerWidth / 2)) : -1, links: sr ? karten.filter((k) => k.right <= sr.left + 1).length : -1, rechts: sr ? karten.filter((k) => k.left >= sr.right - 1).length : -1, stell: st ? st.textContent : '' }; });
+      let k3 = await k34();
+      check('X01 zu dritt: Karten wie am Desktop, genau eine Aufnahme-Zeile (in der Karte des Werfers), keine zweite unter der Scheibe', k3.adk && k3.z34 && k3.reihen === 1 && k3.aktiv === 3 && k3.alt === 0, JSON.stringify(k3));
+      check('…die Scheibe ist mindestens 1000 px breit und die Empfehlung heißt 15 ohne „auf“', k3.scheibe >= 1000 && /15/.test(k3.stell) && !/auf/i.test(k3.stell), JSON.stringify(k3));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (3) Zu viert: die Scheibe in der Mitte, je zwei Karten links und rechts. */
+      await x01Raus(); await x01Auf31(4);
+      k3 = await k34();
+      check('X01 zu viert: die Scheibe steht mittig (höchstens 40 px daneben), je zwei Karten links und rechts, eine Aufnahme-Zeile', k3.adk && k3.mitte >= 0 && k3.mitte <= 40 && k3.links === 2 && k3.rechts === 2 && k3.reihen === 1 && k3.alt === 0 && k3.scheibe >= 900, JSON.stringify(k3));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (6) Cricket: Aufnahme und Punkte in der Karte, rechts nur die Scheibe, ab vier keine rechte Seite. */
+      const ck34 = () => page.evaluate(() => { const g = document.querySelector('#screen-cricket .cr-grid'), q = (s) => g.querySelectorAll(s).length, t = g.querySelector('.ck-tafel').getBoundingClientRect(), sicht = (s) => [...g.querySelectorAll(s)].filter((e) => e.getClientRects().length).length;
+        return { z34: g.classList.contains('ck-z34'), kacheln: q('.cr-card.act .ck-k-auf .ck-slot'), alle: q('.ck-k-auf .ck-slot'), punkte: sicht('.cr-card .ck-pts-gross'), rechts: q('.ck-rechts .ck-slot') + q('.ck-info') + q('.ck-ad-pfeile'), scheibe: sicht('.ck-ad-scheibe'), tafel: Math.round(t.width / innerWidth * 100) }; });
+      await x01Raus();
+      await starte('cricket', 2);
+      let c34 = await ck34();
+      check('Cricket zu zweit: die drei Felder der Aufnahme und die Punkte stehen in der Karte, rechts nur noch die Scheibe', c34.z34 && c34.kacheln === 3 && c34.alle === 3 && c34.punkte === 2 && c34.rechts === 0 && c34.scheibe === 1, JSON.stringify(c34));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      await starte('cricket', 4);
+      c34 = await ck34();
+      check('Cricket zu viert: keine rechte Seite, die Tafel nimmt mindestens 90 % der Breite, Aufnahme und Punkte in der Karte', c34.z34 && c34.scheibe === 0 && c34.rechts === 0 && c34.tafel >= 90 && c34.kacheln === 3 && c34.punkte === 4, JSON.stringify(c34));
+      /* (7) Round the World: grosse Scheibe, die Aufnahme unter der Zahl in der Karte des Werfers. */
+      await starte('rtw', 3);
+      const r34 = await page.evaluate(() => { const s = document.getElementById('screen-rtw'), b = s.querySelector('.rw2-ad-scheibe svg, .rw2-ad-scheibe .g-scheibe'), k = s.querySelector('.rw3-karte.act'), z = k && k.querySelector('.rw3-ziel'), p = k && k.querySelector('.rw3-pfeile');
+        return { rw3: s.classList.contains('rw3'), scheibe: b ? Math.round(b.getBoundingClientRect().width) : 0, reihen: s.querySelectorAll('.rw3-pfeile').length, felder: p ? p.querySelectorAll('.rw2-pfeil').length : 0, unter: !!z && !!p && p.getBoundingClientRect().top >= z.getBoundingClientRect().bottom - 2, alt: s.querySelectorAll('#rtw-pad .rw2-pfeile').length }; });
+      check('Round the World zu dritt: Aufbau wie am Desktop, die Scheibe mindestens 1000 px breit, eine Aufnahme mit drei Feldern unter der Zahl des Werfers', r34.rw3 && r34.scheibe >= 1000 && r34.reihen === 1 && r34.felder === 3 && r34.unter && r34.alt === 0, JSON.stringify(r34));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (8) Finisher: allein grosse Scheibe, Aufnahme in der Karte; zu viert Scheibe mittig, eine Aufnahme, Felder im Querformat. */
+      const f34 = () => page.evaluate(() => { const s = document.getElementById('screen-finisher'), b = s.querySelector('.rw2-ad-scheibe svg, .rw2-ad-scheibe .g-scheibe'), br = b ? b.getBoundingClientRect() : null, karten = [...s.querySelectorAll('.fn3-karte')];
+        const felder = [...s.querySelectorAll('.fn3-karte.active .fn3-felder .fk')].map((e) => e.getBoundingClientRect());
+        const lage = karten.map((k) => { const kr = k.getBoundingClientRect(), r = k.querySelector('.rest').getBoundingClientRect(); return { dx: Math.round((r.left + r.right) / 2 - kr.left - kr.width / 2), drin: r.top >= kr.top && r.bottom <= kr.bottom }; });
+        return { fn3: s.classList.contains('fn3'), mitteKl: s.classList.contains('fn3-mitte'), scheibe: br ? Math.round(br.width) : 0, mitte: br ? Math.round(Math.abs((br.left + br.right) / 2 - innerWidth / 2)) : -1,
+          links: br ? karten.filter((k) => k.getBoundingClientRect().right <= br.left + 1).length : -1, rechts: br ? karten.filter((k) => k.getBoundingClientRect().left >= br.right - 1).length : -1,
+          reihen: s.querySelectorAll('.fn3-felder').length, felder: felder.length, quer: felder.every((f) => f.width > f.height), gerade: lage.every((l) => Math.abs(l.dx - lage[0].dx) <= 2 && l.drin), alt: s.querySelectorAll('#fin-pad .rw2-pfeile').length, auf: /\bauf \d/.test((s.querySelector('.fn3-felder') || {}).textContent || '') }; });
+      await starte('finisher', 1);
+      let f = await f34();
+      check('Finisher allein: die Scheibe mindestens 1000 px breit, die drei Felder in der Karte des Spielers, keine zweite Aufnahme', f.fn3 && f.scheibe >= 1000 && f.reihen === 1 && f.felder === 3 && f.alt === 0 && !f.auf, JSON.stringify(f));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      await starte('finisher', 4);
+      f = await f34();
+      check('Finisher zu viert: die Scheibe mittig (höchstens 40 px daneben), je zwei Karten links und rechts, EINE Aufnahme in der Karte des Werfers', f.mitteKl && f.mitte >= 0 && f.mitte <= 40 && f.links === 2 && f.rechts === 2 && f.reihen === 1 && f.felder === 3 && f.alt === 0, JSON.stringify(f));
+      check('…die Felder sind breiter als hoch, die Zahl steht in jeder Karte an derselben Stelle und ganz in der Karte', f.quer && f.gerade, JSON.stringify(f));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (9) Kaiwen: die Felder des Wegs links von der Scheibe, nichts gestrichelt. */
+      await starte('kaiwen', 2);
+      const kw34 = await page.evaluate(() => { const s = document.getElementById('screen-kaiwen'), b = s.querySelector('#kw-pad-darts svg'), br = b ? b.getBoundingClientRect() : null, wz = [...s.querySelectorAll('#kw-ziel .kw3-wz')].map((e) => e.getBoundingClientRect());
+        return { kw4: s.classList.contains('kw4'), scheibe: br ? Math.round(br.width) : 0, felder: wz.length, links: !!br && wz.length > 0 && wz.every((r) => r.right <= br.left), auf: /\bauf \d/.test(document.getElementById('kw-ziel').textContent) }; });
+      check('Kaiwen: die Felder des Wegs stehen links von der Scheibe, die Scheibe ist mindestens 1100 px breit, kein „auf 16“', kw34.kw4 && kw34.felder >= 1 && kw34.links && kw34.scheibe >= 1100 && !kw34.auf, JSON.stringify(kw34));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      /* (10) Hunter: Karten links, die Aufnahme in der Karte des Werfers, die Scheibe gross. */
+      await starte('hunter', 3);
+      const h34 = await page.evaluate(() => { const s = document.getElementById('screen-hunter'), b = document.getElementById('hu-scheibe').getBoundingClientRect(), l = document.getElementById('hu-liste').getBoundingClientRect();
+        return { z34: s.classList.contains('hu-z34'), felder: s.querySelectorAll('#hu-liste .hu-chip.aktiv .hu-chip-auf .hu-k').length, reihen: s.querySelectorAll('.hu-chip-auf').length, alt: getComputedStyle(document.getElementById('hu-visit')).display, scheibe: Math.round(b.width), links: l.right <= b.left + 1 }; });
+      check('Hunter zu dritt: links die Karten, die drei Felder der Aufnahme nur in der Karte des Werfers, die Scheibe mindestens 1000 px breit', h34.z34 && h34.felder === 3 && h34.reihen === 1 && h34.alt === 'none' && h34.scheibe >= 1000 && h34.links, JSON.stringify(h34));
+      check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      await page.evaluate(() => { const D = window.__dart; D.state().game = null; D.setScreen('setup'); });
+      await page.setViewportSize({ width: 1280, height: 800 }); await warte(300);
+      check('zurück auf 1280 x 800: die 34-Zoll-Regeln sind aus', !(await page.evaluate(() => document.body.classList.contains('z34'))));
       await page.evaluate((p) => { const S = window.__dart.state(); S.game = null; S.profiles = p; window.__dart.save(); }, profVorher);
     }
     await page.evaluate((a) => { const D = window.__dart, S = D.state(); S.game = a.game; S.mode = a.mode; S.lineup = a.lineup; D.ui().overlay = null; D.setScreen(a.screen); }, vorherSpiel);
