@@ -135,12 +135,14 @@
 @keyframes ef-rollen { to{transform:rotate(360deg)} }
 
 /* ---- 3: eine Tomate vom Publikum ---- */
-.feier.e3 { --nacht: 26,4,4; --d: 2.4s; }
+.feier.e3 { --nacht: 26,4,4; --d: 2.9s; --fl: .78s; }
 .feier .tomate { position: absolute; left: var(--x); top: var(--y); width: min(74vh, 88vw); height: min(74vh, 88vw); margin: calc(min(74vh,88vw) * -.5) 0 0 calc(min(74vh,88vw) * -.5); }
 .feier .tomate i, .feier .tomate b { position: absolute; inset: 0; background: center/contain no-repeat; }
-.feier .tomate i { inset: 22%; background-image: url('../icons/effekt-tomate.webp'); animation: ef-flug .3s cubic-bezier(.5,0,.9,.6) var(--v) both; }
-@keyframes ef-flug { 0%{transform:translate(var(--vx),70vh) scale(.12) rotate(-300deg);opacity:0} 10%{opacity:1} 99%{transform:scale(1.25);opacity:1} 100%{transform:scale(1.25);opacity:0} }
-.feier .tomate b { background-image: url('../icons/effekt-klatscher.webp'); filter: drop-shadow(0 .6vh .8vh rgba(60,0,0,.6)); animation: ef-platsch .16s cubic-bezier(.1,.9,.3,1) calc(var(--v) + .3s) both, ef-rutschen 1.5s cubic-bezier(.6,0,.9,.6) calc(var(--v) + .55s) forwards; }
+.feier .tomate i { inset: 22%; background-image: url('../icons/effekt-tomate.webp'); animation: ef-flug var(--fl) linear var(--v) both; }
+/* Die Tomate kommt von hinten aus dem Publikum: erst ein kleiner Punkt, der im Bogen
+   steigt, dann rast sie auf die Scheibe zu und wird im letzten Drittel riesig. */
+@keyframes ef-flug { 0%{transform:translate(var(--vx),34vh) scale(.03) rotate(-560deg);opacity:1} 35%{transform:translate(calc(var(--vx) * .58),2vh) scale(.09) rotate(-360deg)} 65%{transform:translate(calc(var(--vx) * .24),-7vh) scale(.24) rotate(-190deg)} 86%{transform:translate(calc(var(--vx) * .06),-3vh) scale(.62) rotate(-70deg)} 99%{transform:scale(1.55);opacity:1} 100%{transform:scale(1.55);opacity:0} }
+.feier .tomate b { background-image: url('../icons/effekt-klatscher.webp'); filter: drop-shadow(0 .6vh .8vh rgba(60,0,0,.6)); animation: ef-platsch .16s cubic-bezier(.1,.9,.3,1) calc(var(--v) + var(--fl)) both, ef-rutschen 1.5s cubic-bezier(.6,0,.9,.6) calc(var(--v) + var(--fl) + .3s) forwards; }
 @keyframes ef-platsch { 0%{transform:rotate(var(--k)) scale(.35);opacity:0} 15%{opacity:1} 60%{transform:rotate(var(--k)) scale(1.18)} 100%{transform:rotate(var(--k)) scale(1);opacity:1} }
 @keyframes ef-rutschen { 0%{transform:rotate(var(--k));opacity:1} 70%{opacity:1} 100%{transform:translateY(26vh) rotate(var(--k)) scale(.95,1.12);opacity:0} }
 

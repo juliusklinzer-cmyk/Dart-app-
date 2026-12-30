@@ -1426,7 +1426,7 @@ Vollbild, in jedem Eingabemodus. Grundsatz: groß nur, was selten fällt.
 
 | Aufnahme | Effekt |
 |---|---|
-| 3 | eine Tomate und Buhrufe |
+| 3 | eine Tomate fliegt aus dem Publikum heran, wird groß und zerplatzt; dazu Buhrufe |
 | 26 | ein Heuballen weht unten durch, sonst nichts |
 | 60 | der Löwe pulsiert, Stadionlärm, blau-weißes Konfetti vom Bildschirmrand (im Kaiwen auch) |
 | 67 | zwei Hände außen, „Six Seven“, ohne Ton |
