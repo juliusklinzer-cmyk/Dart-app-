@@ -4381,7 +4381,9 @@ body.fix-spiel #screen-finisher.active { flex: 1 1 auto; height: auto; min-heigh
 @keyframes finVeilOut { from { opacity: 1; } to { opacity: 0; } }
 @keyframes finZahlPing { 0% { box-shadow: 0 0 0 0 rgba(169, 228, 255, 0.9), 0 0 24px var(--schein-weich); } 100% { box-shadow: 0 0 0 18px rgba(169, 228, 255, 0), 0 0 24px var(--schein-weich); } }
 @media (prefers-reduced-motion: reduce) {
-  #screen-finisher .fin-roller.an { display: none; }
+  #screen-finisher .fin-roller.an:not(.sieg) { display: none; }
+  #screen-finisher .fin-roller * { animation: none !important; }
+  #screen-finisher .fin-sieg-funken { display: none; }
   #screen-finisher .fin-zahl.ping { animation: none; }
 }
 
@@ -13550,44 +13552,103 @@ body.z34 #screen-finisher.fn2.fn3.active #fin-board .pfelder.fn3-felder .fk-auf:
 body.z34 #screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-pad-darts { position: relative; }
 body.z34 #screen-kaiwen.kw2.kw4.kw2-ultra.active:not(.fern) #kw-pad-darts button.lz-ad-lage { position: absolute; top: 0; left: 0; z-index: 2; }
 body.z34 #screen-kaiwen.kw2.active:not(.fern) #kw-ziel .kw3-weg.stellen .kw3-wz { border-style: solid; }
-/* --- Hunter: links die Karten (Ziel gross, beim Werfer die Aufnahme), rechts die Scheibe, die Tasten als Zeile darunter --- */
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-body { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(10px, 1.4vh, 24px) clamp(24px, 2vw, 72px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-kopf { grid-column: 1 / -1; grid-row: 1; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-mitte { grid-column: 2; grid-row: 2 / span 2; max-height: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste { grid-column: 1; grid-row: 2; justify-content: stretch; gap: clamp(8px, 1.2vh, 20px); min-height: 0; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(2px, 0.6vh, 10px); padding: clamp(8px, 1.4vh, 24px) clamp(16px, 1.2vw, 44px); border-radius: clamp(18px, 2.6vh, 36px); box-shadow: inset 0 0 0 1.5px var(--t-linie); overflow: hidden; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip.aktiv { flex: 2.1 1 0; box-shadow: var(--t-schein, var(--t-karte)); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip-kopf { display: flex; align-items: center; gap: clamp(8px, 0.8vw, 24px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip-name { flex: 1 1 auto; min-width: 0; font-size: clamp(28px, 5.4vh, 84px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip-ziel { flex: none; grid-column: auto; font-size: clamp(56px, 11vh, 170px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip.aktiv .hu-chip-ziel { font-size: clamp(64px, 12.5vh, 190px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active.solo #hu-liste .hu-chip.aktiv .hu-chip-ziel { font-size: clamp(96px, 30vh, 460px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active.solo #hu-liste .hu-chip-name { font-size: clamp(36px, 8vh, 120px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active.solo .hu-chip-auf { flex-basis: clamp(80px, 15vh, 230px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip-meta { flex: none; font-size: clamp(13px, 1.9vh, 28px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste .hu-chip-kopf { flex: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-chip-name { font-size: clamp(22px, 3.6vh, 54px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-chip-ziel { font-size: clamp(36px, 6vh, 90px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-chip.aktiv .hu-chip-ziel { font-size: clamp(44px, 8vh, 120px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-chip:not(.aktiv) .hu-chip-meta { display: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-chip-auf { flex: 0 0 clamp(64px, 11vh, 170px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 0.5vw, 18px); margin-top: clamp(2px, 0.6vh, 10px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-chip-auf { flex-basis: clamp(56px, 8vh, 120px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border-radius: clamp(12px, 1.8vh, 26px); background: var(--t-bg); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(26px, 5.6vh, 86px); line-height: 1; color: var(--t-text); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-liste.viele .hu-k b { font-size: clamp(22px, 4vh, 60px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k small { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, 1.3vh, 19px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-leise); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k.leer b, #screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k.dran b { color: var(--t-leise); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-k.dran { box-shadow: inset 0 0 0 2px var(--t-text); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-rechts { grid-column: 1; grid-row: 3; flex-direction: row; align-items: stretch; gap: clamp(8px, 0.6vw, 20px); padding: 0; border-radius: 0; background: none; box-shadow: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-rechts .hu-top { order: 0; flex: none; display: flex; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-visit { display: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-pad { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: stretch; gap: clamp(8px, 0.6vw, 20px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-pad .hu-keys { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; gap: clamp(8px, 0.6vw, 20px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-key { flex: 1 1 0; min-width: 0; min-height: clamp(52px, 6vh, 92px); height: auto; padding: 4px 10px; grid-column: auto; grid-row: auto; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-key.zurueck { flex: 0 0 clamp(56px, 6vh, 92px); }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-key .z { font-size: clamp(22px, 3.2vh, 48px); line-height: 1; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active .hu-key .sub { display: none; }
-#screen-hunter.hu2.hu2-ultra.hu-z34.active #hu-pad .ad-fuss { flex: none; display: flex; align-items: center; margin: 0; }
+/* --- Hunter mit Autodarts (Julius 01.01.): keine Tasten, die Scheibe gross in der Mitte,
+   die Spieler links und rechts; hochkant oben die Scheibe, darunter die Spieler --- */
+#screen-hunter.hu2.hu-ad.active .hu-rechts { display: none; }
+#screen-hunter.hu2.hu-ad.active .hu-body { display: flex; flex-direction: column; min-height: 0; }
+#screen-hunter.hu2.hu-ad.active .hu-ad-lage:empty { display: none; }
+#screen-hunter.hu2.hu-ad.active .hu-links:has(#hu-liste) {
+  --hu-b: min(56vw, calc((100vh - 96px) / var(--t-zoom, 1)));
+  flex: 1 1 auto; min-height: 0; display: grid; gap: clamp(8px, 1.4vh, 16px) clamp(10px, 1.4vw, 32px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--hu-b)) minmax(0, 1fr); grid-template-rows: auto repeat(var(--reihen, 1), minmax(0, 1fr));
+}
+#screen-hunter.hu2.hu-ad.active .hu-kopf { grid-column: 1 / -1; grid-row: 1; }
+#screen-hunter.hu2.hu-ad.active .hu-links:has(#hu-liste) .hu-mitte { grid-column: 2; grid-row: 2 / -1; height: auto; max-height: none; min-height: 0; }
+#screen-hunter.hu2.hu-ad.active #hu-liste { display: contents; }
+/* In der Mitte bleibt der Text im Kreis: wen man jagt, in zwei Zeilen. */
+#screen-hunter.hu2.hu-ad.active .hu-ziel-zahl { font-size: 13cqw; line-height: 1; }
+#screen-hunter.hu2.hu-ad.active .hu-ziel .kt, #screen-hunter.hu2.hu-ad.active .hu-ziel-sub { font-size: max(10px, 2.5cqw); }
+#screen-hunter.hu2.hu-ad.active .hu-ziel-sub { max-width: 23cqw; white-space: normal; line-height: 1.15; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(odd) { grid-column: 1; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(even) { grid-column: 3; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(-n+2) { grid-row: 2; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(n+3):nth-child(-n+4) { grid-row: 3; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(n+5) { grid-row: 4; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip { container-type: size; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2cqh; padding: clamp(6px, 1.4vh, 20px) clamp(8px, 1vw, 22px); background: var(--t-fl); }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:not(.aktiv) { opacity: 0.72; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip.raus { opacity: 0.35; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip.aktiv { box-shadow: var(--t-schein, var(--t-karte)); }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-kopf { flex: 0 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2cqh 8px; min-height: 0; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-name { font-size: clamp(15px, min(14cqh, 15cqw), 76px); line-height: 1.1; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-ziel { grid-column: 1 / -1; justify-self: center; font-size: clamp(30px, min(40cqh, 48cqw), 300px); line-height: 1; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-meta { display: block; flex: none; font-size: clamp(11px, min(6.5cqh, 7cqw), 32px); white-space: normal; overflow: visible; text-align: center; }
+#screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-auf { flex: 0 0 auto; height: clamp(44px, 18cqh, 130px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 2cqw, 14px); }
+#screen-hunter.hu2.hu-ad.active .hu-k { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; margin: 0; padding: 2px; border: 0; border-radius: clamp(10px, 1.4vh, 20px); background: var(--t-bg); font: inherit; color: var(--t-text); box-shadow: none; }
+#screen-hunter.hu2.hu-ad.active button.hu-k { cursor: pointer; }
+#screen-hunter.hu2.hu-ad.active .hu-k b { font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(18px, min(9cqh, 11cqw), 64px); line-height: 1; color: var(--t-text); }
+#screen-hunter.hu2.hu-ad.active .hu-k small { font-family: var(--font-cond); font-weight: 700; font-size: clamp(10px, min(3cqh, 3.6cqw), 16px); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: var(--t-leise); }
+#screen-hunter.hu2.hu-ad.active .hu-k.leer b, #screen-hunter.hu2.hu-ad.active .hu-k.dran b { color: var(--t-leise); }
+#screen-hunter.hu2.hu-ad.active .hu-k.dran { box-shadow: inset 0 0 0 2px var(--t-text); }
+@media (orientation: portrait) {
+  body.fix-spiel #screen-hunter.hu2.hu-ad.active { height: auto; min-height: 0; overflow: hidden; }
+  #screen-hunter.hu2.hu-ad.active .hu-links:has(#hu-liste) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 2.4fr) repeat(var(--reihen, 1), minmax(0, 1fr)); }
+  #screen-hunter.hu2.hu-ad.active .hu-links:has(#hu-liste) .hu-mitte { grid-column: 1 / -1; grid-row: 2; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(even) { grid-column: 2; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(-n+2) { grid-row: 3; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(n+3):nth-child(-n+4) { grid-row: 4; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:nth-child(n+5) { grid-row: 5; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip:only-child { grid-column: 1 / -1; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-kopf { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-name { font-size: clamp(14px, min(20cqh, 9cqw), 40px); }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-ziel { grid-column: auto; font-size: clamp(24px, min(36cqh, 22cqw), 120px); }
+  #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-auf { height: clamp(40px, 34cqh, 90px); }
+  #screen-hunter.hu2.hu-ad.active .hu-k b { font-size: clamp(16px, min(15cqh, 9cqw), 44px); }
+  #screen-hunter.hu2.hu-ad.active .hu-k small { display: none; }
+}
+/* Zu niedrige Karten (Handy, sechs Spieler): Name, Ziel und Darts gehen vor. */
+@container (max-height: 190px) { #screen-hunter.hu2.hu-ad.active #hu-liste .hu-chip-meta { display: none; } }
+
+/* ================= Bust: die Karte leuchtet kurz rot, darauf das Feld "Bust" (Julius 01.01.) ================= */
+.bust-an { position: relative; }
+.bust-an::after, .g-spieler.g-bustet::after {
+  content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 clamp(4px, 0.6vmin, 8px) #e5484d, inset 0 0 70px rgba(229, 72, 77, 0.6);
+  animation: bustRahmen 1.7s ease-out var(--bust-verz, 0ms) both;
+}
+.g-spieler.g-bustet { position: relative; }
+.bust-feld { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; animation: bustFeldWeg 1.7s linear var(--bust-verz, 0ms) both; }
+.bust-feld b {
+  padding: 0.14em 0.5em 0.1em; border-radius: 0.2em; background: #d6323a; color: #fff; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(40px, 11vmin, 150px); line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase;
+  animation: bustFeldRein 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) var(--bust-verz, 0ms) both;
+}
+@keyframes bustRahmen { 0% { opacity: 0; } 8%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bustFeldRein { from { transform: scale(1.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bustFeldWeg { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bust-feld b { animation: none; } }
+
+/* ================= Finisher: Sieger der Runde, bevor neu gewuerfelt wird (Julius 01.01.) ================= */
+#screen-finisher .fin-sieg { display: none; }
+#screen-finisher .fin-roller.sieg .fin-roller-wrap { display: none; }
+#screen-finisher .fin-roller.sieg { background: rgba(7, 5, 6, 0.8); animation: finSiegAn 0.2s ease-out both; }
+#screen-finisher .fin-roller.sieg .fin-sieg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2vmin; max-width: 92%; text-align: center; color: #fff; }
+#screen-finisher .fin-sieg small { font-family: var(--font-cond); font-weight: 700; font-size: clamp(15px, 3.4vmin, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: #5be3a0; }
+#screen-finisher .fin-sieg b { max-width: 100%; font-family: 'Anton', var(--font-cond); font-weight: 400; font-size: clamp(44px, min(17vmin, 11vw), 240px); line-height: 1.08; text-transform: uppercase; overflow-wrap: anywhere; animation: finSiegPop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+#screen-finisher .fin-sieg > span { font-family: 'Anton', var(--font-cond); font-size: clamp(22px, 6vmin, 76px); line-height: 1.1; color: #ffc14d; animation: finSiegPop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.18s both; }
+#screen-finisher .fin-sieg-punkte { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.6vmin, 20px); margin-top: 1vmin; }
+#screen-finisher .fin-sieg-punkte i { width: clamp(16px, 3.4vmin, 42px); height: clamp(16px, 3.4vmin, 42px); border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+#screen-finisher .fin-sieg-punkte i.an { background: #46aad7; }
+#screen-finisher .fin-sieg-punkte i.neu { background: #5be3a0; box-shadow: 0 0 24px rgba(91, 227, 160, 0.8); animation: finSiegPunkt 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.6s both; }
+#screen-finisher .fin-sieg-funken { position: absolute; left: 50%; top: 45%; width: 0; height: 0; }
+#screen-finisher .fin-sieg-funken i { position: absolute; width: clamp(8px, 1.6vmin, 20px); height: clamp(8px, 1.6vmin, 20px); margin: -0.8vmin; border-radius: 50%; background: #5be3a0; opacity: 0; animation: finSiegFunke 1.3s cubic-bezier(0.1, 0.7, 0.3, 1) 0.1s both; }
+#screen-finisher .fin-sieg-funken i:nth-child(3n) { background: #ffc14d; }
+#screen-finisher .fin-sieg-funken i:nth-child(3n+1) { background: #46aad7; }
+@keyframes finSiegAn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes finSiegPop { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes finSiegPunkt { from { transform: scale(3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes finSiegFunke { 0% { transform: rotate(var(--w)) translateX(6vmin); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(var(--w)) translateX(calc(var(--r) * 1.5)) scale(0.3); opacity: 0; } }
+/* Solange gefeiert und gewuerfelt wird, verraet auch die Ansicht mit Tasten die neue Zahl nicht. */
+#screen-finisher.fn2.fin-rollt.active .rest, #screen-finisher.fn2.fin-rollt.active .pfelder, #screen-finisher.fn2.fin-rollt.active .fn2-pad-kopf > span, #screen-finisher.fn2.fin-rollt.active #fin-zahl, #screen-finisher.fn2.fin-rollt.active #ff-zahl { opacity: 0; }
 /* --- Round the World ab drei: die Aufnahme steht unter der Zahl, ueber die ganze Karte --- */
 body.z34 #screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "name ziel" "pfeile pfeile"; row-gap: 3cqh; }
 body.z34 #screen-rtw.rw2.rw3.active .rw3-viele .rw3-karte.act .rw3-ziel { font-size: min(52cqh, 30cqw); }

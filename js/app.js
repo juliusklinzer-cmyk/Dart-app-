@@ -2765,6 +2765,12 @@
      falsch erkannten Dart korrigieren. Gebucht wird beim Ziehen, mit
      "Weiter" oder spaetestens mit dem ersten Dart der naechsten Aufnahme.
      '' = nichts steht, 'voll' = drei Darts, 'bust' = ueberworfen. */
+  /* Fuer die Anzeige: drei Fehlwuerfe (0 0 0) stehen wie ein Bust da, so wie
+     in den Listen (wieBust). Gebucht wird weiter nach x01Gehalten. */
+  function x01GehaltenBild() {
+    var art = x01Gehalten();
+    return art === 'voll' && !sum(UI.darts, function (d) { return d.v; }) ? 'bust' : art;
+  }
   function x01Gehalten() {
     if (!UI.darts.length || S.screen !== 'game' || !autodartsAn()) return '';
     var m = currentMatch();
@@ -3256,7 +3262,7 @@
         });
         if (h.winner && map[h.winner] && h.players.length > 1) map[h.winner].finWins++;   // allein gibt es keinen Sieg
       } else if (kind === 'hunter') {
-        var huSt = hunterState({ players: h.players, throws: h.throws || [], variante: h.variante, handicap: h.handicap, startPos: h.startPos, leben: h.leben });
+        var huSt = hunterState({ players: h.players, throws: h.throws || [], variante: h.variante, handicap: h.handicap, startPos: h.startPos, leben: h.leben, einstieg: h.einstieg });
         var huKey = hunterSchluessel({ players: h.players, variante: h.variante, handicap: h.handicap });
         h.players.forEach(function (id) {
           var s = map[id];
@@ -3712,6 +3718,21 @@
     save(); render();
   }
 
+  /* Bust mit Autodarts und von Hand (Julius 01.01.): die Karte des Werfers
+     leuchtet kurz rot, darauf das Feld "Bust". Die Aufnahme ist da schon
+     gebucht - nur Anzeige, sie haelt keinen Dart auf. Jede Eingabe zeichnet
+     neu, darum laeuft die Animation ueber die negative Verzoegerung weiter. */
+  var BUST_ZEIG_MS = 1700;
+  function bustZeigen(g, pid) {
+    var z = UI.bustZeig = { id: g.id, pid: pid, seit: Date.now() };
+    setTimeout(function () { if (UI.bustZeig === z) { UI.bustZeig = null; if (S.game === g) render(); } }, BUST_ZEIG_MS);
+  }
+  function bustKarte(g, pid) {
+    var z = UI.bustZeig, alter = z ? Date.now() - z.seit : -1;
+    if (!z || z.id !== g.id || z.pid !== pid || alter < 0 || alter >= BUST_ZEIG_MS) return { kl: '', stil: '', feld: '' };
+    return { kl: ' bust-an', stil: '--bust-verz:-' + alter + 'ms', feld: '<span class="bust-feld" role="status"><b>Bust</b></span>' };
+  }
+
   /* ================= Finisher =================
    *
    * Alle starten auf derselben Zahl zwischen 6 und 120 und spielen sie ganz
@@ -3910,7 +3931,8 @@
          Einstellungen: ein Umschalten mitten im Abend darf keinen schon
          geworfenen Dart anders bewerten. */
       S.game.variante = HUNTER_VARIANTEN[S.settings.hunterVariante] || 'normal';
-      /* Leben: so oft darf einer gefangen werden; wer noch eins hat, steigt gegenueber wieder ein. */
+      /* Leben: so oft darf einer gefangen werden; wer noch eins hat, steigt hinter dem Jaeger wieder ein. */
+      S.game.einstieg = 'hinter';
       S.game.leben = [3, 5].indexOf(Number(S.settings.hunterLeben)) >= 0 ? Number(S.settings.hunterLeben) : 1;
       if (S.game.variante === 'handicap') {
         S.game.handicap = {};
@@ -4041,6 +4063,7 @@
         if (g.handicap) eintrag.handicap = g.handicap;
         if (g.startPos) eintrag.startPos = g.startPos;
         if (g.leben > 1) eintrag.leben = g.leben;
+        if (g.einstieg) eintrag.einstieg = g.einstieg;
         if (g.bestNeu) eintrag.bestNeu = g.bestNeu;
       }
     }
@@ -10969,7 +10992,7 @@
       } else if (kind === 'finisher') {
         erg = ausgang + plural((h.rounds || []).filter(function (r) { return r.sieger === pid; }).length, 'Runde', 'Runden');
       } else if (kind === 'hunter') {
-        var hs = hunterState({ players: h.players, throws: h.throws || [], variante: h.variante, handicap: h.handicap, startPos: h.startPos, leben: h.leben });
+        var hs = hunterState({ players: h.players, throws: h.throws || [], variante: h.variante, handicap: h.handicap, startPos: h.startPos, leben: h.leben, einstieg: h.einstieg });
         erg = ausgang + plural(hs.faenge[pid] || 0, 'Fang', 'Fänge');
       } else {
         var cs = cricketState({ players: h.players, throws: h.throws, scoring: h.scoring });
@@ -15707,12 +15730,12 @@
          oeffnet die Eingabe von Hand mit diesem Pfeil als Ziel (lz-pf-korr),
          dort ist das gewaehlte Ziel hell umrandet. */
       if (d && korr) {
-        var dl = d.n === 0 ? 'Miss' : esc(dartLabel(d)), istZiel = korr.ziel === i + 1;
+        var dl = d.n === 0 ? '0' : esc(dartLabel(d)), istZiel = korr.ziel === i + 1;
         h += '<button type="button" class="lz-pf geworfen' + (istZiel ? ' ziel' : '') + '" data-action="lz-pf-korr" data-nr="' + (i + 1) + '" aria-pressed="' + istZiel + '" aria-label="Pfeil ' + (i + 1) + ', ' + dl + ', korrigieren">' +
           '<b>' + dl + '</b><span>' + (istZiel ? 'ersetzen' : 'Pfeil ' + (i + 1)) + '</span></button>';
         continue;
       }
-      if (d) { h += '<div class="lz-pf geworfen"><b>' + (d.n === 0 ? 'Miss' : esc(dartLabel(d))) + '</b><span>Pfeil ' + (i + 1) + '</span></div>'; continue; }
+      if (d) { h += '<div class="lz-pf geworfen"><b>' + (d.n === 0 ? '0' : esc(dartLabel(d))) + '</b><span>Pfeil ' + (i + 1) + '</span></div>'; continue; }
       var v = route ? route[i - UI.darts.length] : null;
       if (v) {
         var z = labelDart(v);
@@ -15882,21 +15905,23 @@
     var h = '';
     for (var k = 0; k < 3; k++) {
       var d = lv && lv.k ? lv.k[k] : null;
-      h += '<div class="lz-pf ' + (d ? 'alt' : 'leer') + '"><b>' + (d ? (d.n === 0 ? 'Miss' : esc(dartLabel(d))) : '–') + '</b><span>Pfeil ' + (k + 1) + '</span></div>';
+      h += '<div class="lz-pf ' + (d ? 'alt' : 'leer') + '"><b>' + (d ? (d.n === 0 ? '0' : esc(dartLabel(d))) : '–') + '</b><span>Pfeil ' + (k + 1) + '</span></div>';
     }
     return '<div class="lz-k-wurf wartet"><div class="lz-k-zeile">' + (aufHtml || '') + '</div><div class="lz-pfeile lz-k-pfeile" aria-hidden="true">' + h + '</div></div>';
+  }
+  /* Wie lange der Bust schon steht (ms), -1 = keiner. */
+  function adkBustSeit(gehalten) {
+    if (gehalten !== 'bust') { UI.adkBust = null; return -1; }
+    var bs = aufnahmeSchluessel();
+    if (!UI.adkBust || UI.adkBust.schl !== bs) UI.adkBust = { schl: bs, seit: Date.now() };
+    return Date.now() - UI.adkBust.seit;
   }
   function lzKartenWurfHtml(route, gehalten, summe, aufHtml, stell) {
     /* Bust kommt mit einem kurzen Effekt (Julius 27.12.). Jede Eingabe
        zeichnet neu: die Animation laeuft ueber die negative Verzoegerung
        weiter und beginnt nur beim Bust selbst. */
-    var frisch = '';
-    if (gehalten === 'bust') {
-      var bs = aufnahmeSchluessel();
-      if (!UI.adkBust || UI.adkBust.schl !== bs) UI.adkBust = { schl: bs, seit: Date.now() };
-      var seitBust = Date.now() - UI.adkBust.seit;
-      if (seitBust >= 0 && seitBust < ADK_BUST_MS) frisch = ' frisch';
-    } else UI.adkBust = null;
+    var seitBust = adkBustSeit(gehalten);
+    var frisch = seitBust >= 0 && seitBust < ADK_BUST_MS ? ' frisch' : '';
     /* Zweite Runde (Julius 27.12.): kein Wort "Aufnahme" mehr - in der Zeile
        ueber den Kacheln stehen die letzten Aufnahmen, die laufende vorn
        gross. Steht die Aufnahme bis zum Ziehen, kommt rechts "Pfeile
@@ -16338,7 +16363,7 @@
 
     /* Autodarts: steht die Aufnahme bis zum Ziehen (x01Gehalten), zeigt
        ein Bust schon den Rest von vorher - genau so wird er gebucht. */
-    var gehaltenArt = x01Gehalten();
+    var gehaltenArt = x01GehaltenBild();
     var aufnahmeSumme = sum(UI.darts, function (d) { return d.v; });
     var pendingSum = gehaltenArt === 'bust' ? 0 : aufnahmeSumme;
     var restActive = remainingIn(leg, active) - pendingSum;
@@ -16495,7 +16520,7 @@
           var traf = soll && d.n === soll.n && d.m === soll.m;
           if (!traf) kPlanGilt = false;
           kacheln[ki] = '<span class="fk ' + (traf ? 'gut' : 'anders') + '">' +
-            (d.n === 0 ? '–' : dartLabel(d)) + '</span>';
+            (d.n === 0 ? '0' : dartLabel(d)) + '</span>';
           kRest -= d.v;
         });
         /* Was noch zu werfen ist: der Rest des Plans, solange er gilt. */
@@ -16703,7 +16728,7 @@
         if (m.done) return '';
         if (anzeige === 'darts' || (fern && UI.darts.length)) {
           if (!istAktiv) return '';
-          var geworfen = UI.darts.map(function (d) { return '<span class="lz-geworfen">' + (d.n === 0 ? 'Miss' : esc(dartLabel(d))) + '</span>'; }).join('');
+          var geworfen = UI.darts.map(function (d) { return '<span class="lz-geworfen">' + (d.n === 0 ? '0' : esc(dartLabel(d))) + '</span>'; }).join('');
           var rw = !fern && routeLz && UI.darts.length < 3 ? routeLz.slice(0, 3 - UI.darts.length) : [];
           var stellt = !fern && !rw.length && stellLz ? stellLz.darts.slice(0, 3 - UI.darts.length) : [];
           var chips = rw.map(function (d) {
@@ -17227,7 +17252,7 @@
     var lage = window.DartAutodarts && window.DartAutodarts.lage ? window.DartAutodarts.lage() : { farbe: '', text: '' };
     var lageFarbe = lage.farbe === 'gruen' ? c.blau : lage.farbe === 'gelb' ? c.gelb : c.rot;
     var lageText = lage.farbe === 'gruen' ? 'Autodarts bereit' : lage.text;
-    var gehalten = x01Gehalten();
+    var gehalten = x01GehaltenBild();
     var z34 = zoll34();
     var spieler = function (pid) {
       var dran = pid === active && !m.done;
@@ -17253,7 +17278,7 @@
         if (darts[i]) kacheln.push('<button type="button" class="g-k g-korr" data-action="gross-korr" aria-label="Pfeil ' + (i + 1) + ' ' + esc(dartLabel(darts[i])) + ' korrigieren">' + kz(esc(dartLabel(darts[i])), 'Pfeil ' + (i + 1)) + '</button>');
         else if (weg && weg[i - darts.length]) kacheln.push('<span class="g-k g-weg' + jetztK + '">' + kz(esc(weg[i - darts.length]), 'Finish') + '</span>');
         else if (stG && stG.darts[i - darts.length]) kacheln.push('<span class="g-k g-weg g-stell' + jetztK + '">' + kz(esc(Checkout.pretty(stG.darts[i - darts.length])), 'Stellen') + '</span>');
-        else if (altK && altK[i]) kacheln.push('<span class="g-k g-alt">' + kz(altK[i].n === 0 ? 'Miss' : esc(dartLabel(altK[i])), 'Pfeil ' + (i + 1)) + '</span>');
+        else if (altK && altK[i]) kacheln.push('<span class="g-k g-alt">' + kz(altK[i].n === 0 ? '0' : esc(dartLabel(altK[i])), 'Pfeil ' + (i + 1)) + '</span>');
         else kacheln.push('<span class="g-k' + (dran ? '' : ' g-leer') + jetztK + '">' + (z34 ? kz('–', 'Pfeil ' + (i + 1)) : '') + '</span>');
       }
       /* Julius 07.12.: die drei Kaesten (Weg bzw. Pfeile) mittig; die
@@ -17270,7 +17295,8 @@
       var unter = dran && gehalten ? 'Pfeile ziehen' + (solo ? ' · Darts im Leg ' + (lw.darts + 3) : '')
         : solo ? 'Dart ' + Math.min(3, darts.length + 1) + ' von 3 · Darts im Leg ' + (lw.darts + darts.length)
         : dran ? 'Am Wurf' + (leg.starter === pid ? ' · warf Leg ' + legNr + ' an' : '') : m.done ? (m.winner === pid ? 'Gewinnt' : '') : 'Wartet';
-      return '<section class="g-spieler' + (dran || solo ? ' g-dran' : '') + '" aria-label="' + esc(ligaName(pid)) + '">' +
+      var gBust = dran ? adkBustSeit(gehalten) : -1;
+      return '<section class="g-spieler' + (dran || solo ? ' g-dran' : '') + (gBust >= 0 ? ' g-bustet" style="--bust-verz:-' + gBust + 'ms' : '') + '" aria-label="' + esc(ligaName(pid)) + '">' +
         '<div class="g-oben"><div class="g-wer"><span class="g-name">' + esc(grossName(pid)) + '</span><span class="g-unter">' + esc(unter) + '</span></div>' +
           (solo ? '' : '<div class="g-legs"><span>' + legsWon(m, pid) + '</span><small>LEGS</small></div>') + '</div>' +
         /* 34 Zoll (Julius 28.12.): die Aufnahme sitzt ganz unten, die letzten
@@ -17538,11 +17564,12 @@
       var m = currentMatch(), l = m && !m.done ? activeLeg(m) : null;
       return l ? { id: 'x|' + m.id, nr: m.legs.length * 1000 + l.visits.length } : null;
     }
-    if (['cricket', 'rtw', 'finisher', 'kaiwen'].indexOf(S.screen) < 0 || offeneAufnahme() < 0) return null;
+    if (['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter'].indexOf(S.screen) < 0 || offeneAufnahme() < 0) return null;
     var nr = 0;
     if (S.screen === 'cricket') nr = Math.floor(g.throws.length / 3);
     if (S.screen === 'rtw') nr = g.throws.length - rtwState(g).inVisit;
     if (S.screen === 'finisher') nr = g.rounds.length * 100000 + finisherRunde(g).throws.length - finisherState(g).inVisit;
+    if (S.screen === 'hunter') nr = g.throws.length - hunterState(g).inVisit;
     if (S.screen === 'kaiwen') nr = g.versuche.length * 10 + kaiwenVersuch(g).visits.length;
     return { id: S.screen + '|' + (g.id || g.at0 || ''), nr: nr };
   }
@@ -17737,7 +17764,7 @@
     var slot = function (k, mitPfeil) {
       var d = aufDarts[k], leer = !d, alt = grenzeAuf && !!d;
       var dran = !g.done && !leer ? false : !g.done && (grenzeAuf ? k === 0 : k === visit.length);
-      var txt = d ? (d.n === 0 ? '–' : d.n === 25 ? (d.m === 2 ? 'Bull×2' : 'Bull') : '<span class="mx">' + (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + '</span>' + d.n) : mitPfeil ? '·' : '';
+      var txt = d ? (d.n === 0 ? '0' : d.n === 25 ? (d.m === 2 ? 'Bull×2' : 'Bull') : '<span class="mx">' + (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + '</span>' + d.n) : mitPfeil ? '·' : '';
       return '<span class="ck-slot' + (leer ? ' leer' : '') + (alt ? ' alt' : '') + (dran && (leer || grenzeAuf) ? ' dran' : '') + '"><b>' + txt + '</b>' + (mitPfeil ? '<small>Pfeil ' + (k + 1) + '</small>' : '') + '</span>';
     };
     var slots = [0, 1, 2].map(function (k) { return slot(k, false); }).join('');
@@ -18109,7 +18136,7 @@
           '<small>' + (fin ? 'Durch mit Bull' : (akt ? 'Am Wurf' : 'Wartet') + ' · Station ' + Math.min(pos + 1, 21) + ' von 21' + (akt ? ' · Pfeil ' + Math.min(st.inVisit + 1, 3) : '')) + '</small>' +
           (pr.best !== null ? '<i class="ck-pb">PB ' + pr.best + ' Darts</i>' : '') +
           '<div class="rw2u-zahl">' + (fin ? '✓' : t === 25 ? 'Bull' : t) + '</div><div class="rw2u-sub">' + esc(sub) + '</div>' +
-          (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = vis[k]; return '<span class="' + (d ? '' : k === vis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
+          (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = vis[k]; return '<span class="' + (d ? '' : k === vis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '0' : esc(throwLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
           '<div class="rw2u-weg">' + folgeU.map(function (z, k) { return '<span class="' + (k < pos ? 'ok' : k === pos ? 'jetzt' : '') + '">' + z + '</span>'; }).join('') + '<span class="' + (pos >= 21 ? 'ok' : pos === 20 ? 'jetzt' : '') + '">B</span></div>' +
           '<div class="rw2u-werte"><span>Darts <b>' + st.darts[id] + '</b></span><span>Treffer je Runde <b>' + (hpr === null ? '–' : komma(hpr, 2)) + '</b></span><span>Quote <b>' + (quote === null ? '–' : quote + ' %') + '</b></span><span>Hochrechnung <b>' + (hoch === null ? '–' : hoch) + '</b></span></div></div>';
       };
@@ -18119,7 +18146,7 @@
       var rwVis = st.inVisit ? g.throws.slice(-st.inVisit) : [];
       var rwSlots = [0, 1, 2].map(function (k) {
         var d = rwVis[k];
-        return '<span class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+        return '<span class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '0' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
       }).join('');
       $('rtw-pad').innerHTML = '<span class="lz-ad-lage rw2-ad-lage ' + esc(rwLage.farbe || '') + '" role="status"><i aria-hidden="true"></i>' + esc(rwLage.farbe === 'gruen' ? 'Autodarts bereit' : rwLage.text || 'Autodarts') + '</span>' +
         '<div class="rw2-ad-scheibe">' + crScheibe(rwVis.filter(adSichtbar), [target]) + '</div>' +
@@ -18134,7 +18161,7 @@
          Spieler ein Punkt in seiner Farbe auf dem Feld, auf dem er steht. */
       var rwKacheln = [0, 1, 2].map(function (k) {
         var d = rwVis[k];
-        return '<button type="button" class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '" data-action="rw-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + (d ? ': ' + (d.n === 0 ? 'daneben' : esc(throwLabel(d))) : '') + ', von Hand korrigieren"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></button>';
+        return '<button type="button" class="rw2-pfeil' + (d ? '' : k === rwVis.length ? ' dran' : ' leer') + '" data-action="rw-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + (d ? ': ' + (d.n === 0 ? 'daneben' : esc(throwLabel(d))) : '') + ', von Hand korrigieren"><b>' + (d ? (d.n === 0 ? '0' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></button>';
       }).join('');
       var rwSpuren = g.players.map(function (id) { return 'minmax(0, ' + (id === active && n > 2 ? 1.7 : 1) + 'fr)'; }).join(' ');
       $('rtw-board').innerHTML = kopfRw + '<div class="rw3-liste' + (n > 2 ? ' rw3-viele' : '') + (n > 4 ? ' rw3-sehr' : '') + '" style="--n:' + n + ';--rw3-spuren:' + rwSpuren + '">' + g.players.map(function (id) {
@@ -18478,6 +18505,37 @@
      langsamer durch, dann landet die echte, kurz darauf fliegt sie in das
      Zahl-Feld oben rechts. Rein Anzeige - der Stand steht laengst fest. */
   var finWuerfelTimer = [];
+  function finisherWuerfelnAus() {
+    finWuerfelTimer.forEach(clearTimeout); finWuerfelTimer = [];
+    if ($('fin-roller')) $('fin-roller').className = 'fin-roller';
+    UI.finRollt = false;
+    $('screen-finisher').classList.remove('fin-rollt');
+  }
+  /* Erst der Sieger der Runde (Julius 01.01.), dann der Wuerfel: wer sie
+     geholt hat, womit, und sein neuer Punkt leuchtet auf. Kam die Runde mit
+     einem Bust des Nachwerfers zu Ende, steht der zuerst kurz allein da. */
+  var FIN_SIEG_MS = 2600, FIN_SIEG_NACH_BUST_MS = 1200;
+  function finisherRundenSieg(g, nachBust) {
+    var rd = g.rounds[g.rounds.length - 2], box = $('fin-roller'), sieg = $('fin-sieg');
+    var zahl = finisherRunde(g).zahl;
+    if (!rd || !rd.sieger || !box || !sieg) { finisherWuerfeln(zahl); return; }
+    finisherWuerfelnAus();
+    var punkte = finisherState(g).punkte[rd.sieger] || 0, pillen = '', funken = '';
+    for (var i = 0; i < g.ziel; i++) pillen += '<i class="' + (i < punkte ? 'an' : '') + (i === punkte - 1 ? ' neu' : '') + '"></i>';
+    for (i = 0; i < 18; i++) funken += '<i style="--w:' + (i * 20) + 'deg;--r:' + (34 + (i * 7) % 15) + 'vmin"></i>';
+    sieg.innerHTML = '<div class="fin-sieg-funken">' + funken + '</div>' +
+      '<small>' + (g.players.length > 1 ? 'Runde gewonnen' : 'Ausgemacht') + '</small><b>' + esc(pname(rd.sieger)) + '</b>' +
+      '<span>' + rd.zahl + ' in ' + plural(rd.darts, 'Dart', 'Darts') + '</span><div class="fin-sieg-punkte">' + pillen + '</div>';
+    UI.finRollt = true;
+    $('screen-finisher').classList.add('fin-rollt');
+    var ab = nachBust ? FIN_SIEG_NACH_BUST_MS : 0;
+    finWuerfelTimer.push(setTimeout(function () { box.className = 'fin-roller an sieg'; }, ab));
+    finWuerfelTimer.push(setTimeout(function () {
+      finisherWuerfelnAus();
+      finisherWuerfeln(zahl);
+      if (!UI.finRollt && S.screen === 'finisher') render();   // ohne Bewegung: gleich die neue Zahl
+    }, ab + FIN_SIEG_MS));
+  }
   function finisherWuerfeln(zahl) {
     var box = $('fin-roller');
     if (!box || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -18533,8 +18591,19 @@
     $('fin-zahl').textContent = st.zahl;
     /* Neue Runde nach einem Finish: die Zahl rollt aus und fliegt in ihr
        Feld. Nicht beim ersten Zeichnen, nicht nach Zurueck, nicht am Ende. */
-    if (UI.finRunde !== undefined && UI.finSpiel === g.id && g.rounds.length > UI.finRunde && !g.done) finisherWuerfeln(st.zahl);
-    UI.finRunde = g.rounds.length; UI.finSpiel = g.id;
+    var finWeiter = UI.finRunde !== undefined && UI.finSpiel === g.id;
+    var finDarts = g.rounds.reduce(function (a, x) { return a + x.throws.length; }, 0);
+    /* Endete mit dem letzten Dart eine Aufnahme im Bust? (auch vom anderen Geraet) */
+    var finBust = null;
+    if (finWeiter && finDarts > UI.finDarts) {
+      var letzteRd = rd.throws.length ? rd : g.rounds[g.rounds.length - 2];
+      var letzteAuf = letzteRd && (letzteRd !== rd || !st.inVisit) ? finisherAufnahmen(g, letzteRd).slice(-1)[0] : null;
+      if (letzteAuf && letzteAuf.b) { finBust = letzteAuf.p; bustZeigen(g, finBust); }
+    } else if (finWeiter && finDarts < UI.finDarts) UI.bustZeig = null;
+    if (finWeiter && g.rounds.length > UI.finRunde && !g.done) finisherRundenSieg(g, !!finBust);
+    /* Zurueckgenommen, neues Spiel oder schon wieder geworfen: die Feier ist vorbei. */
+    else if (UI.finRollt && (!finWeiter || g.rounds.length < UI.finRunde || rd.throws.length || g.done)) finisherWuerfelnAus();
+    UI.finRunde = g.rounds.length; UI.finSpiel = g.id; UI.finDarts = finDarts;
 
     $('fin-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (n < 2 ? 'hat ausgemacht' : 'hat gewonnen')
@@ -18582,7 +18651,7 @@
         var getroffen = soll && wurf.n === soll.n && wurf.m === soll.m;
         if (!getroffen) fPlanGilt = false;
         kacheln[ki] = '<span class="fk ' + (getroffen ? 'gut' : 'anders') + '">' +
-          (wurf.n === 0 ? '–' : dartLabel(wurf)) + '</span>';
+          (wurf.n === 0 ? '0' : dartLabel(wurf)) + '</span>';
         restLauf -= wurf.n * wurf.m;
       }
       var fPlanRest = fPlanGilt && st.inVisit > 0 && fPlan.darts.length > st.inVisit
@@ -18641,7 +18710,8 @@
         ? '<div class="pfelder" id="fin-hint">' + kacheln.join('') + '</div>'
         : '<div class="pfelder"><span class="fk still"></span><span class="fk still"></span><span class="fk still"></span></div>';
       var pbF = fnKarr[id] && fnKarr[id].finHigh > 0 ? fnKarr[id].finHigh : null;
-      return '<div class="' + klassen.join(' ') + ' fn2-karte">' +
+      var bu = bustKarte(g, id);
+      return '<div class="' + klassen.join(' ') + ' fn2-karte' + bu.kl + '" style="' + bu.stil + '">' + bu.feld +
         '<div class="fn2-name"><b>' + esc(pname(id)) + '</b>' + (pbF ? '<i class="ck-pb">PB ' + pbF + '</i>' : '') + '</div>' +
         '<div class="fn2-punkte"><div class="fin-pillen" role="img" aria-label="' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Finishes">' + pillen + '</div><span><b>' + (st.punkte[id] || 0) + '</b> von ' + g.ziel + ' Punkten</span></div>' +
         '<div class="rest-zeile fn2-zahl"><span class="rest">' + (fertig ? HAKEN : st.rest[id]) + '</span></div>' +
@@ -18668,7 +18738,8 @@
         var weg = fertig || rd.stechen || g.done ? null
           : istAkt ? finishWegImPlan(st.restVorVisit, st.visit.slice(0, st.inVisit), lieblingsDoppel(id, { checkout: true }))
           : Checkout.suggest(st.rest[id], 3, lieblingsDoppel(id, { checkout: true }));
-        return '<div class="pcard' + (fertig ? ' fertig' : istAkt ? ' active' : '') + '">' +
+        var bu = bustKarte(g, id);
+        return '<div class="pcard' + (fertig ? ' fertig' : istAkt ? ' active' : '') + bu.kl + '" style="' + bu.stil + '">' + bu.feld +
           '<div class="pkopf">' + avatarHTML(profile(id), 'sm') +
             '<div class="pblock"><span class="pname">' + esc(pname(id)) + '</span>' +
             '<span class="pmeta">Darts ' + st.darts[id] + ' · Aufnahmen ' + st.aufnahmen[id] + '</span></div>' +
@@ -18728,7 +18799,7 @@
       for (var fpk = 0; fpk < 3; fpk++) {
         var fd = st.visit && st.visit[fpk] && fpk < st.inVisit ? st.visit[fpk] : null;
         if (fd) fnAuf += fd.n * fd.m;
-        fnPfeile += '<span class="fn2-pfeil' + (fd ? '' : fpk === st.inVisit ? ' dran' : ' leer') + '"><b>' + (fd ? (fd.n === 0 ? '–' : esc(dartLabel(fd))) : '·') + '</b><small>Pfeil ' + (fpk + 1) + '</small></span>';
+        fnPfeile += '<span class="fn2-pfeil' + (fd ? '' : fpk === st.inVisit ? ' dran' : ' leer') + '"><b>' + (fd ? (fd.n === 0 ? '0' : esc(dartLabel(fd))) : '·') + '</b><small>Pfeil ' + (fpk + 1) + '</small></span>';
       }
       var fnKopfPad = '<div class="fn2-pad-kopf"><span aria-live="polite">Zahl ' + st.zahl + (st.fertig[aktiv] ? '' : ' · noch ' + st.rest[aktiv]) + '</span><b>Aufnahme <i>' + fnAuf + '</i></b></div>' +
         '<div class="fn2-pfeile">' + fnPfeile + '</div>';
@@ -18746,7 +18817,7 @@
           '<div class="rw2-ad-scheibe">' + crScheibe(fnVis.filter(adSichtbar), fnZiel ? [fnZiel.n] : GROSS_ZAHLEN.concat([25])) + '</div>' +
           '<div class="rw2-pfeile">' + [0, 1, 2].map(function (k) {
             var d = fnVis[k];
-            return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+            return '<span class="rw2-pfeil' + (d ? '' : k === fnVis.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '0' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
           }).join('') + '</div>' +
           '<div class="rw2-ad-fuss">' + adResetKnopf() + '<button type="button" class="rw2-ad-korr" data-action="fn-ad-korrigieren">Aufnahme korrigieren</button></div>';
       }
@@ -18784,7 +18855,8 @@
             var fertig = st.fertig[id], istAkt = id === aktiv;
             var pillen = '';
             for (var fp = 0; fp < g.ziel; fp++) pillen += '<span class="fin-pille' + (fp < (st.punkte[id] || 0) ? ' an' : '') + '"></span>';
-            return '<div class="pcard fn3-karte' + (fertig ? ' fertig' : istAkt ? ' active' : '') + '">' +
+            var bu = bustKarte(g, id);
+            return '<div class="pcard fn3-karte' + (fertig ? ' fertig' : istAkt ? ' active' : '') + bu.kl + '" style="' + bu.stil + '">' + bu.feld +
               '<div class="fn3-name"><b>' + esc(pname(id)) + '</b><div class="fin-pillen" role="img" aria-label="' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Finishes">' + pillen + '</div></div>' +
               '<div class="rest-zeile fn3-zahl"><span class="rest">' + (fertig ? HAKEN : st.rest[id]) + '</span></div>' +
               (istAkt && !fertig ? '<div class="pfelder fn3-felder' + fnAufKl + '" id="fin-hint">' + fnKach.join('') + '</div>' : '') + '</div>';
@@ -18803,7 +18875,7 @@
             '<small>' + (fertigF ? 'Durch' : akt ? 'Am Wurf · Pfeil ' + Math.min(st.inVisit + 1, 3) : 'Wartet') + ' · ' + (st.punkte[id] || 0) + ' von ' + g.ziel + ' Punkten</small>' +
             (pbU ? '<i class="ck-pb">PB ' + pbU + '</i>' : '') +
             '<div class="rw2u-zahl">' + (fertigF ? '✓' : st.rest[id]) + '</div><div class="rw2u-sub fn2u-weg">' + wegU + '</div>' +
-            (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = fnVis[k]; return '<span class="' + (d ? '' : k === fnVis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
+            (akt ? '<div class="rw2u-darts">' + [0, 1, 2].map(function (k) { var d = fnVis[k]; return '<span class="' + (d ? '' : k === fnVis.length ? 'dran' : 'leer') + '">' + (d ? (d.n === 0 ? '0' : esc(dartLabel(d))) : '·') + '</span>'; }).join('') + '</div>' : '<div class="rw2u-darts leer"></div>') +
             '<div class="fin-pillen fn2u-pillen">' + pillenU + '</div>' +
             '<div class="rw2u-werte"><span>Darts <b>' + st.darts[id] + '</b></span><span>Aufnahmen <b>' + st.aufnahmen[id] + '</b></span><span>Zahl <b>' + st.zahl + '</b></span></div></div>';
         };
@@ -18967,6 +19039,7 @@
     v.visits.push(vis);
     v.offen = [];
     UI.aufnahmeZeit = Date.now();
+    if (isBust) bustZeigen(g, st.werfer); else UI.bustZeig = null;
     /* Im Kaiwen nur 60 und 180: niedrige Reste wirft hier jeder staendig. */
     if (!isBust && (score === 60 || score === MAX_VISIT)) feiere(score, isCheckout, k);
     var fertig = isCheckout || v.visits.length >= 3;
@@ -19072,7 +19145,7 @@
     var nurDart = autodartsAn() && weg && weg.k && weg.k.length > 0;
     if (nurDart) v.offen = weg.k.slice(0, -1).map(function (d) { return Object.assign({}, d, { v: d.m * d.n }); });
     g.done = false; g.winner = null; g.at = null;
-    UI.kwDelta = null; UI.kwBanner = null; UI.overlay = null; UI.input = ''; UI.mult = 1;
+    UI.kwDelta = null; UI.kwBanner = null; UI.bustZeig = null; UI.overlay = null; UI.input = ''; UI.mult = 1;
     kaiwenRekordPruefen(g, null);
     if (g.rekordNeu && kaiwenHoechste(g) < g.rekordNeu) { delete g.rekordNeu; delete g.rekordGefeiert; }
     if (g.pbNeu) Object.keys(g.pbNeu).forEach(function (pid) { if (kaiwenHoechste(g) < g.pbNeu[pid]) delete g.pbNeu[pid]; });
@@ -19305,6 +19378,12 @@
         '<dt>Darts</dt><dd>' + Math.min(st.dartsVersuch, 9) + ' von 9</dd></dl>' +
       '<div class="kw-darts">' + punkte + '</div></div></div>';
 
+    /* Ein Bust: die Karte kurz rot, darauf das Feld (wie im Finisher). */
+    var kwBu = UI.bustZeig ? bustKarte(g, UI.bustZeig.pid) : bustKarte(g, null);
+    $('kw-ziel').classList.toggle('bust-an', !!kwBu.kl);
+    $('kw-ziel').style.cssText = kwBu.stil;
+    if (!kwAd && kwBu.feld) $('kw-ziel').insertAdjacentHTML('beforeend', kwBu.feld);
+
     /* Finish-Weg fuer die laufende Aufnahme des Werfers (wie im Finisher):
        Plan-Folgen ueber die offenen Darts, Stellwurf nur, wenn im Versuch
        danach noch Darts kommen. Ueber 170 kein Hinweis. */
@@ -19321,7 +19400,7 @@
     if (!g.done && st.restVorVisit <= MAX_CHECKOUT) {
       for (var ki = 0; ki < st.offen.length; ki++) {
         var wurf = st.offen[ki];
-        kacheln[ki] = '<span class="fk ' + (weg.treffer[ki] ? 'gut' : 'anders') + '">' + (wurf.n === 0 ? '–' : dartLabel(wurf)) + '</span>';
+        kacheln[ki] = '<span class="fk ' + (weg.treffer[ki] ? 'gut' : 'anders') + '">' + (wurf.n === 0 ? '0' : dartLabel(wurf)) + '</span>';
       }
       if (route) {
         for (var ri = 0; ri < route.length && st.offen.length + ri < 3; ri++) {
@@ -19423,10 +19502,10 @@
       var kwZielL = route && route[0] ? route[0] : weg.stw && weg.stw.darts[0] ? weg.stw.darts[0] : null;
       var kwZiel = kwZielL ? labelDart(kwZielL) : null;
       var kwOffen = kwZiel ? [kwZiel.n] : GROSS_ZAHLEN.concat([25]);
-      var kwSumme = kwLetzte ? (kwLetzte.b ? 'Bust' : String(kwLetzte.s)) : kwOff.length ? String(sum(kwOff, function (d) { return d.v; })) : '·';
+      var kwSumme = kwLetzte ? (wieBust(kwLetzte) ? 'Bust' : String(kwLetzte.s)) : kwOff.length ? String(sum(kwOff, function (d) { return d.v; })) : '·';
       var pfeileHtml = '<div class="rw2-pfeile kw3-pfeile' + (kwLetzte ? ' vorher' : '') + '">' + [0, 1, 2].map(function (k) {
           var d = kwZeig[k];
-          return '<span class="rw2-pfeil' + (d ? '' : !kwLetzte && k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+          return '<span class="rw2-pfeil' + (d ? '' : !kwLetzte && k === kwOff.length ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '0' : esc(dartLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
         }).join('') +
         '<span class="rw2-pfeil kw3-summe' + (kwSumme === 'Bust' ? ' bust' : '') + '"><b>' + kwSumme + '</b><small>' + (kwLetzte ? 'Zuletzt' : 'Aufnahme') + '</small></span></div>';
       /* Der Weg fuer die restlichen Darts dieser Aufnahme, gross (vom Oche
@@ -19437,7 +19516,7 @@
       var wegZiel = route || (weg.stw ? weg.stw.darts : []);
       var kwKasten = function (klasse, text, k) {
         if (kwDesk && kwBreit && k < kwOff.length) {
-          var gw = kwOff[k], gt = gw.n === 0 ? '–' : esc(dartLabel(gw));
+          var gw = kwOff[k], gt = gw.n === 0 ? '0' : esc(dartLabel(gw));
           return '<button type="button" class="rw2-pfeil kw3-wz geworfen' + (gt.length > 3 ? ' lang' : '') + '" data-action="kw-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + ': ' + gt + ', von Hand korrigieren"><b>' + gt + '</b></button>';
         }
         return '<span class="rw2-pfeil ' + klasse + (String(text).length > 3 ? ' lang' : '') + '"><b>' + text + '</b></span>';
@@ -19467,7 +19546,7 @@
             (!solo ? ' <small>· danach ' + esc(pname(st.naechster)) + '</small>' : '') + '</span>' +
           '<span class="kw3-zahl"><small>Zahl</small><b class="kw-score-zahl' + (banner ? ' gold' : '') + '">' + st.zahl + '</b></span></div>' +
         '<div class="kw3-mitte"><div class="kw3-links">' +
-          '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
+          '<div class="kw3-zahlbox' + (feier && delta.wert > 0 ? ' feiert' : '') + '">' + feier + kwBu.feld + '<span class="kw3-rest kw-rest' + (banner ? ' gold' : puls) + '"' + (banner ? '' : pulsStil) + ' aria-label="Noch ' + st.rest + '">' + st.rest + '</span></div>' +
           '<div class="kw-darts">' + punkte + '</div>' +
           (kwBreit ? wegHtml : '') + '</div>' +
           (kwBreit ? '' : kaiwenStatistikHtml(g, st, solo)) + '</div>';
@@ -19534,6 +19613,27 @@
     var stufe = hunterStufe(g, pid);
     return stufe === 1 || t.m === stufe;
   }
+  /* Wiedereinstieg mit Leben uebrig (Julius 01.01.): hinter dem Jaeger, so nah,
+     dass der Gefangene ihn gleich jagen kann, aber mit Luft zu allen, die von
+     hinten kommen: 5 Felder (drei Darts bringen hoechstens 3), im Boost 7. Nach
+     vorn moeglichst 3 Felder, damit er niemandem gleich im Nacken sitzt (etwa
+     dem, der mit demselben Dart gefangen wurde). Ist es eng (bis sechs
+     Spieler), das Feld mit dem groessten Abstand nach hinten. */
+  function hunterEinstieg(g, jaegerPos, andere) {
+    var luft = g.variante === 'boost' ? 7 : 5, best = null, bestLuft = -1;
+    var frei = function (k) {
+      var f = (jaegerPos - k + 20) % 20;
+      return andere.reduce(function (m, p) { return Math.min(m, (f - p + 20) % 20); }, 20 - k);
+    };
+    var vorn = function (k) {
+      var f = (jaegerPos - k + 20) % 20;
+      return andere.reduce(function (m, p) { return Math.min(m, (p - f + 20) % 20); }, k);
+    };
+    for (var k = luft; k <= 20 - luft; k++) if (frei(k) >= luft && vorn(k) >= 3) return (jaegerPos - k + 20) % 20;
+    for (k = luft; k <= 20 - luft; k++) if (frei(k) >= luft) return (jaegerPos - k + 20) % 20;
+    for (k = 3; k <= 17; k++) if (frei(k) > bestLuft) { bestLuft = frei(k); best = (jaegerPos - k + 20) % 20; }
+    return best;
+  }
   function hunterState(g) {
     var n = g.players.length, solo = n === 1;
     var st = { pos: {}, raus: {}, faenge: {}, gefangen: {}, fangLog: [], darts: {}, treffer: {}, schritte: {}, turn: 0, inVisit: 0, visit: [], aktiv: [], winner: null, fertig: null, over: false, letzterFang: null, runde: 1, letzte: {} };
@@ -19558,27 +19658,35 @@
         } else {
           /* Abstaende im Uhrzeigersinn zu allen Gegnern vor dem Dart: wer
              hoechstens so weit weg ist, wie gezogen wird, ist gefangen. */
+          var zurueck = [];
           aktive().forEach(function (o) {
             if (o === pid) return;
             var d = (st.pos[o] - st.pos[pid] + 20) % 20;
             if (d >= 1 && d <= felder) {
               st.faenge[pid]++; st.gefangen[o]++;
               var endgueltig = st.gefangen[o] >= leben;
-              /* Mit Leben uebrig steigt der Gefangene gegenueber wieder ein. */
+              /* Mit Leben uebrig steigt der Gefangene wieder ein: hinter dem
+                 Jaeger (g.einstieg), in aelteren Spielen gegenueber - sonst
+                 rechneten sich gespeicherte Spiele anders nach. */
               if (endgueltig) st.raus[o] = { at: i, von: pid, feld: st.pos[o] };
+              else if (g.einstieg === 'hinter') zurueck.push(o);
               else st.pos[o] = (st.pos[o] + 10) % 20;
               st.fangLog.push({ at: i, wer: o, von: pid, raus: endgueltig });
               st.letzterFang = { wer: o, von: pid, at: i };
             }
           });
           st.pos[pid] = (st.pos[pid] + felder) % 20;
+          zurueck.forEach(function (o, zi) {
+            var andere = aktive().filter(function (x) { return x !== pid && zurueck.indexOf(x, zi) < 0; });
+            st.pos[o] = hunterEinstieg(g, st.pos[pid], andere.map(function (x) { return st.pos[x]; }));
+          });
           if (aktive().length === 1) { st.winner = pid; st.over = true; }
         }
       }
       inVisit++;
       if (st.over) break;
       if (inVisit === 3) {
-        st.letzte[pid] = st.visit.map(function (d) { return d.n === 0 ? '–' : throwLabel(d); }).join(' ');
+        st.letzte[pid] = st.visit.map(function (d) { return d.n === 0 ? '0' : throwLabel(d); }).join(' ');
         inVisit = 0; st.visit = [];
         var steps = 0, next = turn;
         do { next = (next + 1) % n; steps++; } while (st.raus[g.players[next]] && steps <= n);
@@ -19732,14 +19840,14 @@
     screen.classList.toggle('solo', solo);
     /* Entwurf "Hunter" (Spiel Teil 2, Nov. 2026): Stil wie das X01-Spielbild. */
     screen.classList.add('hu2');
-    /* 34 Zoll (Entwurf HunterUltra): Ziel und Aufnahme | Scheibe | die anderen Spieler. */
-    /* 34 Zoll mit Autodarts (Julius 28.12.): wie die anderen Spiele - links je
-       Spieler eine Karte mit dem Ziel gross, beim Werfer die drei Kacheln
-       der Aufnahme; rechts die Scheibe so gross wie moeglich; die Tasten
-       fuer die Eingabe von Hand als schmale Zeile darunter. */
-    var hu34 = zoll34() && autodartsAn();
-    screen.classList.toggle('hu2-ultra', zoll34() || (window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9));
-    screen.classList.toggle('hu-z34', hu34);
+    /* Mit Autodarts (Julius 01.01.): keine Tasten, die Scheibe gross in der
+       Mitte, die Spieler links und rechts (hochkant darunter), beim Werfer
+       die drei Darts. "Aufnahme korrigieren" holt die Tasten zurueck. Ohne
+       Autodarts auf 34 Zoll: Ziel und Aufnahme | Scheibe | die anderen. */
+    var huAd = autodartsAn() && !adVonHand();
+    screen.classList.toggle('hu-ad', huAd);
+    screen.classList.toggle('hu2-ultra', !huAd && (zoll34() || (window.innerWidth >= 1500 && window.innerWidth / Math.max(1, window.innerHeight) >= 1.9)));
+    $('hu-ad-lage').innerHTML = huAd && !g.done ? lzAdLageKnopf('rw2-ad-lage') : '';
     var vName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
     var vorname = function (id) { return String(pname(id)).trim().split(/\s+/)[0]; };
     var farbe = function (id) { return 'hsl(' + hue(id) + ',55%,52%)'; };
@@ -19803,7 +19911,7 @@
       el.classList.toggle('raus', !!raus);
       var ebenGefangen = !!(fang && fang.namen.indexOf(id) >= 0 && jetzt - fang.at < 1600);
       el.classList.toggle('gefangen', ebenGefangen && !!raus);
-      el.classList.toggle('neu', ebenGefangen && !raus);   // mit Leben uebrig: steigt gegenueber wieder ein
+      el.classList.toggle('neu', ebenGefangen && !raus);   // mit Leben uebrig: steigt hinter dem Jaeger wieder ein
       el.classList.toggle('sieger', !!(g.done && g.winner === id && !solo));
     });
     Array.prototype.forEach.call(schicht.querySelectorAll('.hu-mark'), function (el) {
@@ -19825,6 +19933,7 @@
     var liste = $('hu-liste');
     liste.style.setProperty('--n', n);
     liste.classList.toggle('viele', n > 4);
+    screen.style.setProperty('--reihen', Math.ceil(n / 2));
     liste.innerHTML = g.players.map(function (id) {
       var raus = st.raus[id], istAktiv = id === aktiv && !g.done;
       var meta = solo ? 'Feld ' + Math.min(20, st.schritte[id] + 1) + ' von 20 · ' + plural(st.darts[id], 'Dart', 'Darts') + ' · MPR ' + (st.darts[id] ? (st.treffer[id] / st.darts[id] * 3).toFixed(2) : '–')
@@ -19838,9 +19947,11 @@
         '<span class="hu-chip-name">' + esc(pname(id)) + '</span>' +
         '<span class="hu-chip-ziel">' + (raus ? '' : esc(hunterZielText(g, id, st))) + '</span></div>' +
         '<span class="hu-chip-meta">' + meta + '</span>' +
-        (hu34 && istAktiv ? '<div class="hu-chip-auf" role="group" aria-label="Aufnahme">' + [0, 1, 2].map(function (k) {
+        (huAd && istAktiv ? '<div class="hu-chip-auf" role="group" aria-label="Aufnahme">' + [0, 1, 2].map(function (k) {
           var d = st.visit[k];
-          return '<span class="hu-k' + (d ? '' : k === st.inVisit ? ' dran' : ' leer') + '"><b>' + (d ? (d.n === 0 ? '–' : esc(throwLabel(d))) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small></span>';
+          var innen = '<b>' + (d ? esc(throwLabel(d)) : '·') + '</b><small>Pfeil ' + (k + 1) + '</small>';
+          return d ? '<button type="button" class="hu-k" data-action="hu-ad-korrigieren" aria-label="Pfeil ' + (k + 1) + ': ' + esc(throwLabel(d)) + ', von Hand korrigieren">' + innen + '</button>'
+            : '<span class="hu-k' + (k === st.inVisit ? ' dran' : ' leer') + '">' + innen + '</span>';
         }).join('') + '</div>' : '') + '</div>';
     }).join('');
 
@@ -19849,7 +19960,7 @@
        (bei Handicap der zaehlende Ring) und Miss. */
     $('hu-visit').innerHTML = [0, 1, 2].map(function (k) {
       var d = st.visit[k];
-      return '<span class="ct' + (d ? (d.n === 0 ? ' miss' : '') : (k === st.inVisit && !g.done ? ' jetzt' : ' leer')) + '">' + (d ? (d.n === 0 ? '–' : throwLabel(d)) : '') + '</span>';
+      return '<span class="ct' + (d ? (d.n === 0 ? ' miss' : '') : (k === st.inVisit && !g.done ? ' jetzt' : ' leer')) + '">' + (d ? (d.n === 0 ? '0' : throwLabel(d)) : '') + '</span>';
     }).join('');
     var pad = '';
     if (!g.done) {
@@ -19868,11 +19979,12 @@
           '<span class="sub">' + (stufe === 1 ? 'jeder Ring zählt · ' : 'zählt · ') + dann(1) + '</span></button>' + miss + '</div>';
       }
     }
-    $('hu-pad').innerHTML = pad + (autodartsAn() && !g.done ? '<div class="ad-fuss">' + adResetKnopf() + '</div>' : '');
+    $('hu-pad').innerHTML = huAd ? '' : adZurueckKnopf() + pad;
     $('hu-turn').innerHTML = g.done
       ? '<b>' + esc(pname(g.winner)) + '</b> ' + (solo ? 'ist durch' : 'gewinnt')
       : '<span class="muted">Am Wurf</span> <b>' + esc(pname(aktiv)) + '</b> <span class="muted">auf</span> <b>' + esc(hunterZielText(g, aktiv, st)) + '</b>';
     $('hu-menu-overlay').classList.toggle('hidden', !UI.menu);
+    menueAdKorr($('hu-menu-overlay'), !g.done);
     menueFokus($('hu-menu-overlay'));
     if (UI.menu) document.querySelector('#hu-menu-overlay .game-menu-sub').textContent = $('hu-sub').textContent;
     if (UI.menu) spielMenueMitte($('hu-menu-overlay'), g.players, aktiv, g.done);
@@ -21119,7 +21231,7 @@
     }
 
     if (kind === 'hunter') {
-      var hst = hunterState({ players: g.players, throws: g.throws || [], variante: g.variante, handicap: g.handicap, startPos: g.startPos, leben: g.leben });
+      var hst = hunterState({ players: g.players, throws: g.throws || [], variante: g.variante, handicap: g.handicap, startPos: g.startPos, leben: g.leben, einstieg: g.einstieg });
       var hName = g.variante === 'boost' ? 'Boost' : g.variante === 'handicap' ? 'Handicap' : 'Normal';
       var hIds = g.players.slice().sort(function (a, b) {
         var ra = hst.raus[a], rb = hst.raus[b];
@@ -21550,7 +21662,7 @@
 
     } else if (s.kind === 'hunter') {
       var hg = found.g;
-      var hst = hunterState({ players: hg.players, throws: hg.throws || [], variante: hg.variante, handicap: hg.handicap, startPos: hg.startPos, leben: hg.leben });
+      var hst = hunterState({ players: hg.players, throws: hg.throws || [], variante: hg.variante, handicap: hg.handicap, startPos: hg.startPos, leben: hg.leben, einstieg: hg.einstieg });
       var hSolo = hg.players.length < 2;
       var hName = hg.variante === 'boost' ? 'Boost' : hg.variante === 'handicap' ? 'Handicap' : 'Normal';
       var hZeilen = [];
@@ -27452,6 +27564,7 @@
       case 'rw-ad-korrigieren':
       case 'fn-ad-korrigieren':
       case 'kw-ad-korrigieren':
+      case 'hu-ad-korrigieren':
         /* Autodarts: das Tastenfeld statt der Scheibe, bis die Aufnahme steht. */
         tipp();
         UI.menu = false;
