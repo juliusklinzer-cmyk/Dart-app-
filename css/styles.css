@@ -10516,8 +10516,9 @@ body:has(.screen.active button.lz-ad-lage) .ad-chip:not(.hand) { display: none !
 /* Beim Ausbullen stand das Feld ueber der Ueberschrift (Julius 27.12.): dort braucht es keines. */
 body:has(#screen-bulloff.active) .ad-chip:not(.hand) { display: none !important; }
 /* Menue zur Lage von Autodarts. */
-#overlay.lz .lz-dlg-adl { width: 480px; gap: 14px; }
-#overlay.lz .lz-adl-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#overlay.lz .lz-dlg-adl { width: 480px; gap: 14px; position: relative; }
+#overlay.lz .lz-adl-zu { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: var(--t-leise); font-size: 28px; line-height: 1; cursor: pointer; }
+#overlay.lz .lz-adl-kopf { padding-right: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 #overlay.lz .lz-adl-kopf h3 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; }
 #overlay.lz .lz-adl-lage { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--t-text); }
 #overlay.lz .lz-adl-lage i { width: 10px; height: 10px; border-radius: 50%; background: var(--t-rot); }

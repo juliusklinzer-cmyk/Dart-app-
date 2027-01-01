@@ -15817,7 +15817,7 @@
   }
   function lzAdLageKnopf(klasse) {
     var l = lzAdLage();
-    return '<button type="button" class="lz-ad-lage ' + (klasse ? klasse + ' ' : '') + esc(l.farbe) + '" data-action="ad-lage" aria-haspopup="dialog" title="Autodarts zurücksetzen, kalibrieren, korrigieren (Taste A)" aria-label="' + esc(l.text) + '. Autodarts zurücksetzen, kalibrieren oder Aufnahme korrigieren">' +
+    return '<button type="button" class="lz-ad-lage ' + (klasse ? klasse + ' ' : '') + esc(l.farbe) + '" data-action="ad-lage" aria-haspopup="dialog" title="Autodarts neu starten, Aufnahme korrigieren (Taste A)" aria-label="' + esc(l.text) + '. Autodarts neu starten oder Aufnahme korrigieren">' +
       '<i aria-hidden="true"></i><span>' + esc(l.text) + '</span></button>';
   }
   /* Die Karte des Werfers ist groesser als die anderen (Julius 27.12.):
@@ -15909,28 +15909,25 @@
     var oben = '<div class="lz-k-zeile">' + (aufHtml || '') + halt + '</div>';
     return '<div class="lz-k-wurf">' + oben + lzPfeileHtml(route, 'lz-k-pfeile', stell || null, { ziel: adFeldZiel() }) + '</div>';
   }
-  /* Das Menue hinter der Lage: zuruecksetzen, und was die Bruecke sonst
-     kann (kalibrieren, Erkennung neu starten), dazu der Weg zur Eingabe
-     von Hand. Als Dialog: solange er offen ist, bucht Autodarts nichts. */
+  /* Das Menue hinter der Lage: ein Knopf zum Neustarten (Julius 01.01.:
+     "es reicht eine"), dazu der Weg zur Eingabe von Hand.
+     Als Dialog: solange er offen ist, bucht Autodarts nichts. */
   function lzAdLageHtml() {
     var AD = window.DartAutodarts;
     if (!autodartsAn() || !AD) return false;
     var l = lzAdLage();
-    var kann = AD.steuerBar ? AD.steuerBar() : [];
     var st = AD.status ? AD.status() : {};
-    var knopf = function (aktion, text, klein, befehl) {
-      return '<button type="button" class="lz-adl-knopf" data-action="' + aktion + '"' + (befehl ? ' data-befehl="' + befehl + '"' : '') + '><b>' + text + '</b><span>' + klein + '</span></button>';
+    var knopf = function (aktion, text, klein) {
+      return '<button type="button" class="lz-adl-knopf" data-action="' + aktion + '"><b>' + text + '</b><span>' + klein + '</span></button>';
     };
     var inhalt = '<div class="lz-adl-kopf"><h3>Autodarts</h3><span class="lz-adl-lage ' + esc(l.farbe) + '" role="status"><i aria-hidden="true"></i>' + esc(l.text) + '</span></div>' +
       (l.mehr ? '<p>' + esc(l.mehr) + '</p>' : '') +
       '<div class="lz-adl-liste">' +
         (st.abgeloest && AD.uebernehmen ? knopf('ad-nehmen', 'Hier übernehmen', 'Diese Scheibe zählt ab jetzt auf diesem Gerät') : '') +
-        knopf('ad-reset', 'Autodarts zurücksetzen', 'Zählt neu, die Aufnahme hier bleibt stehen') +
-        (kann.indexOf('kalibrieren') >= 0 ? knopf('ad-steuern', 'Kalibrieren', 'Scheibe frei lassen, bis es wieder bereit ist', 'kalibrieren') : '') +
-        (kann.indexOf('neustart') >= 0 ? knopf('ad-steuern', 'Erkennung neu starten', 'Wenn Autodarts hängt', 'neustart') : '') +
+        knopf('ad-reset', 'Autodarts neu starten', 'Wenn es hängt. Die Aufnahme hier bleibt stehen') +
         (adStelle() ? knopf('ad-korrigieren', 'Aufnahme korrigieren', 'Die Pfeile von Hand eingeben') : '') +
       '</div>' +
-      '<button type="button" class="lz-text lz-mitte" data-action="ov-cancel">Schließen</button>';
+      '<button type="button" class="lz-adl-zu" data-action="ov-cancel" aria-label="Schließen">×</button>';
     return lzHuelle(inhalt, { kopf: false, zu: true, klasse: 'lz-dlg-adl' });
   }
 
@@ -17319,7 +17316,7 @@
         /* Session direkt hier beenden - ohne Umweg ueber "Eingabe" und das
            Menue (Julius 15.12.). Korrigieren: falsch erkannter Pfeil. */
         '<span class="g-knoepfe">' + (m.session ? '<button type="button" class="g-knopf g-ende" data-action="session-ende">Session beenden</button>' : '') +
-        '<button type="button" class="g-knopf" data-action="ad-reset" aria-label="Autodarts zurücksetzen">Zurücksetzen</button>' +
+        '<button type="button" class="g-knopf" data-action="ad-reset" aria-label="Autodarts neu starten">Neu starten</button>' +
         '<button type="button" class="g-knopf" data-action="gross-korr" aria-label="Aufnahme von Hand korrigieren">Korrigieren</button>' +
         '<button type="button" class="g-knopf" data-action="gross-aus" aria-label="Eingabe und Menü zeigen">Eingabe</button></span></header>' +
       inhalt + '</div>';
@@ -17597,7 +17594,7 @@
     if (k) k.classList.toggle('hidden', !(laeuft && autodartsAn() && adDesk34() && !adVonHand() && !!adStelle()));
   }
   function adResetKnopf() {
-    return '<button type="button" class="ad-text ad-reset-knopf" data-action="ad-reset">Autodarts zurücksetzen</button>';
+    return '<button type="button" class="ad-text ad-reset-knopf" data-action="ad-reset">Autodarts neu starten</button>';
   }
   /* Startet ein Spiel in der Fernsteuerung (Eingabe "Tastatur")? Nicht,
      solange Autodarts an ist - dann zaehlen die Kameras, und im Startbild
@@ -27460,7 +27457,7 @@
         break;
       case 'ad-reset':
         tipp();
-        if (window.DartAutodarts && window.DartAutodarts.zuruecksetzen) window.DartAutodarts.zuruecksetzen();
+        if (window.DartAutodarts && window.DartAutodarts.neuStarten) window.DartAutodarts.neuStarten();
         if (UI.overlay && UI.overlay.type === 'ad-lage') { UI.overlay = null; render(); }
         break;
       /* Die Lage von Autodarts im Kopf (Ansicht ohne Scheibe): das Menue dazu. */
@@ -27469,13 +27466,6 @@
         tipp();
         UI.menu = false; UI.overlay = { type: 'ad-lage' }; render();
         break;
-      case 'ad-steuern': {
-        var adBefehl = el ? el.getAttribute('data-befehl') : '';
-        tipp();
-        if (UI.overlay && UI.overlay.type === 'ad-lage') { UI.overlay = null; render(); }
-        if ((adBefehl === 'kalibrieren' || adBefehl === 'neustart') && window.DartAutodarts && window.DartAutodarts.steuern) window.DartAutodarts.steuern(adBefehl);
-        break;
-      }
       case 'ad-nehmen':
         tipp();
         if (window.DartAutodarts && window.DartAutodarts.uebernehmen) window.DartAutodarts.uebernehmen();

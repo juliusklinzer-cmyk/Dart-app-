@@ -1674,12 +1674,12 @@ Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
 Ausbullen und Hunter bleiben, wie sie waren; 34 Zoll (ab 2400 px) übernimmt seit v337 denselben Aufbau, siehe „34 Zoll mit Autodarts“. Grundsätze: alles vom Oche lesbar, die Zahl, auf
 die geworfen wird, so groß wie möglich; keine Statistik (höchstens eine kleine Zeile unter dem
 Namen); **genau ein Autodarts-Feld** – mit Scheibe mittig darüber, ohne Scheibe im Kopf –,
-der schwebende Chip ist ausgeblendet; ein Tipp auf das Feld öffnet das Menü (Zurücksetzen,
-Kalibrieren, Erkennung neu starten, Aufnahme korrigieren). Die drei Kacheln „Pfeil 1–3“ liegen
+der schwebende Chip ist ausgeblendet; ein Tipp auf das Feld öffnet das Menü (Autodarts neu
+starten, Aufnahme korrigieren). Die drei Kacheln „Pfeil 1–3“ liegen
 in der Box des Spielers, zeigen den Finish-Weg als blaue Vorgabe und füllen sich mit den
 Würfen; unter der Scheibe steht nichts mehr (Ausnahme Cricket: die drei Kacheln). Die Links
 „Autodarts zurücksetzen“ und „Aufnahme korrigieren“ unter der Scheibe sind weg:
-Zurücksetzen steht im Menü hinter dem Autodarts-Feld, „Aufnahme korrigieren“ zusätzlich als
+„Autodarts neu starten“ steht im Menü hinter dem Autodarts-Feld, „Aufnahme korrigieren“ zusätzlich als
 Eintrag im Drei-Punkte-Menü des Spiels. Ein Tipp auf eine Kachel korrigiert: im X01 als Popup
 für genau diesen Pfeil, in den anderen Spielarten holt er für die Aufnahme die Tasten.
 **Jeder Spieler hat einen festen Platz**, nichts wird umsortiert; wer am Wurf ist, ist größer
@@ -1722,8 +1722,7 @@ ersetzt genau ihn (`dartKorrigieren`, Bust und Finish werden neu gerechnet) und 
 Esc, „Schließen“ oder ein Tipp daneben brechen ab. Wird währenddessen gezogen, wartet das
 Ziehen, bis die Wahl getroffen ist. ⌫ im Popup nimmt wie bisher den letzten Pfeil.
 **Lage:** „Autodarts bereit“ (sonst der Zustand) steht als Knopf mittig über der Scheibe, ohne Scheibe oben rechts im Kopf, Taste A; das
-Menü bietet „Autodarts zurücksetzen“, je nach Brücke „Kalibrieren“ und „Erkennung neu starten“
-sowie „Aufnahme korrigieren“. Solange es offen ist, bucht Autodarts nichts, die Darts warten.
+Menü bietet „Autodarts neu starten“ und „Aufnahme korrigieren“. Solange es offen ist, bucht Autodarts nichts, die Darts warten.
 Der schwebende Autodarts-Chip ist in dieser Ansicht ausgeblendet, solange er nichts verlangt.
 Am Handy und in der Großanzeige bleibt die Ansicht mit Scheibe; ab 2400 px stehen die Karten ab drei Spielern mit großer Scheibe. Das Raster
 (`.lz-karten[data-akt]`, Klasse `lz-adk` in `css/styles.css`) ist so gebaut, dass andere
@@ -1745,6 +1744,23 @@ Ziehen wieder stimmt. Nach dem Zurücksetzen ist Autodarts' Liste leer: das echt
 die Brücke ab 1.4.0 trotzdem (`ziehen` mit `anzahl: 0`), mit 1.3.0 nimmt die App dafür den
 Zustand „Takeout in progress“. Darts, die nach einem Bust verworfen wurden, kommen nach einer
 Korrektur des Busts doch noch in die Aufnahme (`uebrig`). Geparkte Darts verfallen nach 30 min.
+
+**Autodarts hängt (seit 01.01.2027):** Eine kurze Berührung, ein Schatten oder ein Abpraller sieht
+für Autodarts aus wie eine Hand: es steht dann auf „Takeout in progress“ bzw. „Takeout“ und zählt
+bis zum Ende davon keinen Dart. Kommt es nicht von selbst zurück, hilft sonst nur „Reset“ in
+Autodarts. Die App erledigt das jetzt selbst (`bewachen` in `js/autodarts.js`, nur im laufenden
+Spiel, nur das Gerät, das zählt): „Takeout in progress“ länger als 5 s → `reset` (echtes Ziehen
+dauert höchstens rund 2,5 s), hält es an → Erkennung ganz neu (`reset`, `neustart`), danach nur
+noch ein Hinweis. „Takeout“ (drei Darts, Ziehen nie gesehen) → `reset` nach 30 s; die Aufnahme in
+der App bleibt bis zum nächsten Dart oder Ziehen stehen. „Stopped“ länger als 6 s → Erkennung neu.
+Geht der Spieler von Hand weiter („Weiter“), setzt die App Autodarts gleich zurück, wie „Next“ in
+Autodarts (`weitergegangen`). Bleibt die Erkennung mitten in einer Aufnahme stehen, füllt das
+„ziehen“ der Brücke sie nicht mehr mit Fehlwürfen auf. Von Hand gibt es überall nur noch einen
+Knopf, **„Autodarts neu starten“** (`neuStarten`): beim Hänger am Ziehen das schnelle
+Zurücksetzen, sonst oder beim zweiten Druck innerhalb einer Minute die ganze Erkennung.
+Kalibrieren steht nur noch in Einstellungen › Autodarts. Grenze: Eine Berührung nach Dart 1 oder 2
+beendet die Aufnahme weiterhin, weil Autodarts sie genauso meldet wie Ziehen („Zurück“ holt sie
+wieder). Test: `tests/autodarts-waechter.mjs`.
 
 **Spiel verlassen und wieder rein (seit 15.12.):** Darts und das Ziehen einer schon
 angefangenen Aufnahme, die kommen, während die App nicht im Spiel ist, warten (`geparkt`)
@@ -1771,9 +1787,8 @@ beides und meldet 0/0 nicht als Position. Während Autodarts kalibriert, startet
 beim Kalibrieren drei Fehlwürfe als Aufnahme an). Neu ist `POST /steuern?befehl=…` (nur mit
 erlaubter Herkunft, nur feste Befehle): `neustart` (PUT `/api/stop`, 1,5 s, PUT `/api/start`),
 `kalibrieren` (POST `/api/config/calibration/auto`), `reset` (POST `/api/reset`), `start`,
-`stop`. Die App zeigt sie, sobald die Brücke sie im `hallo` anbietet: im Autodarts-Fenster
-(Tipp auf den Zustand oben im Spiel) „Erkennung neu starten“, „Kalibrieren“, „Zurücksetzen“,
-in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
+`stop`. Die App nutzt sie, sobald die Brücke sie im `hallo` anbietet: im Spiel als ein Knopf
+„Autodarts neu starten“ (siehe „Autodarts hängt“), in Einstellungen › Autodarts die Zeile „Autodarts hängt?“. Oben steht während dessen gelb
 „Autodarts kalibriert …“ bzw. „Autodarts startet …“.
 
 **Eine Verbindung je Browser (seit 07.12.):** Chrome lässt je Adresse höchstens sechs

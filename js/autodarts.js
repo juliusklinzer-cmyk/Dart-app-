@@ -161,7 +161,7 @@
     cfg.board = b;
     if (b && !cfg.geraet) cfg.geraet = zufall();
     speichern();
-    letzteSeq = 0; lauf = ''; bindung = null; schlange = []; geparkt = []; geradeGeladen = false; verlauf = [];
+    letzteSeq = 0; lauf = ''; bindung = null; abgelegtA = null; schlange = []; geparkt = []; geradeGeladen = false; verlauf = [];
     board = { verbunden: false, board: '', fehler: '' }; steuerBar = []; brueckeVersion = ''; kopplung = null; autostart = null;
     abgeloest = false; brueckeDa = true; funkVersuch = 0; nehmen = b ? zufall() : ''; versatz = null;
   }
@@ -261,18 +261,19 @@
       if (cfg.board) {
         uhr(d); brueckeDa = !!d.bruecke; funkVersuch = 0;
         /* Neuer Start der Bruecke: ihre Laufnummern beginnen von vorn. */
-        if (d.lauf && lauf && d.lauf !== lauf) { letzteSeq = 0; bindung = null; schlange = []; geparkt = []; }
+        if (d.lauf && lauf && d.lauf !== lauf) { letzteSeq = 0; bindung = null; abgelegtA = null; schlange = []; geparkt = []; }
         if (d.lauf) lauf = d.lauf;
         if (d.lauf && !letzteSeq && typeof d.seq === 'number') letzteSeq = d.seq;
       }
       kopplung = !cfg.board && d.kopplung && typeof d.kopplung === 'object' ? d.kopplung : null;
       autostart = d.autostart && typeof d.autostart === 'object' ? { moeglich: !!d.autostart.moeglich, an: !!d.autostart.an } : null;
       /* Die Bruecke wurde neu gestartet: ihre Laufnummern beginnen bei 0. */
-      if (!cfg.board && typeof d.seq === 'number' && d.seq < letzteSeq) { letzteSeq = d.seq; if (geradeGeladen) { bindung = null; schlange = []; geparkt = []; } }
+      if (!cfg.board && typeof d.seq === 'number' && d.seq < letzteSeq) { letzteSeq = d.seq; if (geradeGeladen) { bindung = null; abgelegtA = null; schlange = []; geparkt = []; } }
       /* Waehrend des Neuladens kam etwas an, das die Bruecke nicht nachliefert. */
       if (geradeGeladen && cfg.an && bindung && typeof d.seq === 'number' && d.seq > letzteSeq) { letzteSeq = d.seq; hinweis('Beim Neuladen kam etwas von Autodarts – bitte die Aufnahme prüfen.'); }
       geradeGeladen = false;
       board = { verbunden: !!d.verbunden, board: d.board || '', fehler: d.fehler || '' };
+      wacheSehen();
       zeichnen();
     });
     strom.addEventListener('kopplung', function (e) { var d = json(e); if (!d || cfg.board) return;
@@ -293,12 +294,14 @@
     strom.addEventListener('status', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
       board = { verbunden: !!d.verbunden, board: d.board || '', fehler: d.fehler || '' };
+      wacheSehen();
       zeichnen();
       ziehenNachReset();
     });
     strom.addEventListener('dart', function (e) {
       var d = json(e); if (!d || !neu(d)) return;
       verlauf.push(d.label); if (verlauf.length > 6) verlauf.shift();
+      wacheVersuche = 0;   // es wird wieder erkannt
       /* Beim Einrichten (noch aus): nur der Testwurf, gebucht wird nichts. */
       if (!cfg.an) { if (!cfg.geprueft && !cfg.board) { cfg.geprueft = true; speichern(); } zeichnen(); return; }
       if (ueberholt(d)) return;
@@ -310,7 +313,7 @@
       var d = json(e); if (!d || !neu(d)) return;
       if (!cfg.an) { verlauf.push('|'); if (verlauf.length > 6) verlauf.shift(); zeichnen(); return; }
       if (ueberholt(d)) return;
-      schlange.push({ typ: 'ziehen', a: d.aufnahme, at: Date.now() });
+      schlange.push({ typ: 'ziehen', a: d.aufnahme, at: Date.now(), pause: /^(calibrat|start|stopp|offline|error|initiali)/i.test(board.board || ''), leer: leertGerade() });
       verlauf.push('|'); if (verlauf.length > 6) verlauf.shift();
       abarbeiten();
     });
@@ -372,6 +375,7 @@
      danach um einen Dart neben Autodarts (Julius 15.12.: "immer ein Pfeil
      zu viel oder zu wenig, dauerhaft Pfeile ziehen"). */
   var geparkt = [];
+  var abgelegtA = null;      // Aufnahme der Bruecke, ueber die der Spieler von Hand hinweg ist
   var bullA = null;          // Aufnahme der Bruecke, deren Pfeile vom Ausbullen noch stecken
   var GEPARKT_MAX_MS = 30 * 60000;
   function vorbei(b) { return /#vorbei$/.test(b.schluessel); }
@@ -539,6 +543,10 @@
         }
         bullA = null;
       }
+      if (abgelegtA !== null && x.typ !== 'ziehen') {
+        if (x.a === abgelegtA) { schlange.shift(); if (x.typ === 'dart') hinweis('Aufnahme ist schon vorbei – ' + x.label + ' nicht gebucht.'); continue; }
+        abgelegtA = null;
+      }
       var gebunden = !!bindung && bindung.a !== null && bindung.a === x.a;
       /* Das echte Ziehen nach einem Zuruecksetzen (Brücke ab 1.4.0 oder der
          Zustand "Takeout" von Autodarts): gehoert zur alten Nummer. */
@@ -552,6 +560,13 @@
         continue;
       }
       if (x.typ === 'ziehen') {
+        /* Die Erkennung ist stehen geblieben (gestoppt, startet, kalibriert):
+           die Bruecke beendet ihre Aufnahme, gezogen hat aber niemand. Die
+           Aufnahme hier bleibt offen und geht danach weiter - vorher stand
+           sie voller Fehlwuerfe da. */
+        /* x.leer: unser eigenes Zuruecksetzen hat die Liste geleert, auch wenn
+           der Dart erst waehrenddessen kam - ebenfalls kein Ziehen. */
+        if (gebunden && (x.pause || x.leer)) bindung.verworfen = true;
         /* Gerade wird diese Aufnahme von Hand korrigiert: nicht mit
            Fehlwuerfen auffuellen, sondern warten, bis sie steht oder der
            Spieler zu Autodarts zurueckgeht. Wirft schon der Naechste
@@ -700,22 +715,113 @@
       else { if (bindung === b) b.verworfen = 'fehler'; hinweis('Autodarts ließ sich nicht zurücksetzen. Nach dem Ziehen stimmt es wieder.'); }
     }, true);
   }
-  /* "Autodarts zurücksetzen" von Hand, in jeder Spielart: Autodarts leert
+  /* Autodarts zuruecksetzen, in jeder Spielart: Autodarts leert
      seine Liste und zaehlt von vorn, die Aufnahme in der App bleibt, wie sie
      ist. Auch das ist kein Ziehen - sonst fuellte es mit Fehlwuerfen auf. */
-  function zuruecksetzen() {
-    if (!cfg.an || steuerLaeuft) return;
-    if (!verbunden || !board.verbunden) { hinweis(lage().text + ' – Zurücksetzen geht gerade nicht.'); return; }
-    if (steuerBar.indexOf('reset') < 0) { hinweis('Diese Brücke kann Autodarts nicht zurücksetzen. Neue Brücke: Einstellungen › Autodarts.'); return; }
+  function zuruecksetzen(fertig) {
+    if (!cfg.an || steuerLaeuft) { if (fertig) fertig(false); return; }
+    if (!verbunden || !board.verbunden) { hinweis(lage().text + ' – neu starten geht gerade nicht.'); if (fertig) fertig(false); return; }
+    if (steuerBar.indexOf('reset') < 0) { hinweis('Diese Brücke kann Autodarts nicht zurücksetzen. Neue Brücke: Einstellungen › Autodarts.'); if (fertig) fertig(false); return; }
     var b = bindung && !bindung.wartetNeu && (bindung.n > 0 || bindung.nachholen) && !ziehenWartet() ? bindung : null, vorher = b ? b.verworfen : false;
     if (b && b.frueher) umbinden(D.aufnahmeSchluessel());
     if (b) { b.nachholen = false; b.verworfen = true; b.uebrig = []; }
     steuern('reset', function (ok) {
-      if (ok) { hinweis('Autodarts zurückgesetzt, es zählt neu. Die Aufnahme hier bleibt stehen.'); return; }
-      if (b && bindung === b && b.verworfen === true) b.verworfen = vorher;
-      hinweis('Autodarts ließ sich nicht zurücksetzen.');
+      if (!ok && b && bindung === b && b.verworfen === true) b.verworfen = vorher;
+      if (fertig) fertig(ok);
     }, true);
   }
+
+  /* ================= Ein Knopf: "Autodarts neu starten" =================
+     Julius 01.01.2027: eine Auswahl statt Zuruecksetzen, Kalibrieren und
+     Erkennung neu starten. Haengt Autodarts beim Ziehen, genuegt das schnelle
+     Zuruecksetzen. Hilft das nicht, steht es aus einem anderen Grund oder
+     wird der Knopf gleich noch einmal gedrueckt, startet die Erkennung ganz
+     neu (stop/start). Zurueckgesetzt wird immer zuerst: nur so ist die
+     Wurfliste danach leer, und die Aufnahme in der App bleibt stehen. */
+  var knopfZeit = 0;
+  function erkennungNeu(fertig) {
+    if (steuerBar.indexOf('neustart') < 0) { if (fertig) fertig(false); return; }
+    steuern('neustart', fertig, true);
+  }
+  function ganzNeu(fertig) { zuruecksetzen(function () { erkennungNeu(fertig); }); }
+  function neuStarten() {
+    if (!cfg.an || steuerLaeuft) return;
+    if (!verbunden || !board.verbunden || steuerBar.indexOf('reset') < 0) { zuruecksetzen(); return; }
+    var jetzt = Date.now(), nochmal = jetzt - knopfZeit < 60000, art = wacheArt();
+    knopfZeit = jetzt;
+    function voll(ok) { hinweis(ok ? 'Autodarts startet neu. Gleich geht es weiter, die Aufnahme hier bleibt stehen.' : 'Autodarts ließ sich nicht neu starten. Läuft Autodarts Desktop am PC?'); }
+    if (nochmal || (art !== 'hand' && art !== 'steckt')) { hinweis('Autodarts startet neu …'); ganzNeu(voll); return; }
+    zuruecksetzen(function (ok) {
+      if (ok) hinweis('Autodarts neu gestartet. Die Aufnahme hier bleibt stehen.');
+      setTimeout(function () { if (!ok || (wacheArt() && Date.now() - wacheSeit > WACHE.pruefen * 0.6)) erkennungNeu(voll); }, ok ? WACHE.pruefen : 0);
+    });
+  }
+
+  /* ================= Waechter gegen Haenger =================
+     Eine kurze Beruehrung oder ein Schatten sieht fuer Autodarts aus wie eine
+     Hand: es wechselt auf "Takeout in progress" und zaehlt bis zum Ende davon
+     keinen Dart. Manchmal kommt es von selbst nicht zurueck. Echtes Ziehen
+     dauert rund 0,3 bis 2,5 s (gemessen in ha-autodarts, PR 172); wer laenger
+     so steht, haengt. Erste Hilfe ist reset (dasselbe wie "Reset" in
+     Autodarts), die zweite stop/start - eine dauerhaft gemeldete Hand (Licht
+     geaendert) loest nachweislich nur das. Danach nur noch ein Hinweis, kein
+     endloses Neustarten. */
+  var WACHE = { hand: 5000, steckt: 30000, steht: 6000, nochmal: 8000, pruefen: 2500, ruhe: 10000, weiter: 700 };
+  var wacheWas = '', wacheSeit = 0, wacheVersuche = 0, wacheTakt = 0;
+  /* Laeuft unser Zuruecksetzen noch, oder war es gerade (ueber den Server kommt
+     die geleerte Liste etwas spaeter)? Zeigt Autodarts eine Hand, wird gezogen. */
+  var resetZeit = 0;
+  function leertGerade() { return (resetZeit === Infinity || Date.now() - resetZeit < (cfg.board ? 2500 : 700)) && wacheArt() !== 'hand'; }
+  /* Beim Eintreffen des Zustands, nicht erst im Takt: in einem gedrosselten
+     Fenster saehen zwei kurze Ziehen sonst aus wie eine lange Hand. */
+  function wacheSehen() { var art = wacheArt(); if (art !== wacheWas) { wacheWas = art; wacheSeit = Date.now(); } }
+  function wacheArt() {
+    var k = String(board.board || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (/^takeout(inprogress|started)/.test(k)) return 'hand';
+    if (k === 'takeout') return 'steckt';      // drei Darts gezaehlt, das Ziehen nie gesehen
+    return k === 'stopped' ? 'steht' : '';
+  }
+  function wacheAn() {
+    return !!(D && cfg.an && habeSperre && !abgeloest && verbunden && board.verbunden && steuerBar.indexOf('reset') >= 0 &&
+      (D.aufnahmeSchluessel() || (D.bullOffen && D.bullOffen())));
+  }
+  function bewachen() {
+    var jetzt = Date.now(), art = wacheArt();
+    wacheSehen();
+    if (!wacheAn() || jetzt - wacheTakt > 5000) wacheSeit = jetzt;   // kein Spiel oder gerade aufgewacht
+    wacheTakt = jetzt;
+    if (!art) { if (!steuerLaeuft && jetzt - wacheSeit > WACHE.ruhe) wacheVersuche = 0; return; }
+    if (steuerLaeuft) { wacheSeit = jetzt; return; }
+    if (wacheVersuche > 2 || jetzt - wacheSeit < (wacheVersuche ? Math.max(WACHE.nochmal, WACHE[art]) : WACHE[art])) return;
+    wacheSeit = jetzt; wacheVersuche++;
+    if (wacheVersuche > 2) {
+      hinweis(art === 'steht' ? 'Die Erkennung startet nicht. Bitte am PC in Autodarts nachsehen.' : 'Autodarts sieht dauernd eine Bewegung. Steht etwas vor der Kamera oder hat sich das Licht geändert?');
+      return;
+    }
+    if (wacheVersuche === 2 || art === 'steht') { hinweis('Autodarts hängt und startet neu …'); ganzNeu(wiederDa); return; }
+    zuruecksetzen(function (ok) { if (ok && art === 'hand') hinweis('Autodarts hing und zählt wieder.'); });
+  }
+  /* Steht noch eine angefangene Aufnahme: sagen, wo es weitergeht - wer in der
+     Zwischenzeit geworfen hat, traegt es nach oder geht auf "Weiter". */
+  function wiederDa(ok) {
+    var n = ok && D ? D.offeneAufnahme() : 0;
+    if (n > 0 && n < 3) hinweis('Autodarts zählt wieder. Weiter mit Dart ' + (n + 1) + ' dieser Aufnahme.');
+  }
+  /* Der Spieler ist von Hand weitergegangen ("Weiter", Aufnahme getippt),
+     Autodarts haelt aber noch die alte Aufnahme: bis zum Ziehen zaehlte es
+     dort keinen Dart des Naechsten. Wie "Next" in Autodarts: zuruecksetzen. */
+  var weiterSeit = 0;
+  function weitergegangen() {
+    var b = bindung, schl = wacheAn() ? D.aufnahmeSchluessel() : null;
+    var los = !!b && !!schl && b.a !== null && b.n > 0 && !b.verworfen && !b.wartetNeu && !b.frueher && !b.nachholen && !b.frei && !vorbei(b) &&
+      schl !== b.schluessel && spielVon(schl) === spielVon(b.schluessel) && !schlange.length && !steuerLaeuft && wacheArt() !== 'hand' && !gesperrt(D.ui());
+    if (!los) { weiterSeit = 0; return; }
+    if (!weiterSeit) { weiterSeit = Date.now(); return; }
+    if (Date.now() - weiterSeit < WACHE.weiter) return;
+    weiterSeit = 0; bindung = null; abgelegtA = b.a;
+    steuern('reset', function (ok) { if (!ok && !bindung) { abgelegtA = null; b.verworfen = 'ohne'; bindung = b; } }, true);
+  }
+  setInterval(function () { bewachen(); weitergegangen(); }, 250);
   /* Beim Korrigieren steht "Zurück zu Autodarts" ueber den Tasten. Wo dafuer
      kein Platz ist (Cricket hochkant), wird der Knopf oben dazu. */
   function zurueckOben() {
@@ -751,7 +857,7 @@
       '.ad-schritte li.ok i{background:#3ccf7a;border-color:#3ccf7a}.ad-schritte b{display:block;font-weight:600;color:#e8e2e2}.ad-schritte small{display:block;color:#9a8f90;font-size:13px}' +
       '.ad-klein{font-size:13px}.ad-mehr{margin-top:12px}.ad-mehr summary{cursor:pointer;color:#9a8f90;font-size:13px;min-height:32px}' +
       '.ad-hinweis{position:fixed;left:50%;top:52px;pointer-events:none;transform:translateX(-50%);z-index:2147483002;max-width:min(520px,calc(100vw - 32px));padding:10px 14px;border-radius:12px;background:#2a1d1f;border:1px solid #e5484d;color:#fff;font:600 14px/1.35 var(--font-body,system-ui)}' +
-      '.ad-hinweis[hidden]{display:none}.ad-steuer{flex-wrap:wrap}.ad-steuer button{flex:1 1 140px}';
+      '.ad-hinweis[hidden]{display:none}';
     document.head.appendChild(stil);
     chip = el('button', 'ad-chip'); chip.type = 'button'; chip.setAttribute('aria-label', 'Autodarts');
     chip.addEventListener('click', function () { if (zurueckOben()) { window.__dart.action('ad-zurueck'); handStand = false; zeichnen(); return; } if (panelAuf) schliessen(); else oeffnen(); });
@@ -768,8 +874,7 @@
       if (was === 'speichern') { var i = panel.querySelector('input'); cfg.adresse = (i.value || VORGABE).trim(); speichern(); verbinden(); }
       if (was === 'nehmen') { uebernehmen(); return; }
       if (was === 'zu') { schliessen(); return; }
-      if (b.getAttribute('data-befehl') === 'reset' && cfg.an) { zuruecksetzen(); return; }
-      if (b.hasAttribute('data-befehl')) { steuern(b.getAttribute('data-befehl')); return; }
+      if (was === 'neu') { if (cfg.an) neuStarten(); else steuern('neustart'); return; }
       zeichnen();
     });
     hinweisBox = el('div', 'ad-hinweis'); hinweisBox.hidden = true; hinweisBox.setAttribute('role', 'status');
@@ -861,10 +966,10 @@
   /* Autodarts haengt (Kreis nicht gruen)? Aus der App neu starten oder
      kalibrieren, ohne an den PC (Julius 07.12.). Die Bruecke reicht nur
      diese festen Befehle an den Board Manager weiter. */
-  var STEUER_TEXT = { neustart: 'Erkennung neu starten', kalibrieren: 'Kalibrieren', reset: 'Zurücksetzen' };
+  var STEUER_TEXT = { neustart: 'Autodarts neu starten', kalibrieren: 'Kalibrieren', reset: 'Zurücksetzen' };
   function steuern(befehl, fertig, leise) {
     if (steuerLaeuft || steuerBar.indexOf(befehl) < 0) { if (fertig) fertig(false); return; }
-    steuerLaeuft = befehl; zeichnen();
+    steuerLaeuft = befehl; if (befehl === 'reset') resetZeit = Infinity; zeichnen();
     if (!leise) hinweis((STEUER_TEXT[befehl] || befehl) + ' – an Autodarts geschickt …');
     fetch(basis() + '/steuern?befehl=' + encodeURIComponent(befehl), cfg.board ? { method: 'POST', headers: { 'X-Darts-App': '1' }, credentials: 'same-origin' } : { method: 'POST' })
       .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
@@ -875,16 +980,12 @@
         return !!(d && d.ok);
       })
       .catch(function () { if (!leise) hinweis('Die Brücke hat nicht geantwortet.'); return false; })
-      .then(function (ok) { steuerLaeuft = ''; zeichnen(); if (fertig) fertig(ok); });
+      .then(function (ok) { steuerLaeuft = ''; if (befehl === 'reset') resetZeit = ok ? Date.now() : 0; zeichnen(); if (fertig) fertig(ok); });
   }
   function steuerKnoepfe() {
     if (cfg.board && abgeloest) return '<div class="ad-zeile"><button type="button" data-ad="nehmen" class="an">Hier übernehmen</button></div>';
     if (!verbunden || !board.verbunden || !steuerBar.length) return '';
-    var k = ['neustart', 'kalibrieren', 'reset'].filter(function (x) { return steuerBar.indexOf(x) >= 0; });
-    if (!k.length) return '';
-    return '<p class="ad-klein" style="margin-top:14px">Hängt Autodarts oder ist der Kreis nicht grün?</p><div class="ad-zeile ad-steuer">' + k.map(function (x) {
-      return '<button type="button" data-ad="befehl" data-befehl="' + x + '"' + (steuerLaeuft ? ' disabled' : '') + '>' + esc(steuerLaeuft === x ? '…' : STEUER_TEXT[x]) + '</button>';
-    }).join('') + '</div>';
+    return '<div class="ad-zeile"><button type="button" data-ad="neu"' + (steuerLaeuft ? ' disabled' : '') + '>' + (steuerLaeuft ? '…' : 'Autodarts neu starten') + '</button></div>';
   }
   function uebernehmen() { abgeloest = false; nehmen = zufall(); verbinden(); }
   function oeffnen() {
@@ -928,10 +1029,11 @@
       cfg.an = true; speichern(); verbinden();
       return true;
     },
-    /* Neustart, Kalibrieren, Zuruecksetzen ueber die Bruecke (ab 1.3.0). */
+    /* Neustart und Kalibrieren ueber die Bruecke (ab 1.3.0). */
     steuerBar: function () { return verbunden && board.verbunden ? steuerBar.slice() : []; },
     steuern: steuern,
-    zuruecksetzen: zuruecksetzen,
+    neuStarten: neuStarten,
+    wache: WACHE,   // Fristen des Waechters (Tests verkuerzen sie)
     ausschalten: function () { if (!cfg.an) return; cfg.an = false; speichern(); verbinden(); },
     lage: function () { return cfg.an ? lage() : { farbe: '', text: 'aus' }; },
     oeffnen: function () { if (panel) oeffnen(); },

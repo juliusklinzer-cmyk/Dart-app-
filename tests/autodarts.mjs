@@ -627,7 +627,7 @@ try {
     boardBefehle.length = 0;
     await tippe('#lz-spiel .lz-ad-lage');
     const menue = await page.evaluate(() => [...document.querySelectorAll('#overlay .lz-adl-knopf b')].map((x) => x.textContent).join('|'));
-    check('Tipp auf „Autodarts bereit“: Zurücksetzen, Kalibrieren, Erkennung neu starten, Aufnahme korrigieren', menue === 'Autodarts zurücksetzen|Kalibrieren|Erkennung neu starten|Aufnahme korrigieren' &&
+    check('Tipp auf „Autodarts bereit“: nur neu starten und Aufnahme korrigieren', menue === 'Autodarts neu starten|Aufnahme korrigieren' &&
       /Autodarts bereit/.test(await page.locator('#overlay .lz-adl-lage').textContent()), menue);
     await wirf('S2');
     check('bei offenem Menü wartet ein Dart', (await page.evaluate(() => window.DartAutodarts.zustand().schlange)) === 1 && (await u()) === '');
@@ -637,12 +637,12 @@ try {
     await page.keyboard.press('a'); await warte(150);
     check('Taste A öffnet das Menü, der erste Knopf ist markiert', (await page.evaluate(() => (window.__dart.ui().overlay || {}).type)) === 'ad-lage' &&
       (await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-action'))) === 'ad-reset');
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await warte(500);
-    check('Pfeil runter und Enter: Kalibrieren kommt bei Autodarts an, das Menü ist zu', boardBefehle.join(',') === 'POST /api/config/calibration/auto' && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
+    await page.keyboard.press('Enter'); await warte(2600);
+    check('Enter: Autodarts startet neu (reset, stop, start), das Menü ist zu', boardBefehle.join(',') === 'POST /api/reset,PUT /api/stop,PUT /api/start' && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
     boardBefehle.length = 0;
     await tippe('#lz-spiel .lz-ad-lage');
-    await tippe('#overlay [data-action="ad-reset"]'); await warte(500);
-    check('„Autodarts zurücksetzen“ aus dem Menü', boardBefehle.some((x) => /\/api\/reset$/.test(x)) && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
+    await tippe('#overlay [data-action="ad-reset"]'); await warte(2600);
+    check('„Autodarts neu starten“ aus dem Menü', boardBefehle.some((x) => /\/api\/reset$/.test(x)) && !(await page.evaluate(() => window.__dart.ui().overlay)), boardBefehle.join(','));
     await tippe('#lz-spiel .lz-ad-lage');
     await tippe('#overlay [data-action="ad-korrigieren"]');
     check('„Aufnahme korrigieren“ aus dem Menü: Eingabe von Hand', (await page.evaluate(() => window.__dart.vonHand() && !window.__dart.ui().overlay)) && await page.locator('.lz-eingabe-darts .lz-ziffern').isVisible());
@@ -778,11 +778,11 @@ try {
           return { feld: q('button.lz-ad-lage'), links: q('[data-action="ad-reset"]') + q('.rw2-ad-korr') + q('.ck-ad-korr'), chip: [...document.querySelectorAll('.ad-chip')].filter((c) => getComputedStyle(c).display !== 'none').length }; }, art);
         check(art + ': genau ein Autodarts-Feld im Spielbild, kein schwebender Chip, keine Links unter der Scheibe', eins.feld === 1 && eins.links === 0 && eins.chip === 0, JSON.stringify(eins));
         await page.locator('#screen-' + art + ' button.lz-ad-lage').first().click(); await warte(150);
-        check(art + ': Tipp auf das Feld öffnet das Menü (Zurücksetzen, Kalibrieren, Erkennung neu starten)', (await page.locator('#overlay [data-action="ad-reset"]').isVisible()) && (await page.locator('#overlay [data-action="ad-steuern"]').count()) === 2);
+        check(art + ': Tipp auf das Feld öffnet das Menü mit einem Knopf zum Neustarten', (await page.locator('#overlay [data-action="ad-reset"]').isVisible()) && (await page.locator('#overlay .lz-adl-knopf').count()) === 2);
         await page.locator('#overlay [data-action="ad-reset"]').click();
       }
-      await warte(500);
-      check(art + ': „Autodarts zurücksetzen“ setzt zurück, der Dart bleibt stehen', boardBefehle.join(',') === 'POST /api/reset' && (await offen()) === 1 && (await schl()) === s0, boardBefehle.join(',') + ' ' + (await offen()));
+      await warte(2600);
+      check(art + ': „Autodarts neu starten“, der Dart bleibt stehen', boardBefehle.join(',') === 'POST /api/reset,PUT /api/stop,PUT /api/start' && (await offen()) === 1 && (await schl()) === s0, boardBefehle.join(',') + ' ' + (await offen()));
       await wirf('S5'); await wirf('S7');
       check(art + ': danach zählen die nächsten zwei, die Aufnahme ist voll', (await offen()) === 0 && (await schl()) !== s0, String(await offen()));
       if (art !== 'hunter') {
