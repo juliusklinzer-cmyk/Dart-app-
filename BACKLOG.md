@@ -11,6 +11,8 @@
 
 ## Wartet auf Julius
 
+- [ ] DRT-183 Autodarts-Spiele nach dem Spieltest (Julius 01.01., v339): Hunter ohne Eingabetasten mit großer Scheibe in der Mitte, Wiedereinstieg 5 Felder hinter dem Jäger (Boost 7), Finisher feiert den Rundensieger vor dem Würfeln, Bust leuchtet rot mit Feld „Bust“ (Finisher, Kaiwen), Fehlwurf ist eine 0. Offen: am echten Board eine Runde Hunter mit 3 Leben und Finisher spielen; passen Abstand und Dauer? · von:Julius · am:2027-01-01
+
 - [ ] DRT-162 Installationsprogramm und Tablet am echten Board prüfen (nach dem Deploy, Brücke 1.7.0): `darts.wirtschaftln.de/scheibe` am PC laden, „Installieren“. Ersetzt es die alte Brücke von selbst? Mit Tablet per Code ein Leg werfen, Deckel zu, noch ein Leg. „Alles“ wählen und neu hochfahren: Kommen Autodarts, Erkennung und am Bildschirm die App im Vollbild? Noch einmal installieren: Bleibt das Tablet verbunden? „Nichts“ wählen und nach dem Neustart das Symbol doppelklicken: Startet die Brücke mit? Am Büro-PC startet die App schon über `dart-start.cmd`, dort „Nur die Verbindung zur App“ wählen · von:Claude · am:2026-12-26
 
 - [ ] DRT-160 Nach v315 am 34-Zoll-Schirm so wie am 22.12. (gleiches Fenster, gleiche Skalierung) ein 501 zu dritt starten und schauen, ob Rahmen und Zahlen jetzt sauber stehen; wenn nicht, bitte ein Bildschirmfoto und die Fenstergröße schicken. Am iPad einmal Finisher zu viert (hoch und quer): Punkte-Kreise da, Finish-Weg lesbar? · von:Claude · am:2026-12-23

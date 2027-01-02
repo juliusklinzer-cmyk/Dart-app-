@@ -274,6 +274,12 @@ füllt mit Fehlwürfen auf; wer bustet, bustet; beim Finish fragt sie nach der D
 führen zur Eingabe zurück. Checken mehrere in derselben Runde aus, fragt ein Dialog,
 wer beim Stechen näher am Bull war.
 
+Seit 01.01.2027 (v339): Steht der Rundensieger fest, weil die Nachwerfer verfehlt haben,
+wird er zuerst kurz gefeiert („Runde gewonnen“, Name, „40 in 1 Dart“, sein neuer Punkt), erst
+danach rollt die neue Zahl (`finisherRundenSieg`, 2,6 s; der nächste Dart oder ← bricht
+ab). Ein **Bust** lässt in Finisher und Kaiwen den Rahmen der Karte kurz rot leuchten, dazu
+kommt das Feld „Bust“ (`bustZeigen`, 1,7 s, ohne Bewegung bei reduzierter Animation).
+
 In der Rangliste zählt der Modus **gewonnene Runden**, **Ø Darts je Finish**, das
 schnellste Finish und die höchste weggemachte Zahl.
 
@@ -1075,9 +1081,12 @@ Fänger wirft seine Aufnahme zu Ende, der Letzte gewinnt (zu zweit entscheidet m
 Leben der erste Fang). Varianten beim Start: **Normal** (jeder Treffer 1 Feld), **Boost** (Single 1,
 Doppel 2, Triple 3 Felder), **Handicap** (je Spieler eine Stufe: jeder Treffer, nur das
 Doppel oder nur das Triple zählt, immer 1 Feld). Dazu die **Leben** (1, 3 oder 5): so
-oft darf einer gefangen werden; wer gefangen wird und noch Leben hat, steigt auf der
-gegenüberliegenden Seite der Scheibe (10 Felder weiter) wieder ein, erst der letzte
-Fang wirft ihn raus. **Solo** ist ein Training: einmal rund
+oft darf einer gefangen werden; wer gefangen wird und noch Leben hat, steigt seit
+01.01.2027 **5 Felder hinter dem Jäger** wieder ein (Boost 7) und kann ihn gleich
+selbst jagen. Kommt dort ein anderer dicht von hinten oder sitzt einer direkt davor,
+rückt der Platz weiter nach hinten; zu fünft oder sechst ist es notfalls das Feld mit dem meisten
+Platz nach hinten (`hunterEinstieg`). Erst der letzte Fang wirft ihn raus. Spiele von
+vorher rechnen weiter mit der alten Regel (gegenüber, 10 Felder weiter; `g.einstieg` fehlt). **Solo** ist ein Training: einmal rund
 um die Scheibe von der 20 zurück auf die 20, gezählt werden die Darts, der Bestwert je
 Spieler und Variante leuchtet bei Verbesserung auf.
 
@@ -1566,9 +1575,10 @@ keine gestrichelten Rahmen mehr, und der Stellwurf zeigt nur das Feld („15“)
   darunter die Zahl an derselben Stelle, beim Werfer darunter die drei Felder im Querformat.
 - **Kaiwen:** wie am Desktop (`kw4`): die Felder des Wegs links in der Karte, sie füllen sich
   mit den Würfen; die Scheibe nimmt die ganze Höhe, das Autodarts-Feld sitzt in ihrer Ecke.
-- **Hunter** (`hu-z34`): links je Spieler eine Karte mit dem Zielfeld groß, beim Werfer
-  darunter die drei Felder der Aufnahme; rechts die Scheibe; die Tasten für die Eingabe von
-  Hand (Zielfeld, Miss, Bust, Zurück, „Autodarts zurücksetzen“) als schmale Zeile unten links.
+- **Hunter** (`hu-ad`, seit v339 auf jedem Gerät mit Autodarts): die Scheibe groß in der Mitte,
+  die Karten links und rechts (hochkant darunter), beim Werfer die drei Felder der Aufnahme;
+  keine Eingabetasten. Ein Tipp auf einen geworfenen Pfeil oder „Aufnahme korrigieren“ im
+  Drei-Punkte-Menü holt die Tasten.
 Die älteren Ultra-Ansichten (nächster Absatz) gelten damit nur noch für breite Fenster unter
 2400 px (ab 1500 px und 1,9:1), soweit dort nicht die Desktop-Ansicht greift, und ohne Autodarts.
 
@@ -1586,8 +1596,8 @@ drei Spalten.
 
 **Autodarts in Finisher und Kaiwen (seit 30.11.):** Wie in Cricket und Round the World steht
 rechts statt der Tasten die Scheibe mit dem nächsten Ziel des Finish-Wegs, darunter die drei
-Pfeile und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten). Hunter zeigt die
-Scheibe ohnehin. Am Desktop (seit v329) stehen die Würfe in den drei Kacheln des Spielers,
+Pfeile und „Aufnahme korrigieren“ (holt für diese Aufnahme die Tasten). Hunter zeigt seit
+v339 mit Autodarts ebenfalls keine Tasten mehr, nur die Scheibe und die Karten. Am Desktop (seit v329) stehen die Würfe in den drei Kacheln des Spielers,
 unter der Scheibe steht nichts mehr (siehe „Spielansichten mit Autodarts am Desktop“).
 
 **Kaiwen mit Autodarts (seit 07.12., 43 Zoll):** In der Karte steht groß und mittig die Zahl,
@@ -1639,6 +1649,10 @@ Gebaut auf 3440 × 1440 und skaliert. „Eingabe“ oben rechts blendet sie aus 
 „Großanzeige“ unten links holt sie zurück. Hell oder dunkel: im eigenen Profil
 in der Konto-Kachel unter „Darstellung“ (gilt vorerst nur hier). Das Livebild der Kameras fehlt noch.
 
+**Fehlwurf ist eine 0 (seit 01.01.2027, v339):** In allen Spielbildern steht ein geworfener
+Fehlwurf als „0“ in der Kachel, nicht als „–“ oder „Miss“. Drei Fehlwürfe im X01 zeigen
+„0 0 0“ und wie ein Bust „Bust“; gebucht wird unverändert eine 0. Die Tasten heißen weiter „Miss“.
+
 **Aufnahme steht bis zum Ziehen (seit 04.12.):** Im X01 mit Autodarts wird die Aufnahme nach
 dem dritten Dart oder einem Bust nicht sofort gebucht: Darts, Summe (bzw. „Bust“, Rest schon
 der von vorher) und „Pfeile ziehen“ bleiben stehen, bis Autodarts das Ziehen meldet. Bis dahin
@@ -1650,9 +1664,9 @@ beim dritten Dart. Ein Finish bucht weiter sofort.
 
 **Korrigieren, zurück, zurücksetzen in jeder Spielart (seit 16.12.; am Desktop seit v329 über
 das Autodarts-Feld und das Drei-Punkte-Menü, siehe „Spielansichten mit Autodarts am
-Desktop“; ab 2400 px seit v337 genauso, in Hunter als Tastenzeile):** Am Handy stehen unter der Scheibe
+Desktop“; ab 2400 px seit v337 genauso, Hunter seit v339 überall):** Am Handy stehen unter der Scheibe
 in X01, Cricket, Round the World, Finisher und Kaiwen „Aufnahme korrigieren“ und „Autodarts
-zurücksetzen“; Hunter zeigt die Tasten immer und hat nur das Zurücksetzen, die Großanzeige hat
+zurücksetzen“; die Großanzeige hat
 beides oben rechts. Beim Korrigieren führt „Zurück zu Autodarts“ über den Tasten zur Scheibe; wo
 dort kein Platz ist (Cricket hochkant), wird der Zustands-Knopf oben in der Mitte dazu. Von
 selbst geht es zurück, sobald die korrigierte Aufnahme gebucht ist, beim Verlassen des Spiels und
@@ -1671,7 +1685,7 @@ Korrigieren den letzten Pfeil. Kaiwen: ← über die Aufnahmegrenze nimmt mit Au
 **Spielansichten mit Autodarts am Desktop (seit 27.12., v329, zweite Runde v330, dritte v331, DRT-169):** Gilt für Spiele mit
 Autodarts auf normalen Bildschirmen (700 bis 2399 px Breite, über 520 px Höhe;
 `adDeskFenster` in `js/app.js`). Handy, Spiele ohne Autodarts,
-Ausbullen und Hunter bleiben, wie sie waren; 34 Zoll (ab 2400 px) übernimmt seit v337 denselben Aufbau, siehe „34 Zoll mit Autodarts“. Grundsätze: alles vom Oche lesbar, die Zahl, auf
+Ausbullen bleiben, wie sie waren (Hunter siehe „34 Zoll mit Autodarts“); 34 Zoll (ab 2400 px) übernimmt seit v337 denselben Aufbau, siehe „34 Zoll mit Autodarts“. Grundsätze: alles vom Oche lesbar, die Zahl, auf
 die geworfen wird, so groß wie möglich; keine Statistik (höchstens eine kleine Zeile unter dem
 Namen); **genau ein Autodarts-Feld** – mit Scheibe mittig darüber, ohne Scheibe im Kopf –,
 der schwebende Chip ist ausgeblendet; ein Tipp auf das Feld öffnet das Menü (Zurücksetzen,

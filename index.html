@@ -258,7 +258,7 @@
         <button data-value="3">3</button>
         <button data-value="5">5</button>
       </div>
-      <span class="note">So oft darf einer gefangen werden. Wer noch Leben hat, steigt gegenüber wieder ein.</span>
+      <span class="note">So oft darf einer gefangen werden. Wer noch Leben hat, steigt hinter dem Jäger wieder ein.</span>
     </div>
     <div id="hu-handicap" class="hidden"></div>
     <div class="setting zusatz eingabe-zeile">
@@ -1158,8 +1158,9 @@
       <div class="game-menu-zeile fin-stechen-wahl" id="fin-stechen-wahl"></div>
     </div>
   </div>
-  <!-- Nach jedem Finish rollt hier die neue Zahl aus und fliegt in ihr Feld. -->
+  <!-- Nach jeder Runde: erst der Sieger (fin-sieg), dann rollt die neue Zahl aus und fliegt in ihr Feld. -->
   <div id="fin-roller" class="fin-roller" aria-hidden="true">
+    <div class="fin-sieg" id="fin-sieg"></div>
     <div class="fin-roller-wrap">
       <span class="fin-roller-label">Neue Zahl …</span>
       <div class="fin-wuerfel"><span class="fin-wuerfel-zahl"></span></div>
@@ -1270,6 +1271,7 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g opacity="0.8"><circle cx="3.5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="20.5" cy="12" r="1.8"></circle></g></svg>
         </button>
         <div class="hu-info"><span class="hu-h">Hunter</span><span class="hu-sub" id="hu-sub"></span></div>
+        <div class="hu-ad-lage" id="hu-ad-lage"></div>
         <div class="hu-box" id="hu-box"></div>
       </div>
       <div class="hu-mitte"><div id="hu-scheibe" class="hu-scheibe"></div></div>
@@ -1292,6 +1294,7 @@
         <span class="game-menu-titel" id="hu-menu-titel">Hunter</span>
         <span class="game-menu-sub"></span>
       </div>
+      <button class="btn ghost full hidden menu-ad-korr" data-action="ad-korrigieren">Aufnahme korrigieren</button>
       <div class="game-menu-zeile">
         <button class="btn ghost game-menu-raus" data-action="leave-game">Spiel verlassen</button>
         <button class="btn primary" data-action="game-menu-zu">Weiterspielen</button>

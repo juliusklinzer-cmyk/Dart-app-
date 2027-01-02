@@ -2036,7 +2036,12 @@ check('das Finish zuendet eine Laserpille beim Sieger', await page.evaluate((id)
   return meine.querySelectorAll('.fin-pille.an').length === 1;
 }, fA));
 check('neue Runde mit neuer Zahl', fst.runde === 1 && fst.zahl >= 6 && fst.zahl <= 120);
-check('die neue Zahl rollt in der Mitte aus', await page.evaluate(() => document.getElementById('fin-roller').classList.contains('an')));
+check('zuerst wird der Rundensieger gefeiert (Julius 01.01.)', await page.evaluate((id) => {
+  const r = document.getElementById('fin-roller'), p = window.__dart.state().profiles.find((x) => x.id === id);
+  return r.classList.contains('sieg') && !r.classList.contains('roll') && document.getElementById('fin-sieg').textContent.includes(p.name);
+}, fA));
+await page.waitForFunction(() => document.getElementById('fin-roller').classList.contains('roll'), null, { timeout: 5000 }).catch(() => {});
+check('dann rollt die neue Zahl in der Mitte aus', await page.evaluate(() => document.getElementById('fin-roller').classList.contains('roll')));
 await page.waitForTimeout(3200);
 check('und ist danach wieder weg - das Zahl-Feld hat sie', await page.evaluate(() =>
   !document.getElementById('fin-roller').classList.contains('an') && document.getElementById('fin-zahl').textContent === String(window.__dart.finisherState().zahl)));
@@ -2160,9 +2165,9 @@ await page.evaluate(() => {
   rd.throws.push({ n: 0, m: 0 }, { n: 0, m: 0 });
   window.__dart.render();
 });
-check('Fehlwürfe stehen als – in den Kacheln',
+check('Fehlwürfe stehen als 0 in den Kacheln',
   (await page.locator('#fin-hint .fk.anders').count()) === 2 &&
-  (await page.locator('#fin-hint .fk.anders').first().innerText()).trim() === '–');
+  (await page.locator('#fin-hint .fk.anders').first().innerText()).trim() === '0');
 check('der letzte Dart kann nicht finishen: grauer Stellwurf 7 (auf D16)',
   /^7\s+auf \d+$/.test((await page.locator('#fin-hint .fk.stellen').innerText()).trim()));
 
@@ -7425,7 +7430,7 @@ await gruppe('Hunter: Maeusejagd, Startfelder, Fangen, Varianten, Solo', async (
   check('Fehlwurf bleibt stehen', (await huFelder())[0] === 1 && s.inVisit === 2);
   await page.evaluate(() => window.__dart.spielDart(3, 1)); s = await hst();
   check('Normal: ein Triple (per Tastatur) bringt auch nur 1 Feld (1 -> 18), danach ist B dran', (await huFelder())[0] === 18 && s.werfer === hB && s.inVisit === 0);
-  check('der Chip von A zeigt die letzte Aufnahme, der von B ist aktiv und zeigt sein Ziel', (await text('#hu-liste .hu-chip >> nth=0')).includes('20 – T1') && (await page.locator('#hu-liste .hu-chip.aktiv').count()) === 1 && (await text('#hu-liste .hu-chip.aktiv')).includes('3'));
+  check('der Chip von A zeigt die letzte Aufnahme, der von B ist aktiv und zeigt sein Ziel', (await text('#hu-liste .hu-chip >> nth=0')).includes('20 0 T1') && (await page.locator('#hu-liste .hu-chip.aktiv').count()) === 1 && (await text('#hu-liste .hu-chip.aktiv')).includes('3'));
   check('der Chip zeigt die MPR live (A: 2 Treffer aus 3 Darts = 2.00)', (await text('#hu-liste .hu-chip >> nth=0')).includes('MPR 2.00'));
   await huDart(0, 1); await huDart(0, 1); await huDart(0, 1); s = await hst();
   check('dreimal Miss: die Aufnahme ist voll, wieder A, Runde 2', s.werfer === hA && (await page.evaluate(() => window.__dart.game().throws.length)) === 6 && (await text('#hu-box')).includes('2'));
@@ -7458,13 +7463,32 @@ await gruppe('Hunter: Maeusejagd, Startfelder, Fangen, Varianten, Solo', async (
     (await text('#hu-fang')).toLowerCase().includes('fängt'));
   await page.locator('#overlay-card [data-action="undo-game"]').click(); s = await hst();
   check('Undo ueber den Fang hinweg: B wieder im Spiel, Positionen zurueck', !s.raus[hB] && !s.winner && (await huFelder())[0] === 20 && !(await page.evaluate(() => window.__dart.game().done)));
-  /* Leben: mit 3 Leben steigt der Gefangene gegenueber wieder ein. */
+  /* Leben: mit 3 Leben steigt der Gefangene 5 Felder hinter dem Jaeger wieder ein (Julius 01.01.). */
   await page.evaluate(() => { window.__dart.state().settings.hunterLeben = 3; });
   await huStart(2, [0, 1]);
   check('Leben 3 steht am Spiel, der Untertitel nennt es', (await page.evaluate(() => window.__dart.game().leben)) === 3 && (await textKlein('#hu-sub')).includes('3 leben'));
   await huDart(20, 1); s = await hst();
-  check('erster Fang: B bleibt im Spiel und steht gegenueber (Feld 19), A hat 1 Fang, kein Sieger', !s.raus[hB] && s.gefangen[hB] === 1 && (await huFelder())[1] === 19 && s.faenge[hA] === 1 && !s.winner && !(await page.evaluate(() => window.__dart.game().done)));
+  check('erster Fang: B bleibt im Spiel und steht 5 Felder hinter A (Feld 14), A hat 1 Fang, kein Sieger', !s.raus[hB] && s.gefangen[hB] === 1 && (await huFelder())[1] === 14 && s.faenge[hA] === 1 && !s.winner && !(await page.evaluate(() => window.__dart.game().done)));
   check('der Chip zeigt die restlichen Leben als Herzen und das Banner den Fang', (await text('#hu-liste')).includes('♥♥') && (await text('#hu-fang')).toLowerCase().includes('fängt'));
+  /* Der Wiedereinstieg im Einzelnen, direkt an der Regel: [Startplaetze, Variante, Wurf] -> Felder. */
+  const einstieg = (start, variante, m, alt) => page.evaluate(([start, variante, m, alt]) => {
+    const D = window.__dart, g = D.game(), merk = JSON.stringify(g);
+    g.players = start.map((_, i) => 'e' + i); g.startPos = start; g.variante = variante; g.leben = 3; g.throws = [{ n: 20, m }];
+    if (alt) delete g.einstieg;
+    const st = D.hunterState(), aus = g.players.map((id) => st.pos[id]);
+    Object.keys(g).forEach((k) => delete g[k]); Object.assign(g, JSON.parse(merk));
+    return aus;
+  }, [start, variante, m, alt]);
+  const abstand = (von, zu) => (zu - von + 20) % 20;
+  check('ein Spiel von vor der neuen Regel rechnet weiter mit „gegenueber“', JSON.stringify(await einstieg([0, 1], 'normal', 1, true)) === '[1,11]', JSON.stringify(await einstieg([0, 1], 'normal', 1, true)));
+  let ein = await einstieg([0, 1], 'boost', 3);
+  check('Boost: 7 Felder hinter dem Jaeger', ein[0] === 3 && ein[1] === 16, JSON.stringify(ein));
+  ein = await einstieg([0, 1, 14], 'normal', 1);
+  check('ein Verfolger direkt dahinter: der Gefangene landet nicht vor dessen Nase (mindestens 5 Felder)', abstand(ein[2], ein[1]) >= 5 && abstand(ein[0], ein[1]) >= 5, JSON.stringify(ein));
+  ein = await einstieg([0, 1, 2], 'boost', 3);
+  check('zwei mit einem Dart gefangen: verschiedene Felder, keiner sitzt dem anderen im Nacken', ein[1] !== ein[2] && abstand(ein[2], ein[1]) >= 3 && abstand(ein[1], ein[2]) >= 3, JSON.stringify(ein));
+  ein = await einstieg([0, 1, 4, 8, 12, 16], 'normal', 1);
+  check('zu sechst: jeder steht auf seinem eigenen Feld, hinter dem Gefangenen ist so viel Platz wie moeglich (mindestens 2)', new Set(ein).size === 6 && [0, 2, 3, 4, 5].every((i) => abstand(ein[i], ein[1]) >= 2), JSON.stringify(ein));
   await page.evaluate(() => { window.__dart.state().settings.hunterLeben = 1; });
   /* Boost: Doppel 2, Triple 3 Felder; mit einem Dart zwei Gegner ueberspringen. */
   await page.evaluate(() => { window.__dart.state().settings.hunterVariante = 1; });

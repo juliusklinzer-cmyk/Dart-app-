@@ -752,8 +752,8 @@ try {
     const sicht = (sel) => page.locator(sel).first().isVisible();
     const zurueckDart = () => page.evaluate(() => window.__dart.action('undo-game'));
     const vorherSpiel = await page.evaluate(() => { const S = window.__dart.state(); return JSON.parse(JSON.stringify({ game: S.game, mode: S.mode, lineup: S.lineup, screen: S.screen })); });
-    const SCHEIBE = { cricket: '.ck-ad-scheibe', rtw: '#screen-rtw .rw2-ad-scheibe', finisher: '#screen-finisher .rw2-ad-scheibe', kaiwen: '#screen-kaiwen .rw2-ad-scheibe', hunter: '#hu-scheibe' };
-    const MENUE = { cricket: '#cricket-menu-overlay', rtw: '#rtw-menu-overlay', finisher: '#fin-menu-overlay', kaiwen: '#kw-menu-overlay' };
+    const SCHEIBE = { cricket: '.ck-ad-scheibe', rtw: '#screen-rtw .rw2-ad-scheibe', finisher: '#screen-finisher .rw2-ad-scheibe', kaiwen: '#screen-kaiwen .rw2-ad-scheibe', hunter: '#screen-hunter.hu-ad #hu-scheibe' };
+    const MENUE = { cricket: '#cricket-menu-overlay', rtw: '#rtw-menu-overlay', finisher: '#fin-menu-overlay', kaiwen: '#kw-menu-overlay', hunter: '#hu-menu-overlay' };
     for (const art of ['cricket', 'rtw', 'finisher', 'kaiwen', 'hunter']) {
       /* DRT-169: am Desktop steht "Aufnahme korrigieren" im Drei-Punkte-Menue, "Zuruecksetzen" hinter dem Autodarts-Feld. */
       const korrMenue = async () => { await page.evaluate(() => window.__dart.action('game-menu')); await warte(120); await page.locator(MENUE[art] + ' [data-action="ad-korrigieren"]').click(); };
@@ -772,8 +772,7 @@ try {
       boardBefehle.length = 0;
       const s0 = await schl();
       await wirf('S5');
-      if (art === 'hunter') await page.locator('#screen-' + art + ' [data-action="ad-reset"]').first().click();
-      else {
+      {
         const eins = await page.evaluate((art) => { const s = document.getElementById('screen-' + art), q = (x) => s.querySelectorAll(x).length;
           return { feld: q('button.lz-ad-lage'), links: q('[data-action="ad-reset"]') + q('.rw2-ad-korr') + q('.ck-ad-korr'), chip: [...document.querySelectorAll('.ad-chip')].filter((c) => getComputedStyle(c).display !== 'none').length }; }, art);
         check(art + ': genau ein Autodarts-Feld im Spielbild, kein schwebender Chip, keine Links unter der Scheibe', eins.feld === 1 && eins.links === 0 && eins.chip === 0, JSON.stringify(eins));
@@ -785,7 +784,7 @@ try {
       check(art + ': „Autodarts zurücksetzen“ setzt zurück, der Dart bleibt stehen', boardBefehle.join(',') === 'POST /api/reset' && (await offen()) === 1 && (await schl()) === s0, boardBefehle.join(',') + ' ' + (await offen()));
       await wirf('S5'); await wirf('S7');
       check(art + ': danach zählen die nächsten zwei, die Aufnahme ist voll', (await offen()) === 0 && (await schl()) !== s0, String(await offen()));
-      if (art !== 'hunter') {
+      {
         /* Dritter Dart falsch: korrigieren, zurueck ueber die Aufnahmegrenze, neu. */
         await korrMenue(); await warte(150);
         check(art + ': „Aufnahme korrigieren“ im Drei-Punkte-Menü zeigt die Tasten, darüber „Zurück zu Autodarts“', (await hand()) && !(await sicht(SCHEIBE[art])) && !/Zurück/.test(await chipText()) && await sicht('#screen-' + art + ' .ad-zurueck-knopf'), await chipText());
@@ -795,14 +794,14 @@ try {
         check(art + ': Aufnahme steht: von selbst wieder Autodarts', !(await hand()) && await sicht(SCHEIBE[art]) && !/Zurück/.test(await chipText()) && (await offen()) === 0);
         await ziehe();
         check(art + ': Ziehen danach füllt nichts auf', (await offen()) === 0);
-      } else await ziehe();
+      }
       /* Ein Dart zu viel erkannt: zuruecknehmen, zu Autodarts zurueck - es zaehlt neu. */
       boardBefehle.length = 0;
       const s1 = await schl();
       await wirf('S5'); await wirf('S5'); await wirf('S7');
-      if (art !== 'hunter') { await korrMenue(); await warte(100); }
+      { await korrMenue(); await warte(100); }
       await zurueckDart();
-      if (art !== 'hunter') {
+      {
         /* Hochkant hat Cricket ueber den Tasten keinen Platz: da ist es der Knopf oben. */
         const groesse = page.viewportSize();
         if (art === 'cricket') {
@@ -817,7 +816,7 @@ try {
       await wirf('S5');
       check(art + ': der echte dritte Dart zählt', (await offen()) === 0 && (await schl()) !== s1, (await offen()) + ' ' + (await schl()));
       await ziehe();
-      const korr = async () => { if (art !== 'hunter') { await korrMenue(); await warte(100); } };
+      const korr = async () => { { await korrMenue(); await warte(100); } };
       const beide = async (was, s) => {
         /* Der Naechste wirft: genau ein Dart in einer NEUEN Aufnahme. */
         await wirf('S1');
@@ -831,7 +830,7 @@ try {
         boardBefehle.length = 0;
         await ziehe(); await warte(3600);
         check(art + ': schon gezogen: Autodarts wird nicht mehr zurückgesetzt', boardBefehle.length === 0, boardBefehle.join(','));
-        if (art !== 'hunter') { await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(300); }
+        { await page.evaluate(() => window.__dart.action('ad-zurueck')); await warte(300); }
         await beide('gezogen und lange korrigiert', s3);
         /* Dasselbe, aber das Spiel wird dabei verlassen. */
         const s4 = await schl();
@@ -855,7 +854,7 @@ try {
         const s7 = await schl();
         await wirf('S1'); await korr(); await zurueckDart(); await zurueckDart();
         check(art + ': zweimal zurück: vorige Aufnahme mit zwei Darts', (await offen()) === 2 && (await schl()) === s6, (await offen()) + ' ' + (await schl()));
-        if (art !== 'hunter') await page.evaluate(() => window.__dart.action('ad-zurueck'));
+        await page.evaluate(() => window.__dart.action('ad-zurueck'));
         await warte(2000); await wirf('S5');
         check(art + ': …der nächste Dart füllt sie, danach ist der andere dran', (await offen()) === 0 && (await schl()) === s7, (await offen()) + ' ' + (await schl()));
         await ziehe(); await beide('nach der vorigen Aufnahme', s6);
@@ -878,7 +877,7 @@ try {
           }
         }
       }
-      if (art !== 'hunter') {
+      {
         /* Taste K hin und zurueck, Entf nimmt beim Korrigieren einen Pfeil. */
         await wirf('S5'); await page.keyboard.press('k'); await warte(80);
         const k1 = await hand(); await page.keyboard.press('Delete'); await warte(80);
@@ -1022,7 +1021,7 @@ check('…in der zweiten Aufnahme steht die laufende (1) vorn größer, die vori
         return { fn3: s.classList.contains('fn3'), kacheln: k.length, erste: k[0] ? k[0].textContent.trim() : '', knopf: k[0] ? k[0].getAttribute('data-action') : '', vorgabe: k[1] ? k[1].textContent.trim() : '', unten: s.querySelectorAll('#fin-pad .rw2-pfeile, .rw2-ad-fuss, .fn2-pad-kopf').length, rest: s.querySelector('.fn3-karte.active .rest').textContent.trim() }; });
       check('Finisher: der Wurf (8) füllt die erste Kachel der Spielerbox und lässt sich antippen, daneben die Vorgabe (D16), nichts unter der Scheibe', fn1.fn3 && fn1.kacheln === 3 && fn1.erste === '8' && fn1.knopf === 'fn-ad-korrigieren' && fn1.vorgabe === 'D16' && fn1.unten === 0 && fn1.rest === '32', JSON.stringify(fn1));
       await wirf('D16');
-      await page.waitForFunction(() => document.getElementById('screen-finisher').classList.contains('fin-rollt'), null, { timeout: 4000 }).catch(() => {});
+      await page.waitForFunction(() => document.getElementById('fin-roller').classList.contains('roll'), null, { timeout: 5000 }).catch(() => {});
       const rollt = await page.evaluate(() => { const s = document.getElementById('screen-finisher'), r = s.querySelector('.fn3-karte .rest'), z = s.querySelector('.fn3-zt'), f = s.querySelector('#fin-board .pfelder');
         return { an: s.classList.contains('fin-rollt'), rest: r ? getComputedStyle(r).opacity : '', titel: z ? getComputedStyle(z).opacity : '', felder: f ? getComputedStyle(f).opacity : '0', dunkel: s.querySelectorAll('.rw2-ad-scheibe .ck-dunkel').length }; });
       check('Finisher: solange gewürfelt wird, ist die neue Zahl verdeckt (Rest, Titel, Kacheln, kein Zielfeld auf der Scheibe)', rollt.an && rollt.rest === '0' && rollt.titel === '0' && rollt.felder === '0' && rollt.dunkel === 0, JSON.stringify(rollt));
@@ -1125,12 +1124,66 @@ check('…in der zweiten Aufnahme steht die laufende (1) vorn größer, die vori
         return { kw4: s.classList.contains('kw4'), scheibe: br ? Math.round(br.width) : 0, felder: wz.length, links: !!br && wz.length > 0 && wz.every((r) => r.right <= br.left), auf: /\bauf \d/.test(document.getElementById('kw-ziel').textContent) }; });
       check('Kaiwen: die Felder des Wegs stehen links von der Scheibe, die Scheibe ist mindestens 1100 px breit, kein „auf 16“', kw34.kw4 && kw34.felder >= 1 && kw34.links && kw34.scheibe >= 1100 && !kw34.auf, JSON.stringify(kw34));
       check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
-      /* (10) Hunter: Karten links, die Aufnahme in der Karte des Werfers, die Scheibe gross. */
+      /* (10) Hunter (Julius 01.01.): die Scheibe gross in der Mitte, Karten links und rechts, keine Eingabetasten. */
       await starte('hunter', 3);
-      const h34 = await page.evaluate(() => { const s = document.getElementById('screen-hunter'), b = document.getElementById('hu-scheibe').getBoundingClientRect(), l = document.getElementById('hu-liste').getBoundingClientRect();
-        return { z34: s.classList.contains('hu-z34'), felder: s.querySelectorAll('#hu-liste .hu-chip.aktiv .hu-chip-auf .hu-k').length, reihen: s.querySelectorAll('.hu-chip-auf').length, alt: getComputedStyle(document.getElementById('hu-visit')).display, scheibe: Math.round(b.width), links: l.right <= b.left + 1 }; });
-      check('Hunter zu dritt: links die Karten, die drei Felder der Aufnahme nur in der Karte des Werfers, die Scheibe mindestens 1000 px breit', h34.z34 && h34.felder === 3 && h34.reihen === 1 && h34.alt === 'none' && h34.scheibe >= 1000 && h34.links, JSON.stringify(h34));
+      const hu = () => page.evaluate(() => { const s = document.getElementById('screen-hunter'), b = document.getElementById('hu-scheibe').getBoundingClientRect(), k = [...s.querySelectorAll('#hu-liste .hu-chip')].map((e) => e.getBoundingClientRect());
+        return { ad: s.classList.contains('hu-ad'), tasten: s.querySelectorAll('#hu-pad .hu-key').length, felder: s.querySelectorAll('#hu-liste .hu-chip.aktiv .hu-chip-auf .hu-k').length, reihen: s.querySelectorAll('.hu-chip-auf').length, scheibe: Math.round(b.width), mitte: Math.round(Math.abs((b.left + b.right) / 2 - innerWidth / 2)),
+          links: k.filter((r) => r.right <= b.left + 1).length, rechts: k.filter((r) => r.left >= b.right - 1).length, drin: k.every((r) => r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1), breit: document.documentElement.scrollWidth <= innerWidth }; });
+      const h34 = await hu();
+      check('Hunter zu dritt: die Scheibe steht mittig und ist mindestens 1000 px breit, Karten auf beiden Seiten, keine Eingabetasten, die Aufnahme nur in der Karte des Werfers', h34.ad && h34.tasten === 0 && h34.felder === 3 && h34.reihen === 1 && h34.scheibe >= 1000 && h34.mitte <= 40 && h34.links === 2 && h34.rechts === 1 && h34.drin, JSON.stringify(h34));
       check('…nichts ist gestrichelt', (await gestrichelt()) === '', await gestrichelt());
+      await page.setViewportSize({ width: 1180, height: 820 }); await warte(300);
+      const hIpad = await hu();
+      check('…am iPad quer genauso: mittig, Karten links und rechts, nichts läuft hinaus', hIpad.ad && hIpad.tasten === 0 && hIpad.mitte <= 40 && hIpad.links === 2 && hIpad.rechts === 1 && hIpad.drin && hIpad.breit && hIpad.scheibe >= 480, JSON.stringify(hIpad));
+      await wirf('S20'); await wirf('Miss'); await warte(200);
+      const hKacheln = await page.evaluate(() => [...document.querySelectorAll('#hu-liste .hu-chip.aktiv .hu-k')].map((e) => e.textContent.trim().charAt(0) + (e.tagName === 'BUTTON' ? '*' : '')).join(' '));
+      check('…ein Fehlwurf steht als 0 in der Kachel, geworfene Kacheln lassen sich antippen', /^2\* 0\* [^*]*$/.test(hKacheln), hKacheln);
+      await ziehe();
+      for (const [b, h] of [[820, 1180], [390, 844]]) {
+        await page.setViewportSize({ width: b, height: h }); await warte(300);
+        const hh = await page.evaluate(() => { const s = document.getElementById('hu-scheibe').getBoundingClientRect(), k = [...document.querySelectorAll('#hu-liste .hu-chip')].map((e) => e.getBoundingClientRect()); return { unter: k.every((r) => r.top >= s.bottom - 1 && r.bottom <= innerHeight + 1 && r.height >= 60), breit: document.documentElement.scrollWidth <= innerWidth, tasten: document.querySelectorAll('#hu-pad .hu-key').length }; });
+        check('…hochkant ' + b + ' x ' + h + ': die Scheibe oben, alle Karten darunter im Bild', hh.unter && hh.breit && hh.tasten === 0, JSON.stringify(hh));
+      }
+      /* Julius 01.01.: Bust leuchtet rot, ein Fehlwurf ist eine 0, und vor dem Wuerfeln wird der Sieger gefeiert. */
+      console.log('\nBust, 0 und Rundensieg (Julius 01.01.)');
+      await page.setViewportSize({ width: 1180, height: 820 }); await warte(300);
+      await starte('finisher', 2);
+      await wirf('T20'); await warte(200);
+      const finBust = await page.evaluate(() => { const k = document.querySelector('#fin-board .bust-an'); return { karten: document.querySelectorAll('#fin-board .bust-an').length, feld: k ? (k.querySelector('.bust-feld') || {}).textContent : '', name: k ? k.textContent : '' }; });
+      check('Finisher: Bust lässt genau die Karte des Werfers rot leuchten, mit Feld „Bust“', finBust.karten === 1 && /bust/i.test(finBust.feld) && /Anna/.test(finBust.name), JSON.stringify(finBust));
+      await warte(2000);
+      check('…und ist nach knapp zwei Sekunden wieder weg', (await page.locator('#fin-board .bust-an').count()) === 0);
+      await ziehe();
+      /* Neue Runde erzwingen: Anna macht 40 in einem Dart aus, Bernd verfehlt. */
+      await starte('finisher', 2);
+      await wirf('D20'); await ziehe(); await warte(200);
+      await wirf('Miss'); await wirf('Miss'); await wirf('Miss'); await warte(500);
+      const siegBild = () => page.evaluate(() => { const r = document.getElementById('fin-roller'), x = document.querySelector('#fin-board .rest'); return { sieg: r.classList.contains('sieg'), rollt: r.classList.contains('roll'), text: document.getElementById('fin-sieg').textContent, zahl: x ? getComputedStyle(x).opacity : '', runden: window.__dart.game().rounds.length }; });
+      const fs1 = await siegBild();
+      check('Finisher: der Nachwerfer verfehlt, zuerst wird Anna gefeiert, es rollt noch nichts und die neue Zahl ist verdeckt', fs1.runden === 2 && fs1.sieg && !fs1.rollt && /Runde gewonnen/.test(fs1.text) && /Anna/.test(fs1.text) && /40 in 1 Dart/.test(fs1.text) && fs1.zahl === '0', JSON.stringify(fs1));
+      await page.waitForFunction(() => document.getElementById('fin-roller').classList.contains('roll'), null, { timeout: 5000 }).catch(() => {});
+      const fs2 = await siegBild();
+      check('…danach wird gewürfelt', fs2.rollt && !fs2.sieg, JSON.stringify(fs2));
+      await warte(3600);
+      await ziehe();
+      /* Rueckgaengig waehrend der Feier: kein Sieger-Bild, kein Wurf hinterher. */
+      await starte('finisher', 2);
+      await wirf('D20'); await ziehe(); await warte(200);
+      await wirf('Miss'); await wirf('Miss'); await wirf('Miss'); await warte(300);
+      await page.evaluate(() => window.__dart.action('undo-game')); await warte(200);
+      const fs3 = await siegBild(); await warte(2800); const fs4 = await siegBild();
+      check('…Zurück bricht die Feier ab, es wird auch später nicht gewürfelt', fs3.runden === 1 && !fs3.sieg && !fs4.rollt && !fs4.sieg && fs4.zahl === '1', JSON.stringify([fs3, fs4]));
+      await ziehe();
+      await starte('kaiwen', 2);
+      await wirf('T20'); await wirf('T20'); await wirf('S20'); await warte(200);
+      const kwB = await page.evaluate(() => ({ an: document.getElementById('kw-ziel').classList.contains('bust-an'), feld: (document.querySelector('#kw-ziel .bust-feld') || {}).textContent || '' }));
+      check('Kaiwen: Bust leuchtet rot mit Feld „Bust“', kwB.an && /bust/i.test(kwB.feld), JSON.stringify(kwB));
+      await ziehe();
+      await starte('quick', 2);
+      await wirf('Miss'); await wirf('Miss'); await wirf('Miss'); await warte(250);
+      const x0 = await page.evaluate(() => { const k = document.querySelector('.screen.active .lz-karte.aktiv') || document.querySelector('.screen.active'); return k.innerText.replace(/\s+/g, ' '); });
+      check('X01: drei Fehlwürfe stehen als 0 0 0 da, dazu „Bust“, nirgends „Miss“', (x0.match(/(^| )0(?= |$)/g) || []).length >= 3 && /bust/i.test(x0) && !/miss/i.test(x0), x0.slice(0, 300));
+      await ziehe();
       await page.evaluate(() => { const D = window.__dart; D.state().game = null; D.setScreen('setup'); });
       await page.setViewportSize({ width: 1280, height: 800 }); await warte(300);
       check('zurück auf 1280 x 800: die 34-Zoll-Regeln sind aus', !(await page.evaluate(() => document.body.classList.contains('z34'))));
