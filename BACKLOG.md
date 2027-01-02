@@ -2,6 +2,7 @@
 
 ## In Arbeit
 
+- [ ] DRT-180 Autodarts hängt (Julius 01.01.2027, v339): Wächter setzt Autodarts nach 5 s „Takeout in progress“ selbst zurück, „Weiter“ wie „Next“, nur noch ein Knopf „Autodarts neu starten“. Offen: am echten Dart-PC prüfen (löst reset den Hänger nach einer Berührung; werden nach dem Zurücksetzen noch steckende Pfeile beim Ziehen als Hand erkannt und nicht als Dart; reichen 5 s und 30 s; wie lange steht „Takeout in progress“ nach einer Berührung mitten in der Aufnahme, im Vergleich zum echten Ziehen – daran ließe sich beides unterscheiden).
 - [ ] DRT-179 34-Zoll-Ansichten überarbeiten (Julius 28.12.): X01 Solo/Duo (geworfene Zahl und letzte 6 größer, Aufnahme ganz unten in größeren Feldern, letzte Würfe darüber), 3 Spieler wie Desktop (Aufnahme nur beim Spieler, aktiver größer, Zahl rechts, Scheibe größer), 4 Spieler Scheibe in der Mitte; Stell-Empfehlung ohne „auf 16“, keine gestrichelten Rahmen, Aufnahme in allen Spielen einheitlich; Cricket rechter Bereich neu (ab 4 Spielern fast weg); RTW Scheibe größer, Aufnahme unter der Zahl, Felder kompakt; Finisher solo und zu viert neu; Kaiwen Aufnahmefelder links = Finish-Empfehlung, Scheibe größer; Hunter. Danach Gegenüberstellung vorher/nachher · von:Julius · am:2026-12-28
 
 - [ ] DRT-170 Score-Ansager für X01 mit Autodarts (Julius 27.12., v331): Stimme H, sagt jede Aufnahme an, „No score“, „Game on“ und „Game shot“, eigener Schalter. Offen: am echten Board anhören (Lautstärke, Tempo); Cricket und die anderen Spielarten · von:Julius · am:2026-12-27
